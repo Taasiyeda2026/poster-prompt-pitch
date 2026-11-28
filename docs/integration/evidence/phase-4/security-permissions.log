@@ -1,0 +1,12 @@
+2026-11-28T23:06:16Z PASS spacetech config isolation fields
+2026-11-28T23:06:16Z PASS premium config isolation fields
+2026-11-28T23:06:16Z PASS biomimicry-elementary scaffold stays inert
+2026-11-28T23:06:16Z PASS biomimicry-middle scaffold stays inert
+2026-11-28T23:06:16Z PASS portzot-derech config isolation fields
+2026-11-28T23:06:16Z PASS artificial-intelligence scaffold stays inert
+2026-11-28T23:06:16Z PASS applied-ai scaffold stays inert
+2026-11-28T23:06:16Z PASS rokhim-olam config isolation fields
+2026-11-28T23:06:16Z PASS migration keeps private schema / restrictive storage posture
+2026-11-28T23:06:16Z PASS course-entry allowlist covers eight programs
+2026-11-28T23:06:16Z PASS service worker cache isolation heuristics
+2026-11-28T23:06:16Z DONE all security/permissions static checks passed

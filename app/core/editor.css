@@ -317,3 +317,12 @@ body.panel-open #wrap{padding-right:344px}
 
 /* The slogan uses the same selectable color on screen and in the print renderer. */
 #slogan-output { color: var(--slogan-color, #fff); }
+
+/* Shared reading rhythm for both poster profiles. */
+#poster .box:not(#c-slogan) .bi { gap: 5px; }
+#poster .box:not(#c-slogan) textarea { padding-top: 0; }
+#poster #c-question textarea, #poster #c-solution textarea { line-height: 1.58 !important; }
+#poster .numbered-answer { padding-top: 0; }
+#poster :is(#c-research,#c-findings,#c-requirements,#c-use) .na-line > :is(b,span) { line-height: 1.45; }
+#poster #c-question .bi { padding-block: 3px; }
+#poster #c-solution .bi { padding-block: 0; }

@@ -202,21 +202,9 @@ async function offerRestoreDraft() {
 }
 function wireAutosave(){document.addEventListener('input',e=>{if(e.target?.matches?.('#wrap input,#wrap textarea,#sp input,#sp textarea,#sp select'))scheduleAutosave()},true);document.addEventListener('change',e=>{if(e.target?.matches?.('#wrap input,#wrap textarea,#sp input,#sp textarea,#sp select'))scheduleAutosave()},true);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveDraft()})}
 function fitPreview(){if(window.matchMedia?.('print')?.matches)return;const poster=G('poster');if(!poster)return;const narrow=window.innerWidth<=720;const panel=document.body.classList.contains('panel-open')&&!narrow;const reserved=panel?380:40;const available=Math.max(260,window.innerWidth-reserved);const scale=Math.max(.33,Math.min(1,available/824));poster.style.zoom=String(scale);fitSolutionDescription();fitSlogan();refreshContentGlows()}
-function fitPosterAnswers() {
-  const clipped = [];
-  for (const answer of qs('#poster .box textarea:not([hidden]), #poster .numbered-answer')) {
-    answer.style.removeProperty('line-height');
-    answer.style.removeProperty('font-size');
-    const overflows = () => answer.clientHeight > 0 && answer.scrollHeight > answer.clientHeight + 2;
-    if (!overflows()) continue;
-    answer.style.setProperty('line-height', '1.28', 'important');
-    for (let size = Math.floor(parseFloat(getComputedStyle(answer).fontSize)) - 1;
-      overflows() && size >= 10; size -= 1) {
-      answer.style.setProperty('font-size', size + 'px', 'important');
-    }
-    if (overflows()) clipped.push(answer.id);
-  }
-  return clipped;
+function posterAnswersOverflow() {
+  return qs('#poster .box textarea:not([hidden]), #poster .numbered-answer')
+    .some(answer => answer.clientHeight > 0 && answer.scrollHeight > answer.clientHeight + 2);
 }
 
 async function producePdf() {
@@ -228,7 +216,7 @@ async function producePdf() {
   await document.fonts.ready;
   fitSolutionDescription();
   fitSlogan();
-  if (fitPosterAnswers().length) {
+  if (posterAnswersOverflow()) {
     G('poster-submit-status').textContent = BG_ARABIC()
       ? 'بعض الإجابات لا تتسع للطباعة. اختصروا النص ثم حاولوا مجددًا.'
       : 'חלק מהתשובות אינן נכנסות בהדפסה. קצרו את הטקסט ונסו שוב.';
@@ -303,22 +291,46 @@ function reflowAppPoster(contentTop,contentBottom){
  const screenGap=(fullW-3*imageW)/4;
  const screenTop=imageTop+(lowerTop-gap-imageTop-imageH)/2;
  const place=(id,x,y,w,h)=>Object.assign(G(id).style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
- place('c-solution',left.left,start,left.width,row1);
- place('c-problem',right.left,start,right.width,row1);
- place('c-use',left.left,start+row1+gap,left.width,row2);
- place('c-target',right.left,start+row1+gap,right.width,row2);
+ const compactRow1 = Math.round(row1 * 0.88), compactRow2 = Math.round(row2 * 0.88);
+ const secondRowTop = start + compactRow1 + gap;
+ place('c-solution',left.left,start,left.width,compactRow1);
+ place('c-problem',right.left,start,right.width,compactRow1);
+ place('c-use',left.left,secondRowTop,left.width,compactRow2);
+ place('c-target',right.left,secondRowTop,right.width,compactRow2);
  imageSlots['main-image-box']={left:left.left+screenGap,top:screenTop,width:imageW,height:imageH};
  imageSlots['img-pair']={left:left.left+2*screenGap+imageW,top:screenTop,width:2*imageW+screenGap,height:imageH};
  const fb=LAYOUT['c-feedback'],inset=8,boxH=LAYOUT['c-feedback'].height,between=(processH-2*inset-3*boxH)/2;
  place('process-surface',fb.left,lowerTop,fb.width,processH);
  ['c-feedback','c-improvement','c-value'].forEach((id,i)=>place(id,fb.left,lowerTop+inset+i*(boxH+between),fb.width,boxH));
  place('c-research',left.left,bottom-researchH,left.width,researchH);
- const lowerRight=placeColumn(['c-question','c-findings','c-requirements'].map(id=>({id,h:LAYOUT[id].height})),lowerTop,bottom);
- lowerRight.placed.forEach(item=>place(item.id,right.left,item.top,right.width,item.h));
+ for (const id of ['c-question','c-findings','c-requirements']) {
+  Object.assign(G(id).style, { left: right.left + 'px', width: right.width + 'px' });
+ }
  const slogan=LAYOUT['c-slogan'];place('c-slogan',slogan.left,slogan.top,slogan.width,slogan.height);
  updatePosterImageLayout();
+ centerLowerRight(['c-question','c-findings','c-requirements'], bottom);
  positionFlowArrows();
 }
+// Center the original boxes in the space after the rendered right image.
+function centerLowerRight(ids, bottom) {
+  const image = G('img-pair');
+  const top = parseFloat(image.style.top) + parseFloat(image.style.height);
+  const boxesHeight = ids.reduce((sum, id) => sum + LAYOUT[id].height, 0);
+  const spare = Math.max(0, bottom - top - boxesHeight);
+  const gapCount = ids.length - 1;
+  const evenSpacing = spare / (ids.length + 1);
+  const outerMinimum = Math.min(6, evenSpacing);
+  const gap = ids.length === 3
+    ? Math.min(27, (spare - 2 * outerMinimum) / gapCount)
+    : Math.min(12, evenSpacing);
+  let y = top + (spare - gap * gapCount) / 2;
+  for (const id of ids) {
+    const { height } = LAYOUT[id];
+    Object.assign(G(id).style, { top: y + 'px', height: height + 'px' });
+    y += height + gap;
+  }
+}
+
 function reflowPosterBody(contentTop,contentBottom){
  if (posterProfile.layoutMode === 'fixed') { updatePosterImageLayout(); positionFlowArrows(); return; }
  const product = posterProfile.productTypes.find(item => item.id === G('solution-type').value);
@@ -364,6 +376,19 @@ function reflowPosterBody(contentTop,contentBottom){
   }
   Object.assign(G(item.id).style,{left:(web&&item.id==='c-research'?col.left:base.left)+'px',top:Math.round(item.top)+'px',width:base.width+'px',height:item.h+'px'});
  }
+ // These layouts keep their original image slots and column ordering.
+ const topHeight = Math.round(Math.max(LAYOUT['c-solution'].height, LAYOUT['c-problem'].height) * 0.88);
+ for (const id of ['c-solution', 'c-problem']) G(id).style.height = topHeight + 'px';
+ if (web) {
+  G('c-use').style.height = Math.round(LAYOUT['c-use'].height * 0.88) + 'px';
+  G('c-target').style.height = Math.round(LAYOUT['c-use'].height * 0.88) + 'px';
+  const rowTop = Math.round(contentTop) + topHeight + 12 + 'px';
+  G('c-target').style.top = rowTop;
+  G('c-use').style.top = rowTop;
+ } else {
+  G('c-target').style.height = Math.round(LAYOUT['c-target'].height * 0.88) + 'px';
+ }
+ const lowerIds = web ? ['c-findings', 'c-requirements'] : ['c-research', 'c-findings', 'c-requirements'];
  let processTop=Math.round(left.placed.find(item=>item.id==='_process').top);
  const fb=LAYOUT['c-feedback'];
  // Pin surface to the shared column end; equal 8px outer insets + equal mid gaps.
@@ -377,6 +402,7 @@ function reflowPosterBody(contentTop,contentBottom){
  });
  Object.assign(G('c-slogan').style,{left:LAYOUT['c-slogan'].left+'px',top:LAYOUT['c-slogan'].top+'px',width:LAYOUT['c-slogan'].width+'px',height:LAYOUT['c-slogan'].height+'px'});
  updatePosterImageLayout();
+ centerLowerRight(lowerIds, Math.round(contentBottom));
  positionFlowArrows();
 }
 const LOGO_HEADER={height:72,taasi:52,schoolMaxH:52,schoolMaxW:96,padRight:14,padLeft:34,padY:10,gap:10,divider:1,maxWidth:220,diag:34,curve:16};
@@ -491,7 +517,6 @@ function layoutPosterHeader(){
  Object.assign(G('p-bar').style,{top:barTop+'px',height:barHeight+'px'});
  Object.assign(G('p-names').style,{top:namesTop+'px',height:namesBoxHeight+'px'});
  reflowPosterBody(contentTop,contentBottom);
- fitPosterAnswers();
  measureGlow('title');
 }
 function fitSolutionDescription(){G('solution-description-heading').style.fontSize='13px';layoutPosterHeader();measureGlow('desc')}
@@ -506,7 +531,7 @@ function renderSolutionTypeCard(list){
  select.addEventListener('change',()=>{G('solution-type').value=select.value;updateSolutionTypeHeading();scheduleAutosave()});
  card.append(label,select);list.append(card);updateSolutionTypeHeading();
 }
-function renderFillPanel(){const list=G('fill-list');if(!list)return;list.innerHTML='';const fillGroups=posterProfile.fillGroups;let group=null,groupEnd=null;FILL_FIELDS.forEach(f=>{if(fillGroups[f.id]){const [heading,end]=fillGroups[f.id];group=document.createElement('section');group.className='fill-question-group';if(f.id==='solution-type')group.classList.add('fill-solution-group');const title=document.createElement('h3');title.className='fill-question-heading';title.textContent=editorText(heading);group.append(title);list.append(group);groupEnd=end;}const parent=group||list;const src=G(f.id);if(!src)return;if(f.kind==='select'){renderSolutionTypeCard(parent);return}const max=parseInt(src.dataset.max||src.getAttribute('maxlength')||0,10),card=document.createElement('div');card.className='edit-card';const isInput=f.kind==='input',fieldHtml=isInput?`<input id="panel-${f.id}" type="text" ${max?`maxlength="${max}"`:''} value="${esc(src.value||'')}">`:`<textarea id="panel-${f.id}" rows="${f.rows||2}" ${max?`maxlength="${max}"`:''}>${esc(src.value||'')}</textarea>`;card.innerHTML=`<label for="panel-${f.id}">${esc(editorText(f.label))}</label>${fieldHtml}<small id="panel-counter-${f.id}" class="panel-counter" dir="ltr">${esc(panelCounterText(src))}</small>`;parent.appendChild(card);if(f.id==='poster-project')card.classList.add('fill-project');if(f.id==='poster-class')card.classList.add('fill-identity-start');if(f.id==='problem')card.classList.add('fill-problem-start');if(f.id===groupEnd){group=null;groupEnd=null;}const panelField=G('panel-'+f.id);panelField.setAttribute('aria-describedby','panel-counter-'+f.id);panelField.readOnly=Boolean(cloudEditor?.readOnly);panelField.addEventListener('input',()=>{src.value=panelField.value;if(src.classList.contains('limited'))updateCounterFor(src);if(f.combine)updateCombinedField(f.combine);fitPosterAnswers();if(src.id==='poster-class'||src.id==='poster-school')autoWidth(src);if(src.id==='poster-students')syncNamesToPanel();updatePanelCounter(src.id)});if(f.combine)updateCombinedField(f.combine);updatePanelCounter(f.id);if(!isInput){const fit=()=>{panelField.style.height='auto';panelField.style.height=Math.max(76,panelField.scrollHeight)+'px'};panelField.addEventListener('input',fit);fit()}});const images=document.createElement('div');images.className='edit-card poster-image-question';const imageLabel=document.createElement('label');imageLabel.textContent=editorText('תמונות המוצר – הדמיות דיגיטליות של הפתרון המתוכנן.');images.append(imageLabel);for(const [id,label] of [['img-main-file','תמונה ראשית'],['img-1-file','תמונה נוספת 1'],['img-2-file','תמונה נוספת 2']]){const button=document.createElement('button');button.type='button';button.className='pb';button.textContent=editorText(label);button.addEventListener('click',()=>G(id).click());images.append(button)}list.append(images);const actions=document.createElement('div');actions.className='poster-final-actions';actions.innerHTML=`<button id="poster-submit" class="pb ok" type="button">${esc(BG_ARABIC() ? 'حفظ المسودة' : 'שמירת טיוטה')}</button><button id="poster-pdf" class="pb sec" type="button">${esc(editorText('הפקת PDF'))}</button><p id="poster-submit-status" role="status" aria-live="polite"></p>`;list.append(actions);G('poster-submit').disabled=!window.posterSubmit;G('poster-submit').addEventListener('click',()=>window.posterSubmit?.());G('poster-pdf').addEventListener('click',producePdf)}
+function renderFillPanel(){const list=G('fill-list');if(!list)return;list.innerHTML='';const fillGroups=posterProfile.fillGroups;let group=null,groupEnd=null;FILL_FIELDS.forEach(f=>{if(fillGroups[f.id]){const [heading,end]=fillGroups[f.id];group=document.createElement('section');group.className='fill-question-group';if(f.id==='solution-type')group.classList.add('fill-solution-group');const title=document.createElement('h3');title.className='fill-question-heading';title.textContent=editorText(heading);group.append(title);list.append(group);groupEnd=end;}const parent=group||list;const src=G(f.id);if(!src)return;if(f.kind==='select'){renderSolutionTypeCard(parent);return}const max=parseInt(src.dataset.max||src.getAttribute('maxlength')||0,10),card=document.createElement('div');card.className='edit-card';const isInput=f.kind==='input',fieldHtml=isInput?`<input id="panel-${f.id}" type="text" ${max?`maxlength="${max}"`:''} value="${esc(src.value||'')}">`:`<textarea id="panel-${f.id}" rows="${f.rows||2}" ${max?`maxlength="${max}"`:''}>${esc(src.value||'')}</textarea>`;card.innerHTML=`<label for="panel-${f.id}">${esc(editorText(f.label))}</label>${fieldHtml}<small id="panel-counter-${f.id}" class="panel-counter" dir="ltr">${esc(panelCounterText(src))}</small>`;parent.appendChild(card);if(f.id==='poster-project')card.classList.add('fill-project');if(f.id==='poster-class')card.classList.add('fill-identity-start');if(f.id==='problem')card.classList.add('fill-problem-start');if(f.id===groupEnd){group=null;groupEnd=null;}const panelField=G('panel-'+f.id);panelField.setAttribute('aria-describedby','panel-counter-'+f.id);panelField.readOnly=Boolean(cloudEditor?.readOnly);panelField.addEventListener('input',()=>{src.value=panelField.value;if(src.classList.contains('limited'))updateCounterFor(src);if(f.combine)updateCombinedField(f.combine);if(src.id==='poster-class'||src.id==='poster-school')autoWidth(src);if(src.id==='poster-students')syncNamesToPanel();updatePanelCounter(src.id)});if(f.combine)updateCombinedField(f.combine);updatePanelCounter(f.id);if(!isInput){const fit=()=>{panelField.style.height='auto';panelField.style.height=Math.max(76,panelField.scrollHeight)+'px'};panelField.addEventListener('input',fit);fit()}});const images=document.createElement('div');images.className='edit-card poster-image-question';const imageLabel=document.createElement('label');imageLabel.textContent=editorText('תמונות המוצר – הדמיות דיגיטליות של הפתרון המתוכנן.');images.append(imageLabel);for(const [id,label] of [['img-main-file','תמונה ראשית'],['img-1-file','תמונה נוספת 1'],['img-2-file','תמונה נוספת 2']]){const button=document.createElement('button');button.type='button';button.className='pb';button.textContent=editorText(label);button.addEventListener('click',()=>G(id).click());images.append(button)}list.append(images);const actions=document.createElement('div');actions.className='poster-final-actions';actions.innerHTML=`<button id="poster-submit" class="pb ok" type="button">${esc(BG_ARABIC() ? 'حفظ المسودة' : 'שמירת טיוטה')}</button><button id="poster-pdf" class="pb sec" type="button">${esc(editorText('הפקת PDF'))}</button><p id="poster-submit-status" role="status" aria-live="polite"></p>`;list.append(actions);G('poster-submit').disabled=!window.posterSubmit;G('poster-submit').addEventListener('click',()=>window.posterSubmit?.());G('poster-pdf').addEventListener('click',producePdf)}
 function updateCounterFor(el){const max=parseInt(el.dataset.max||el.getAttribute('maxlength')||0,10);if(!max)return;qs(`.counter[data-for="${el.id}"]`).forEach(c=>{c.textContent=`${el.value.length}/${max}`;c.classList.toggle('full',el.value.length>=max);c.classList.toggle('good',el.value.length>0&&el.value.length<max)});if(el.id==='poster-project'){layoutPosterHeader();measureGlow('title');}if(el.id==='short-desc')updateSolutionDescription();if(el.id==='slogan')updateSlogan();syncPanelField(el.id)}function bindLimits(){qs('.limited').forEach(el=>{el.addEventListener('input',()=>updateCounterFor(el));updateCounterFor(el)});['poster-class','poster-school','poster-students'].forEach(id=>{const el=G(id);if(el)el.addEventListener('input',()=>{syncPanelField(id);if(id==='poster-students')syncNamesToPanel()})})}
 let glowState={title:'none',logo:'none',desc:'none'};function updateGlowButtons(kind){['none','light','dark'].forEach(mode=>{const btn=G(`${kind}-glow-${mode}`);if(!btn)return;btn.style.outline=glowState[kind]===mode?'2px solid #2d7ff9':'none'})}function measureGlow(kind){
  const host=kind==='title'?G('p-hdr'):kind==='desc'?G('short-desc-box'):G('school-logo-box').hidden?G('logo-box'):G('school-logo-box');
@@ -561,7 +586,6 @@ function setParts(n,names=[],skipSync=false){n=clamp(parseInt(n)||1,1,8);G('pc-c
 captureEditorLanguage();setParts(1);bindLimits();wireDesign();applyDesign();applyAllGlow();updateAllCombinedFields();renderFillPanel();wireAutosave();window.addEventListener('resize',()=>{positionFlowArrows();fitPreview()});window.addEventListener('beforeprint',()=>{if(G('poster'))G('poster').style.zoom='1';fitSolutionDescription();fitSlogan();refreshContentGlows()});document.fonts?.ready.then(()=>{fitSolutionDescription();fitSlogan();refreshContentGlows()});G('logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});G('school-logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});window.addEventListener('afterprint',()=>{if(printTitleBackup){document.title=printTitleBackup;printTitleBackup=''}fitPreview()});if(window.ResizeObserver){const ro=new ResizeObserver(()=>layoutLogoHeader());const area=G('logo-header');if(area)ro.observe(area)}applyLayout();layoutLogoHeader();autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();
 applyEditorLanguage();
 window.addEventListener('poster:language-changed', applyEditorLanguage);
-G('poster').addEventListener('input', fitPosterAnswers);
 // Account for a wrapping toolbar on small laptop screens and after switching languages.
 function updateEditorToolbarHeight(){
   const height=G('toolbar').offsetHeight;

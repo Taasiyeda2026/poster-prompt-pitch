@@ -1,4 +1,4 @@
-const CACHE = 'taasiyeda-poster-pilot-static-v1';
+const CACHE = 'taasiyeda-poster-pilot-static-v4';
 const PREFIX = 'taasiyeda-poster-pilot-static-';
 const STATIC_PATHS = new Set(['/app/core/editor.css', '/app/core/editor.js',
   '/app/core/start.js', '/app/core/drafts.js']);

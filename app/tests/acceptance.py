@@ -48,6 +48,57 @@ def fill_example(page, title, arabic=False):
             control.fill(short)
 
 
+def check_compact_rows(page):
+    rows = page.evaluate("""() => ['c-solution','c-problem','c-use','c-target']
+      .map(id => { const box = document.getElementById(id); return [box.offsetTop, box.offsetHeight] })""")
+    first_left, first_right, second_left, second_right = rows
+    assert first_left == first_right and second_left == second_right, rows
+    originals = page.evaluate("""() => ['c-solution', 'c-use']
+      .map(id => posterProfile.boxes.find(box => box.id === id).height)""")
+    assert [first_left[1], second_left[1]] == [round(height * .88) for height in originals]
+    assert second_left[0] - sum(first_left) == 12
+
+
+
+def check_centered_stack(page, product):
+    ids = {
+        'app': ['c-question', 'c-findings', 'c-requirements'],
+        'web': ['c-findings', 'c-requirements'],
+    }.get(product, ['c-research', 'c-findings', 'c-requirements'])
+    gaps = page.evaluate("""ids => {
+      const dimensions = id => {
+        const box = document.getElementById(id);
+        return [parseFloat(box.style.top), parseFloat(box.style.height)];
+      };
+      const [imageY, imageHeight] = dimensions('img-pair');
+      const [sloganY] = dimensions('c-slogan');
+      const rows = ids.map(dimensions);
+      const original = ids.map(id => posterProfile.boxes.find(box => box.id === id).height);
+      return {
+        original, heights: rows.map(([, height]) => height),
+        outer: [rows[0][0] - imageY - imageHeight, sloganY - 18 - rows.at(-1)[0] - rows.at(-1)[1]],
+        inner: rows.slice(1).map(([y], index) => y - rows[index][0] - rows[index][1])
+      };
+    }""", ids)
+    assert gaps['heights'] == gaps['original'], gaps
+    assert min(gaps['outer']) > 0 and abs(gaps['outer'][0] - gaps['outer'][1]) < .02, gaps
+    spare = sum(gaps['outer']) + sum(gaps['inner'])
+    expected = (min(27, (spare - 2 * min(6, spare / 4)) / 2) if len(ids) == 3
+                else min(12, spare / 3))
+    assert expected > 0 and all(abs(gap - expected) < .02 for gap in gaps['inner']), gaps
+
+
+def check_matrix_pdf(page, output):
+    page.evaluate('window.print = () => { window.pilotPrintCalled = true; }')
+    page.locator('#poster-pdf').click()
+    page.wait_for_function('window.pilotPrintCalled === true', timeout=5000)
+    page.evaluate('window.pilotPrintCalled = false')
+    page.pdf(path=output, prefer_css_page_size=True, print_background=True)
+    with fitz.open(output) as document:
+        assert len(document) == 1 and len(document[0].get_text().strip()) > 100
+        assert abs(document[0].rect.width - 595.28) < 2 and abs(document[0].rect.height - 841.89) < 2
+
+
 def test_program(page, base, program, output):
     arabic = program == 'premium'
     open_editor(page, base, program)
@@ -74,6 +125,10 @@ def test_program(page, base, program, output):
             assert page.locator('#image-box-2').is_visible() == (product != 'web')
             issues = page.evaluate(GEOMETRY)
             assert not issues, (program, lang, product, issues)
+            if product == 'app':
+                check_compact_rows(page)
+            check_centered_stack(page, product)
+            check_matrix_pdf(page, output / f'{program}-{lang}-{product}.pdf')
     if not arabic:
         page.locator('#poster-editor-language').click()
     title = 'نموذج تجريبي' if arabic else 'פוסטר לבדיקת המנוע'
@@ -126,7 +181,7 @@ def test_program(page, base, program, output):
         assert len(sheet.get_text().strip()) > 100
         assert sheet.get_images()
         sheet.get_pixmap(matrix=fitz.Matrix(1.33, 1.33)).save(output / f'{program}.png')
-    print(program, 'HE/AR × five product types, layout, independent background/theme, draft, and one-page A4 PDF passed', flush=True)
+    print(program, 'HE/AR × five product types, layout, independent background/theme, draft, and one-page A4 PDFs for all combinations passed', flush=True)
 
 
 def main():

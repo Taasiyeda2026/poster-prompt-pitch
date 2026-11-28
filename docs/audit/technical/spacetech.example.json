@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "example": true,
+  "program": "spacetech",
+  "profileVersion": "0.1.0-example",
+  "displayName": {
+    "he": "טכנולוגיות החלל"
+  },
+  "activityMappingExample": {
+    "gefenNumbers": [
+      "57651"
+    ],
+    "validation": "server-only",
+    "season": {
+      "mode": "explicit-allowlist",
+      "values": [
+        "school_2027"
+      ],
+      "status": "prototype-fixture"
+    }
+  },
+  "poster": {
+    "renderer": "fixed-canvas",
+    "layoutRef": "spacetech.reference-layout@0.1.0-example",
+    "questionSetRef": "spacetech.reference-questions@0.1.0-example"
+  },
+  "modules": {
+    "poster": {
+      "status": "prototype"
+    },
+    "research": {
+      "status": "source-reference",
+      "sourcePath": "research-data.js"
+    },
+    "prompt": {
+      "status": "source-reference",
+      "sourcePath": "prompt.html"
+    },
+    "presentation": {
+      "status": "source-reference",
+      "sourcePath": "presentation.html"
+    },
+    "pitch": {
+      "status": "disabled-in-source"
+    }
+  },
+  "branding": {
+    "assetCatalogRef": "spacetech.reference-assets@0.1.0-example",
+    "logoSourcePath": "images/logo-1.png",
+    "backgroundCatalogSourcePath": "poster-backgrounds/catalog.js"
+  },
+  "evidence": {
+    "repository": "spin-off",
+    "commit": "db846f8a186b0fbd0a429656fcf0416c291796c3",
+    "path": "poster.html"
+  },
+  "questions": [
+    {
+      "id": "poster-project",
+      "label": {
+        "he": "1. שם הפתרון שלנו?"
+      },
+      "kind": "text",
+      "maxLength": 35,
+      "bindTo": "poster-project"
+    },
+    {
+      "id": "solution-type",
+      "label": {
+        "he": "2א. סוג הפתרון שלנו"
+      },
+      "kind": "productType",
+      "maxLength": null,
+      "bindTo": "solution-type"
+    },
+    {
+      "id": "short-desc",
+      "label": {
+        "he": "2ב. תיאור הפתרון שלנו?"
+      },
+      "kind": "multiline",
+      "maxLength": 105,
+      "bindTo": "short-desc"
+    },
+    {
+      "id": "poster-class",
+      "label": {
+        "he": "3. כיתה"
+      },
+      "kind": "text",
+      "maxLength": null,
+      "bindTo": "poster-class"
+    },
+    {
+      "id": "poster-school",
+      "label": {
+        "he": "4. שם בית הספר"
+      },
+      "kind": "text",
+      "maxLength": null,
+      "bindTo": "poster-school"
+    },
+    {
+      "id": "problem",
+      "label": {
+        "he": "5. איזו בעיה בחרנו לפתור?"
+      },
+      "kind": "multiline",
+      "maxLength": 85,
+      "bindTo": "c-problem"
+    },
+    {
+      "id": "target",
+      "label": {
+        "he": "6. מי נתקל בבעיה ומה הוא צריך?"
+      },
+      "kind": "multiline",
+      "maxLength": 80,
+      "bindTo": "c-target"
+    },
+    {
+      "id": "research1",
+      "label": {
+        "he": "7. מה למדנו מטכנולוגיות החלל?"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-research"
+    },
+    {
+      "id": "research2",
+      "label": {
+        "he": "8. איך טכנולוגיות החלל תרמו לפתרון?"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-research"
+    },
+    {
+      "id": "findings1",
+      "label": {
+        "he": "9א. רעיון ראשון"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-findings"
+    },
+    {
+      "id": "findings2",
+      "label": {
+        "he": "9ב. רעיון שני"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-findings"
+    },
+    {
+      "id": "findings3",
+      "label": {
+        "he": "9ג. רעיון שלישי"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-findings"
+    },
+    {
+      "id": "question",
+      "label": {
+        "he": "10. איזה רעיון בחרנו ולמה?"
+      },
+      "kind": "multiline",
+      "maxLength": 125,
+      "bindTo": "c-question"
+    },
+    {
+      "id": "requirements1",
+      "label": {
+        "he": "11א. דרישה ראשונה"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-requirements"
+    },
+    {
+      "id": "requirements2",
+      "label": {
+        "he": "11ב. דרישה שנייה"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-requirements"
+    },
+    {
+      "id": "requirements3",
+      "label": {
+        "he": "11ג. דרישה שלישית"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-requirements"
+    },
+    {
+      "id": "solution",
+      "label": {
+        "he": "12. מה כולל הפתרון שלנו?"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-solution"
+    },
+    {
+      "id": "use1",
+      "label": {
+        "he": "13א. שלב ראשון"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-use"
+    },
+    {
+      "id": "use2",
+      "label": {
+        "he": "13ב. שלב שני"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-use"
+    },
+    {
+      "id": "use3",
+      "label": {
+        "he": "13ג. שלב שלישי"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-use"
+    },
+    {
+      "id": "feedback",
+      "label": {
+        "he": "14. מה בדקנו בתכנון הפתרון שלנו?"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-feedback"
+    },
+    {
+      "id": "improvement",
+      "label": {
+        "he": "15. איזה משוב קיבלנו על הפתרון?"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-improvement"
+    },
+    {
+      "id": "value",
+      "label": {
+        "he": "16. מה שיפרנו בעקבות המשוב?"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-value"
+    },
+    {
+      "id": "slogan",
+      "label": {
+        "he": "17. איך נציג את הפתרון שלנו במשפט אחד?"
+      },
+      "kind": "multiline",
+      "maxLength": 85,
+      "bindTo": "c-slogan"
+    }
+  ],
+  "answerGroups": [
+    {
+      "boxId": "c-research",
+      "fields": [
+        "research1",
+        "research2"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 110
+    },
+    {
+      "boxId": "c-findings",
+      "fields": [
+        "findings1",
+        "findings2",
+        "findings3"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 165
+    },
+    {
+      "boxId": "c-requirements",
+      "fields": [
+        "requirements1",
+        "requirements2",
+        "requirements3"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 180
+    },
+    {
+      "boxId": "c-use",
+      "fields": [
+        "use1",
+        "use2",
+        "use3"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 180
+    }
+  ],
+  "boxes": [
+    {
+      "id": "c-problem",
+      "left": 407,
+      "top": 277,
+      "width": 357,
+      "height": 85
+    },
+    {
+      "id": "c-target",
+      "left": 407,
+      "top": 370,
+      "width": 357,
+      "height": 85
+    },
+    {
+      "id": "c-question",
+      "left": 407,
+      "top": 463,
+      "width": 357,
+      "height": 85
+    },
+    {
+      "id": "img-pair",
+      "left": 407,
+      "top": 561,
+      "width": 357,
+      "height": 170
+    },
+    {
+      "id": "c-research",
+      "left": 407,
+      "top": 755,
+      "width": 357,
+      "height": 91
+    },
+    {
+      "id": "c-findings",
+      "left": 407,
+      "top": 849,
+      "width": 357,
+      "height": 93
+    },
+    {
+      "id": "c-requirements",
+      "left": 407,
+      "top": 944,
+      "width": 357,
+      "height": 98
+    },
+    {
+      "id": "c-solution",
+      "left": 30,
+      "top": 277,
+      "width": 357,
+      "height": 90
+    },
+    {
+      "id": "main-image-box",
+      "left": 84,
+      "top": 384,
+      "width": 250,
+      "height": 250
+    },
+    {
+      "id": "c-use",
+      "left": 30,
+      "top": 656,
+      "width": 357,
+      "height": 101
+    },
+    {
+      "id": "c-feedback",
+      "left": 74.625,
+      "top": 762,
+      "width": 267.75,
+      "height": 72
+    },
+    {
+      "id": "c-improvement",
+      "left": 74.625,
+      "top": 859,
+      "width": 267.75,
+      "height": 72
+    },
+    {
+      "id": "c-value",
+      "left": 74.625,
+      "top": 956,
+      "width": 267.75,
+      "height": 72
+    },
+    {
+      "id": "c-slogan",
+      "left": 30,
+      "top": 1054,
+      "width": 734,
+      "height": 56
+    }
+  ],
+  "productTypes": [
+    {
+      "id": "physical",
+      "label": {
+        "he": "מוצר פיזי"
+      },
+      "imageAspectRatio": "1:1"
+    },
+    {
+      "id": "smart",
+      "label": {
+        "he": "מוצר חכם"
+      },
+      "imageAspectRatio": "1:1"
+    },
+    {
+      "id": "app",
+      "label": {
+        "he": "אפליקציה"
+      },
+      "imageAspectRatio": "9:16"
+    },
+    {
+      "id": "web",
+      "label": {
+        "he": "אתר אינטרנט"
+      },
+      "imageAspectRatio": "16:9"
+    },
+    {
+      "id": "digital",
+      "label": {
+        "he": "מערכת דיגיטלית"
+      },
+      "imageAspectRatio": "16:9"
+    }
+  ]
+}

@@ -68,12 +68,22 @@
 3. אישור תוכן Premium ואישור מקורות לארבע התוכניות החסרות  
 4. תרגול rollback בסטייג׳ינג  
 
-## 7. ענפים וקומיטים
+## 7. ענפים וקומיטים (הועלו ל־GitHub)
 
-מתעדכן בקומיט האחרון של הסבב. קישורי השוואה ל־main:
+| מאגר | ענף | קומיט ראש |
+|---|---|---|
+| poster-prompt-pitch | `prototype/central-poster` | `40482a2` |
+| dashboard_system | `prototype/central-poster-bridge` | `120c8baf2` |
+| spin-off | `prototype/central-poster-course-bridge` | `4209652` |
+| Premium | `prototype/central-poster-course-bridge` | `763c008` |
+| portzot-derech | `prototype/central-poster-course-bridge` | `a135d53` |
 
-- https://github.com/Taasiyeda2026/poster-prompt-pitch/compare/main...prototype/central-poster  
-- https://github.com/Taasiyeda2026/dashboard_system/compare/main...prototype/central-poster-bridge  
+פתיחת Pull Requests (CLI `gh` לא מחובר במכונה זו — להשתמש בקישורים):
+
+- https://github.com/Taasiyeda2026/poster-prompt-pitch/compare/main...prototype/central-poster?expand=1  
+- https://github.com/Taasiyeda2026/dashboard_system/compare/main...prototype/central-poster-bridge?expand=1  
 - https://github.com/Taasiyeda2026/spin-off/pull/new/prototype/central-poster-course-bridge  
 - https://github.com/Taasiyeda2026/Premium/pull/new/prototype/central-poster-course-bridge  
 - https://github.com/Taasiyeda2026/portzot-derech/pull/new/prototype/central-poster-course-bridge  
+
+כותרות מומלצות ל־PR מופיעות ב־`docs/phase-4/FINAL-REPORT.md` וב־gap-analysis.

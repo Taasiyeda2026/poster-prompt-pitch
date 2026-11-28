@@ -130,8 +130,14 @@
 
 ## 11. Pull Requests / קומיטים
 
-יעודכנו בסוף העבודה לאחר push. צפויים PRs ל:
+ענפים הועלו ל־GitHub. יצירת PR דרך `gh` נחסמה מחוסר התחברות CLI מקומית; קישורי פתיחה:
 
-- `Taasiyeda2026/poster-prompt-pitch` ← `prototype/central-poster`
-- `Taasiyeda2026/dashboard_system` ← `prototype/central-poster-bridge` (אם יש שינויי תיעוד)
-- `Taasiyeda2026/spin-off`, `Premium`, `portzot-derech` ← ענפי גשר
+| מאגר | ענף | קומיט | פתיחת PR |
+|---|---|---|---|
+| poster-prompt-pitch | `prototype/central-poster` | `6f9f90a` | https://github.com/Taasiyeda2026/poster-prompt-pitch/compare/main...prototype/central-poster |
+| dashboard_system | `prototype/central-poster-bridge` | `640d70a52` | https://github.com/Taasiyeda2026/dashboard_system/compare/main...prototype/central-poster-bridge |
+| spin-off | `prototype/central-poster-course-bridge` | `fa86aee` | https://github.com/Taasiyeda2026/spin-off/pull/new/prototype/central-poster-course-bridge |
+| Premium | `prototype/central-poster-course-bridge` | `cc20db6` | https://github.com/Taasiyeda2026/Premium/pull/new/prototype/central-poster-course-bridge |
+| portzot-derech | `prototype/central-poster-course-bridge` | `01c0c02` | https://github.com/Taasiyeda2026/portzot-derech/pull/new/prototype/central-poster-course-bridge |
+
+בסיס מאומת קודם: poster `bb5bf3b`, dashboard `a4c0f6f0`.

@@ -1,0 +1,7 @@
+{
+  "poster": { "state": "available" },
+  "research": { "state": "reserved" },
+  "prompt": { "state": "reserved" },
+  "presentation": { "state": "reserved" },
+  "pitch": { "state": "reserved" }
+}

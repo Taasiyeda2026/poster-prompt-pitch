@@ -1,0 +1,649 @@
+// Shared editor adapted from Spin-off db846f8. Program-specific data comes from the profile.
+const G=id=>document.getElementById(id);const qs=(s,root=document)=>Array.from(root.querySelectorAll(s));const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const esc=s=>String(s||'').replace(/[&<>\"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[ch]));const SZ=Object.freeze({h:30,q:14,t:12});
+// A null poster ID selects the pre-upgrade local draft.
+let localPosterId = null;
+let cloudEditor = null;
+let autosaveTimer = null;
+let restoringDraft = true;
+let draftDirty = false;
+let printTitleBackup = '';
+let localWrite = Promise.resolve();
+
+function queueLocalWrite(operation) {
+  const pending = localWrite.then(operation);
+  localWrite = pending.catch(() => {});
+  return pending;
+}
+let identityDefaults=null;
+function localizeIdentityDefaults(){
+  for(const [id,labels] of Object.entries(identityDefaults??{})){
+    const field=G(id);if(!field)continue;
+    // Only authored automatic defaults follow the UI language. Student edits remain verbatim.
+    if([labels.original,labels.he,labels.ar].includes(field.value))field.value=(BG_ARABIC()?labels.ar:labels.he)??labels.original;
+  }
+}
+const BG_ARABIC = () => new URLSearchParams(location.search).get('lang') === 'ar';
+const EDITOR_AR = posterProfile.translations;
+function editorText(text) {
+  if (!BG_ARABIC()) return text;
+  if(Object.hasOwn(EDITOR_AR,text))return EDITOR_AR[text];
+  const m=String(text).match(/^(\d+\.\s*)(.*)$/);
+  return m ? m[1]+(EDITOR_AR[m[2]]??m[2]) : (EDITOR_AR[text]??text);
+}
+// Capture only authored UI text and attributes, never live student answers.
+const editorTextNodes=[], editorAttrs=[];
+function captureEditorLanguage() {
+  for(const root of [G('toolbar'),G('sp'),G('poster')]){
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){
+      const node=walker.currentNode,key=node.nodeValue.trim();
+      if(node.parentElement.closest('textarea,.numbered-answer,#fill-list,#pcf,#poster-background-gallery,#solution-description-heading,#slogan-output'))continue;
+      if(Object.hasOwn(EDITOR_AR,key))editorTextNodes.push([node,node.nodeValue,key]);
+    }
+    for(const el of root.querySelectorAll('[placeholder],[aria-label],[title]')){
+      for(const attr of ['placeholder','aria-label','title']){
+        const key=el.getAttribute(attr);
+        if(Object.hasOwn(EDITOR_AR,key))editorAttrs.push([el,attr,key]);
+      }
+    }
+  }
+}
+function applyEditorLanguage() {
+  const project=G('poster-project'), projectMax=posterProfile.languageLimits[BG_ARABIC() ? 'ar' : 'he']['poster-project'];
+  project.dataset.max=String(projectMax);project.maxLength=projectMax;
+  const description=G('short-desc'), descriptionMax=posterProfile.languageLimits[BG_ARABIC() ? 'ar' : 'he']['short-desc'];
+  description.dataset.max=String(descriptionMax);description.maxLength=descriptionMax;
+  updateCounterFor(project);
+  updateCounterFor(description);
+  localizeIdentityDefaults();
+  const lang=BG_ARABIC()?'ar':'he';
+  for(const root of [G('toolbar'),G('sp'),G('poster')])root.lang=lang;
+  for(const [node,original,key] of editorTextNodes)node.nodeValue=original.replace(key,editorText(key));
+  for(const [el,attr,key] of editorAttrs)el.setAttribute(attr,editorText(key));
+  const scroll=G('sp').querySelector('.spb'),top=scroll.scrollTop;
+  const active=document.activeElement, focusId=active?.id, start=active?.selectionStart,end=active?.selectionEnd;
+  renderFillPanel();updateSolutionTypeHeading();updateAllCombinedFields();
+  qs('#pcf .prow').forEach((row,i)=>{row.querySelector('span').textContent=(BG_ARABIC()?'ط':'ת')+(i+1);row.querySelector('input').placeholder=editorText('שם')});
+  if(focusId?.startsWith('panel-')){
+    const next=G(focusId);next?.focus({preventScroll:true});if(next&&start!=null)next.setSelectionRange(start,end);
+  }
+  scroll.scrollTop=top;
+  autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();
+  document.fonts?.ready.then(()=>{autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();});
+}
+
+const approvedBackgrounds = posterProfile.backgrounds;
+let selectedBackgroundId = approvedBackgrounds.find(e=>!e.retired)?.id || '';
+let selectedBackgroundVersion = null;
+function backgroundVersion(entry, version){return version ? entry?.versions.find(v=>v.version===version) : entry;}
+let backgroundReady = Promise.resolve(false);
+function selectPosterBackground(id, persist = false, version = null) {
+  const source = id ? approvedBackgrounds.find(item => item.id === id) : approvedBackgrounds.find(item=>!item.retired);
+  const entry = backgroundVersion(source, version);
+  selectedBackgroundId = id || source?.id || '';
+  selectedBackgroundVersion = version || entry?.version || null;
+  const img = G('approved-bg-image');
+
+  G('poster').classList.toggle('approved-background', Boolean(entry));
+  qs('#poster-background-gallery button').forEach(btn => {const saved=btn.dataset.savedBackgroundId;const item=approvedBackgrounds.find(e=>e.id===(saved||btn.dataset.backgroundId));const version=saved?btn.dataset.backgroundVersion:item?.version;const current=item?.id===selectedBackgroundId&&version===selectedBackgroundVersion;btn.setAttribute('aria-pressed',String(current));if(saved)btn.hidden=!current;});
+  G('poster-background-status').textContent = '';
+  if (!entry) {
+    img.removeAttribute('src');
+    G('poster-background-status').textContent = BG_ARABIC() ? 'الخلفيات غير متاحة الآن.' : 'הרקעים אינם זמינים כרגע.';
+    backgroundReady = Promise.resolve(false);
+    return backgroundReady;
+  }
+  const requestedId = selectedBackgroundId;
+  const src = entry.image;
+  if (img.getAttribute('src') !== src) img.src = src;
+  backgroundReady = img.decode().then(() => true, () => {
+    if (selectedBackgroundId === requestedId) G('poster-background-status').textContent =
+      BG_ARABIC() ? 'تعذّر تحميل الخلفية. حاولوا مجددًا.' : 'לא ניתן לטעון את הרקע. נסו שוב.';
+    return false;
+  });
+  if (persist) scheduleAutosave();
+  return backgroundReady;
+}
+window.addEventListener('poster:language-changed', () => renderBackgroundGallery());
+function renderBackgroundGallery() {
+  const gallery = G('poster-background-gallery');
+  gallery.replaceChildren();
+  G('poster-background-label').textContent = BG_ARABIC() ? 'اختيار خلفية الملصق' : 'בחירת רקע לפוסטר';
+  approvedBackgrounds.filter(entry=>!entry.retired).forEach((entry, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.backgroundId = entry.id;
+    const label = (BG_ARABIC() ? 'خلفية ' : 'רקע ') + entry.id.replace(/^bg(?=\d+$)/,'');
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    const thumb = document.createElement('img');
+    thumb.src = entry.thumb;
+    thumb.alt = '';
+    thumb.loading = 'lazy';
+    thumb.decoding = 'async';
+    const caption = document.createElement('span');
+    caption.textContent = label;
+    btn.append(thumb, caption);
+    btn.addEventListener('click', () => selectPosterBackground(entry.id, true));
+    gallery.append(btn);
+  });
+  const selected=approvedBackgrounds.find(e=>e.id===selectedBackgroundId);
+  if(selected&&(selected.retired||selectedBackgroundVersion!==selected.version)){
+    const saved=backgroundVersion(selected,selectedBackgroundVersion);
+    if(saved){
+      const btn=document.createElement('button');btn.type='button';btn.dataset.savedBackgroundId=selected.id;btn.dataset.backgroundVersion=saved.version;
+      const img=document.createElement('img');img.src=saved.thumb;img.alt='';const label=document.createElement('span');label.textContent=BG_ARABIC()?'الخلفية المحفوظة':'הרקע השמור';btn.append(img,label);
+      btn.addEventListener('click',()=>selectPosterBackground(selected.id,true,saved.version));gallery.append(btn);
+    }
+  }
+  selectPosterBackground(selectedBackgroundId,false,selectedBackgroundVersion);
+}
+
+
+function queueLocalWrite(operation) {
+  const pending = localWrite.then(operation);
+  localWrite = pending.catch(() => {});
+  return pending;
+}
+function collectDraft(){const values={};if(typeof FILL_FIELDS!=='undefined')FILL_FIELDS.forEach(f=>{const el=G(f.id);if(el)values[f.id]=el.value||''});if(G('poster-students'))values['poster-students']=G('poster-students').value||'';const logoHeader=logoHeaderSettings();return{version:1,savedAt:Date.now(),language:BG_ARABIC()?'ar':'he',values,participants:qs('.prow input').map(input=>input.value),design:{bgColor:G('bg-color')?.value||'#071325',borderColor:G('border-color')?.value||'#58e7ff',projectColor:G('project-color')?.value||'#eefbff',descriptionColor:G('description-color')?.value||'#d7ebff',qColor:G('q-color')?.value||'#eefbff',tColor:G('t-color')?.value||'#e6f6ff',sloganColor:G('slogan-color')?.value||'#ffffff',arrowColor:G('arrow-color')?.value||'#58e7ff',opacity:String(boxOpacityActual()),sizes:{...SZ},glow:{...glowState},logoHeader:{show:logoHeader.show,ornament:logoHeader.ornament,fill:logoHeader.fill,stroke:logoHeader.stroke,opacity:logoHeader.opacity,strokeManual:logoHeaderStrokeManual},bgId:selectedBackgroundId,bgVersion:selectedBackgroundVersion},images:{main:G('img-main')?.getAttribute('src')||'',one:G('img-1')?.getAttribute('src')||'',two:G('img-2')?.getAttribute('src')||'',}}}
+async function saveDraft() {
+  clearTimeout(autosaveTimer);
+  if (restoringDraft || !draftDirty) return;
+  if (cloudEditor?.readOnly) return;
+  const draft = collectDraft();
+  const active = cloudEditor;
+  draftDirty = false;
+  try {
+    if (active) {
+      await active.save(draft);
+    } else {
+      const id = localPosterId;
+      await queueLocalWrite(() => posterDrafts.write(id, draft));
+    }
+  } catch (error) {
+    if (cloudEditor === active) draftDirty = true;
+    if (!cloudEditor) console.warn('Poster autosave failed', error);
+  }
+}
+
+function scheduleAutosave() {
+  if (restoringDraft || cloudEditor?.readOnly) return;
+  draftDirty = true;
+  if (cloudEditor) window.dispatchEvent(new Event('poster:dirty'));
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(saveDraft, 300);
+}
+function restoreImage(src,imgId,phId){const img=G(imgId),ph=G(phId);if(!img||!ph)return;if(src){img.src=src;img.classList.add('show');ph.style.display='none'}else{img.removeAttribute('src');img.classList.remove('show');ph.style.display='flex'}}
+function applyLogoHeaderDraft(d){
+ const lh=d?.logoHeader||{};
+ if(G('logo-frame-show'))G('logo-frame-show').value=lh.show===false?'off':'on';
+ if(G('logo-frame-ornament'))G('logo-frame-ornament').value=lh.ornament===false?'off':'on';
+ if(G('logo-frame-color'))G('logo-frame-color').value=/^#[0-9a-f]{6}$/i.test(lh.fill||'')?lh.fill:'#f3f6fa';
+ logoHeaderStrokeManual=Boolean(lh.strokeManual);
+ if(G('logo-frame-stroke'))G('logo-frame-stroke').value=/^#[0-9a-f]{6}$/i.test(lh.stroke||'')?lh.stroke:(G('border-color')?.value||'#58e7ff');
+ if(G('logo-frame-opacity'))G('logo-frame-opacity').value=String(clamp(Number(lh.opacity??92),30,100));
+}
+async function applyDraft(draft){restoringDraft=true;try{Object.entries(draft.values||{}).forEach(([id,value])=>{const el=G(id);if(el)el.value=String(value??'')});const d=draft.design||{};if(d.bgColor&&G('bg-color'))G('bg-color').value=d.bgColor;if(d.borderColor&&G('border-color'))G('border-color').value=d.borderColor;G('q-color').value=/^#[0-9a-f]{6}$/i.test(d.qColor||'')?d.qColor:'#eefbff';G('project-color').value=/^#[0-9a-f]{6}$/i.test(d.projectColor||'')?d.projectColor:G('q-color').value;G('description-color').value=/^#[0-9a-f]{6}$/i.test(d.descriptionColor||'')?d.descriptionColor:'#d7ebff';if(d.tColor&&G('t-color'))G('t-color').value=d.tColor;G('slogan-color').value=/^#[0-9a-f]{6}$/i.test(d.sloganColor||'')?d.sloganColor:'#ffffff';G('arrow-color').value=/^#[0-9a-f]{6}$/i.test(d.arrowColor||'')?d.arrowColor:'#58e7ff';if(d.opacity!=null&&G('box-opacity'))G('box-opacity').value=String(clamp((Number(d.opacity)-30)/.7,0,100));for(const kind of ['title','logo','desc']){const mode=d.glow?.[kind];if(['none','light','dark'].includes(mode))glowState[kind]=mode}applyLogoHeaderDraft(d);await selectPosterBackground(d.bgId,false,d.bgVersion || approvedBackgrounds.find(e=>e.id===d.bgId)?.legacyVersion);renderBackgroundGallery();restoreImage(draft.images?.main,'img-main','img-main-ph');restoreImage(draft.images?.one,'img-1','img-1-ph');restoreImage(draft.images?.two,'img-2','img-2-ph');G('logo-img').src=posterProfile.brand.logo;G('logo-img').style.display='block';G('logo-txt').style.display='none';if(Array.isArray(draft.participants)&&draft.participants.length){setParts(draft.participants.length,draft.participants.map(name=>String(name??'')),true)}else{syncNamesToPanel()}localizeIdentityDefaults();updateSolutionTypeHeading();updateAllCombinedFields();renderFillPanel();qs('.limited').forEach(updateCounterFor);autoWidth(G('poster-class'));autoWidth(G('poster-school'));applyDesign();applyAllGlow();applyLayout();fitPreview()}finally{restoringDraft=false}}
+async function offerRestoreDraft() {
+  restoringDraft = true;
+  const editor = [G('toolbar'), G('sp'), G('wrap')];
+  editor.forEach(element => { element.inert = true; });
+  try {
+    const draft = await posterDrafts.read(localPosterId);
+    if (draft && confirm('נמצאה טיוטה של הפוסטר שנשמרה אוטומטית בדפדפן. לשחזר אותה?')) {
+      await applyDraft(draft);
+    }
+  } catch (error) {
+    console.warn('Poster restore failed', error);
+  } finally {
+    restoringDraft = false;
+    editor.forEach(element => { element.inert = false; });
+  }
+}
+function wireAutosave(){document.addEventListener('input',e=>{if(e.target?.matches?.('#wrap input,#wrap textarea,#sp input,#sp textarea,#sp select'))scheduleAutosave()},true);document.addEventListener('change',e=>{if(e.target?.matches?.('#wrap input,#wrap textarea,#sp input,#sp textarea,#sp select'))scheduleAutosave()},true);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveDraft()})}
+function fitPreview(){if(window.matchMedia?.('print')?.matches)return;const poster=G('poster');if(!poster)return;const narrow=window.innerWidth<=720;const panel=document.body.classList.contains('panel-open')&&!narrow;const reserved=panel?380:40;const available=Math.max(260,window.innerWidth-reserved);const scale=Math.max(.33,Math.min(1,available/824));poster.style.zoom=String(scale);fitSolutionDescription();fitSlogan();refreshContentGlows()}
+function fitPosterAnswers() {
+  const clipped = [];
+  for (const answer of qs('#poster .box textarea:not([hidden]), #poster .numbered-answer')) {
+    answer.style.removeProperty('line-height');
+    answer.style.removeProperty('font-size');
+    const overflows = () => answer.clientHeight > 0 && answer.scrollHeight > answer.clientHeight + 2;
+    if (!overflows()) continue;
+    answer.style.setProperty('line-height', '1.28', 'important');
+    for (let size = Math.floor(parseFloat(getComputedStyle(answer).fontSize)) - 1;
+      overflows() && size >= 10; size -= 1) {
+      answer.style.setProperty('font-size', size + 'px', 'important');
+    }
+    if (overflows()) clipped.push(answer.id);
+  }
+  return clipped;
+}
+
+async function producePdf() {
+  if (!(await backgroundReady)) {
+    alert(BG_ARABIC() ? 'تعذّر تحميل الخلفية للطباعة.' : 'הרקע לא נטען. נסו שוב לפני ההדפסה.');
+    return;
+  }
+  await window.posterEditor.flush();
+  await document.fonts.ready;
+  fitSolutionDescription();
+  fitSlogan();
+  if (fitPosterAnswers().length) {
+    G('poster-submit-status').textContent = BG_ARABIC()
+      ? 'بعض الإجابات لا تتسع للطباعة. اختصروا النص ثم حاولوا مجددًا.'
+      : 'חלק מהתשובות אינן נכנסות בהדפסה. קצרו את הטקסט ונסו שוב.';
+    return;
+  }
+  refreshContentGlows();
+  printTitleBackup = document.title;
+  const project = G('poster-project').value.trim();
+  document.title = project ? project + ' – ' + posterProfile.brand.title : posterProfile.brand.title;
+  window.print();
+}
+const LAYOUT = Object.fromEntries(posterProfile.boxes.map(({ id, left, top, width, height }) => [id, { left, top, width, height }]));
+function positionFlowArrows(){[['c-feedback','c-improvement','arrow-feedback-improvement'],['c-improvement','c-value','arrow-improvement-value']].forEach(([fromId,toId,arrowId])=>{const from=G(fromId),to=G(toId),arrow=G(arrowId);if(!from||!to||!arrow)return;const arrowWidth=28,left=from.offsetLeft+(from.offsetWidth/2)-(arrowWidth/2),gap=2,top=from.offsetTop+from.offsetHeight+gap,end=to.offsetTop-gap,height=Math.max(14,end-top);Object.assign(arrow.style,{left:left+'px',top:top+'px',height:height+'px'})})}
+function applyLayout(){Object.entries(LAYOUT).forEach(([id,p])=>{const el=G(id);if(!el)return;Object.assign(el.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'})});const fb=LAYOUT['c-feedback'];Object.assign(G('process-surface').style,{left:fb.left+'px',top:posterProfile.processSurface.top+'px',width:fb.width+'px',height:posterProfile.processSurface.height+'px'});imageSlots['main-image-box']={...LAYOUT['main-image-box']};imageSlots['img-pair']={...LAYOUT['img-pair']};if(G('poster')?.offsetWidth)layoutPosterHeader();else{updatePosterImageLayout();positionFlowArrows()}}function togglePanel(){document.body.classList.toggle('panel-open');setTimeout(fitPreview,230)}function openTab(name){document.body.classList.add('panel-open');setTimeout(fitPreview,230);qs('.sptab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));qs('.tp').forEach(p=>p.classList.toggle('active',p.id==='tab-'+name));if(name==='content')renderFillPanel()}
+const FILL_FIELDS = posterProfile.questions.map(field => ({ ...field, label: field.label.he, kind: field.kind === "productType" ? "select" : field.kind === "text" ? "input" : "textarea", combine: posterProfile.answerGroups.find(group => group.fields.includes(field.id))?.boxId.slice(2) }));
+function panelCounterText(src){const max=parseInt(src?.dataset?.max||src?.getAttribute?.('maxlength')||0,10);if(!max)return editorText('חופשי');return `${(src.value||'').length}/${max}`}function updatePanelCounter(id){const src=G(id),c=G('panel-counter-'+id);if(!src||!c)return;const max=parseInt(src.dataset.max||src.getAttribute('maxlength')||0,10);c.textContent=panelCounterText(src);c.classList.toggle('full',!!max&&(src.value||'').length>=max);c.classList.toggle('good',!!max&&(src.value||'').length>0&&(src.value||'').length<max)}
+const COMBINED_FIELDS = Object.fromEntries(posterProfile.answerGroups.map(group => [group.boxId.slice(2), { ids: group.fields, outs: group.fields.map(id => id + "-out"), placeholders: group.placeholders, max: group.maxLength }]));
+function updateCombinedField(key){const cfg=COMBINED_FIELDS[key];if(!cfg)return;let total=0,hasText=false;cfg.ids.forEach((id,i)=>{const src=G(id),out=G(cfg.outs[i]),val=(src?.value||'').trim();total+=(src?.value||'').length;if(val)hasText=true;if(out)out.textContent=val||editorText(cfg.placeholders[i]);updatePanelCounter(id)});const display=G(key);if(display)display.classList.toggle('empty',!hasText);qs(`.counter[data-for="${key}"]`).forEach(c=>{c.textContent=`${total}/${cfg.max}`;c.classList.toggle('full',total>=cfg.max);c.classList.toggle('good',total>0&&total<cfg.max)})}function updateAllCombinedFields(){Object.keys(COMBINED_FIELDS).forEach(updateCombinedField);updateSlogan()}function syncPanelField(id){const src=G(id),dst=G('panel-'+id);if(!src||!dst||document.activeElement===dst)return;dst.value=src.value||'';updatePanelCounter(id)}
+const SOLUTION_TYPES = posterProfile.productTypes.map(({ id, label }) => [id, label.he]);
+function solutionTypeLabel(){const choice=SOLUTION_TYPES.find(([id])=>id===G('solution-type').value);return choice?editorText(choice[1]):''}
+const imageSlots={'main-image-box':{...LAYOUT['main-image-box']},'img-pair':{...LAYOUT['img-pair']}};
+function updatePosterImageLayout(){
+ const kind=G('solution-type').value;
+ const product = posterProfile.productTypes.find(item => item.id === kind);
+ const [axisX, axisY] = product?.imageAspectRatio.split(':').map(Number) ?? [0, 1];
+ const ratio = axisX / axisY;
+ const fit=(width,height)=>ratio?{width:Math.min(width,height*ratio),height:Math.min(height,width/ratio)}:{width,height};
+ for(const [id,pair] of [['main-image-box',false],['img-pair',true]]){
+  const single=pair && product?.secondarySlots === 1;
+  const original=imageSlots[id];
+  const pairGap=pair && product?.spreadSecondarySlots ? Math.max(10, original.width - 2 * original.height * ratio) : 10;
+  const size=fit(pair&&!single?(original.width-pairGap)/2:original.width,original.height);
+  const width=pair&&!single?size.width*2+pairGap:size.width,height=size.height;
+  if(pair){G('image-box-2').style.display=single?'none':'';G(id).style.gridTemplateColumns=single?'1fr':'1fr 1fr';G(id).style.gap=pairGap+'px';G(id).style.direction=product?.imageDirection ?? '';}
+  Object.assign(G(id).style,{left:(original.left+(original.width-width)/2)+'px',top:(original.top+(original.height-height)/2)+'px',width:width+'px',height:height+'px'});
+ }
+}
+function fitSlogan(){G('slogan-output').style.fontSize='15px'}
+function updateSlogan(){G('slogan-output').firstElementChild.textContent=(G('slogan').value||'').replace(/\s+/g,' ').trim();fitSlogan()}
+function placeColumn(boxes,top,bottom){
+ const n=boxes.length,nGaps=Math.max(1,n-1);
+ const start=Math.round(top),end=Math.round(bottom);
+ const sum=boxes.reduce((s,b)=>s+b.h,0);
+ const free=Math.max(0,end-start-sum),base=Math.floor(free/nGaps);
+ let rem=free-base*nGaps;
+ const gaps=Array(nGaps).fill(base);
+ // Uniform vertical gaps (±1px). Keep the first two gaps identical for the top trio.
+ if(nGaps>=2){
+  for(let i=nGaps-1;i>=2&&rem>0;i--,rem--) gaps[i]++;
+  while(rem>=2){gaps[0]++;gaps[1]++;rem-=2}
+  if(rem>0){gaps[nGaps-1]++;rem=0}
+ }else if(nGaps===1){gaps[0]+=rem;rem=0}
+ let y=start;const placed=[];
+ for(let i=0;i<n;i++){
+  placed.push({...boxes[i],top:y});
+  y+=boxes[i].h+(i<nGaps?gaps[i]:0);
+ }
+ return {placed,gap:gaps[0]||0};
+}
+// App layout: two aligned question rows, three equally sized phone screens,
+ // then two balanced columns. Existing image nodes and saved IDs stay intact.
+function reflowAppPoster(contentTop,contentBottom){
+ const left=LAYOUT['c-solution'],right=LAYOUT['c-problem'],bottom=Math.round(contentBottom),start=Math.round(contentTop);
+ const gap=12,row1=LAYOUT['c-solution'].height,row2=LAYOUT['c-use'].height,processH=posterProfile.processSurface.height,researchH=LAYOUT['c-research'].height;
+ const lowerH=processH+gap+researchH;
+ const imageTop=start+row1+gap+row2+gap;
+ const lowerTop=bottom-lowerH;
+ const imageH=Math.max(1,Math.min(280,lowerTop-gap-imageTop));
+ const imageW=imageH*9/16;
+ const fullW=right.left+right.width-left.left;
+ // Three screens with equal outer and inner horizontal spacing.
+ const screenGap=(fullW-3*imageW)/4;
+ const screenTop=imageTop+(lowerTop-gap-imageTop-imageH)/2;
+ const place=(id,x,y,w,h)=>Object.assign(G(id).style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+ place('c-solution',left.left,start,left.width,row1);
+ place('c-problem',right.left,start,right.width,row1);
+ place('c-use',left.left,start+row1+gap,left.width,row2);
+ place('c-target',right.left,start+row1+gap,right.width,row2);
+ imageSlots['main-image-box']={left:left.left+screenGap,top:screenTop,width:imageW,height:imageH};
+ imageSlots['img-pair']={left:left.left+2*screenGap+imageW,top:screenTop,width:2*imageW+screenGap,height:imageH};
+ const fb=LAYOUT['c-feedback'],inset=8,boxH=LAYOUT['c-feedback'].height,between=(processH-2*inset-3*boxH)/2;
+ place('process-surface',fb.left,lowerTop,fb.width,processH);
+ ['c-feedback','c-improvement','c-value'].forEach((id,i)=>place(id,fb.left,lowerTop+inset+i*(boxH+between),fb.width,boxH));
+ place('c-research',left.left,bottom-researchH,left.width,researchH);
+ const lowerRight=placeColumn(['c-question','c-findings','c-requirements'].map(id=>({id,h:LAYOUT[id].height})),lowerTop,bottom);
+ lowerRight.placed.forEach(item=>place(item.id,right.left,item.top,right.width,item.h));
+ const slogan=LAYOUT['c-slogan'];place('c-slogan',slogan.left,slogan.top,slogan.width,slogan.height);
+ updatePosterImageLayout();
+ positionFlowArrows();
+}
+function reflowPosterBody(contentTop,contentBottom){
+ if (posterProfile.layoutMode === 'fixed') { updatePosterImageLayout(); positionFlowArrows(); return; }
+ const product = posterProfile.productTypes.find(item => item.id === G('solution-type').value);
+ if (product?.layout === 'three-screens') { reflowAppPoster(contentTop, contentBottom); return; }
+ const col=LAYOUT['c-solution'],extra=Math.max(0,(contentBottom-contentTop)-(contentBottom-Math.min(LAYOUT['c-problem'].top,LAYOUT['c-solution'].top)));
+ const mainBase=LAYOUT['main-image-box'].height,pairBase=LAYOUT['img-pair'].height;
+ const mainGrow=Math.min(mainBase*.18,extra*.45),pairGrow=Math.min(pairBase*.18,extra*.4);
+ const web = product?.layout === 'single-secondary';
+ const processBoxH=LAYOUT['c-feedback'].height,processH=posterProfile.processSurface.height;
+ const mainSize=web?Math.min(156,Math.max(100,Math.round((contentBottom-contentTop)-LAYOUT['c-solution'].height-LAYOUT['c-use'].height-LAYOUT['c-research'].height-processH-32))):Math.round(mainBase+mainGrow);
+ const pairH=web?Math.min(180,Math.round(156+extra*.25)):Math.round(pairBase+pairGrow);
+ // Keep a stable process-unit footprint; remaining slack balances the gaps above it.
+ const right=placeColumn([
+  {id:'c-problem',h:LAYOUT['c-problem'].height},
+  {id:'c-target',h:LAYOUT['c-target'].height},
+  {id:'c-question',h:LAYOUT['c-question'].height},
+  {id:'img-pair',h:pairH,slot:true},
+  ...(!web?[{id:'c-research',h:LAYOUT['c-research'].height}]:[]),
+  {id:'c-findings',h:LAYOUT['c-findings'].height},
+  {id:'c-requirements',h:LAYOUT['c-requirements'].height},
+ ],contentTop,contentBottom);
+ const left=placeColumn([
+  {id:'c-solution',h:LAYOUT['c-solution'].height},
+  ...(web?[
+   {id:'c-use',h:LAYOUT['c-use'].height},
+   {id:'main-image-box',h:mainSize,slot:true},
+   {id:'c-research',h:LAYOUT['c-research'].height}
+  ]:[
+   {id:'main-image-box',h:mainSize,slot:true},
+   {id:'c-use',h:LAYOUT['c-use'].height}
+  ]),
+  {id:'_process',h:processH},
+ ],contentTop,contentBottom);
+ for(const item of [...right.placed,...left.placed]){
+  if(item.id==='_process')continue;
+  const base=LAYOUT[item.id];
+  if(item.slot){
+   if(item.id==='main-image-box'){
+    const width=Math.min(col.width,web?mainSize*16/9:mainSize);
+    imageSlots[item.id]={left:col.left+(col.width-width)/2,top:item.top,width,height:mainSize};
+   }else imageSlots[item.id]={left:base.left,top:item.top,width:base.width,height:item.h};
+   continue;
+  }
+  Object.assign(G(item.id).style,{left:(web&&item.id==='c-research'?col.left:base.left)+'px',top:Math.round(item.top)+'px',width:base.width+'px',height:item.h+'px'});
+ }
+ let processTop=Math.round(left.placed.find(item=>item.id==='_process').top);
+ const fb=LAYOUT['c-feedback'];
+ // Pin surface to the shared column end; equal 8px outer insets + equal mid gaps.
+ let surfaceH=Math.round(contentBottom)-processTop;
+ // Drop 1px from the top when needed so both outer insets stay exactly 8px.
+ if(((surfaceH-3*processBoxH-16)&1)===1){processTop+=1;surfaceH-=1}
+ const topInset=8,between=(surfaceH-3*processBoxH-2*topInset)/2;
+ Object.assign(G('process-surface').style,{left:fb.left+'px',top:processTop+'px',width:fb.width+'px',height:surfaceH+'px'});
+ ['c-feedback','c-improvement','c-value'].forEach((id,i)=>{
+  Object.assign(G(id).style,{left:fb.left+'px',top:Math.round(processTop+topInset+i*(processBoxH+between))+'px',width:fb.width+'px',height:processBoxH+'px'});
+ });
+ Object.assign(G('c-slogan').style,{left:LAYOUT['c-slogan'].left+'px',top:LAYOUT['c-slogan'].top+'px',width:LAYOUT['c-slogan'].width+'px',height:LAYOUT['c-slogan'].height+'px'});
+ updatePosterImageLayout();
+ positionFlowArrows();
+}
+const LOGO_HEADER={height:72,taasi:52,schoolMaxH:52,schoolMaxW:96,padRight:14,padLeft:34,padY:10,gap:10,divider:1,maxWidth:220,diag:34,curve:16};
+let logoHeaderStrokeManual=false;
+function logoHeaderSettings(){
+ const show=(G('logo-frame-show')?.value||'on')!=='off';
+ const ornament=(G('logo-frame-ornament')?.value||'on')!=='off';
+ const fill=/^#[0-9a-f]{6}$/i.test(G('logo-frame-color')?.value||'')?G('logo-frame-color').value:'#f3f6fa';
+ const stroke=/^#[0-9a-f]{6}$/i.test(G('logo-frame-stroke')?.value||'')?G('logo-frame-stroke').value:(G('border-color')?.value||'#58e7ff');
+ const opacity=clamp(parseInt(G('logo-frame-opacity')?.value||'92',10),30,100);
+ return {show,ornament,fill,stroke,opacity};
+}
+function updateLogoHeaderSvg(width,height){
+ const svg=G('logo-header-svg');if(!svg)return;
+ const cfg=logoHeaderSettings();
+ const w=Math.max(76,Math.round(width)),h=Math.round(height||LOGO_HEADER.height);
+ const diag=Math.min(LOGO_HEADER.diag,Math.round(w*0.28)),curve=Math.min(LOGO_HEADER.curve,Math.round(h*0.3));
+ const tipY=Math.round(h*0.62);
+ // Geometric path in absolute px so stroke width stays sharp when width changes.
+ const fillPath=`M ${w} 0 L ${diag} 0 L 0 ${tipY} Q 0 ${h} ${curve} ${h} L ${w} ${h} Z`;
+ const strokePath=`M ${diag} 0 L 0 ${tipY} Q 0 ${h} ${curve} ${h} L ${w} ${h}`;
+ const gradId='logoHeaderGrad';
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ svg.setAttribute('width',String(w));
+ svg.setAttribute('height',String(h));
+ svg.innerHTML=`<defs><linearGradient id="${gradId}" x1="0%" y1="0%" x2="88%" y2="100%"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="${cfg.fill}"/><stop offset="100%" stop-color="#cfd6e0"/></linearGradient></defs><path d="${fillPath}" fill="url(#${gradId})"/><path d="${strokePath}" fill="none" stroke="${cfg.stroke}" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"/>`;
+ const ornament=G('logo-header-ornament');
+ if(ornament)ornament.style.color=cfg.stroke;
+}
+function layoutLogoHeader(){
+ const area=G('logo-header')||document.querySelector('#poster .logo-area');
+ const schoolBox=G('school-logo-box'),schoolImg=G('school-logo-img'),logoBox=G('logo-box'),divider=G('logo-header-divider');
+ if(!area||!logoBox)return;
+ const cfg=logoHeaderSettings();
+ const poster=G('poster');
+ const maxWidth=Math.min(LOGO_HEADER.maxWidth,Math.max(96,Math.round((poster?.offsetWidth||794)*0.38)));
+ area.style.maxWidth=maxWidth+'px';
+ area.classList.toggle('is-frame-on',cfg.show);
+ area.classList.toggle('is-frame-off',!cfg.show);
+ area.classList.toggle('is-ornament-off',!cfg.ornament);
+ area.style.setProperty('--logo-header-fill',cfg.fill);
+ area.style.setProperty('--logo-header-stroke',cfg.stroke);
+ area.style.setProperty('--logo-header-opacity',String(cfg.opacity/100));
+ if(G('logo-frame-op-v'))G('logo-frame-op-v').textContent=cfg.opacity+'%';
+ Object.assign(logoBox.style,{width:LOGO_HEADER.taasi+'px',height:LOGO_HEADER.taasi+'px',visibility:'visible'});
+ const hasSchool=Boolean(schoolBox&&!schoolBox.hidden&&schoolImg?.getAttribute('src'));
+ if(divider)divider.hidden=!hasSchool;
+ let schoolW=0,schoolH=0;
+ if(hasSchool){
+  const natW=schoolImg.naturalWidth||LOGO_HEADER.schoolMaxH,natH=schoolImg.naturalHeight||LOGO_HEADER.schoolMaxH;
+  const ratio=natW/Math.max(1,natH);
+  schoolH=LOGO_HEADER.schoolMaxH;
+  schoolW=Math.min(LOGO_HEADER.schoolMaxW,schoolH*ratio);
+  // Reserve room for Taasiyeda + chrome so a wide school logo shrinks instead of overflowing the title.
+  const chrome=LOGO_HEADER.padLeft+LOGO_HEADER.padRight+LOGO_HEADER.taasi+LOGO_HEADER.gap+LOGO_HEADER.divider+LOGO_HEADER.gap;
+  const allowed=Math.max(36,maxWidth-chrome);
+  if(schoolW>allowed){schoolW=allowed;schoolH=Math.min(LOGO_HEADER.schoolMaxH,schoolW/Math.max(ratio,0.01));}
+  Object.assign(schoolBox.style,{width:Math.round(schoolW)+'px',height:Math.round(schoolH)+'px',display:''});
+ }else if(schoolBox){
+  schoolBox.style.width='';schoolBox.style.height='';
+ }
+ const contentW=LOGO_HEADER.padLeft+LOGO_HEADER.padRight+LOGO_HEADER.taasi+(hasSchool?LOGO_HEADER.gap+LOGO_HEADER.divider+LOGO_HEADER.gap+Math.round(schoolW):0);
+ const width=Math.min(maxWidth,Math.max(76,contentW));
+ area.style.width=width+'px';
+ area.style.height=LOGO_HEADER.height+'px';
+ updateLogoHeaderSvg(width,LOGO_HEADER.height);
+}
+// Title at mid-logo; names stay one line above content; body reflows into the freed space.
+function layoutPosterHeader(){
+ const poster=G('poster'),title=G('poster-project'),desc=G('short-desc-box'),heading=G('solution-description-heading'),names=G('poster-students'),hdr=G('p-hdr'),logo=G('logo-box');
+ if(!poster.offsetWidth)return;
+ layoutLogoHeader();
+ const fitField=field=>{field.style.height='0px';const height=field.scrollHeight;field.style.height=height+'px';return height;};
+ const titleHeight=fitField(title),namesHeight=fitField(names);
+ const scale=poster.getBoundingClientRect().width/poster.offsetWidth||1;
+ const descHeight=Math.ceil(heading.firstElementChild.getBoundingClientRect().height/scale)+4;
+ const lineGap=18,preferredContentGap=lineGap*2,tightGap=4,barHeight=34,namesBoxHeight=namesHeight+8;
+ const sloganTop=LAYOUT['c-slogan'].top,contentBottom=sloganTop-lineGap;
+ const baseContentTop=Math.min(LAYOUT['c-problem'].top,LAYOUT['c-solution'].top),minSpan=contentBottom-baseContentTop;
+ const posterRect=poster.getBoundingClientRect(),logoRect=logo.getBoundingClientRect();
+ const logoMidY=(logoRect.top+logoRect.height/2-posterRect.top)/scale;
+ const cascade=(titleTop,contentGap)=>({
+  titleTop,
+  descTop:titleTop+titleHeight+tightGap,
+  barTop:titleTop+titleHeight+tightGap+descHeight+lineGap,
+  namesTop:titleTop+titleHeight+tightGap+descHeight+lineGap+barHeight+tightGap,
+  contentTop:titleTop+titleHeight+tightGap+descHeight+lineGap+barHeight+tightGap+namesBoxHeight+contentGap,
+  contentGap
+ });
+ let packed=cascade(logoMidY,preferredContentGap);
+ if(contentBottom-packed.contentTop<minSpan){
+  // Keep the body at its minimum span and pack the header above it.
+  let contentTop=contentBottom-minSpan,contentGap=preferredContentGap;
+  let namesTop=contentTop-contentGap-namesBoxHeight;
+  let barTop=namesTop-tightGap-barHeight;
+  let descTop=barTop-lineGap-descHeight;
+  let titleTop=descTop-tightGap-titleHeight;
+  if(titleTop<0){
+   contentGap=lineGap;
+   namesTop=contentTop-contentGap-namesBoxHeight;
+   barTop=namesTop-tightGap-barHeight;
+   descTop=barTop-lineGap-descHeight;
+   titleTop=descTop-tightGap-titleHeight;
+  }
+  if(titleTop<0) packed=cascade(0,lineGap);
+  else packed={titleTop,descTop,barTop,namesTop,contentTop,contentGap};
+ }
+ const {titleTop,descTop,barTop,namesTop,contentTop}=packed;
+ // The header host stays in place so the approved logo coordinates do too.
+ Object.assign(title.style,{position:'absolute',top:(titleTop-hdr.offsetTop)+'px'});
+ Object.assign(desc.style,{top:descTop+'px',height:descHeight+'px'});
+ Object.assign(G('p-bar').style,{top:barTop+'px',height:barHeight+'px'});
+ Object.assign(G('p-names').style,{top:namesTop+'px',height:namesBoxHeight+'px'});
+ reflowPosterBody(contentTop,contentBottom);
+ fitPosterAnswers();
+ measureGlow('title');
+}
+function fitSolutionDescription(){G('solution-description-heading').style.fontSize='13px';layoutPosterHeader();measureGlow('desc')}
+function updateSolutionDescription(){const label=solutionTypeLabel();G('poster-solution-type').textContent=label?label+': ':'';G('poster-solution-description').textContent=G('short-desc').value||'';fitSolutionDescription()}
+function updateSolutionTypeHeading(){updateSolutionDescription();updatePosterImageLayout()}
+function renderSolutionTypeCard(list){
+ const card=document.createElement('div');card.className='edit-card';
+ const label=document.createElement('label');label.htmlFor='panel-solution-type';label.textContent=editorText(FILL_FIELDS.find(field => field.kind === 'select').label);
+ const select=document.createElement('select');select.id='panel-solution-type';
+ for(const [value,text] of [['','בחרו סוג פתרון'],...SOLUTION_TYPES]){const option=document.createElement('option');option.value=value;option.textContent=editorText(text);select.append(option)}
+ select.value=G('solution-type').value;select.disabled=Boolean(cloudEditor?.readOnly);
+ select.addEventListener('change',()=>{G('solution-type').value=select.value;updateSolutionTypeHeading();scheduleAutosave()});
+ card.append(label,select);list.append(card);updateSolutionTypeHeading();
+}
+function renderFillPanel(){const list=G('fill-list');if(!list)return;list.innerHTML='';const fillGroups=posterProfile.fillGroups;let group=null,groupEnd=null;FILL_FIELDS.forEach(f=>{if(fillGroups[f.id]){const [heading,end]=fillGroups[f.id];group=document.createElement('section');group.className='fill-question-group';if(f.id==='solution-type')group.classList.add('fill-solution-group');const title=document.createElement('h3');title.className='fill-question-heading';title.textContent=editorText(heading);group.append(title);list.append(group);groupEnd=end;}const parent=group||list;const src=G(f.id);if(!src)return;if(f.kind==='select'){renderSolutionTypeCard(parent);return}const max=parseInt(src.dataset.max||src.getAttribute('maxlength')||0,10),card=document.createElement('div');card.className='edit-card';const isInput=f.kind==='input',fieldHtml=isInput?`<input id="panel-${f.id}" type="text" ${max?`maxlength="${max}"`:''} value="${esc(src.value||'')}">`:`<textarea id="panel-${f.id}" rows="${f.rows||2}" ${max?`maxlength="${max}"`:''}>${esc(src.value||'')}</textarea>`;card.innerHTML=`<label for="panel-${f.id}">${esc(editorText(f.label))}</label>${fieldHtml}<small id="panel-counter-${f.id}" class="panel-counter" dir="ltr">${esc(panelCounterText(src))}</small>`;parent.appendChild(card);if(f.id==='poster-project')card.classList.add('fill-project');if(f.id==='poster-class')card.classList.add('fill-identity-start');if(f.id==='problem')card.classList.add('fill-problem-start');if(f.id===groupEnd){group=null;groupEnd=null;}const panelField=G('panel-'+f.id);panelField.setAttribute('aria-describedby','panel-counter-'+f.id);panelField.readOnly=Boolean(cloudEditor?.readOnly);panelField.addEventListener('input',()=>{src.value=panelField.value;if(src.classList.contains('limited'))updateCounterFor(src);if(f.combine)updateCombinedField(f.combine);fitPosterAnswers();if(src.id==='poster-class'||src.id==='poster-school')autoWidth(src);if(src.id==='poster-students')syncNamesToPanel();updatePanelCounter(src.id)});if(f.combine)updateCombinedField(f.combine);updatePanelCounter(f.id);if(!isInput){const fit=()=>{panelField.style.height='auto';panelField.style.height=Math.max(76,panelField.scrollHeight)+'px'};panelField.addEventListener('input',fit);fit()}});const images=document.createElement('div');images.className='edit-card poster-image-question';const imageLabel=document.createElement('label');imageLabel.textContent=editorText('תמונות המוצר – הדמיות דיגיטליות של הפתרון המתוכנן.');images.append(imageLabel);for(const [id,label] of [['img-main-file','תמונה ראשית'],['img-1-file','תמונה נוספת 1'],['img-2-file','תמונה נוספת 2']]){const button=document.createElement('button');button.type='button';button.className='pb';button.textContent=editorText(label);button.addEventListener('click',()=>G(id).click());images.append(button)}list.append(images);const actions=document.createElement('div');actions.className='poster-final-actions';actions.innerHTML=`<button id="poster-submit" class="pb ok" type="button">${esc(BG_ARABIC() ? 'حفظ المسودة' : 'שמירת טיוטה')}</button><button id="poster-pdf" class="pb sec" type="button">${esc(editorText('הפקת PDF'))}</button><p id="poster-submit-status" role="status" aria-live="polite"></p>`;list.append(actions);G('poster-submit').disabled=!window.posterSubmit;G('poster-submit').addEventListener('click',()=>window.posterSubmit?.());G('poster-pdf').addEventListener('click',producePdf)}
+function updateCounterFor(el){const max=parseInt(el.dataset.max||el.getAttribute('maxlength')||0,10);if(!max)return;qs(`.counter[data-for="${el.id}"]`).forEach(c=>{c.textContent=`${el.value.length}/${max}`;c.classList.toggle('full',el.value.length>=max);c.classList.toggle('good',el.value.length>0&&el.value.length<max)});if(el.id==='poster-project'){layoutPosterHeader();measureGlow('title');}if(el.id==='short-desc')updateSolutionDescription();if(el.id==='slogan')updateSlogan();syncPanelField(el.id)}function bindLimits(){qs('.limited').forEach(el=>{el.addEventListener('input',()=>updateCounterFor(el));updateCounterFor(el)});['poster-class','poster-school','poster-students'].forEach(id=>{const el=G(id);if(el)el.addEventListener('input',()=>{syncPanelField(id);if(id==='poster-students')syncNamesToPanel()})})}
+let glowState={title:'none',logo:'none',desc:'none'};function updateGlowButtons(kind){['none','light','dark'].forEach(mode=>{const btn=G(`${kind}-glow-${mode}`);if(!btn)return;btn.style.outline=glowState[kind]===mode?'2px solid #2d7ff9':'none'})}function measureGlow(kind){
+ const host=kind==='title'?G('p-hdr'):kind==='desc'?G('short-desc-box'):G('school-logo-box').hidden?G('logo-box'):G('school-logo-box');
+ if(!host?.offsetWidth||!host.offsetHeight)return;
+ const hostRect=host.getBoundingClientRect(),scale=hostRect.width/host.offsetWidth||1;
+ let x=host.offsetWidth/2,y=host.offsetHeight/2,w=0,ht=0;
+ if(kind==='title'){
+  const field=G('poster-project'),value=field.value.trim()||field.placeholder;
+  const style=getComputedStyle(field),ctx=document.createElement('canvas').getContext('2d');
+  ctx.font=field.value.trim()?style.font:getComputedStyle(field,'::placeholder').font;
+  const metric=ctx.measureText(value);const rect=field.getBoundingClientRect();
+  w=Math.min(rect.width/scale,metric.width);ht=field.offsetHeight;
+  x=(rect.left+rect.width/2-hostRect.left)/scale;y=(rect.top+rect.height/2-hostRect.top)/scale;
+ }else if(kind==='desc'){
+  const content=G('solution-description-heading').firstElementChild,range=document.createRange();
+  range.selectNodeContents(content);
+  const rect=range.getBoundingClientRect();
+  if(rect.width&&rect.height){w=rect.width/scale;ht=rect.height/scale;x=(rect.left+rect.width/2-hostRect.left)/scale;y=(rect.top+rect.height/2-hostRect.top)/scale;}
+ }else{
+  const image=host.querySelector('img');
+  if(image?.naturalWidth&&image.naturalHeight){
+   const rect=image.getBoundingClientRect(),ratio=Math.min(rect.width/scale/image.naturalWidth,rect.height/scale/image.naturalHeight);
+   w=image.naturalWidth*ratio;ht=image.naturalHeight*ratio;x=(rect.left+rect.width/2-hostRect.left)/scale;y=(rect.top+rect.height/2-hostRect.top)/scale;
+  }
+ }
+ const pad=kind==='logo'?10:kind==='title'?14:9;
+ host.style.setProperty('--glow-x',x+'px');host.style.setProperty('--glow-y',y+'px');
+ host.style.setProperty('--glow-w',w?Math.min(host.offsetWidth,w+pad*2)+'px':'0px');
+ host.style.setProperty('--glow-h',ht?ht+pad+'px':'0px');
+ host.classList.toggle('glow-empty',!w||!ht);
+}
+function refreshContentGlows(){['title','logo','desc'].forEach(measureGlow)}
+function applyGlow(kind){
+ let mode=glowState[kind]||'none';
+ // Frame already provides contrast; skip logo glow while the tech plate is visible.
+ if(kind==='logo'&&logoHeaderSettings().show)mode='none';
+ const hosts=kind==='logo'?[G('logo-box'),G('school-logo-box')]:[G(kind==='title'?'p-hdr':'short-desc-box')];
+ for(const el of hosts){if(!el)continue;el.classList.remove('glow-light','glow-dark');if(mode!=='none')el.classList.add('glow-'+mode);}
+ measureGlow(kind);updateGlowButtons(kind);
+}
+function setGlow(kind,mode){
+ if(kind==='logo'&&mode!=='none'&&logoHeaderSettings().show&&G('logo-frame-show')){
+  G('logo-frame-show').value='off';layoutLogoHeader();
+ }
+ glowState[kind]=mode;applyGlow(kind);scheduleAutosave()
+}
+function applyAllGlow(){['title','logo','desc'].forEach(applyGlow)}
+function boxOpacityActual(){return Math.round(30+.7*Number(G('box-opacity')?.value??68.5714285714286));}
+function applyDesign(){const bg=G('bg-color').value,border=G('border-color').value,border2=posterProfile.theme.secondaryBorder,qc=G('q-color').value,tc=G('t-color').value,op=boxOpacityActual();document.documentElement.style.setProperty('--arrow-color',G('arrow-color').value);document.documentElement.style.setProperty('--poster-bg',bg);document.documentElement.style.setProperty('--border',border);document.documentElement.style.setProperty('--border-2',border2);document.documentElement.style.setProperty('--project-color',G('project-color').value);document.documentElement.style.setProperty('--description-color',G('description-color').value);document.documentElement.style.setProperty('--slogan-color',G('slogan-color').value);document.documentElement.style.setProperty('--title',qc);document.documentElement.style.setProperty('--text',tc);document.documentElement.style.setProperty('--accent',border);document.documentElement.style.setProperty('--box-bg',`rgba(8,18,44,${parseInt(op,10)/100})`);qs('#poster .box,#poster .image-box').forEach(e=>e.style.borderColor=border);qs('#p-bar,#p-names').forEach(e=>e.style.border=`1px solid ${border}`);qs('#p-bar .bar-div').forEach(e=>e.style.background=`linear-gradient(180deg,rgba(88,231,255,.15),${border},rgba(179,102,255,.75))`);G('box-op-v').textContent=Math.round(Number(G('box-opacity').value))+'%';G('poster-project').style.fontSize=SZ.h+'px';const compact='#c-feedback,#c-improvement,#c-value';qs('.bq').forEach(e=>e.style.fontSize=(e.closest(compact)?13:SZ.q)+'px');qs('.box textarea,.box input[type=text],.numbered-answer').forEach(e=>e.style.fontSize=(e.closest(compact)?11:SZ.t)+'px');qs('#poster-class,#poster-school').forEach(e=>e.style.fontSize='13px');G('poster-students').style.fontSize='12px';fitSolutionDescription();qs('#p-bar label,#p-bar input').forEach(e=>e.style.color=tc);G('poster-students').style.color=tc;fitSlogan();if(!logoHeaderStrokeManual&&G('logo-frame-stroke'))G('logo-frame-stroke').value=border;layoutLogoHeader();applyGlow('logo')}
+function wireDesign(){['border-color','project-color','description-color','q-color','t-color','slogan-color','arrow-color','box-opacity'].forEach(id=>G(id).addEventListener('input',applyDesign));['logo-frame-show','logo-frame-ornament'].forEach(id=>G(id)?.addEventListener('change',()=>{if(id==='logo-frame-show'&&G('logo-frame-show').value==='on'&&glowState.logo!=='none'){glowState.logo='none'}applyDesign();scheduleAutosave()}));G('logo-frame-color')?.addEventListener('input',()=>{applyDesign();scheduleAutosave()});G('logo-frame-stroke')?.addEventListener('input',()=>{logoHeaderStrokeManual=true;applyDesign();scheduleAutosave()});G('logo-frame-opacity')?.addEventListener('input',()=>{applyDesign();scheduleAutosave()});renderBackgroundGallery()}const pendingImageReads=new Set();function loadImg(inp,imgId,phId){if(!inp.files?.[0])return;const pending=new Promise((resolve,reject)=>{const r=new FileReader();r.onload=e=>{const img=G(imgId);img.src=e.target.result;img.classList.add('show');G(phId).style.display='none';scheduleAutosave();resolve()};r.onerror=()=>reject(r.error);r.readAsDataURL(inp.files[0])});pendingImageReads.add(pending);pending.finally(()=>pendingImageReads.delete(pending)).catch(()=>{})}function autoWidth(inp){const m=document.createElement('span');m.style.cssText='position:fixed;visibility:hidden;white-space:pre;font:'+getComputedStyle(inp).font;m.textContent=inp.value||inp.placeholder||'x';document.body.appendChild(m);inp.style.width=Math.max(38,Math.min(220,m.offsetWidth+8))+'px';m.remove()}
+function setParts(n,names=[],skipSync=false){n=clamp(parseInt(n)||1,1,8);G('pc-cnt').value=String(n);const wrap=G('pcf');const previous=qs('.prow input',wrap).map(input=>input.value);wrap.replaceChildren();const vals=names.length?names:previous;for(let i=1;i<=n;i++){const row=document.createElement('div');row.className='prow';row.innerHTML=`<span>${BG_ARABIC()?'ط':'ת'}${i}</span><input type="text" placeholder="${editorText('שם')}" value="${esc(vals[i-1]||'')}">`;row.querySelector('input').addEventListener('input',syncNames);wrap.appendChild(row)}if(!skipSync){syncNames();scheduleAutosave()}}function syncNames(){const text=qs('.prow input').map(i=>i.value.trim()).filter(Boolean).join(', ');G('poster-students').value=text;layoutPosterHeader()}function syncNamesToPanel(){const names=G('poster-students').value.split(/[,،;\n]+/).map(s=>s.trim()).filter(Boolean);setParts(Math.max(1,names.length||1),names.length?names:[''],true);layoutPosterHeader()}function clearPoster(){if(cloudEditor?.readOnly)return;if(!confirm(editorText('לנקות את כל התוכן?')))return;qs('#wrap input[type=text], #wrap textarea, #sp input[type=text], #sp textarea').forEach(el=>{if(el.id!=='poster-students'&&!el.readOnly)el.value=''});G('solution-type').value='';updateSolutionTypeHeading();G('poster-students').value='';qs('#poster img:not(#approved-bg-image)').forEach(img=>{if(img.id==='logo-img'){img.src=posterProfile.brand.logo;img.style.display='block'}else{img.removeAttribute('src');img.classList.remove('show')}});qs('.iph').forEach(ph=>ph.style.display='flex');G('logo-txt').style.display='none';setParts(1,[]);updateAllCombinedFields();renderFillPanel();if(cloudEditor){scheduleAutosave();return}clearTimeout(autosaveTimer);draftDirty=false;queueLocalWrite(()=>posterDrafts.remove(localPosterId)).catch(error=>console.warn('Poster draft could not be cleared',error))}
+captureEditorLanguage();setParts(1);bindLimits();wireDesign();applyDesign();applyAllGlow();updateAllCombinedFields();renderFillPanel();wireAutosave();window.addEventListener('resize',()=>{positionFlowArrows();fitPreview()});window.addEventListener('beforeprint',()=>{if(G('poster'))G('poster').style.zoom='1';fitSolutionDescription();fitSlogan();refreshContentGlows()});document.fonts?.ready.then(()=>{fitSolutionDescription();fitSlogan();refreshContentGlows()});G('logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});G('school-logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});window.addEventListener('afterprint',()=>{if(printTitleBackup){document.title=printTitleBackup;printTitleBackup=''}fitPreview()});if(window.ResizeObserver){const ro=new ResizeObserver(()=>layoutLogoHeader());const area=G('logo-header');if(area)ro.observe(area)}applyLayout();layoutLogoHeader();autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();
+applyEditorLanguage();
+window.addEventListener('poster:language-changed', applyEditorLanguage);
+G('poster').addEventListener('input', fitPosterAnswers);
+// Account for a wrapping toolbar on small laptop screens and after switching languages.
+function updateEditorToolbarHeight(){
+  const height=G('toolbar').offsetHeight;
+  if(height>0)document.documentElement.style.setProperty('--editor-toolbar-height',height+'px');
+}
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(updateEditorToolbarHeight).observe(G('toolbar'));
+window.addEventListener('resize',updateEditorToolbarHeight);
+updateEditorToolbarHeight();
+const blankPoster = collectDraft();
+window.posterEditor = {
+  async open({ id = null, draft, save, readOnly = false, defaults = null } = {}) {
+    document.body.classList.remove('poster-access-mode');
+    identityDefaults=defaults;
+    clearTimeout(autosaveTimer);
+    draftDirty = false;
+    localPosterId = id;
+    cloudEditor = save ? { save, readOnly } : null;
+    const elements = [G('toolbar'), G('sp'), G('wrap')];
+    elements.forEach(element => { element.hidden = false; });
+    G('poster-access').hidden = true;
+    await applyDraft({
+      ...blankPoster,
+      ...draft,
+      values: Object.fromEntries(Object.keys(blankPoster.values)
+        .map(key => [key, draft?.values?.[key] ?? blankPoster.values[key]])),
+      design: { ...blankPoster.design, ...draft?.design, projectColor: draft?.design?.projectColor ?? draft?.design?.qColor ?? blankPoster.design.projectColor, bgVersion: draft?.design?.bgVersion ?? (draft?.design?.bgId ? approvedBackgrounds.find(e=>e.id===draft.design.bgId)?.legacyVersion : blankPoster.design.bgVersion) },
+      images: draft?.images ?? blankPoster.images,
+      participants: draft?.participants ?? blankPoster.participants,
+    });
+    // The viewing and printing controls sit outside the noninteractive poster.
+    G('poster').inert = readOnly;
+    G('sp').inert = readOnly;
+    G('sp').hidden = readOnly;
+    G('toolbar').querySelector('.tb-acts').classList.toggle('poster-read-only', readOnly);
+    for (const field of ['poster-school', 'poster-class']) {
+      G(field).readOnly = readOnly;
+      const panelField = G('panel-' + field);
+      if (panelField) panelField.readOnly = readOnly;
+    }
+    document.body.classList.toggle('panel-open', !readOnly);
+    restoringDraft = false;
+    if (id === null) await offerRestoreDraft();
+    fitPreview();
+  },
+  async close({ flush = true } = {}) {
+    if (flush) await saveDraft();
+    restoringDraft = true;
+    cloudEditor = null;
+    [G('sp'), G('wrap')].forEach(element => { element.hidden = true; });
+    G('toolbar').hidden=false;document.body.classList.add('poster-access-mode');
+    G('toolbar').querySelector('.poster-cloud-toolbar').replaceChildren();
+    G('poster-access').hidden = false;
+  },
+  save: saveDraft,
+  async flush() { if (cloudEditor?.readOnly) return true; await Promise.all([...pendingImageReads]); await saveDraft(); return !draftDirty; },
+  async schoolLogo(source) {
+    const image=G('school-logo-img'),box=G('school-logo-box');
+    box.hidden=true;image.removeAttribute('src');
+    if(source){image.src=source;await image.decode();box.hidden=false;}
+    layoutLogoHeader();applyGlow('logo');layoutPosterHeader();
+  },
+  markChanged: scheduleAutosave,
+  hasUnsavedChanges: () => draftDirty,
+};
+
+(() => {
+  const btn = document.getElementById('backToTop');
+  if (!btn) return;
+
+  const placeAboveBottomBar = () => {
+    const bars = [...document.querySelectorAll('.actions, .bar')];
+    const fixedBar = bars.find(el => getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().bottom >= window.innerHeight - 3);
+    btn.style.bottom = fixedBar ? (fixedBar.getBoundingClientRect().height + 12) + 'px' : '18px';
+  };
+
+  const update = () => {
+    btn.classList.toggle('is-visible', window.scrollY > 260);
+  };
+
+  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', placeAboveBottomBar);
+  placeAboveBottomBar();
+  update();
+})();

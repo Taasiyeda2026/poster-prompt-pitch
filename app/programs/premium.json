@@ -1,0 +1,902 @@
+{
+  "schemaVersion": 1,
+  "program": "premium",
+  "activityMappingExample": {
+    "gefenNumbers": [
+      "960",
+      "52279"
+    ],
+    "validation": "server-only",
+    "season": {
+      "mode": "explicit-allowlist",
+      "values": [
+        "school_2027"
+      ],
+      "status": "prototype-fixture"
+    }
+  },
+  "questions": [
+    {
+      "id": "poster-project",
+      "label": {
+        "he": "שם המיזם"
+      },
+      "kind": "text",
+      "maxLength": 40,
+      "bindTo": "poster-project",
+      "placeholder": "שם המיזם",
+      "accessibleLabel": "שם המיזם"
+    },
+    {
+      "id": "solution-type",
+      "label": {
+        "he": "סוג המוצר"
+      },
+      "kind": "productType",
+      "maxLength": null,
+      "bindTo": "solution-type",
+      "placeholder": "",
+      "accessibleLabel": "סוג המוצר"
+    },
+    {
+      "id": "short-desc",
+      "label": {
+        "he": "תיאור קצר של המיזם"
+      },
+      "kind": "multiline",
+      "maxLength": 135,
+      "bindTo": "short-desc",
+      "placeholder": "תיאור קצר של המיזם",
+      "accessibleLabel": "תיאור קצר של המיזם"
+    },
+    {
+      "id": "poster-class",
+      "label": {
+        "he": "כיתה"
+      },
+      "kind": "text",
+      "maxLength": null,
+      "bindTo": "poster-class",
+      "placeholder": "",
+      "accessibleLabel": "כיתה"
+    },
+    {
+      "id": "poster-school",
+      "label": {
+        "he": "בית הספר"
+      },
+      "kind": "text",
+      "maxLength": null,
+      "bindTo": "poster-school",
+      "placeholder": "שם בית הספר",
+      "accessibleLabel": "שם בית הספר"
+    },
+    {
+      "id": "problem",
+      "label": {
+        "he": "מה הבעיה שזיהינו?"
+      },
+      "kind": "multiline",
+      "maxLength": 100,
+      "bindTo": "c-problem",
+      "placeholder": "כתבו כאן את התשובה",
+      "accessibleLabel": "מה הבעיה שזיהינו?"
+    },
+    {
+      "id": "target",
+      "label": {
+        "he": "קהל יעד — על מי הבעיה משפיעה?"
+      },
+      "kind": "multiline",
+      "maxLength": 80,
+      "bindTo": "c-target",
+      "placeholder": "כתבו כאן את התשובה",
+      "accessibleLabel": "קהל יעד — על מי הבעיה משפיעה?"
+    },
+    {
+      "id": "question",
+      "label": {
+        "he": "מה שאלת החקר שלנו?"
+      },
+      "kind": "multiline",
+      "maxLength": 95,
+      "bindTo": "c-question",
+      "placeholder": "כתבו כאן את התשובה",
+      "accessibleLabel": "מה שאלת החקר שלנו?"
+    },
+    {
+      "id": "research1",
+      "label": {
+        "he": "איזה חקר ביצענו? 1"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-research",
+      "placeholder": "",
+      "accessibleLabel": "איזה חקר ביצענו? 1"
+    },
+    {
+      "id": "research2",
+      "label": {
+        "he": "איזה חקר ביצענו? 2"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-research",
+      "placeholder": "",
+      "accessibleLabel": "איזה חקר ביצענו? 2"
+    },
+    {
+      "id": "findings",
+      "label": {
+        "he": "מה גילינו בעקבות החקר?"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-findings",
+      "placeholder": "כתבו כאן את התשובה",
+      "accessibleLabel": "מה גילינו בעקבות החקר?"
+    },
+    {
+      "id": "requirements1",
+      "label": {
+        "he": "מה חשוב שהפתרון יכלול? 1"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-requirements",
+      "placeholder": "",
+      "accessibleLabel": "מה חשוב שהפתרון יכלול? 1"
+    },
+    {
+      "id": "requirements2",
+      "label": {
+        "he": "מה חשוב שהפתרון יכלול? 2"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-requirements",
+      "placeholder": "",
+      "accessibleLabel": "מה חשוב שהפתרון יכלול? 2"
+    },
+    {
+      "id": "solution",
+      "label": {
+        "he": "מהו הפתרון שפיתחנו?"
+      },
+      "kind": "multiline",
+      "maxLength": 150,
+      "bindTo": "c-solution",
+      "placeholder": "כתבו כאן את התשובה",
+      "accessibleLabel": "מהו הפתרון שפיתחנו?"
+    },
+    {
+      "id": "use1",
+      "label": {
+        "he": "איך משתמשים? 1"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-use",
+      "placeholder": "",
+      "accessibleLabel": "איך משתמשים? 1"
+    },
+    {
+      "id": "use2",
+      "label": {
+        "he": "איך משתמשים? 2"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-use",
+      "placeholder": "",
+      "accessibleLabel": "איך משתמשים? 2"
+    },
+    {
+      "id": "use3",
+      "label": {
+        "he": "איך משתמשים? 3"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-use",
+      "placeholder": "",
+      "accessibleLabel": "איך משתמשים? 3"
+    },
+    {
+      "id": "feedback",
+      "label": {
+        "he": "איזה משוב קיבלנו?"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-feedback",
+      "placeholder": "כתבו כאן את התשובה",
+      "accessibleLabel": "איזה משוב קיבלנו?"
+    },
+    {
+      "id": "improvement",
+      "label": {
+        "he": "מה שיפרנו בעקבות המשוב?"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-improvement",
+      "placeholder": "כתבו כאן את התשובה",
+      "accessibleLabel": "מה שיפרנו בעקבות המשוב?"
+    },
+    {
+      "id": "value",
+      "label": {
+        "he": "מה הערך המרכזי של הפתרון?"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-value",
+      "placeholder": "כתבו כאן את התשובה",
+      "accessibleLabel": "מה הערך המרכזי של הפתרון?"
+    },
+    {
+      "id": "slogan",
+      "label": {
+        "he": "סלוגן לפוסטר"
+      },
+      "kind": "multiline",
+      "maxLength": 50,
+      "bindTo": "c-slogan",
+      "placeholder": "כתבו כאן את התשובה",
+      "accessibleLabel": "סלוגן לפוסטר"
+    }
+  ],
+  "answerGroups": [
+    {
+      "boxId": "c-research",
+      "fields": [
+        "research1",
+        "research2"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 120,
+      "placeholders": [
+        "חקר 1",
+        "חקר 2"
+      ]
+    },
+    {
+      "boxId": "c-requirements",
+      "fields": [
+        "requirements1",
+        "requirements2"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 110,
+      "placeholders": [
+        "דרישה 1",
+        "דרישה 2"
+      ]
+    },
+    {
+      "boxId": "c-use",
+      "fields": [
+        "use1",
+        "use2",
+        "use3"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 165,
+      "placeholders": [
+        "שלב 1",
+        "שלב 2",
+        "שלב 3"
+      ]
+    }
+  ],
+  "boxes": [
+    {
+      "id": "c-problem",
+      "left": 407,
+      "top": 277,
+      "width": 357,
+      "height": 86,
+      "heading": "מה הבעיה שזיהינו?"
+    },
+    {
+      "id": "c-target",
+      "left": 407,
+      "top": 370,
+      "width": 357,
+      "height": 86,
+      "heading": "קהל יעד — על מי הבעיה משפיעה?"
+    },
+    {
+      "id": "c-question",
+      "left": 407,
+      "top": 463,
+      "width": 357,
+      "height": 92,
+      "heading": "מה שאלת החקר שלנו?"
+    },
+    {
+      "id": "img-pair",
+      "left": 407,
+      "top": 561,
+      "width": 357,
+      "height": 170
+    },
+    {
+      "id": "c-research",
+      "left": 407,
+      "top": 755,
+      "width": 357,
+      "height": 91,
+      "heading": "איזה חקר ביצענו?"
+    },
+    {
+      "id": "c-findings",
+      "left": 407,
+      "top": 849,
+      "width": 357,
+      "height": 93,
+      "heading": "מה גילינו בעקבות החקר?"
+    },
+    {
+      "id": "c-requirements",
+      "left": 407,
+      "top": 944,
+      "width": 357,
+      "height": 98,
+      "heading": "מה חשוב שהפתרון יכלול?"
+    },
+    {
+      "id": "c-solution",
+      "left": 30,
+      "top": 277,
+      "width": 357,
+      "height": 92,
+      "heading": "מהו הפתרון שפיתחנו?"
+    },
+    {
+      "id": "main-image-box",
+      "left": 84,
+      "top": 384,
+      "width": 250,
+      "height": 250
+    },
+    {
+      "id": "c-use",
+      "left": 30,
+      "top": 656,
+      "width": 357,
+      "height": 120,
+      "heading": "איך משתמשים?"
+    },
+    {
+      "id": "c-feedback",
+      "left": 74.625,
+      "top": 778,
+      "width": 267.75,
+      "height": 84,
+      "heading": "איזה משוב קיבלנו?"
+    },
+    {
+      "id": "c-improvement",
+      "left": 74.625,
+      "top": 870,
+      "width": 267.75,
+      "height": 84,
+      "heading": "מה שיפרנו בעקבות המשוב?"
+    },
+    {
+      "id": "c-value",
+      "left": 74.625,
+      "top": 962,
+      "width": 267.75,
+      "height": 84,
+      "heading": "מה הערך המרכזי של הפתרון?"
+    },
+    {
+      "id": "c-slogan",
+      "left": 30,
+      "top": 1054,
+      "width": 734,
+      "height": 56,
+      "heading": ""
+    }
+  ],
+  "productTypes": [
+    {
+      "id": "physical",
+      "label": {
+        "he": "מוצר פיזי"
+      },
+      "imageAspectRatio": "1:1",
+      "secondarySlots": 2,
+      "imageDirection": "",
+      "spreadSecondarySlots": false,
+      "layout": "standard"
+    },
+    {
+      "id": "smart",
+      "label": {
+        "he": "מוצר חכם"
+      },
+      "imageAspectRatio": "1:1",
+      "secondarySlots": 2,
+      "imageDirection": "",
+      "spreadSecondarySlots": false,
+      "layout": "standard"
+    },
+    {
+      "id": "app",
+      "label": {
+        "he": "אפליקציה"
+      },
+      "imageAspectRatio": "9:16",
+      "secondarySlots": 2,
+      "imageDirection": "ltr",
+      "spreadSecondarySlots": true,
+      "layout": "three-screens"
+    },
+    {
+      "id": "web",
+      "label": {
+        "he": "אתר אינטרנט"
+      },
+      "imageAspectRatio": "16:9",
+      "secondarySlots": 1,
+      "imageDirection": "",
+      "spreadSecondarySlots": false,
+      "layout": "single-secondary"
+    },
+    {
+      "id": "digital",
+      "label": {
+        "he": "מערכת דיגיטלית"
+      },
+      "imageAspectRatio": "16:9",
+      "secondarySlots": 2,
+      "imageDirection": "",
+      "spreadSecondarySlots": false,
+      "layout": "standard"
+    }
+  ],
+  "evidence": {
+    "repository": "Premium",
+    "commit": "c7d6504f670e8bced3147474b7bcf08e73e2b44e",
+    "path": "premium web/poster/poster.html"
+  },
+  "modules": {
+    "poster": true,
+    "research": false,
+    "prompt": false,
+    "presentation": false,
+    "pitch": false
+  },
+  "brand": {
+    "title": "Premium | פוסטר חקר",
+    "subtitle": "יזמות טכנולוגית",
+    "panelTitle": "פוסטר Premium",
+    "logo": "assets/premium-logo.png"
+  },
+  "translations": {
+    "שם המיזם": "اسم المشروع",
+    "תיאור קצר של המיזם": "وصف موجز للمشروع",
+    "מה הבעיה שזיהינו?": "ما المشكلة التي حددناها؟",
+    "קהל יעד — על מי הבעיה משפיעה?": "الفئة المستهدفة — من يتأثر بالمشكلة؟",
+    "מה שאלת החקר שלנו?": "ما سؤال البحث لدينا؟",
+    "איזה חקר ביצענו?": "ما البحث الذي أجريناه؟",
+    "איזה חקר ביצענו? 1": "ما البحث الذي أجريناه؟ 1",
+    "איזה חקר ביצענו? 2": "ما البحث الذي أجريناه؟ 2",
+    "מה גילינו בעקבות החקר?": "ماذا اكتشفنا من خلال البحث؟",
+    "מה חשוב שהפתרון יכלול?": "ما المهم أن يتضمنه الحل؟",
+    "מה חשוב שהפתרון יכלול? 1": "ما المهم أن يتضمنه الحل؟ 1",
+    "מה חשוב שהפתרון יכלול? 2": "ما المهم أن يتضمنه الحل؟ 2",
+    "מהו הפתרון שפיתחנו?": "ما الحل الذي طورناه؟",
+    "איך משתמשים?": "كيف نستخدمه؟",
+    "איך משתמשים? 1": "كيف نستخدمه؟ 1",
+    "איך משתמשים? 2": "كيف نستخدمه؟ 2",
+    "איך משתמשים? 3": "كيف نستخدمه؟ 3",
+    "איזה משוב קיבלנו?": "ما الملاحظات التي تلقيناها؟",
+    "מה שיפרנו בעקבות המשוב?": "ماذا حسّنّا بناءً على الملاحظات؟",
+    "מה הערך המרכזי של הפתרון?": "ما القيمة الأساسية للحل؟",
+    "סלוגן לפוסטר": "شعار الملصق",
+    "סוג המוצר": "نوع المنتج",
+    "סוג המוצר ותיאור המיזם": "نوع المنتج ووصف المشروع",
+    "חקר 1": "بحث 1",
+    "חקר 2": "بحث 2",
+    "בית הספר": "المدرسة",
+    "Premium | פוסטר חקר": "Premium | ملصق بحثي",
+    "פוסטר Premium": "ملصق Premium",
+    "יזמות טכנולוגית": "ريادة الأعمال التكنولوجية",
+    "צבע חצים": "لون الأسهم",
+    "2. סוג הפתרון שלנו ותיאורו?": "2. نوع حلّنا ووصفه؟",
+    "9. אילו רעיונות לפתרון הצענו?": "9. ما الأفكار التي اقترحناها للحل؟",
+    "11. מה הפתרון חייב לעשות?": "11. ماذا يجب أن يفعل الحل؟",
+    "13. איך הפתרון אמור לעבוד?": "13. كيف يُفترض أن يعمل الحل؟",
+    "9א. רעיון ראשון": "9أ. الفكرة الأولى",
+    "9ב. רעיון שני": "9ب. الفكرة الثانية",
+    "9ג. רעיון שלישי": "9ج. الفكرة الثالثة",
+    "11א. דרישה ראשונה": "11أ. المتطلب الأول",
+    "11ב. דרישה שנייה": "11ب. المتطلب الثاني",
+    "11ג. דרישה שלישית": "11ج. المتطلب الثالث",
+    "13א. שלב ראשון": "13أ. الخطوة الأولى",
+    "13ב. שלב שני": "13ب. الخطوة الثانية",
+    "13ג. שלב שלישי": "13ج. الخطوة الثالثة",
+    "אילו רעיונות לפתרון הצענו?": "ما الأفكار التي اقترحناها للحل؟",
+    "סוג הפתרון שלנו": "نوع حلّنا",
+    "2א. סוג הפתרון שלנו": "2أ. نوع حلّنا",
+    "2ב. תיאור הפתרון שלנו?": "2ب. وصف حلّنا؟",
+    "בחרו סוג פתרון": "اختاروا نوع الحل",
+    "מוצר פיזי": "منتج مادي",
+    "מוצר חכם": "منتج ذكي",
+    "אפליקציה": "تطبيق",
+    "אתר אינטרנט": "موقع إلكتروني",
+    "מערכת דיגיטלית": "نظام رقمي",
+    "הכנת הדמיות": "إعداد تصوّرات",
+    "מה הפתרון חייב לעשות?": "ماذا يجب أن يفعل الحل؟",
+    "איך הפתרון אמור לעבוד?": "كيف يُفترض أن يعمل الحل؟",
+    "שמירה ושליחה": "حفظ وإرسال",
+    "הפקת PDF": "إنشاء PDF",
+    "שם הפתרון שלנו?": "اسم حلّنا؟",
+    "תיאור הפתרון שלנו?": "وصف حلّنا؟",
+    "כיתה": "الصف",
+    "איזו בעיה בחרנו לפתור?": "أي مشكلة اخترنا حلّها؟",
+    "מי נתקל בבעיה ומה הוא צריך?": "من يواجه المشكلة وماذا يحتاج؟",
+    "מה הפתרון חייב לעשות? – דרישה ראשונה": "ماذا يجب أن يفعل الحل؟ – المتطلب الأول",
+    "מה הפתרון חייב לעשות? – דרישה שנייה": "ماذا يجب أن يفعل الحل؟ – المتطلب الثاني",
+    "מה הפתרון חייב לעשות? – דרישה שלישית": "ماذا يجب أن يفعل الحل؟ – المتطلب الثالث",
+    "איך טכנולוגיות החלל תרמו לפתרון?": "كيف ساهمت تكنولوجيا الفضاء في الحل؟",
+    "איזה רעיון לפתרון הצענו? – רעיון ראשון": "أي فكرة للحل اقترحنا؟ – الفكرة الأولى",
+    "איזה רעיון לפתרון הצענו? – רעיון שני": "أي فكرة للحل اقترحنا؟ – الفكرة الثانية",
+    "איזה רעיון לפתרון הצענו? – רעיון שלישי": "أي فكرة للحل اقترحنا؟ – الفكرة الثالثة",
+    "מה כולל הפתרון שלנו?": "ماذا يتضمّن حلّنا؟",
+    "איך הפתרון אמור לעבוד? – שלב ראשון": "كيف يُفترض أن يعمل الحل؟ – الخطوة الأولى",
+    "איך הפתרון אמור לעבוד? – שלב שני": "كيف يُفترض أن يعمل الحل؟ – الخطوة الثانية",
+    "איך הפתרון אמור לעבוד? – שלב שלישי": "كيف يُفترض أن يعمل الحل؟ – الخطوة الثالثة",
+    "איזה משוב קיבלנו על הפתרון?": "ما الملاحظات التي تلقّيناها حول الحل؟",
+    "☰ עריכה": "☰ تحرير",
+    "עיצוב": "تصميم",
+    "📄 הפקת PDF": "📄 إنشاء PDF",
+    "לוח עריכה": "لوحة التحرير",
+    "מילוי": "تعبئة",
+    "משתתפים": "المشاركون",
+    "בחירת רקע לפוסטר": "اختيار خلفية الملصق",
+    "צבע מסגרת תיבות": "لون حدود المربعات",
+    "צבע כותרת ראשית": "لون العنوان الرئيسي",
+    "צבע תיאור הפתרון": "لون وصف الحل",
+    "צבע כותרות השאלות": "لون عناوين الأسئلة",
+    "צבע תוכן התשובות": "لون نص الإجابات",
+    "צבע משפט הסיום": "لون الجملة الختامية",
+    "צבע כותרות": "لون العناوين",
+    "צבע טקסט": "لون النص",
+    "שקיפות תיבות": "شفافية المربعات",
+    "טשטוש מאחורי הכותרת": "تأثير ضبابي خلف العنوان",
+    "טשטוש מאחורי הלוגו": "تأثير ضبابي خلف الشعار",
+    "טשטוש מאחורי תיאור הפתרון": "تأثير ضبابي خلف وصف الحل",
+    "ללא": "بدون",
+    "לבן": "أبيض",
+    "שחור": "أسود",
+    "גודל כותרת ראשית": "حجم العنوان الرئيسي",
+    "גודל כותרות תיבות": "حجم عناوين المربعات",
+    "גודל טקסט": "حجم النص",
+    "נקה תוכן": "مسح المحتوى",
+    "שאלות למילוי": "أسئلة للتعبئة",
+    "כל שינוי כאן מתעדכן מיד בפוסטר.": "يظهر كل تغيير هنا فورًا في الملصق.",
+    "שמות המשתתפים": "أسماء المشاركين",
+    "בחרו את מספר חברי הקבוצה והזינו את שמותיכם כאן. השמות יישמרו בפוסטר.": "اختاروا عدد أعضاء المجموعة وأدخلوا أسماءكم هنا. ستُحفظ الأسماء في الملصق.",
+    "מספר משתתפים": "عدد المشاركين",
+    "שמות": "الأسماء",
+    "שם": "الاسم",
+    "לוגו": "شعار",
+    "כיתה:": "الصف:",
+    "בית הספר:": "المدرسة:",
+    "שם הפתרון": "اسم الحل",
+    "תיאור קצר של הפתרון": "وصف مختصر للحل",
+    "שם בית הספר": "اسم المدرسة",
+    "תארו בקצרה את הבעיה...": "صفوا المشكلة باختصار...",
+    "מי קהל היעד ומה הצורך שלו?": "من الفئة المستهدفة وما حاجتها؟",
+    "הסבירו למה הוא מתאים לבעיה ולדרישות שהגדרתם...": "اشرحوا لماذا يناسب المشكلة والمتطلبات التي حددتموها...",
+    "כתבו כאן את התשובה": "اكتبوا الإجابة هنا",
+    "מה שם הפתרון שלנו?": "ما اسم حلّنا؟",
+    "איך נתאר בקצרה את הפתרון שלנו?": "كيف نصف حلّنا باختصار؟",
+    "באיזו כיתה אנחנו לומדים?": "في أي صف نتعلم؟",
+    "מה שם בית הספר שלנו?": "ما اسم مدرستنا؟",
+    "מה הבעיה שבחרנו לפתור?": "ما المشكلة التي اخترنا حلّها؟",
+    "מי נתקל בבעיה הזאת ומה הוא צריך?": "من يواجه هذه المشكلة وماذا يحتاج؟",
+    "מה הפתרון שלנו חייב לעשות?": "ماذا يجب أن يفعل حلّنا؟",
+    "מה למדנו מטכנולוגיות החלל?": "ماذا تعلمنا من تكنولوجيا الفضاء؟",
+    "איך מה שלמדנו מטכנולוגיות החלל עזר לנו לפתח את הפתרון?": "كيف ساعدنا ما تعلمناه من تكنولوجيا الفضاء على تطوير الحل؟",
+    "איך זה עזר לנו לפתח את הפתרון?": "كيف ساعدنا ذلك على تطوير الحل؟",
+    "מה למדנו מטכנולוגיות החלל? ואיך זה עזר לנו לפתח את הפתרון?": "ماذا تعلمنا من تكنولوجيا الفضاء؟ وكيف ساعدنا ذلك على تطوير الحل؟",
+    "אילו רעיונות חשבנו עליהם?": "ما الأفكار التي فكرنا فيها؟",
+    "איזה רעיון בחרנו ולמה?": "أي فكرة اخترنا ولماذا؟",
+    "מהם המרכיבים, היכולות או האמצעים שבהם משתמש הפתרון שלנו?": "ما المكوّنات أو القدرات أو الوسائل التي يستخدمها حلّنا؟",
+    "איך הפתרון שלנו אמור לעבוד?": "كيف يُفترض أن يعمل حلّنا؟",
+    "מה בדקנו בתכנון הפתרון שלנו?": "ماذا فحصنا في تصميم حلّنا؟",
+    "איזה משוב קיבלנו על הפתרון שלנו?": "ما الملاحظات التي تلقّيناها حول حلّنا؟",
+    "מה שיפרנו או היינו רוצים לשפר בעקבות הבדיקה והמשוב?": "ماذا حسّنّا أو نرغب في تحسينه بعد الفحص والملاحظات؟",
+    "איך נציג את הפתרון שלנו במשפט אחד?": "كيف نعرض حلّنا في جملة واحدة؟",
+    "תמונות המוצר – הדמיות דיגיטליות של הפתרון המתוכנן.": "صور المنتج – تصوّرات رقمية للحل المخطّط.",
+    "הדמיית הפתרון": "تصوّر الحل",
+    "תמונה ראשית": "الصورة الرئيسية",
+    "תמונה נוספת": "صورة إضافية",
+    "תמונה נוספת 1": "صورة إضافية 1",
+    "תמונה נוספת 2": "صورة إضافية 2",
+    "שנה": "تغيير",
+    "חופשי": "بدون حد",
+    "לנקות את כל התוכן?": "هل تريدون مسح كل المحتوى؟",
+    "סגירת לוח העריכה": "إغلاق لوحة التحرير",
+    "חזרה לראש העמוד": "العودة إلى أعلى الصفحة",
+    "דרישה 1": "متطلب 1",
+    "דרישה 2": "متطلب 2",
+    "דרישה 3": "متطلب 3",
+    "רעיון 1": "فكرة 1",
+    "רעיון 2": "فكرة 2",
+    "רעיון 3": "فكرة 3",
+    "שלב 1": "خطوة 1",
+    "שלב 2": "خطوة 2",
+    "שלב 3": "خطوة 3",
+    "מה הפתרון שלנו חייב לעשות? – דרישה ראשונה": "ماذا يجب أن يفعل حلّنا؟ – المتطلب الأول",
+    "מה הפתרון שלנו חייב לעשות? – דרישה שנייה": "ماذا يجب أن يفعل حلّنا؟ – المتطلب الثاني",
+    "מה הפתרון שלנו חייב לעשות? – דרישה שלישית": "ماذا يجب أن يفعل حلّنا؟ – المتطلب الثالث",
+    "אילו רעיונות חשבנו עליהם? – רעיון ראשון": "ما الأفكار التي فكرنا فيها؟ – الفكرة الأولى",
+    "אילו רעיונות חשבנו עליהם? – רעיון שני": "ما الأفكار التي فكرنا فيها؟ – الفكرة الثانية",
+    "אילו רעיונות חשבנו עליהם? – רעיון שלישי": "ما الأفكار التي فكرنا فيها؟ – الفكرة الثالثة",
+    "איך הפתרון שלנו אמור לעבוד? – שלב ראשון": "كيف يُفترض أن يعمل حلّنا؟ – الخطوة الأولى",
+    "איך הפתרון שלנו אמור לעבוד? – שלב שני": "كيف يُفترض أن يعمل حلّنا؟ – الخطوة الثانية",
+    "איך הפתרון שלנו אמור לעבוד? – שלב שלישי": "كيف يُفترض أن يعمل حلّنا؟ – الخطوة الثالثة"
+  },
+  "theme": {
+    "bg-color": "#142435",
+    "border-color": "#8baebf",
+    "q-color": "#eefbff",
+    "t-color": "#e6f6ff",
+    "arrow-color": "#8baebf",
+    "secondaryBorder": "#7c9aae"
+  },
+  "processSurface": {
+    "top": 770,
+    "height": 300
+  },
+  "fillGroups": {
+    "solution-type": [
+      "סוג המוצר ותיאור המיזם",
+      "short-desc"
+    ],
+    "research1": [
+      "איזה חקר ביצענו?",
+      "research2"
+    ],
+    "requirements1": [
+      "מה חשוב שהפתרון יכלול?",
+      "requirements2"
+    ],
+    "use1": [
+      "איך משתמשים?",
+      "use3"
+    ]
+  },
+  "languageLimits": {
+    "he": {
+      "poster-project": 40,
+      "short-desc": 135
+    },
+    "ar": {
+      "poster-project": 40,
+      "short-desc": 135
+    }
+  },
+  "backgrounds": [
+    {
+      "id": "bg1",
+      "version": "6ed46b42f1ce059c827b2361cbed526e55e0a6ad381b6bdcc50a58a8630ec2d1",
+      "image": "assets/backgrounds/image-6ed46b42f1ce059c827b2361cbed526e55e0a6ad381b6bdcc50a58a8630ec2d1.webp",
+      "thumb": "assets/backgrounds/thumb-6ed46b42f1ce059c827b2361cbed526e55e0a6ad381b6bdcc50a58a8630ec2d1.webp",
+      "legacyVersion": "6ed46b42f1ce059c827b2361cbed526e55e0a6ad381b6bdcc50a58a8630ec2d1",
+      "retired": false,
+      "versions": [
+        {
+          "version": "6ed46b42f1ce059c827b2361cbed526e55e0a6ad381b6bdcc50a58a8630ec2d1",
+          "image": "assets/backgrounds/image-6ed46b42f1ce059c827b2361cbed526e55e0a6ad381b6bdcc50a58a8630ec2d1.webp",
+          "thumb": "assets/backgrounds/thumb-6ed46b42f1ce059c827b2361cbed526e55e0a6ad381b6bdcc50a58a8630ec2d1.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg2",
+      "version": "0ce9aeab6ed69b9be77780e05612cf9d1380497816d47d673a65786b87c3fe5f",
+      "image": "assets/backgrounds/image-0ce9aeab6ed69b9be77780e05612cf9d1380497816d47d673a65786b87c3fe5f.webp",
+      "thumb": "assets/backgrounds/thumb-0ce9aeab6ed69b9be77780e05612cf9d1380497816d47d673a65786b87c3fe5f.webp",
+      "legacyVersion": "0ce9aeab6ed69b9be77780e05612cf9d1380497816d47d673a65786b87c3fe5f",
+      "retired": false,
+      "versions": [
+        {
+          "version": "0ce9aeab6ed69b9be77780e05612cf9d1380497816d47d673a65786b87c3fe5f",
+          "image": "assets/backgrounds/image-0ce9aeab6ed69b9be77780e05612cf9d1380497816d47d673a65786b87c3fe5f.webp",
+          "thumb": "assets/backgrounds/thumb-0ce9aeab6ed69b9be77780e05612cf9d1380497816d47d673a65786b87c3fe5f.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg3",
+      "version": "529e6bb6a703caff27be72a44c8ae03ce6f8f5390576785180c9bc73f16aa1e4",
+      "image": "assets/backgrounds/image-529e6bb6a703caff27be72a44c8ae03ce6f8f5390576785180c9bc73f16aa1e4.webp",
+      "thumb": "assets/backgrounds/thumb-529e6bb6a703caff27be72a44c8ae03ce6f8f5390576785180c9bc73f16aa1e4.webp",
+      "legacyVersion": "529e6bb6a703caff27be72a44c8ae03ce6f8f5390576785180c9bc73f16aa1e4",
+      "retired": false,
+      "versions": [
+        {
+          "version": "529e6bb6a703caff27be72a44c8ae03ce6f8f5390576785180c9bc73f16aa1e4",
+          "image": "assets/backgrounds/image-529e6bb6a703caff27be72a44c8ae03ce6f8f5390576785180c9bc73f16aa1e4.webp",
+          "thumb": "assets/backgrounds/thumb-529e6bb6a703caff27be72a44c8ae03ce6f8f5390576785180c9bc73f16aa1e4.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg4",
+      "version": "18b5a33f63f85c2d8c5db52b3c47b33db6ed45d1123473a18504894dd51f2790",
+      "image": "assets/backgrounds/image-18b5a33f63f85c2d8c5db52b3c47b33db6ed45d1123473a18504894dd51f2790.webp",
+      "thumb": "assets/backgrounds/thumb-18b5a33f63f85c2d8c5db52b3c47b33db6ed45d1123473a18504894dd51f2790.webp",
+      "legacyVersion": "18b5a33f63f85c2d8c5db52b3c47b33db6ed45d1123473a18504894dd51f2790",
+      "retired": false,
+      "versions": [
+        {
+          "version": "18b5a33f63f85c2d8c5db52b3c47b33db6ed45d1123473a18504894dd51f2790",
+          "image": "assets/backgrounds/image-18b5a33f63f85c2d8c5db52b3c47b33db6ed45d1123473a18504894dd51f2790.webp",
+          "thumb": "assets/backgrounds/thumb-18b5a33f63f85c2d8c5db52b3c47b33db6ed45d1123473a18504894dd51f2790.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg5",
+      "version": "157f5c692e2e51f517521f3aed82c274495d4cf166973bba460bd4932f40d0f6",
+      "image": "assets/backgrounds/image-157f5c692e2e51f517521f3aed82c274495d4cf166973bba460bd4932f40d0f6.webp",
+      "thumb": "assets/backgrounds/thumb-157f5c692e2e51f517521f3aed82c274495d4cf166973bba460bd4932f40d0f6.webp",
+      "legacyVersion": "157f5c692e2e51f517521f3aed82c274495d4cf166973bba460bd4932f40d0f6",
+      "retired": false,
+      "versions": [
+        {
+          "version": "157f5c692e2e51f517521f3aed82c274495d4cf166973bba460bd4932f40d0f6",
+          "image": "assets/backgrounds/image-157f5c692e2e51f517521f3aed82c274495d4cf166973bba460bd4932f40d0f6.webp",
+          "thumb": "assets/backgrounds/thumb-157f5c692e2e51f517521f3aed82c274495d4cf166973bba460bd4932f40d0f6.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg6",
+      "version": "1dfd39e6f0e843ed54395851deb3535e1fb978bbff33c1c31521adf6c39daf0c",
+      "image": "assets/backgrounds/image-1dfd39e6f0e843ed54395851deb3535e1fb978bbff33c1c31521adf6c39daf0c.webp",
+      "thumb": "assets/backgrounds/thumb-1dfd39e6f0e843ed54395851deb3535e1fb978bbff33c1c31521adf6c39daf0c.webp",
+      "legacyVersion": "1dfd39e6f0e843ed54395851deb3535e1fb978bbff33c1c31521adf6c39daf0c",
+      "retired": false,
+      "versions": [
+        {
+          "version": "1dfd39e6f0e843ed54395851deb3535e1fb978bbff33c1c31521adf6c39daf0c",
+          "image": "assets/backgrounds/image-1dfd39e6f0e843ed54395851deb3535e1fb978bbff33c1c31521adf6c39daf0c.webp",
+          "thumb": "assets/backgrounds/thumb-1dfd39e6f0e843ed54395851deb3535e1fb978bbff33c1c31521adf6c39daf0c.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg7",
+      "version": "2d369a192a21b7ba829d6efc0a1f0fab6ce60c1ac0434cdbf8cfc22a6b5e3c52",
+      "image": "assets/backgrounds/image-2d369a192a21b7ba829d6efc0a1f0fab6ce60c1ac0434cdbf8cfc22a6b5e3c52.webp",
+      "thumb": "assets/backgrounds/thumb-2d369a192a21b7ba829d6efc0a1f0fab6ce60c1ac0434cdbf8cfc22a6b5e3c52.webp",
+      "legacyVersion": "2d369a192a21b7ba829d6efc0a1f0fab6ce60c1ac0434cdbf8cfc22a6b5e3c52",
+      "retired": false,
+      "versions": [
+        {
+          "version": "2d369a192a21b7ba829d6efc0a1f0fab6ce60c1ac0434cdbf8cfc22a6b5e3c52",
+          "image": "assets/backgrounds/image-2d369a192a21b7ba829d6efc0a1f0fab6ce60c1ac0434cdbf8cfc22a6b5e3c52.webp",
+          "thumb": "assets/backgrounds/thumb-2d369a192a21b7ba829d6efc0a1f0fab6ce60c1ac0434cdbf8cfc22a6b5e3c52.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg8",
+      "version": "e922fba278e999b709b641f7be58a22d0256de94e6e9f570d3c81d58a7335ff6",
+      "image": "assets/backgrounds/image-e922fba278e999b709b641f7be58a22d0256de94e6e9f570d3c81d58a7335ff6.webp",
+      "thumb": "assets/backgrounds/thumb-e922fba278e999b709b641f7be58a22d0256de94e6e9f570d3c81d58a7335ff6.webp",
+      "legacyVersion": "e922fba278e999b709b641f7be58a22d0256de94e6e9f570d3c81d58a7335ff6",
+      "retired": false,
+      "versions": [
+        {
+          "version": "e922fba278e999b709b641f7be58a22d0256de94e6e9f570d3c81d58a7335ff6",
+          "image": "assets/backgrounds/image-e922fba278e999b709b641f7be58a22d0256de94e6e9f570d3c81d58a7335ff6.webp",
+          "thumb": "assets/backgrounds/thumb-e922fba278e999b709b641f7be58a22d0256de94e6e9f570d3c81d58a7335ff6.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg9",
+      "version": "cdd6be13108228d83009d9f6722ea6a37d15f3e86bcfe49ccbd21f7969f175ea",
+      "image": "assets/backgrounds/image-cdd6be13108228d83009d9f6722ea6a37d15f3e86bcfe49ccbd21f7969f175ea.webp",
+      "thumb": "assets/backgrounds/thumb-cdd6be13108228d83009d9f6722ea6a37d15f3e86bcfe49ccbd21f7969f175ea.webp",
+      "legacyVersion": "cdd6be13108228d83009d9f6722ea6a37d15f3e86bcfe49ccbd21f7969f175ea",
+      "retired": false,
+      "versions": [
+        {
+          "version": "cdd6be13108228d83009d9f6722ea6a37d15f3e86bcfe49ccbd21f7969f175ea",
+          "image": "assets/backgrounds/image-cdd6be13108228d83009d9f6722ea6a37d15f3e86bcfe49ccbd21f7969f175ea.webp",
+          "thumb": "assets/backgrounds/thumb-cdd6be13108228d83009d9f6722ea6a37d15f3e86bcfe49ccbd21f7969f175ea.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg10",
+      "version": "2b28282138988308ffa05f985c2f53ced58c2299f9e4b7d51de0efcfc333ce02",
+      "image": "assets/backgrounds/image-2b28282138988308ffa05f985c2f53ced58c2299f9e4b7d51de0efcfc333ce02.webp",
+      "thumb": "assets/backgrounds/thumb-2b28282138988308ffa05f985c2f53ced58c2299f9e4b7d51de0efcfc333ce02.webp",
+      "legacyVersion": "2b28282138988308ffa05f985c2f53ced58c2299f9e4b7d51de0efcfc333ce02",
+      "retired": false,
+      "versions": [
+        {
+          "version": "2b28282138988308ffa05f985c2f53ced58c2299f9e4b7d51de0efcfc333ce02",
+          "image": "assets/backgrounds/image-2b28282138988308ffa05f985c2f53ced58c2299f9e4b7d51de0efcfc333ce02.webp",
+          "thumb": "assets/backgrounds/thumb-2b28282138988308ffa05f985c2f53ced58c2299f9e4b7d51de0efcfc333ce02.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg11",
+      "version": "96fde9f7abde1ad2dcf5e2ccc0d9620ef54e906154219ed8db57de94503b27bb",
+      "image": "assets/backgrounds/image-96fde9f7abde1ad2dcf5e2ccc0d9620ef54e906154219ed8db57de94503b27bb.webp",
+      "thumb": "assets/backgrounds/thumb-96fde9f7abde1ad2dcf5e2ccc0d9620ef54e906154219ed8db57de94503b27bb.webp",
+      "legacyVersion": "96fde9f7abde1ad2dcf5e2ccc0d9620ef54e906154219ed8db57de94503b27bb",
+      "retired": false,
+      "versions": [
+        {
+          "version": "96fde9f7abde1ad2dcf5e2ccc0d9620ef54e906154219ed8db57de94503b27bb",
+          "image": "assets/backgrounds/image-96fde9f7abde1ad2dcf5e2ccc0d9620ef54e906154219ed8db57de94503b27bb.webp",
+          "thumb": "assets/backgrounds/thumb-96fde9f7abde1ad2dcf5e2ccc0d9620ef54e906154219ed8db57de94503b27bb.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg12",
+      "version": "e01068dabad059af8c098176a415165156c364e06562c0c26e0630de86a879b3",
+      "image": "assets/backgrounds/image-e01068dabad059af8c098176a415165156c364e06562c0c26e0630de86a879b3.webp",
+      "thumb": "assets/backgrounds/thumb-e01068dabad059af8c098176a415165156c364e06562c0c26e0630de86a879b3.webp",
+      "legacyVersion": "e01068dabad059af8c098176a415165156c364e06562c0c26e0630de86a879b3",
+      "retired": false,
+      "versions": [
+        {
+          "version": "e01068dabad059af8c098176a415165156c364e06562c0c26e0630de86a879b3",
+          "image": "assets/backgrounds/image-e01068dabad059af8c098176a415165156c364e06562c0c26e0630de86a879b3.webp",
+          "thumb": "assets/backgrounds/thumb-e01068dabad059af8c098176a415165156c364e06562c0c26e0630de86a879b3.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg13",
+      "version": "6843e24f75692416de47ca86948cc25bb8fa9f01aeae354df8a001ede96d739b",
+      "image": "assets/backgrounds/image-6843e24f75692416de47ca86948cc25bb8fa9f01aeae354df8a001ede96d739b.webp",
+      "thumb": "assets/backgrounds/thumb-6843e24f75692416de47ca86948cc25bb8fa9f01aeae354df8a001ede96d739b.webp",
+      "legacyVersion": "6843e24f75692416de47ca86948cc25bb8fa9f01aeae354df8a001ede96d739b",
+      "retired": false,
+      "versions": [
+        {
+          "version": "6843e24f75692416de47ca86948cc25bb8fa9f01aeae354df8a001ede96d739b",
+          "image": "assets/backgrounds/image-6843e24f75692416de47ca86948cc25bb8fa9f01aeae354df8a001ede96d739b.webp",
+          "thumb": "assets/backgrounds/thumb-6843e24f75692416de47ca86948cc25bb8fa9f01aeae354df8a001ede96d739b.webp"
+        }
+      ]
+    },
+    {
+      "id": "bg14",
+      "version": "aec21ba4706dfd465c3afc1428078d1eaff93b32f35bc7007bea0e6c8401a88c",
+      "image": "assets/backgrounds/image-aec21ba4706dfd465c3afc1428078d1eaff93b32f35bc7007bea0e6c8401a88c.webp",
+      "thumb": "assets/backgrounds/thumb-aec21ba4706dfd465c3afc1428078d1eaff93b32f35bc7007bea0e6c8401a88c.webp",
+      "legacyVersion": "aec21ba4706dfd465c3afc1428078d1eaff93b32f35bc7007bea0e6c8401a88c",
+      "retired": false,
+      "versions": [
+        {
+          "version": "aec21ba4706dfd465c3afc1428078d1eaff93b32f35bc7007bea0e6c8401a88c",
+          "image": "assets/backgrounds/image-aec21ba4706dfd465c3afc1428078d1eaff93b32f35bc7007bea0e6c8401a88c.webp",
+          "thumb": "assets/backgrounds/thumb-aec21ba4706dfd465c3afc1428078d1eaff93b32f35bc7007bea0e6c8401a88c.webp"
+        }
+      ]
+    }
+  ],
+  "layoutMode": "adaptive-two-column"
+}

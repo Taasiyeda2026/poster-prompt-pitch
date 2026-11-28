@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "module": "pitch",
+  "program": "portzot-derech",
+  "approvalNeeded": false,
+  "sourceProvenance": {
+    "repository": "portzot-derech",
+    "commit": "be1eac27c643bcb1a3f0c3b5c1fbe9b36fc5100a",
+    "path": "final/pitch-activity.html"
+  },
+  "storageKey": "portzot-derech-final-pitch-questions-v1",
+  "questions": [
+    {
+      "id": "project_name",
+      "label": {
+        "he": "שם המיזם"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "presenterCount",
+      "label": {
+        "he": "משתתפות"
+      },
+      "kind": "count"
+    },
+    {
+      "id": "problem",
+      "label": {
+        "he": "איזו בעיה זיהיתן?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "audience",
+      "label": {
+        "he": "אצל מי הבעיה הזאת מופיעה בעיקר?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "situation",
+      "label": {
+        "he": "באיזה מצב או סיטואציה הבעיה מופיעה?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "difficulty",
+      "label": {
+        "he": "מה קשה לקהל היעד במצב הזה?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "main_need",
+      "label": {
+        "he": "מה קהל היעד צריך מהפתרון?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "quality_1",
+      "label": {
+        "he": "איזו תכונה חשוב שתהיה בפתרון?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "quality_2",
+      "label": {
+        "he": "איזו תכונה נוספת חשובה בפתרון?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "quality_3",
+      "label": {
+        "he": "איזו תכונה שלישית חשובה בפתרון?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "idea",
+      "label": {
+        "he": "מה הרעיון שפיתחתן?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "product_action",
+      "label": {
+        "he": "מה המוצר אמור לעשות עבור המשתמשות והמשתמשים?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "prototype_description",
+      "label": {
+        "he": "איך האב־טיפוס ממחיש את המוצר?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "focus_1",
+      "label": {
+        "he": "על מה שמתן דגש באפיון המוצר?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "focus_2",
+      "label": {
+        "he": "על מה נוסף שמתן דגש באפיון?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "focus_3",
+      "label": {
+        "he": "מה היה הדגש השלישי באפיון?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "feedback",
+      "label": {
+        "he": "איזה משוב קיבלתן על האב־טיפוס?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "improvement",
+      "label": {
+        "he": "מה שיפרתן בעקבות המשוב?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "step_1",
+      "label": {
+        "he": "מה המשתמשת עושה קודם?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "step_2",
+      "label": {
+        "he": "מה קורה אחר כך?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "step_3",
+      "label": {
+        "he": "מה קורה בסוף?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "tech_part",
+      "label": {
+        "he": "מה הייחודיות של המיזם שלכן?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "tech_value",
+      "label": {
+        "he": "מה היתרון המרכזי שהמיזם נותן לקהל היעד?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "main_value",
+      "label": {
+        "he": "מה הערך המרכזי של המוצר?"
+      },
+      "kind": "text"
+    }
+  ],
+  "gaps": [
+    "Live pitch_questions Supabase overrides not exported"
+  ]
+}

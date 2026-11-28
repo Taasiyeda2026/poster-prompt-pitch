@@ -1,3 +1,5 @@
+import { MODULE_LABELS, enabledModules, modulePath } from '../modules/contract.js';
+
 const status = document.getElementById('pilot-status');
 
 async function readJson(path) {
@@ -85,6 +87,24 @@ function mountBoxes(profile) {
   }
 }
 
+function mountModuleLinks(program, profile) {
+  const others = enabledModules(profile).filter(id => id !== 'poster');
+  if (!others.length) return;
+  const host = document.querySelector('.tb-acts');
+  if (!host) return;
+  const bar = element('div', { className: 'poster-module-links' });
+  bar.setAttribute('aria-label', 'מודולים נוספים');
+  for (const id of others) {
+    const link = element('a', {
+      className: 'tbb sec',
+      href: modulePath(program, id),
+      textContent: MODULE_LABELS[id]?.he ?? id,
+    });
+    bar.append(link);
+  }
+  host.append(bar);
+}
+
 function loadScript(src) {
   return new Promise((resolve, reject) => {
     const script = element('script', { src, onload: resolve, onerror: reject });
@@ -110,12 +130,15 @@ async function start() {
   document.querySelector('.tb-brand strong').textContent = brand.title;
   document.querySelector('.tb-brand small').textContent = brand.subtitle;
   document.querySelector('.sph span').textContent = brand.panelTitle;
-  document.querySelectorAll('#logo-img, .tb-mark').forEach(image => { image.src = brand.logo; });
-  for (const [id, value] of Object.entries(theme)) {
+  if (brand.logo) {
+    document.querySelectorAll('#logo-img, .tb-mark').forEach(image => { image.src = brand.logo; });
+  }
+  for (const [id, value] of Object.entries(theme || {})) {
     const input = document.getElementById(id);
     if (input) input.value = value;
   }
   mountBoxes(profile);
+  mountModuleLinks(program, profile);
   await loadScript('core/drafts.js');
   await loadScript('core/editor.js');
 

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "program": "biomimicry-middle",
+  "activityMappingExample": {
+    "gefenNumbers": [
+      "53828"
+    ],
+    "validation": "server-only",
+    "season": {
+      "mode": "explicit-allowlist",
+      "values": [
+        "school_2027"
+      ],
+      "status": "prototype-fixture"
+    }
+  },
+  "status": "awaiting-source-content",
+  "questions": [],
+  "modules": {
+    "poster": false,
+    "research": false,
+    "prompt": false,
+    "presentation": false,
+    "pitch": false
+  },
+  "gaps": [
+    "No dedicated poster/editor HTML repo with DEFS or questions for gefen 53828",
+    "activity-program-display-name only; no audited question source"
+  ]
+}

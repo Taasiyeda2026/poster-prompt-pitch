@@ -1,7 +1,20 @@
-const CACHE = 'taasiyeda-poster-pilot-static-v6';
+const CACHE = 'taasiyeda-poster-pilot-static-v7';
 const PREFIX = 'taasiyeda-poster-pilot-static-';
-const STATIC_PATHS = new Set(['/app/core/editor.css', '/app/core/editor.js',
-  '/app/core/start.js', '/app/core/drafts.js']);
+const STATIC_PATHS = new Set([
+  '/app/core/editor.css',
+  '/app/core/editor.js',
+  '/app/core/start.js',
+  '/app/core/drafts.js',
+  '/app/core/module-start.js',
+  '/app/core/hub-start.js',
+  '/app/modules/shell.css',
+  '/app/modules/contract.js',
+  '/app/modules/shell.js',
+  '/app/modules/research/index.js',
+  '/app/modules/prompt/index.js',
+  '/app/modules/presentation/index.js',
+  '/app/modules/pitch/index.js',
+]);
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {

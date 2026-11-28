@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "program": "artificial-intelligence",
+  "activityMappingExample": {
+    "gefenNumbers": [
+      "9545"
+    ],
+    "validation": "server-only",
+    "season": {
+      "mode": "explicit-allowlist",
+      "values": [
+        "school_2027"
+      ],
+      "status": "prototype-fixture"
+    }
+  },
+  "status": "awaiting-source-content",
+  "questions": [],
+  "modules": {
+    "poster": false,
+    "research": false,
+    "prompt": false,
+    "presentation": false,
+    "pitch": false
+  },
+  "gaps": [
+    "No dedicated poster/editor site or question bank for gefen 9545 (יסודות בינה מלאכותית)",
+    "No modules (research/prompt/pitch) located in audited repos"
+  ]
+}

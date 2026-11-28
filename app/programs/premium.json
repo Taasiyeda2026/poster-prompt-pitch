@@ -467,10 +467,10 @@
   },
   "modules": {
     "poster": true,
-    "research": false,
-    "prompt": false,
-    "presentation": false,
-    "pitch": false
+    "research": true,
+    "prompt": true,
+    "presentation": true,
+    "pitch": true
   },
   "brand": {
     "title": "Premium | פוסטר חקר",
@@ -898,5 +898,11 @@
       ]
     }
   ],
-  "layoutMode": "adaptive-two-column"
+  "layoutMode": "adaptive-two-column",
+  "moduleContent": {
+    "research": "modules/content/premium/research.json",
+    "prompt": "modules/content/premium/prompt.json",
+    "presentation": "modules/content/premium/presentation.json",
+    "pitch": "modules/content/premium/pitch.json"
+  }
 }

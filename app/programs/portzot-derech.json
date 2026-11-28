@@ -1,0 +1,586 @@
+{
+  "schemaVersion": 1,
+  "program": "portzot-derech",
+  "activityMappingExample": {
+    "gefenNumbers": [
+      "67861"
+    ],
+    "validation": "server-only",
+    "season": {
+      "mode": "explicit-allowlist",
+      "values": [
+        "school_2027"
+      ],
+      "status": "prototype-fixture"
+    }
+  },
+  "layoutMode": "product-flow",
+  "questions": [
+    {
+      "id": "projectName",
+      "label": {
+        "he": "שם המיזם"
+      },
+      "kind": "multiline",
+      "bindTo": "projectName",
+      "maxLength": 20,
+      "accessibleLabel": "שם המיזם",
+      "hint": {
+        "he": "כתבו את שם המיזם בשם קצר, ברור וזכיר."
+      }
+    },
+    {
+      "id": "description",
+      "label": {
+        "he": "תיאור קצר של המיזם"
+      },
+      "kind": "multiline",
+      "bindTo": "description",
+      "maxLength": 75,
+      "accessibleLabel": "תיאור קצר של המיזם",
+      "hint": {
+        "he": "במשפט אחד הסבירו מהו המיזם ומה הרעיון המרכזי שלו."
+      }
+    },
+    {
+      "id": "problem",
+      "label": {
+        "he": "מה הבעיה שזיהיתן?"
+      },
+      "kind": "multiline",
+      "bindTo": "problem",
+      "maxLength": 130,
+      "accessibleLabel": "הבעיה שזיהינו",
+      "hint": {
+        "he": "תארו בקצרה את הקושי, הצורך או המצב שהוביל אתכן לחפש פתרון."
+      }
+    },
+    {
+      "id": "audience",
+      "label": {
+        "he": "על מי הבעיה משפיעה?"
+      },
+      "kind": "multiline",
+      "bindTo": "audience",
+      "maxLength": 75,
+      "accessibleLabel": "קהל היעד",
+      "hint": {
+        "he": "כתבו מי קהל היעד שסובל מהבעיה או מתמודד איתה ביומיום."
+      }
+    },
+    {
+      "id": "researchQuestion",
+      "label": {
+        "he": "מה הייתה שאלת החקר הטכנולוגית?"
+      },
+      "kind": "multiline",
+      "bindTo": "researchQuestion",
+      "maxLength": 90,
+      "accessibleLabel": "שאלת החקר",
+      "hint": {
+        "he": "נסחו את שאלת החקר שהובילה את תהליך הבדיקה, ההשוואה או התכנון."
+      }
+    },
+    {
+      "id": "research_1",
+      "label": {
+        "he": "איזה חקר ביצעתן? 1"
+      },
+      "kind": "multiline",
+      "bindTo": "research_1",
+      "maxLength": 42,
+      "accessibleLabel": "החקר שביצענו 1",
+      "hint": {
+        "he": "כתבו 3 פעולות חקר שביצעתן כדי להבין את הבעיה ולבדוק כיווני פתרון."
+      }
+    },
+    {
+      "id": "research_2",
+      "label": {
+        "he": "איזה חקר ביצעתן? 2"
+      },
+      "kind": "multiline",
+      "bindTo": "research_2",
+      "maxLength": 42,
+      "accessibleLabel": "החקר שביצענו 2",
+      "hint": {
+        "he": "כתבו 3 פעולות חקר שביצעתן כדי להבין את הבעיה ולבדוק כיווני פתרון."
+      }
+    },
+    {
+      "id": "research_3",
+      "label": {
+        "he": "איזה חקר ביצעתן? 3"
+      },
+      "kind": "multiline",
+      "bindTo": "research_3",
+      "maxLength": 42,
+      "accessibleLabel": "החקר שביצענו 3",
+      "hint": {
+        "he": "כתבו 3 פעולות חקר שביצעתן כדי להבין את הבעיה ולבדוק כיווני פתרון."
+      }
+    },
+    {
+      "id": "findings",
+      "label": {
+        "he": "מה גיליתן בעקבות החקר?"
+      },
+      "kind": "multiline",
+      "bindTo": "findings",
+      "maxLength": 110,
+      "accessibleLabel": "תובנות מהחקר",
+      "hint": {
+        "he": "סכמו מה למדתן, מה הבנתן, ומה היה חשוב לכן לקחת מהבדיקה אל הפתרון."
+      }
+    },
+    {
+      "id": "requirements_1",
+      "label": {
+        "he": "מה היה חשוב שהפתרון יכלול? 1"
+      },
+      "kind": "multiline",
+      "bindTo": "requirements_1",
+      "maxLength": 42,
+      "accessibleLabel": "דרישות הפתרון 1",
+      "hint": {
+        "he": "כתבו 3 דברים מרכזיים שהיה חשוב לשלב בפתרון כדי שייתן מענה טוב לבעיה."
+      }
+    },
+    {
+      "id": "requirements_2",
+      "label": {
+        "he": "מה היה חשוב שהפתרון יכלול? 2"
+      },
+      "kind": "multiline",
+      "bindTo": "requirements_2",
+      "maxLength": 42,
+      "accessibleLabel": "דרישות הפתרון 2",
+      "hint": {
+        "he": "כתבו 3 דברים מרכזיים שהיה חשוב לשלב בפתרון כדי שייתן מענה טוב לבעיה."
+      }
+    },
+    {
+      "id": "requirements_3",
+      "label": {
+        "he": "מה היה חשוב שהפתרון יכלול? 3"
+      },
+      "kind": "multiline",
+      "bindTo": "requirements_3",
+      "maxLength": 42,
+      "accessibleLabel": "דרישות הפתרון 3",
+      "hint": {
+        "he": "כתבו 3 דברים מרכזיים שהיה חשוב לשלב בפתרון כדי שייתן מענה טוב לבעיה."
+      }
+    },
+    {
+      "id": "solution",
+      "label": {
+        "he": "מה הפתרון שפיתחתן?"
+      },
+      "kind": "multiline",
+      "bindTo": "solution",
+      "maxLength": 130,
+      "accessibleLabel": "הפתרון שפיתחנו",
+      "dynamic": "solution"
+    },
+    {
+      "id": "howItWorks_1",
+      "label": {
+        "he": "איך הפתרון עובד? 1"
+      },
+      "kind": "multiline",
+      "bindTo": "howItWorks_1",
+      "maxLength": 42,
+      "accessibleLabel": "איך זה עובד 1"
+    },
+    {
+      "id": "howItWorks_2",
+      "label": {
+        "he": "איך הפתרון עובד? 2"
+      },
+      "kind": "multiline",
+      "bindTo": "howItWorks_2",
+      "maxLength": 42,
+      "accessibleLabel": "איך זה עובד 2"
+    },
+    {
+      "id": "howItWorks_3",
+      "label": {
+        "he": "איך הפתרון עובד? 3"
+      },
+      "kind": "multiline",
+      "bindTo": "howItWorks_3",
+      "maxLength": 42,
+      "accessibleLabel": "איך זה עובד 3"
+    },
+    {
+      "id": "value",
+      "label": {
+        "he": "מה הערך המרכזי של הפתרון?"
+      },
+      "kind": "multiline",
+      "bindTo": "value",
+      "maxLength": 110,
+      "accessibleLabel": "הערך המרכזי",
+      "hint": {
+        "he": "כתבו מה התועלת המרכזית של הפתרון ולמה הוא משמעותי עבור המשתמשים."
+      }
+    },
+    {
+      "id": "feedbackReceived",
+      "label": {
+        "he": "המשוב שקיבלנו"
+      },
+      "kind": "multiline",
+      "bindTo": "feedbackReceived",
+      "maxLength": 110,
+      "accessibleLabel": "המשוב שקיבלנו",
+      "hint": {
+        "he": "תארו בקצרה את המשוב שקיבלתן מהמשתמשים."
+      }
+    },
+    {
+      "id": "improvementsAfterFeedback",
+      "label": {
+        "he": "מה שיפרנו"
+      },
+      "kind": "multiline",
+      "bindTo": "improvementsAfterFeedback",
+      "maxLength": 110,
+      "accessibleLabel": "מה שיפרנו",
+      "hint": {
+        "he": "תארו מה שיפרתן בעקבות המשוב שקיבלתן."
+      }
+    },
+    {
+      "id": "student1",
+      "label": {
+        "he": "שם תלמידה 1"
+      },
+      "kind": "text",
+      "bindTo": "student1",
+      "accessibleLabel": "student1"
+    },
+    {
+      "id": "student2",
+      "label": {
+        "he": "שם תלמידה 2"
+      },
+      "kind": "text",
+      "bindTo": "student2",
+      "accessibleLabel": "student2"
+    },
+    {
+      "id": "student3",
+      "label": {
+        "he": "שם תלמידה 3"
+      },
+      "kind": "text",
+      "bindTo": "student3",
+      "accessibleLabel": "student3"
+    },
+    {
+      "id": "className",
+      "label": {
+        "he": "כיתה"
+      },
+      "kind": "text",
+      "bindTo": "className",
+      "accessibleLabel": "className"
+    },
+    {
+      "id": "schoolName",
+      "label": {
+        "he": "בית הספר"
+      },
+      "kind": "text",
+      "bindTo": "schoolName",
+      "accessibleLabel": "schoolName"
+    }
+  ],
+  "productTypes": [
+    {
+      "id": "physical",
+      "label": {
+        "he": "מוצר פיזי"
+      }
+    },
+    {
+      "id": "website",
+      "label": {
+        "he": "אתר"
+      }
+    },
+    {
+      "id": "app",
+      "label": {
+        "he": "אפליקציה"
+      }
+    }
+  ],
+  "dynamicQuestions": {
+    "solution": {
+      "none": {
+        "question": "מה הפתרון שפיתחתן?",
+        "shortLabel": "הפתרון שפיתחנו",
+        "hint": "תארו בקצרה את הפתרון שפיתחתן ואיך הוא נותן מענה לבעיה."
+      },
+      "physical": {
+        "question": "מהו המוצר הפיזי שפיתחתן?",
+        "shortLabel": "המוצר שפיתחנו",
+        "hint": "תארו בקצרה מהו המוצר שפיתחתן, מה הוא עושה, ואיך הוא נותן מענה לבעיה."
+      },
+      "website": {
+        "question": "מהו האתר שפיתחתן?",
+        "shortLabel": "האתר שפיתחנו",
+        "hint": "תארו בקצרה מהו האתר שבניתן, מה יש בו, ואיך הוא נותן מענה לבעיה."
+      },
+      "app": {
+        "question": "מהי האפליקציה שפיתחתן?",
+        "shortLabel": "האפליקציה שפיתחנו",
+        "hint": "תארו בקצרה מהי האפליקציה שפיתחתן, מה יש בה, ואיך היא נותנת מענה לבעיה."
+      }
+    },
+    "howItWorks": {
+      "none": {
+        "question": "איך הפתרון עובד?",
+        "shortLabel": "איך זה עובד",
+        "hint": "כתבו 3 פעולות עיקריות שמסבירות איך הפתרון עובד."
+      },
+      "physical": {
+        "question": "איך משתמשים במוצר?",
+        "shortLabel": "איך משתמשים",
+        "hint": "כתבו 3 פעולות עיקריות שמתארות איך משתמשים במוצר בפועל."
+      },
+      "website": {
+        "question": "מה המשתמש עושה באתר?",
+        "shortLabel": "מה עושים באתר",
+        "hint": "כתבו 3 פעולות עיקריות שהמשתמש יכול לבצע בתוך האתר."
+      },
+      "app": {
+        "question": "איך המשתמש משתמש באפליקציה?",
+        "shortLabel": "איך משתמשים",
+        "hint": "כתבו 3 פעולות עיקריות שהמשתמש יכול לבצע בתוך האפליקציה."
+      }
+    }
+  },
+  "fieldDefinitions": [
+    {
+      "id": "projectName",
+      "type": "text",
+      "question": {
+        "he": "שם המיזם"
+      },
+      "hint": {
+        "he": "כתבו את שם המיזם בשם קצר, ברור וזכיר."
+      },
+      "maxChars": 20
+    },
+    {
+      "id": "description",
+      "type": "text",
+      "question": {
+        "he": "תיאור קצר של המיזם"
+      },
+      "hint": {
+        "he": "במשפט אחד הסבירו מהו המיזם ומה הרעיון המרכזי שלו."
+      },
+      "maxChars": 75
+    },
+    {
+      "id": "problem",
+      "type": "text",
+      "question": {
+        "he": "מה הבעיה שזיהיתן?"
+      },
+      "shortLabel": {
+        "he": "הבעיה שזיהינו"
+      },
+      "hint": {
+        "he": "תארו בקצרה את הקושי, הצורך או המצב שהוביל אתכן לחפש פתרון."
+      },
+      "maxChars": 130
+    },
+    {
+      "id": "audience",
+      "type": "text",
+      "question": {
+        "he": "על מי הבעיה משפיעה?"
+      },
+      "shortLabel": {
+        "he": "קהל היעד"
+      },
+      "hint": {
+        "he": "כתבו מי קהל היעד שסובל מהבעיה או מתמודד איתה ביומיום."
+      },
+      "maxChars": 75
+    },
+    {
+      "id": "researchQuestion",
+      "type": "text",
+      "question": {
+        "he": "מה הייתה שאלת החקר הטכנולוגית?"
+      },
+      "shortLabel": {
+        "he": "שאלת החקר"
+      },
+      "hint": {
+        "he": "נסחו את שאלת החקר שהובילה את תהליך הבדיקה, ההשוואה או התכנון."
+      },
+      "maxChars": 90
+    },
+    {
+      "id": "research",
+      "type": "list",
+      "question": {
+        "he": "איזה חקר ביצעתן?"
+      },
+      "shortLabel": {
+        "he": "החקר שביצענו"
+      },
+      "hint": {
+        "he": "כתבו 3 פעולות חקר שביצעתן כדי להבין את הבעיה ולבדוק כיווני פתרון."
+      },
+      "maxCharsPerRow": 42
+    },
+    {
+      "id": "findings",
+      "type": "text",
+      "question": {
+        "he": "מה גיליתן בעקבות החקר?"
+      },
+      "shortLabel": {
+        "he": "תובנות מהחקר"
+      },
+      "hint": {
+        "he": "סכמו מה למדתן, מה הבנתן, ומה היה חשוב לכן לקחת מהבדיקה אל הפתרון."
+      },
+      "maxChars": 110
+    },
+    {
+      "id": "requirements",
+      "type": "list",
+      "question": {
+        "he": "מה היה חשוב שהפתרון יכלול?"
+      },
+      "shortLabel": {
+        "he": "דרישות הפתרון"
+      },
+      "hint": {
+        "he": "כתבו 3 דברים מרכזיים שהיה חשוב לשלב בפתרון כדי שייתן מענה טוב לבעיה."
+      },
+      "maxCharsPerRow": 42
+    },
+    {
+      "id": "solution",
+      "type": "text",
+      "question": {
+        "he": "מה הפתרון שפיתחתן?"
+      },
+      "shortLabel": {
+        "he": "הפתרון שפיתחנו"
+      },
+      "maxChars": 130,
+      "dynamic": "solution"
+    },
+    {
+      "id": "howItWorks",
+      "type": "list",
+      "question": {
+        "he": "איך הפתרון עובד?"
+      },
+      "shortLabel": {
+        "he": "איך זה עובד"
+      },
+      "maxCharsPerRow": 42,
+      "dynamic": "howItWorks"
+    },
+    {
+      "id": "value",
+      "type": "text",
+      "question": {
+        "he": "מה הערך המרכזי של הפתרון?"
+      },
+      "shortLabel": {
+        "he": "הערך המרכזי"
+      },
+      "hint": {
+        "he": "כתבו מה התועלת המרכזית של הפתרון ולמה הוא משמעותי עבור המשתמשים."
+      },
+      "maxChars": 110
+    },
+    {
+      "id": "feedbackReceived",
+      "type": "text",
+      "question": {
+        "he": "המשוב שקיבלנו"
+      },
+      "shortLabel": {
+        "he": "המשוב שקיבלנו"
+      },
+      "hint": {
+        "he": "תארו בקצרה את המשוב שקיבלתן מהמשתמשים."
+      },
+      "maxChars": 110
+    },
+    {
+      "id": "improvementsAfterFeedback",
+      "type": "text",
+      "question": {
+        "he": "מה שיפרנו"
+      },
+      "shortLabel": {
+        "he": "מה שיפרנו"
+      },
+      "hint": {
+        "he": "תארו מה שיפרתן בעקבות המשוב שקיבלתן."
+      },
+      "maxChars": 110
+    },
+    {
+      "id": "participants",
+      "type": "participants",
+      "question": {
+        "he": "פרטי המשתתפות"
+      },
+      "maxChars": 200
+    }
+  ],
+  "modules": {
+    "poster": true,
+    "research": false,
+    "prompt": true,
+    "presentation": false,
+    "pitch": true
+  },
+  "moduleContent": {
+    "pitch": "modules/content/portzot-derech/pitch.json",
+    "prompt": "modules/content/portzot-derech/prompt.json"
+  },
+  "brand": {
+    "title": "פורצות דרך | פוסטר חקר",
+    "subtitle": "יזמות טכנולוגית",
+    "panelTitle": "פוסטר פורצות דרך"
+  },
+  "evidence": {
+    "repository": "portzot-derech",
+    "commit": "be1eac27c643bcb1a3f0c3b5c1fbe9b36fc5100a",
+    "path": "poster-builder/src/products/physical/config.js"
+  },
+  "sourceProvenance": [
+    {
+      "repository": "portzot-derech",
+      "commit": "be1eac27c643bcb1a3f0c3b5c1fbe9b36fc5100a",
+      "paths": [
+        "poster-builder/src/products/physical/config.js",
+        "final/pitch-activity.html",
+        "final/image-prompts.html"
+      ]
+    }
+  ],
+  "gaps": [
+    "Per-school questions_config override in poster_schools merges at runtime — not captured in static profile",
+    "app/digital product question sets are empty in source; only physical flow fully sourced",
+    "pitch_questions table may override pitch copy per deployment"
+  ]
+}

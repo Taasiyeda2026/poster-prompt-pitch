@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>רוקחים עולם · מעבר למערכת הפוסטרים המרכזית</title>
+  <style>
+    :root { --ink:#1a1a2e; --line:#2d4a8a; --bg:#eef4ff; }
+    body { margin:0; font:1.05rem/1.5 Heebo, system-ui, sans-serif; color:var(--ink); background:linear-gradient(180deg,#f7f9ff,var(--bg)); min-height:100vh; }
+    main { max-width:34rem; margin:0 auto; padding:2.5rem 1.25rem; }
+    h1 { font-size:1.6rem; margin:0 0 .5rem; }
+    p { margin:0 0 1rem; color:#334155; }
+    .actions { display:grid; gap:.65rem; margin-top:1.25rem; }
+    a.btn, button.btn { display:block; text-align:center; text-decoration:none; color:#fff; background:var(--line); border:0; border-radius:.65rem; padding:.85rem 1rem; cursor:pointer; font:inherit; }
+    a.secondary { background:transparent; color:var(--line); border:1px solid var(--line); }
+    .note { font-size:.9rem; color:#64748b; }
+  </style>
+</head>
+<body data-program="rokhim-olam" data-central-origin="http://127.0.0.1:8050">
+<main>
+  <h1>רוקחים עולם</h1>
+  <p>כניסה למערכת הפוסטרים המרכזית של תעשיידע. המערכת הישנה נשארת זמינה עד לאישור המעבר.</p>
+  <div class="actions">
+    <button type="button" class="btn" data-module="poster">פתיחת פוסטר במערכת המרכזית</button>
+    <button type="button" class="btn" data-module="pitch">פיץ׳ במערכת המרכזית</button>
+    <button type="button" class="btn" data-module="presentation">פרזנטציה במערכת המרכזית</button>
+    <a class="btn secondary" href="../index.html">חזרה לאתר הקורס (מערכת ישנה)</a>
+  </div>
+  <p class="note">לא מועתק מנוע הפוסטרים לאתר הקורס. קישור חזרה מאושר בלבד.</p>
+</main>
+<script type="module">
+  const root = document.body;
+  const origin = root.dataset.centralOrigin;
+  const program = root.dataset.program;
+  for (const button of document.querySelectorAll('[data-module]')) {
+    button.addEventListener('click', () => {
+      const module = button.dataset.module;
+      const path = module === 'poster' ? `/app/${program}/` : `/app/${program}/${module}/`;
+      location.assign(new URL(path, origin.endsWith('/') ? origin : origin + '/').href);
+    });
+  }
+</script>
+</body>
+</html>

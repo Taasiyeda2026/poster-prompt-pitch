@@ -4,14 +4,75 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>פוסטרים לתעשיידע</title>
 <style>
-  body { margin: 4rem auto; padding: 0 1.5rem; max-width: 32rem; font: 1.15rem system-ui;
+  body { margin: 4rem auto; padding: 0 1.5rem; max-width: 40rem; font: 1.05rem system-ui;
     color: #eefbff; background: #071325; }
-  nav { display: grid; gap: .75rem; }
-  a { padding: .75rem; border: 1px solid #58e7ff; border-radius: .65rem; color: inherit; }
+  .program-list { display: grid; gap: .75rem; list-style: none; padding: 0; }
+  .program-card { display: grid; gap: .35rem; padding: .85rem 1rem;
+    border: 1px solid #58e7ff; border-radius: .65rem; background: #0d1f38; }
+  .badges { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; }
+  .badge { font-size: .78rem; padding: .15rem .45rem; border-radius: .35rem;
+    border: 1px solid color-mix(in srgb, #58e7ff 50%, transparent); color: #9ec8d9; }
+  .badge.on { color: #eefbff; border-color: #58e7ff; }
+  a.deep-link { color: inherit; text-decoration: none; }
+  a.deep-link:hover { text-decoration: underline; }
+  #picker-status { color: #9ec8d9; }
+  h1 { font-size: 1.5rem; }
 </style>
 <h1>פוסטרים לתעשיידע</h1>
-<nav aria-label="תוכניות בפיילוט">
-  <a href="./spacetech/">טכנולוגיות החלל</a>
-  <a href="./premium/">פרימיום</a>
-</nav>
+<p id="picker-status" role="status">טוען תוכניות…</p>
+<ul id="program-nav" class="program-list" hidden></ul>
+<script type="module">
+  const MODULE_LABELS = {
+    poster: 'פוסטר', research: 'חקר', prompt: 'פרומפט', presentation: 'פרזנטציה', pitch: 'פיץ׳',
+  };
+
+  async function loadProgram(program, entry) {
+    if (!entry.profile) return { program, name: entry.name, modules: {} };
+    const profile = await fetch('programs/' + entry.profile).then(r => r.json());
+    return { program, name: entry.name, modules: profile.modules ?? {} };
+  }
+
+  async function start() {
+    const status = document.getElementById('picker-status');
+    const nav = document.getElementById('program-nav');
+    try {
+      const registry = await fetch('programs/registry.json').then(r => r.json());
+      const items = await Promise.all(Object.entries(registry).map(([program, entry]) => loadProgram(program, entry)));
+      status.hidden = true;
+      nav.hidden = false;
+      for (const item of items) {
+        const card = document.createElement('li');
+        card.className = 'program-card';
+        const title = document.createElement('strong');
+        title.textContent = item.name;
+        card.append(title);
+        const badges = document.createElement('p');
+        badges.className = 'badges';
+        for (const [id, enabled] of Object.entries(item.modules)) {
+          const badge = document.createElement('span');
+          badge.className = 'badge' + (enabled ? ' on' : '');
+          badge.textContent = MODULE_LABELS[id] ?? id;
+          badges.append(badge);
+        }
+        card.append(badges);
+        const links = document.createElement('p');
+        links.className = 'badges';
+        for (const [id, enabled] of Object.entries(item.modules)) {
+          if (!enabled) continue;
+          const link = document.createElement('a');
+          link.className = 'badge on deep-link';
+          link.href = id === 'poster' ? './' + item.program + '/' : './' + item.program + '/' + id + '/';
+          link.textContent = '→ ' + (MODULE_LABELS[id] ?? id);
+          links.append(link);
+        }
+        card.append(links);
+        nav.append(card);
+      }
+    } catch (error) {
+      console.error(error);
+      status.textContent = 'לא הצלחנו לטעון את רשימת התוכניות.';
+    }
+  }
+  start();
+</script>
 </html>

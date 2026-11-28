@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "module": "pitch",
+  "program": "rokhim-olam",
+  "approvalNeeded": false,
+  "sourceProvenance": {
+    "repository": "poster-prompt-pitch",
+    "commit": "fa7638920f5ffbb79bfa88f29cb3ff6c0e5b08a7",
+    "path": "pitch.html"
+  },
+  "storageKey": "rokchim-olam-pitch-activity-v1",
+  "questions": [
+    {
+      "id": "project_name",
+      "label": {
+        "he": "שם המיזם"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "studentCount",
+      "label": {
+        "he": "מספר חברי הצוות"
+      },
+      "kind": "count"
+    },
+    {
+      "id": "problem",
+      "label": {
+        "he": "מה הבעיה או הצורך שבחרתם לפתור?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "audience",
+      "label": {
+        "he": "למי הפתרון שלכם יכול לעזור?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "situation",
+      "label": {
+        "he": "מתי או איפה הבעיה הזאת קורת?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "difficulty",
+      "label": {
+        "he": "מה קשה במצב הזה?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "main_need",
+      "label": {
+        "he": "איך הפתרון שלכם אמור לעזור?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "quality_1",
+      "label": {
+        "he": "מה חשוב שיהיה בפתרון שלכם?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "idea",
+      "label": {
+        "he": "מה הרעיון שלכם לפתרון?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "product_action",
+      "label": {
+        "he": "איך משתמשים בפתרון שלכם?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "prototype_description",
+      "label": {
+        "he": "איך השתמשתם ב־AI כדי להמחיש את המוצר?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "focus_1",
+      "label": {
+        "he": "מה ההדמיה מראה על המוצר שלכם?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "improvement",
+      "label": {
+        "he": "מה שיפרתם או הייתם רוצים לשפר ברעיון?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "step_1",
+      "label": {
+        "he": "מה קורה בהתחלה כשמשתמשים במוצר?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "step_2",
+      "label": {
+        "he": "מה קורה אחר כך?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "step_3",
+      "label": {
+        "he": "מה התוצאה בסוף?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "unique_part",
+      "label": {
+        "he": "מה מיוחד ברעיון שלכם?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "target_value",
+      "label": {
+        "he": "איך הרעיון שלכם עוזר למי שישתמש בו?"
+      },
+      "kind": "text"
+    },
+    {
+      "id": "main_value",
+      "label": {
+        "he": "למה הרעיון שלכם חשוב?"
+      },
+      "kind": "text"
+    }
+  ]
+}

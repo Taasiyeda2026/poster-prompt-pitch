@@ -119,6 +119,42 @@ async function start() {
   await loadScript('core/drafts.js');
   await loadScript('core/editor.js');
 
+  const params = new URLSearchParams(location.search);
+  if (params.get('mode') === 'cloud') {
+    const config = await readJson('cloud-runtime.json');
+    for (const key of ['url', 'dashboardBridge']) {
+      const endpoint = new URL(config[key]);
+      const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname);
+      if (endpoint.username || endpoint.password ||
+          !(endpoint.protocol === 'https:' || (endpoint.protocol === 'http:' && loopback))) {
+        throw new Error('Invalid cloud endpoint');
+      }
+    }
+    if (typeof config.publishableKey !== 'string' || !config.publishableKey) {
+      throw new Error('Missing public key');
+    }
+    window.posterCloudConfig = { ...config, url: config.url.replace(/\/$/, '') };
+    const access = document.getElementById('poster-access');
+    access.className = 'poster-access';
+    document.body.classList.add('poster-access-mode');
+    access.replaceChildren(
+      element('h1', { id: 'poster-access-title', tabIndex: -1 }),
+      element('div', { id: 'poster-access-content' }),
+      element('p', { id: 'poster-access-status', role: 'status' }),
+    );
+    document.head.append(element('link', { rel: 'stylesheet', href: 'core/cloud/access.css' }));
+    await import('./cloud/access.js');
+  } else {
+    await startLocal(program);
+  }
+  document.documentElement.dataset.ready = 'true';
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' })
+      .catch(error => console.warn('Static cache unavailable', error));
+  }
+}
+async function startLocal(program) {
   const language = document.getElementById('poster-editor-language');
   const draftId = program + ':synthetic';
   const draft = await window.posterDrafts.read(draftId);
@@ -152,14 +188,10 @@ async function start() {
   await window.posterEditor.open({ id: draftId, draft });
   window.openTab('content');
   window.dispatchEvent(new Event('poster:language-changed'));
-  document.documentElement.dataset.ready = 'true';
 
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' })
-      .catch(error => console.warn('Static cache unavailable', error));
-  }
 }
+
 start().catch(error => {
   console.error(error);
-  status.textContent = 'לא הצלחנו לטעון את עורך הפוסטר.';
+  (document.getElementById('poster-access-status') ?? status).textContent = 'לא הצלחנו לטעון את עורך הפוסטר.';
 });

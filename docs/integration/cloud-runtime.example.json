@@ -1,0 +1,5 @@
+{
+  "url": "http://127.0.0.1:54321",
+  "dashboardBridge": "http://127.0.0.1:5173/central-poster-bridge.html",
+  "publishableKey": "REPLACE_WITH_LOCAL_PUBLISHABLE_KEY"
+}

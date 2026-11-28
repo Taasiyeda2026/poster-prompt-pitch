@@ -1,5 +1,5 @@
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './language.js';
-import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia } from './transport.js';
+import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, endPosterSession } from './transport.js';
 
 import { dashboardLogin } from './dashboard-login.js';
 
@@ -8,7 +8,57 @@ const status = document.getElementById('poster-access-status');
 const homeTitle = window.posterProfile.brand.title;
 const title = document.getElementById('poster-access-title');
 const editor = window.posterEditor;
-const drafts = window.posterDrafts;
+// Cloud recovery copies belong to an in-memory access object, never browser storage.
+const recovery = new WeakMap();
+const IDLE_LIMIT_MS = 15 * 60 * 1000;
+let activePoster = null;
+let lastActivity = Date.now();
+let leaving = false;
+
+async function endCloudSession() {
+  if (leaving) return;
+  leaving = true;
+  const subject = activePoster;
+  activePoster = null;
+  staff = null;
+  if (subject) recovery.delete(subject.access);
+  window.posterSubmit = null;
+  window.refreshSchoolLogo = null;
+  document.body.hidden = true;
+  if (subject?.access.session) {
+    await Promise.race([
+      endPosterSession(subject.id, subject.access.session).catch(() => {}),
+      new Promise(resolve => setTimeout(resolve, 1500)),
+    ]);
+  }
+  const destination = new URL(location.href);
+  destination.searchParams.delete('view');
+  location.replace(destination.href);
+}
+
+for (const event of ['pointerdown', 'keydown', 'input']) {
+  window.addEventListener(event, () => { lastActivity = Date.now(); }, { passive: true });
+}
+window.addEventListener('pagehide', () => { document.body.hidden = true; });
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+
+async function recheckAccess() {
+  const subject = activePoster;
+  const currentStaff = staff;
+  if (!subject && !currentStaff) return;
+  if (Date.now() - lastActivity >= IDLE_LIMIT_MS) return endCloudSession();
+  try {
+    if (subject) await posterRequest('load', { id: subject.id }, subject.access);
+    else await verifyPosterStaff(currentStaff.bearer);
+  } catch (error) {
+    if (['login', 'denied'].includes(error.message) &&
+        (subject ? subject === activePoster : !activePoster && currentStaff === staff)) {
+      await endCloudSession();
+    }
+  }
+}
+setInterval(recheckAccess, 60000);
+window.addEventListener('focus', recheckAccess);
 const toolbar = document.createElement('div');
 toolbar.className = 'poster-cloud-toolbar';
 document.querySelector('#toolbar .poster-nav').append(toolbar);
@@ -46,7 +96,7 @@ editorHome.addEventListener('click', async (event) => {
     await waitForPosterSave();
     if (editor.hasUnsavedChanges() &&
         !confirm(t('יש שינויים שטרם נשמרו בענן. לחזור בכל זאת?'))) return;
-    window.location.assign(editorHome.href);
+    await endCloudSession();
   } catch (error) {
     alert(t(messages[error.message] ?? messages.network));
   } finally {
@@ -245,6 +295,7 @@ function instructorEntry() {
       const token = await dashboardLogin();
       await verifyPosterStaff(token);
       staff = { bearer: token };
+      lastActivity = Date.now();
       await manage();
     } catch (error) {
       staff = null;
@@ -274,6 +325,7 @@ async function manage() {
 function renderManagement(data, previous = null) {
   screen('ניהול הפוסטרים שלי', home);
   element('p', data.name);
+  button('יציאה', endCloudSession);
   const L=(he,ar)=>arabic?ar:he;
   if(data.logoSchools?.length){const settings=element('details','');settings.className='pm-settings';element('summary',L('הגדרות פעילות · לוגו בית הספר','إعدادات النشاط · شعار المدرسة'),settings);renderSchoolLogos(data.logoSchools,settings);}
   if (data.code) {
@@ -374,6 +426,10 @@ function renderManagement(data, previous = null) {
 
 async function openPoster(poster, access, back, readOnly = false, useCloud = false) {
   window.posterSubmit=null;
+  activePoster = { id: poster.id, access };
+  lastActivity = Date.now();
+  if (!recovery.has(access)) recovery.set(access, new Map());
+  const drafts = recovery.get(access);
   let logoGeneration=0;
   async function updateSchoolLogo(current=poster) {
     const generation=++logoGeneration;
@@ -388,7 +444,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   };
   const media = createPosterMedia(poster.id, access);
   const cloudDraft = await decodePosterState(poster.state, media);
-  const backup = readOnly ? null : await drafts.read(poster.id).catch(() => null);
+  const backup = readOnly ? null : drafts.get(poster.id);
   let draft = cloudDraft;
   let pendingBackup = false;
   if (!useCloud && backup?.pending) {
@@ -397,7 +453,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       if (pendingBackup) draft = backup.draft;
     } else {
       alert(t('גרסת הענן השתנתה. הטיוטה המקומית נשמרה בנפרד.'));
-      await drafts.write(poster.id + ':conflict', backup);
+      drafts.set(poster.id + ':conflict', backup);
     }
   }
   const savedLanguage=draft.language;
@@ -426,8 +482,8 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       await editor.flush();
       await saveQueue;
       await localQueue;
-      const local = await drafts.read(poster.id);
-      if (local?.pending) await drafts.write(poster.id + ':conflict', local);
+      const local = drafts.get(poster.id);
+      if (local?.pending) drafts.set(poster.id + ':conflict', local);
       const current = await posterRequest('load', { id: poster.id }, access);
       await openPoster(current, access, back, readOnly, true);
     } catch (error) {
@@ -439,13 +495,13 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     }
   }, toolbar);
   reconcile.hidden = true;
-  const preserved = readOnly ? null : await drafts.read(poster.id + ':conflict').catch(() => null);
+  const preserved = readOnly ? null : drafts.get(poster.id + ':conflict');
   if (preserved?.draft) {
     button('צפייה בטיוטה המקומית', async () => {
       await editor.flush();
       await saveQueue;
       if (editor.hasUnsavedChanges() && !confirm(t('לעבור לתצוגת הטיוטה המקומית?'))) return;
-      const current = await drafts.read(poster.id + ':conflict').catch(() => null);
+      const current = drafts.get(poster.id + ':conflict');
       if (!current?.draft) return;
       toolbar.replaceChildren();
       element('strong', t('טיוטה מקומית – תצוגה בלבד'), toolbar);
@@ -466,7 +522,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   let localQueue = Promise.resolve();
   let latest = 0;
   function writeLocal(record) {
-    const operation = localQueue.then(() => drafts.write(poster.id, record));
+    const operation = localQueue.then(() => { if (!leaving) drafts.set(poster.id, record); });
     localQueue = operation.catch(() => {});
     return operation;
   }
@@ -477,6 +533,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     // Keep the offline snapshot current while an older request is still in flight.
     const backup = writeLocal(local).then(() => true, () => false);
     const operation = saveQueue.then(async () => {
+      if (leaving) return;
       if(!conflicted)setIndicator('שומר...');
       retry.hidden = true;
       const backedUp = await backup;
@@ -487,6 +544,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       try {
         if (conflicted) throw new Error('conflict');
         const state = await encodePosterState(snapshot, media);
+        if (leaving) return;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
         revision = saved.revision;
         if (sequence === latest) {
@@ -494,11 +552,12 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
           if (!editor.hasUnsavedChanges()) setIndicator('נשמר');
         }
       } catch (error) {
+        if (error.message === 'denied') { void endCloudSession(); throw error; }
         conflicted = error.message === 'conflict';
         reconcile.hidden = !conflicted;
         retry.hidden = conflicted;
         setIndicator(conflicted
-          ? (backedUp ? 'יש גרסה חדשה בענן. הטיוטה נשמרה בדפדפן.' : 'יש גרסה חדשה בענן. הטיוטה המקומית לא נשמרה.')
+          ? (backedUp ? 'יש גרסה חדשה בענן. הטיוטה זמינה בחלון זה בלבד.' : 'יש גרסה חדשה בענן. הטיוטה המקומית לא נשמרה.')
           : (messages[error.message] && ['denied', 'image'].includes(error.message)
             ? messages[error.message]
             : 'השמירה נכשלה – נסו שוב'));
@@ -518,7 +577,13 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       if (editor.hasUnsavedChanges() &&
           !confirm(t('יש שינויים שטרם נשמרו בענן. לחזור בכל זאת?'))) return;
       window.posterSubmit=null;window.refreshSchoolLogo=null;
-      await editor.close({ flush: false });
+      if (access.session) {
+        await endCloudSession();
+        return;
+      }
+      activePoster = null;
+      drafts.clear();
+      await editor.close({ flush: false, clear: true });
       root.replaceChildren();
       await back();
     } catch (error) {
@@ -527,6 +592,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       control.disabled = false;
     }
   }, toolbar);
+  button('יציאה', endCloudSession, toolbar);
   let submitting=false;
   window.posterSubmit=readOnly||poster.archived?null:async()=>{
     if(submitting)return;
@@ -556,7 +622,7 @@ window.addEventListener('online', () => editor.save());
 if (new URLSearchParams(location.search).get('view') === 'management') instructorEntry();
 else home();
 
-window.addEventListener('focus',()=>window.refreshSchoolLogo?.().catch(()=>{}));
+
 
 function renderSchoolLogos(schools,parent=root) {
   const section=element('section','',parent);section.className='poster-school-logos';

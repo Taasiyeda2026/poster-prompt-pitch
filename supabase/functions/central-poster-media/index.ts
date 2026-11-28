@@ -9,7 +9,7 @@ const maxSize = 8 * 1024 * 1024;
 const types = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif']);
 const origins = new Set((Deno.env.get('POSTER_ALLOWED_ORIGINS') ?? '').split(',').map(value => value.trim()).filter(Boolean));
 
-async function readImage(request: Request): Promise<Uint8Array> {
+async function readImage(request: Request | Response): Promise<Uint8Array> {
   if (!request.body) throw new Error('missing body');
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -130,7 +130,9 @@ Deno.serve(async (request) => {
       return reply(image.status === 404 ? 404 : 502);
     }
     headers.set('Content-Type', type);
-    return new Response(image.body, { headers });
+    // Bound the download and consume the upstream body before returning it.
+    const bytes = await readImage(image);
+    return new Response(bytes, { headers });
   } catch {
     return reply(502);
   }

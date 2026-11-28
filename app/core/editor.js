@@ -630,11 +630,18 @@ window.posterEditor = {
     if (id === null) await offerRestoreDraft();
     fitPreview();
   },
-  async close({ flush = true } = {}) {
+  async close({ flush = true, clear = false } = {}) {
     if (flush) await saveDraft();
     restoringDraft = true;
     cloudEditor = null;
     [G('sp'), G('wrap')].forEach(element => { element.hidden = true; });
+    if (clear) {
+      clearTimeout(autosaveTimer);
+      await applyDraft(blankPoster);
+      await this.schoolLogo(null);
+      draftDirty = false;
+      restoringDraft = true;
+    }
     G('toolbar').hidden=false;document.body.classList.add('poster-access-mode');
     G('toolbar').querySelector('.poster-cloud-toolbar').replaceChildren();
     G('poster-access').hidden = false;

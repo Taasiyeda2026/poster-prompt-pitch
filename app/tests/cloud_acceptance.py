@@ -57,6 +57,16 @@ def wire_fixture(context, base, container):
             route.fulfill(status=200 if identity else 401, json={'id': identity})
         elif url.path.endswith('/rpc/get_current_app_user'):
             route.fulfill(json={'auth_user_id': identity, 'role': 'instructor', 'is_active': True})
+        elif url.path.endswith('/rpc/central_poster_end_session'):
+            params = request.post_data_json
+            assert params['program_slug'] in ('spacetech', 'premium')
+            assert re.fullmatch(r'[a-f0-9-]{36}', params['poster_id'])
+            assert re.fullmatch(r'[a-f0-9]{64}', params['session_token'])
+            subprocess.run(['docker','exec','-i',container,'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],
+                input=("set role anon; select public.central_poster_end_session("
+                       + ','.join("'" + params[key] + "'" for key in ('program_slug','poster_id','session_token'))
+                       + ');'), text=True, capture_output=True, check=True)
+            route.fulfill(json=None, body='null', content_type='application/json')
         elif url.path.rsplit('/', 1)[-1] in RPCS:
             rpc = url.path.rsplit('/', 1)[-1]
             route.fulfill(json=database(container, rpc, request.post_data_json, identity))
@@ -112,7 +122,13 @@ def run(context, base, program):
     denied = enter(context, f'{base}/app/{wrong_program}/?mode=cloud', 'המשך עבודה על פוסטר')
     use_code(denied, group_code)
     expect(denied.locator('#poster-access-status')).to_contain_text('הקוד לא נמצא')
-    print(f'PASS {program}: Dashboard handoff, activity scope, create, autosave, resume, conflict, submit, foreign code denial', flush=True)
+    private_db_exists = stale.evaluate("async () => (await indexedDB.databases()).some(db => db.name === 'taasiyeda-central-poster-pilot')")
+    assert not private_db_exists, 'cloud draft was persisted'
+    with stale.expect_response('**/rpc/central_poster_end_session') as logout:
+        stale.get_by_role('button',name='יציאה',exact=True).click()
+    assert logout.value.ok
+    expect(stale.get_by_role('button',name='המשך עבודה על פוסטר')).to_be_visible()
+    print(f'PASS {program}: Dashboard handoff, activity scope, create, autosave, resume, conflict, submit, foreign code denial, logout and memory-only drafts', flush=True)
     for page in (management, student, stale, denied):
         page.close()
 

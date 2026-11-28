@@ -22,7 +22,7 @@ async function jsonRequest(path, body, bearer) {
     signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) {
-    throw new Error(response.status === 401 ? 'denied' : 'network');
+    throw new Error([401, 403].includes(response.status) ? 'denied' : 'network');
   }
   const result = await response.json();
   if (result?.error) throw new Error(result.error);
@@ -127,4 +127,10 @@ export async function schoolLogoRequest(action, params, access) {
 }
 export function schoolLogoMedia(schoolId, access, posterId = null) {
   return createPosterMedia(posterId, access, schoolId);
+}
+
+export function endPosterSession(posterId, session) {
+  return jsonRequest('/rest/v1/rpc/central_poster_end_session', {
+    program_slug: program, poster_id: posterId, session_token: session,
+  });
 }

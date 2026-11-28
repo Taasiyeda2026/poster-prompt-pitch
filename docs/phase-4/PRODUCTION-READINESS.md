@@ -72,7 +72,7 @@
 
 | מאגר | ענף | קומיט ראש |
 |---|---|---|
-| poster-prompt-pitch | `prototype/central-poster` | `40482a2` |
+| poster-prompt-pitch | `prototype/central-poster` | `c12fb91` |
 | dashboard_system | `prototype/central-poster-bridge` | `120c8baf2` |
 | spin-off | `prototype/central-poster-course-bridge` | `4209652` |
 | Premium | `prototype/central-poster-course-bridge` | `763c008` |

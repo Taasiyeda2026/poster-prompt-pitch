@@ -38,8 +38,13 @@ def fill_example(page, title, arabic=False):
     short = 'نموذج تجريبي لفحص التصميم' if arabic else 'הדגמה סינתטית של רעיון למוצר'
     page.locator('#panel-poster-project').fill(title)
     page.locator('#panel-short-desc').fill(short)
+    identity_tab = page.locator('#tab-students #panel-poster-class').count()
+    if identity_tab:
+        page.locator('[data-tab=students]').click()
     page.locator('#panel-poster-class').fill('א1')
     page.locator('#panel-poster-school').fill('بيئة اختبار' if arabic else 'סביבת בדיקות')
+    if identity_tab:
+        page.locator('[data-tab=content]').click()
     for field in ('problem', 'target', 'question', 'research1', 'research2', 'findings1', 'findings2',
                   'findings3', 'findings', 'requirements1', 'requirements2', 'requirements3',
                   'solution', 'use1', 'use2', 'use3', 'feedback', 'improvement', 'value', 'slogan'):

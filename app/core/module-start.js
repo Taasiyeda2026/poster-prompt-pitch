@@ -92,6 +92,16 @@ async function start() {
     console.warn('Module cloud session unavailable', error);
   }
 
+  if (program === 'spacetech' && moduleId === 'pitch' && !cloud &&
+      new URLSearchParams(location.search).get('mode') === 'cloud') {
+    const hub = new URL(moduleUrl(program, 'hub'), location.origin);
+    hub.searchParams.set('mode', 'cloud');
+    hub.searchParams.set('open', 'pitch');
+    if (language === 'ar') hub.searchParams.set('lang', 'ar');
+    location.replace(hub.href);
+    return;
+  }
+
   status.hidden = true;
   shellRoot.hidden = false;
 

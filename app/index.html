@@ -339,7 +339,10 @@ a.module-action:hover{background:#dceefa;filter:none}
 
   function moduleHref(base, program, moduleId) {
     const path = moduleId === 'poster' ? base + program + '/' : base + program + '/' + moduleId + '/';
-    const url = new URL(path, location.href); url.searchParams.set('lang',language); return url.href;
+    const url = new URL(path, location.href);
+    url.searchParams.set('lang', language);
+    if (program === 'spacetech' && moduleId !== 'presentation') url.searchParams.set('mode', 'cloud');
+    return url.href;
   }
 
   function renderModulePanel(item, base) {

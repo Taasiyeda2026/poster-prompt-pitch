@@ -45,6 +45,7 @@ if (!editor.includes('document.write') && !editor.includes('<base href=')) {
   writeFileSync(join(APP, 'module.html'), modulePage);
 }
 
+const ORIGINAL_ROUTES = { spacetech: new Set(['poster', 'research', 'prompt']) };
 const FIXED = new Set(['adaptive-two-column', 'fixed-canvas', 'fixed']);
 
 for (const [program, entry] of Object.entries(registry)) {
@@ -55,10 +56,13 @@ for (const [program, entry] of Object.entries(registry)) {
   const modules = profile.modules || {};
   const layout = profile.layoutMode || 'adaptive-two-column';
   const useEditor = Boolean(modules.poster) && FIXED.has(layout);
-  write(join(APP, program, 'index.html'), withBase(useEditor ? editor : hub, '../'));
+  const original = ORIGINAL_ROUTES[program];
+  if (!original?.has('poster')) {
+    write(join(APP, program, 'index.html'), withBase(useEditor ? editor : hub, '../'));
+  }
   write(join(APP, program, 'hub', 'index.html'), withBase(hub, '../../'));
   for (const moduleId of ['research', 'prompt', 'presentation', 'pitch']) {
-    if (!modules[moduleId]) continue;
+    if (!modules[moduleId] || original?.has(moduleId)) continue;
     write(join(APP, program, moduleId, 'index.html'), withBase(modulePage, '../../'));
   }
 }

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -50,13 +51,13 @@ def main():
                 failures.append(f'{path} -> {error}')
 
         sw = get('/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v11' not in sw:
-            failures.append('SW cache not v11')
+        if 'taasiyeda-poster-pilot-static-v20' not in sw:
+            failures.append('SW cache not v20')
         if "'/app/core/editor.js'" in sw or '"/app/core/editor.js"' in sw:
             failures.append('SW still hardcodes /app/ asset paths')
 
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch()
+            browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
             page = browser.new_page()
             js_errors = []
             page.on('pageerror', lambda exc: js_errors.append(str(exc)))
@@ -69,19 +70,32 @@ def main():
             assert page.locator('a.deep-link[href*="biomimicry"]').count() == 0
             assert page.locator('a.deep-link[href*="portzot"]').count() == 0
 
-            for program in ('spacetech', 'premium'):
+            registry = json.loads(get('/programs/registry.json')[1])
+            for program in registry:
+                if program == 'spacetech':
+                    continue
                 page.goto(f'{BASE}/{program}/')
                 expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=20000)
                 base_href = page.evaluate('() => document.querySelector("base")?.href')
                 assert base_href.endswith(f'{PREFIX}/app/'), base_href
-                border = page.evaluate("() => document.getElementById('border-color')?.value")
-                expected = '#58e7ff' if program == 'spacetech' else '#b0c4d8'
-                assert border == expected, (program, border)
+                if program == 'premium':
+                    expect(page.locator('#border-color')).to_have_value('#b0c4d8')
 
-            page.goto(f'{BASE}/spacetech/research/')
-            expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=20000)
+            page.goto(f'{BASE}/spacetech/')
+            expect(page.locator('#poster-access button').first).to_be_visible()
+            expect(page.locator('#border-color')).to_have_value('#58e7ff')
+
+            page.goto(f'{BASE}/spacetech/research/?lang=ar')
+            expect(page.locator('#poster-editor-language')).to_have_text('עברית')
+            expect(page.locator('#poster-access input[pattern]')).to_be_visible()
             page.reload()
-            expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=20000)
+            expect(page.locator('#poster-access input[pattern]')).to_be_visible()
+
+            page.goto(f'{BASE}/spacetech/prompt/')
+            expect(page.locator('#panel')).to_be_visible()
+            page.goto(f'{BASE}/spacetech/pitch/')
+            expect(page.get_by_role('heading', name='פיץ׳ הקבוצה')).to_be_visible()
+            expect(page.locator('input[id^=pitch-role-]')).to_have_count(4)
 
             if js_errors:
                 failures.append('JS errors: ' + '; '.join(js_errors[:5]))

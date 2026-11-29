@@ -15,7 +15,11 @@ export function newSessionToken() {
   return hex(crypto.getRandomValues(new Uint8Array(32)));
 }
 
-async function loadRuntime() {
+async function loadRuntime(program) {
+  if (program === 'spacetech') {
+    const { posterRequest } = await import('../../spacetech/poster-cloud.js');
+    return { request: posterRequest };
+  }
   const response = await fetch('cloud-runtime.json', { cache: 'no-store' });
   if (!response.ok) throw new Error('network');
   const config = await response.json();
@@ -29,6 +33,7 @@ async function loadRuntime() {
 }
 
 async function rpc(runtime, action, params, access) {
+  if (runtime.request) return runtime.request(action, params, access);
   const response = await fetch(`${runtime.url}/rest/v1/rpc/central_poster`, {
     method: 'POST',
     headers: {
@@ -64,7 +69,7 @@ function normalizeState(state) {
 }
 
 export async function resumeWithCode(program, code) {
-  const runtime = await loadRuntime();
+  const runtime = await loadRuntime(program);
   const session = newSessionToken();
   const poster = await rpc(runtime, 'resume', { code }, { program, session });
   const loaded = await rpc(runtime, 'load', { id: poster.id }, { program, session });
@@ -90,7 +95,7 @@ export async function bindExistingSession(program, { allowStaff = true } = {}) {
   const group = loadGroupSession(program);
   const context = staff || group;
   if (!context) return null;
-  const runtime = await loadRuntime();
+  const runtime = await loadRuntime(program);
   const access = {
     program,
     session: context.session || null,
@@ -114,7 +119,7 @@ export async function bindExistingSession(program, { allowStaff = true } = {}) {
     runtime,
     access,
     poster: { ...loaded, state, title },
-    readOnly: Boolean(staff?.readOnly),
+    readOnly: Boolean(staff?.readOnly || loaded.archived),
     fromStaff: Boolean(staff),
   };
 }
@@ -131,6 +136,7 @@ export function createModuleCloudApi({ runtime, access, poster, moduleId, readOn
   }
 
   return {
+    posterId: poster.id,
     groupTitle: poster.title || state.values?.['poster-project'] || '',
     code: poster.code || '',
     readOnly,

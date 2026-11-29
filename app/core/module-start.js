@@ -11,7 +11,7 @@ import {
 } from '../modules/contract.js';
 import { mountShell } from '../modules/shell.js';
 import { bindExistingSession, createModuleCloudApi } from './cloud/module-cloud.js';
-import { loadStaffModuleContext } from './cloud/group-session.js';
+import { loadGroupSession, loadStaffModuleContext } from './cloud/group-session.js';
 
 const MODULE_LOADERS = {
   research: () => import('../modules/research/index.js'),
@@ -72,12 +72,14 @@ async function start() {
 
   let cloud = null;
   let groupTitle = '';
+  let studentGroup = false;
   try {
     const staff = loadStaffModuleContext(program);
     if (staff && staff.moduleId && staff.moduleId !== moduleId) {
       // Keep staff context when navigating between modules of the same poster.
     }
-    const binding = await bindExistingSession(program);
+    const studentSession = program === 'spacetech' && loadGroupSession(program)?.session;
+    const binding = await bindExistingSession(program, { allowStaff: !studentSession });
     if (binding) {
       cloud = createModuleCloudApi({
         runtime: binding.runtime,
@@ -87,6 +89,7 @@ async function start() {
         readOnly: binding.readOnly,
       });
       groupTitle = cloud.groupTitle;
+      studentGroup = !binding.fromStaff && Boolean(binding.access.session);
     }
   } catch (error) {
     console.warn('Module cloud session unavailable', error);
@@ -94,11 +97,8 @@ async function start() {
 
   if (program === 'spacetech' && moduleId === 'pitch' && !cloud &&
       new URLSearchParams(location.search).get('mode') === 'cloud') {
-    const hub = new URL(moduleUrl(program, 'hub'), location.origin);
-    hub.searchParams.set('mode', 'cloud');
-    hub.searchParams.set('open', 'pitch');
-    if (language === 'ar') hub.searchParams.set('lang', 'ar');
-    location.replace(hub.href);
+    const { groupGateUrl } = await import('../spacetech/group-header.js');
+    location.replace(groupGateUrl('pitch', language).href);
     return;
   }
 
@@ -131,7 +131,12 @@ async function start() {
     },
   };
 
-  await impl.mount(main, ctx);
+  const mounted = await impl.mount(main, ctx);
+  if (program === 'spacetech' && moduleId === 'pitch' && studentGroup) {
+    const { mountGroupHeader } = await import('../spacetech/group-header.js');
+    shellRoot.querySelector('.module-shell-header')?.remove();
+    mountGroupHeader({ before: main, active: 'pitch', language, flush: mounted?.flush });
+  }
   document.documentElement.dataset.ready = 'true';
 
   if ('serviceWorker' in navigator) {

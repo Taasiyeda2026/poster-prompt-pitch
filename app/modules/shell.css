@@ -421,3 +421,136 @@ body.module-shell-body {
     break-inside: avoid;
   }
 }
+/* SpaceTech's group gate uses the course artwork and keeps navigation off the form. */
+#module-shell.spacetech-group-login {
+  display: grid;
+  grid-template-rows: minmax(auto, 1fr) auto minmax(1rem, 1fr);
+  min-height: 100svh;
+  background: linear-gradient(#04102348, #04102388),
+    #051126 url("../spacetech/poster-backgrounds/versions/cf2043e0872ef2332cae86805694efb76dd4d7d3f992556dda84f77cdd45188b.webp") center / cover no-repeat;
+}
+
+.spacetech-group-login .module-shell-header {
+  align-self: start;
+  background: #071325d9;
+}
+
+.spacetech-group-login .module-shell-nav {
+  display: none;
+}
+
+.spacetech-group-login .module-shell-main {
+  box-sizing: border-box;
+  width: min(27rem, calc(100% - 2rem));
+  margin: 1rem auto;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  text-align: center;
+  color: #eefbff;
+  background: #07172ced;
+  border: 1px solid #58e7ff65;
+  border-radius: 1.25rem;
+  box-shadow: 0 0 1.5rem #58e7ff22, 0 1rem 2.5rem #02070f80;
+}
+
+.spacetech-group-login h1 {
+  margin: 0 0 0.5rem;
+}
+
+.spacetech-group-login .module-section {
+  max-width: 17rem;
+  margin: 1.25rem auto 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.spacetech-group-login .module-field input {
+  box-sizing: border-box;
+  min-height: 3rem;
+  text-align: center;
+  letter-spacing: 0.18em;
+}
+
+.spacetech-group-login .module-section .shell-btn {
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid #82eaff;
+  border-radius: 0.6rem;
+  background: #80e7ff;
+  color: #07172c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.spacetech-group-login .module-section :focus-visible {
+  outline: 2px solid #80e7ff;
+  outline-offset: 3px;
+}
+
+.spacetech-group-login [role="alert"] {
+  margin: 1rem 0 0;
+}
+
+body:has(.spacetech-group-login) #hub-status:not([hidden]) {
+  position: fixed;
+  z-index: 1;
+  inset: auto 1rem 1rem;
+  width: fit-content;
+  margin: auto;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background: #07172c;
+}
+
+@media (max-width: 480px) {
+  .spacetech-group-login .module-shell-header {
+    flex-wrap: nowrap;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .spacetech-group-login .module-shell-brand {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 0.375rem;
+  }
+
+  .spacetech-group-login .module-shell-brand strong {
+    font-size: 0.82rem;
+  }
+
+  .spacetech-group-login .module-shell-brand small {
+    font-size: 0.72rem;
+  }
+
+  .spacetech-group-login .module-shell-actions {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-height: 520px) {
+  .spacetech-group-login .module-shell-header {
+    padding-block: 0.25rem;
+  }
+
+  .spacetech-group-login .module-shell-main {
+    margin-block: 0.5rem;
+    padding-block: 0.75rem;
+  }
+
+  .spacetech-group-login h1 {
+    font-size: 1.5rem;
+  }
+
+  .spacetech-group-login .module-section {
+    margin-top: 0.75rem;
+  }
+
+  .spacetech-group-login .module-shell-status {
+    margin-bottom: 0;
+  }
+}
+
+.module-shell-header[hidden] {
+  display: none;
+}

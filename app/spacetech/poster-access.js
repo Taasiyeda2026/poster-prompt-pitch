@@ -1,3 +1,4 @@
+import { groupGateUrl, mountGroupHeader } from './group-header.js';
 import { clearGroupSession, loadGroupSession, saveGroupSession } from '../core/cloud/group-session.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=20261128-taasi-v1';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia } from './poster-cloud.js?v=20261128-taasi-v1';
@@ -30,6 +31,8 @@ const messages = {
 };
 
 let staff = null;
+let groupHeader;
+let researchObserver;
 let waitForPosterSave = () => Promise.resolve();
 window.addEventListener('poster:dirty',()=>{const el=toolbar.querySelector('[role=status]');if(el&&el.dataset.conflicted!=='true'){el.dataset.statusKey='שומר...';el.textContent=t('שומר...');}});
 const editorHome = document.getElementById('poster-editor-home');
@@ -61,7 +64,8 @@ const accessRoot = document.getElementById('poster-access');
 
 function languageDestination() {
   const url = new URL(location.href);
-  if (arabic) url.searchParams.delete('lang');
+  if (arabic && groupHeader) url.searchParams.set('lang', 'he');
+  else if (arabic) url.searchParams.delete('lang');
   else url.searchParams.set('lang', 'ar');
   return url;
 }
@@ -83,7 +87,8 @@ function syncLanguageControls() {
 syncLanguageControls();
 function setPosterLanguage(value) {
   const destination=new URL(location.href);
-  if(value) destination.searchParams.set('lang','ar');else destination.searchParams.delete('lang');
+  if(value) destination.searchParams.set('lang','ar');
+  else if(destination.searchParams.get('lang')!=='he') destination.searchParams.delete('lang');
   history.replaceState(history.state,'',destination.href);
   setArabic(value);
   syncLanguageControls();
@@ -230,7 +235,12 @@ function createDetails(ticket, activities) {
 }
 
 async function openGroupPoster(poster, access, research) {
+  groupHeader?.remove();
+  researchObserver?.disconnect();
   await openPoster(poster, access, () => {
+    groupHeader?.remove();
+    researchObserver?.disconnect();
+    groupHeader = null;
     clearGroupSession('spacetech');
     home();
   });
@@ -240,7 +250,39 @@ async function openGroupPoster(poster, access, research) {
   if (arabic) workspace.searchParams.set('lang', 'ar');
   editorHome.href = workspace.href;
   if (research) window.researchWorksheet?.show();
+  if (new URLSearchParams(location.search).get('mode') !== 'cloud') return;
+  const activeModule = () => document.body.classList.contains('research-active') ? 'research' : 'poster';
+  groupHeader = mountGroupHeader({
+    before: document.getElementById('toolbar'),
+    active: activeModule(),
+    language: arabic ? 'ar' : 'he',
+    flush: async () => {
+      await editor.flush();
+      await waitForPosterSave();
+      return !editor.hasUnsavedChanges();
+    },
+    switchLanguage: switchEditorLanguage,
+  });
+  const syncHeader = () => groupHeader?.update(activeModule(), arabic ? 'ar' : 'he');
+  researchObserver = new MutationObserver(records => {
+    if (records.some(record => (record.oldValue ?? '').split(' ').includes('research-active') !==
+        document.body.classList.contains('research-active'))) syncHeader();
+  });
+  researchObserver.observe(document.body, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 }
+
+window.addEventListener('poster:language-changed', () => {
+  groupHeader?.update(document.body.classList.contains('research-active') ? 'research' : 'poster', arabic ? 'ar' : 'he');
+});
+document.addEventListener('click', event => {
+  const link = event.target.closest('#poster-visualization');
+  if (!link || !groupHeader || event.defaultPrevented) return;
+  event.preventDefault();
+  const url = new URL(link.href);
+  url.searchParams.set('mode', 'cloud');
+  url.searchParams.set('lang', arabic ? 'ar' : 'he');
+  groupHeader.navigate(url.href);
+});
 
 function resumeEntry(research = false) {
   codeForm('המשך עבודה על פוסטר', 'קוד הפוסטר', '[1-9][0-9]{5}', 6, async (code) => {
@@ -416,7 +458,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     }
   }
   const savedLanguage=draft.language;
-  if(savedLanguage==='ar'||savedLanguage==='he') setPosterLanguage(savedLanguage==='ar');
+  const requestedLanguage = new URLSearchParams(location.search).get('lang');
+  if (!access.bearer && new URLSearchParams(location.search).get('mode') === 'cloud' && ['he', 'ar'].includes(requestedLanguage)) setPosterLanguage(requestedLanguage === 'ar');
+  else if(savedLanguage==='ar'||savedLanguage==='he') setPosterLanguage(savedLanguage==='ar');
   else if(access.bearer || poster.revision>0){
     const authored=Object.entries(draft.values??{}).filter(([k])=>!['poster-school','poster-class'].includes(k)).map(([,v])=>String(v)).join(' ');
     const arCount=(authored.match(/[\u0600-\u06ff]/g)||[]).length, heCount=(authored.match(/[\u0590-\u05ff]/g)||[]).length;
@@ -581,13 +625,19 @@ async function start() {
       const poster = await posterRequest('load', { id: group.posterId }, access);
       return await openGroupPoster(poster, access, research);
     } catch (error) {
-      if (error.message === 'denied') clearGroupSession('spacetech');
+      if (error.message === 'denied') {
+        clearGroupSession('spacetech');
+        location.replace(groupGateUrl(research ? 'research' : 'poster', arabic ? 'ar' : 'he').href);
+        return;
+      }
       resumeEntry(research);
       showError(error);
       return;
     }
   }
-  if (research) resumeEntry(true);
+  if (params.get('mode') === 'cloud') {
+    location.replace(groupGateUrl(research ? 'research' : 'poster', arabic ? 'ar' : 'he').href);
+  } else if (research) resumeEntry(true);
   else home();
 }
 start();

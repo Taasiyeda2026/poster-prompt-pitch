@@ -127,6 +127,26 @@ export async function mount(root, ctx) {
 
   const status = element('p', { className: 'module-shell-status', role: 'status' });
   const toolbar = element('div', { className: 'module-toolbar-row' });
+  let savedState = JSON.stringify(localState);
+  let pendingSave;
+  async function flush(force = false) {
+    if (readOnly) return true;
+    if (pendingSave) return pendingSave;
+    const snapshot = serialize();
+    if (!force && savedState === JSON.stringify(snapshot)) return true;
+    pendingSave = (async () => {
+      await draftStore.write(snapshot);
+      if (cloudApi?.writeModule) await cloudApi.writeModule(snapshot);
+      savedState = JSON.stringify(snapshot);
+      return savedState === JSON.stringify(localState);
+    })();
+    try {
+      return await pendingSave;
+    } finally {
+      pendingSave = null;
+    }
+  }
+
   if (!readOnly) {
     const saveBtn = element('button', {
       type: 'button',
@@ -138,8 +158,7 @@ export async function mount(root, ctx) {
     saveBtn.addEventListener('click', async () => {
       saveBtn.disabled = true;
       try {
-        await draftStore.write(localState);
-        if (cloudApi?.writeModule) await cloudApi.writeModule(serialize());
+        if (!await flush(true)) return;
         status.textContent = cloudApi
           ? (language === 'ar' ? 'تم الحفظ في السحابة' : 'נשמר בענן')
           : (language === 'ar' ? 'تم الحفظ محليًا' : 'נשמר מקומית');
@@ -153,6 +172,7 @@ export async function mount(root, ctx) {
   }
 
   root.append(roleBlock, sectionBlock, toolbar, status);
+  return { flush };
 }
 
 export function serialize() {

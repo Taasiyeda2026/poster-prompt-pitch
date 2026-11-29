@@ -45,6 +45,10 @@ with sync_playwright() as playwright:
     page.route("**/rest/v1/rpc/spacetech_poster", rpc)
     central_rpc = []
     page.route("**/rest/v1/rpc/central_poster", lambda route: (central_rpc.append(route.request.url), route.abort()))
+    for entry in ("", "research/", "prompt/", "pitch/"):
+        page.goto(f"{BASE}/spacetech/{entry}?mode=cloud")
+        expect(page.locator(".spacetech-group-login #group-code")).to_be_visible()
+        expect(page.locator(".module-shell-nav")).to_be_hidden()
     page.goto(f"{BASE}/spacetech/hub/")
     page.locator("#group-code").fill("123456")
     page.get_by_role("button", name="כניסה", exact=True).click()
@@ -55,13 +59,11 @@ with sync_playwright() as playwright:
     page.goto(f"{BASE}/spacetech/?mode=cloud")
     expect(page.locator("#poster-project")).to_have_value("קבוצה ראשונה")
     page.locator("[data-tab=content]").click()
-    with page.context.expect_page() as popup:
-        page.locator("#poster-visualization").click()
-    wizard = popup.value
-    expect(wizard).to_have_url(re.compile(r"/prompt\.html\?posterBrief="))
-    assert wizard.evaluate("KEY").endswith(groups["123456"]["id"])
-    assert wizard.evaluate("state.values.name") == "קבוצה ראשונה"
-    wizard.close()
+    page.locator("#poster-visualization").click()
+    expect(page).to_have_url(re.compile(r"/prompt\.html\?posterBrief="))
+    expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פרומפט")
+    assert page.evaluate("KEY").endswith(groups["123456"]["id"])
+    assert page.evaluate("state.values.name") == "קבוצה ראשונה"
     page.goto(f"{BASE}/spacetech/prompt/?mode=cloud")
     expect(page).to_have_url(re.compile(r"/prompt\.html\?mode=cloud$"))
     assert page.evaluate("KEY").endswith(groups["123456"]["id"])
@@ -74,6 +76,11 @@ with sync_playwright() as playwright:
     page.reload()
     expect(first_role).to_have_value("מציגה מקבוצה ראשונה")
     assert groups["123456"]["state"]["values"]["poster-project"] == "קבוצה ראשונה"
+    expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פיץ׳")
+    first_role.fill("טיוטה לפני מעבר")
+    page.locator(".spacetech-header-nav a").nth(1).click()
+    expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פוסטר חקר")
+    assert "טיוטה לפני מעבר" in groups["123456"]["state"]["modules"]["pitch"]["state"]["roles"].values()
 
     page.goto(f"{BASE}/spacetech/?mode=cloud")
     expect(page.locator("#poster-editor-home")).to_have_attribute("href", re.compile(r"/hub/\?mode=cloud$"))
@@ -92,5 +99,34 @@ with sync_playwright() as playwright:
     page.goto(f"{BASE}/spacetech/pitch/?mode=cloud")
     expect(first_role).to_have_value("")
     assert "modules" not in groups["654321"]["state"]
+    # Every ordered pair uses the same group session and the same header geometry.
+    modules = ("research", "poster", "prompt", "pitch")
+    for width, height, language in ((1440, 900, "he"), (1440, 900, "ar"),
+                                    (390, 740, "he"), (390, 740, "ar")):
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(f"{BASE}/spacetech/hub/?mode=cloud&lang={language}")
+        header = page.locator(".spacetech-group-header")
+        nav = header.locator("nav a")
+        expect(nav).to_have_count(4)
+        labels = nav.all_text_contents()
+        heights = set()
+        for start in range(len(modules)):
+            for target in range(len(modules)):
+                if start == target:
+                    continue
+                nav.nth(start).click()
+                expect(nav.nth(start)).to_have_attribute("aria-current", "page")
+                nav.nth(target).click()
+                expect(nav.nth(target)).to_have_attribute("aria-current", "page")
+                expect(header).to_have_attribute("lang", language)
+                assert nav.all_text_contents() == labels
+                expect(page.locator("#group-code")).to_have_count(0)
+                assert header.evaluate("(el) => el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1"), (width, language, modules[target])
+                expect(header).to_have_css("background-color", "rgb(9, 25, 46)")
+                heights.add(header.bounding_box()["height"])
+        assert len(heights) == 1, (width, language, heights)
+        page.emulate_media(media="print")
+        expect(header).to_be_hidden()
+        page.emulate_media(media="screen")
     assert not central_rpc
     print("PASS shared SpaceTech code, four routes, save/reload, and two-group isolation")

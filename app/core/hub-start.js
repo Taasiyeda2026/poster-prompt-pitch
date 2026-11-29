@@ -1,3 +1,4 @@
+import { groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
 import { parseAppRoute, moduleUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath, element } from '../modules/contract.js';
 import { mountShell } from '../modules/shell.js';
@@ -23,7 +24,7 @@ async function readJson(path) {
 
 function studentModules(profile) {
   // Student workspace order for SpaceTech: research, poster, prompt, pitch.
-  const preferred = ['research', 'poster', 'prompt', 'pitch'];
+  const preferred = groupModules;
   const enabled = new Set(enabledModules(profile));
   const ordered = preferred.filter(id => enabled.has(id));
   for (const id of enabledModules(profile)) {
@@ -33,6 +34,10 @@ function studentModules(profile) {
 }
 
 function moduleHref(program, id, language, cloud) {
+  if (program === 'spacetech' && cloud) {
+    const url = groupModuleUrl(id, language);
+    return url.pathname + url.search;
+  }
   if (id === 'poster') {
     const url = new URL(moduleUrl(program, 'poster'), location.origin);
     if (language === 'ar') url.searchParams.set('lang', 'ar');
@@ -96,16 +101,18 @@ function renderWorkspace(main, {
   main.append(actions);
 }
 
-function renderLogin(main, { language, onSubmit, errorText }) {
+function renderLogin(main, { language, onSubmit, errorText, compact }) {
   main.replaceChildren();
   main.append(element('h1', {
     textContent: language === 'ar' ? 'دخول المجموعة' : 'כניסת קבוצה',
   }));
   main.append(element('p', {
     className: 'module-shell-status',
-    textContent: language === 'ar'
-      ? 'أدخلوا رمز المجموعة للوصول إلى وحدات البحث والملصق والموجه والعرض.'
-      : 'הזינו את קוד הקבוצה כדי לפתוח את שאלות החקר, הפוסטר, הפרומפט והפיץ׳.',
+    textContent: compact
+      ? (language === 'ar' ? 'أدخلوا رمز المجموعة للدخول.' : 'הזינו את קוד הקבוצה כדי להיכנס.')
+      : (language === 'ar'
+        ? 'أدخلوا رمز المجموعة للوصول إلى وحدات البحث والملصق والموجه والعرض.'
+        : 'הזינו את קוד הקבוצה כדי לפתוח את שאלות החקר, הפוסטר, הפרומפט והפיץ׳.'),
   }));
   const form = element('form', { className: 'module-section' });
   form.addEventListener('submit', event => {
@@ -164,9 +171,17 @@ async function start() {
 
   status.hidden = true;
   shellRoot.hidden = false;
+  const brand = profile.brand;
+  const shellProfile = program === 'spacetech' && language === 'ar' && brand
+    ? { ...profile, brand: {
+      ...brand,
+      title: profile.translations?.[brand.title] ?? brand.title,
+      subtitle: profile.translations?.[brand.subtitle] ?? brand.subtitle,
+    } }
+    : profile;
   const main = mountShell(shellRoot, {
     program,
-    profile,
+    profile: shellProfile,
     language,
     moduleId: null,
     registryEntry: entry,
@@ -180,10 +195,18 @@ async function start() {
     invalid: language === 'ar' ? 'تحققوا من الرمز وحاولوا مجددًا.' : 'בדקו את הקוד ונסו שוב.',
   };
 
+  let groupHeader;
+  const originalHeader = shellRoot.querySelector('.module-shell-header');
   async function showWorkspace(binding) {
-    if (program === 'spacetech' && params.get('open') === 'pitch') {
-      location.replace(moduleHref(program, 'pitch', language, true));
+    shellRoot.classList.remove('spacetech-group-login');
+    const requested = params.get('open');
+    if (program === 'spacetech' && groupModules.includes(requested)) {
+      location.replace(groupModuleUrl(requested, language).href);
       return;
+    }
+    if (program === 'spacetech') {
+      originalHeader.hidden = true;
+      groupHeader = mountGroupHeader({ before: main, active: 'hub', language });
     }
     const cloud = createModuleCloudApi({
       runtime: binding.runtime,
@@ -207,8 +230,13 @@ async function start() {
   }
 
   function showLogin(errorText = '') {
+    groupHeader?.remove();
+    groupHeader = null;
+    originalHeader.hidden = false;
+    if (program === 'spacetech') shellRoot.classList.add('spacetech-group-login');
     renderLogin(main, {
       language,
+      compact: program === 'spacetech',
       errorText,
       async onSubmit(code) {
         try {

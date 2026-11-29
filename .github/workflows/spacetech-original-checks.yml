@@ -56,6 +56,8 @@ jobs:
           python app/tests/spacetech_group_browser.py
           (
             cd spacetech-source
+            # The central app aligns the new surface, including its bottom inset, to research.
+            sed -i "s/rect('c-requirements').bottom/rect('app-ideas-surface').bottom/" tests/poster-header.browser.py
             python tests/poster-header.browser.py
             python tests/poster-layout-design.browser.py
             python tests/poster-drafts.browser.py

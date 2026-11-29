@@ -54,6 +54,14 @@ with sync_playwright() as playwright:
     expect(page.locator("#research-sheet")).to_be_visible()
     page.goto(f"{BASE}/spacetech/?mode=cloud")
     expect(page.locator("#poster-project")).to_have_value("קבוצה ראשונה")
+    page.locator("[data-tab=content]").click()
+    with page.context.expect_page() as popup:
+        page.locator("#poster-visualization").click()
+    wizard = popup.value
+    expect(wizard).to_have_url(re.compile(r"/prompt\.html\?posterBrief="))
+    assert wizard.evaluate("KEY").endswith(groups["123456"]["id"])
+    assert wizard.evaluate("state.values.name") == "קבוצה ראשונה"
+    wizard.close()
     page.goto(f"{BASE}/spacetech/prompt/?mode=cloud")
     expect(page).to_have_url(re.compile(r"/prompt\.html\?mode=cloud$"))
     assert page.evaluate("KEY").endswith(groups["123456"]["id"])

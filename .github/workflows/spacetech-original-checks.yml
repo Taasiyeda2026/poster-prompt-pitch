@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'app/spacetech/**'
+      - 'app/index.html'
+      - 'scripts/generate-static-routes.mjs'
       - 'app/core/**'
       - 'app/modules/pitch/**'
       - 'app/tests/**'
@@ -34,6 +36,8 @@ jobs:
           python spacetech-source/scripts/build-poster-backgrounds.py --root spacetech-source --output spacetech-source
           cmp spacetech-source/poster-backgrounds/catalog.js app/spacetech/poster-backgrounds/catalog.js
           diff -qr spacetech-source/poster-backgrounds/versions app/spacetech/poster-backgrounds/versions
+          find app/spacetech/poster-backgrounds/thumbs -type f -name "*.webp" -print0 |
+            xargs -0 -r -I{} sh -c 'cmp "$1" "spacetech-source/poster-backgrounds/thumbs/${1##*/}"' _ {}
       - name: Run the original and central Chromium acceptance checks
         env:
           SPACETECH_SOURCE_URL: http://127.0.0.1:8000

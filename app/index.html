@@ -281,9 +281,10 @@ a.module-action:focus-visible{
   }
 
   function moduleHref(base, program, moduleId) {
-    return moduleId === 'poster'
+    const path = moduleId === 'poster'
       ? base + program + '/'
       : base + program + '/' + moduleId + '/';
+    return program === 'spacetech' && moduleId !== 'presentation' ? path + '?mode=cloud' : path;
   }
 
   function renderModulePanel(item, base) {

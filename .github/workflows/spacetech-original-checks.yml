@@ -50,13 +50,18 @@ jobs:
           python app/tests/pages_static_smoke.py
           python app/tests/spacetech_original_browser.py
           python app/tests/spacetech_group_browser.py
-          python spacetech-source/tests/poster-header.browser.py
-          python spacetech-source/tests/poster-layout-design.browser.py
-          python spacetech-source/tests/poster-drafts.browser.py
-          python spacetech-source/tests/poster-cloud.browser.py
-          python spacetech-source/tests/poster-submit-logo.browser.py
+          (
+            cd spacetech-source
+            python tests/poster-header.browser.py
+            python tests/poster-layout-design.browser.py
+            python tests/poster-drafts.browser.py
+            python tests/poster-cloud.browser.py
+            python tests/poster-submit-logo.browser.py
+          )
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: spacetech-browser-evidence
-          path: test-results
+          path: |
+            test-results
+            spacetech-source/test-results

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "title": { "he": "פיץ׳", "ar": "عرض تقديمي" },
+  "presenterRoles": [
+    { "id": "host", "label": { "he": "מנחה/ה", "ar": "مقدّم/ة" } },
+    { "id": "tech", "label": { "he": "הסבר טכני", "ar": "شرح تقني" } },
+    { "id": "demo", "label": { "he": "הדגמה", "ar": "عرض توضيحي" } }
+  ],
+  "sections": [
+    {
+      "id": "hook",
+      "title": { "he": "פתיחה", "ar": "افتتاحية" },
+      "mapToPoster": "slogan"
+    },
+    {
+      "id": "need",
+      "title": { "he": "הצורך", "ar": "الحاجة" },
+      "mapToPoster": "target"
+    },
+    {
+      "id": "idea",
+      "title": { "he": "הרעיון שנבחר", "ar": "الفكرة المختارة" },
+      "mapToPoster": "question"
+    },
+    {
+      "id": "product",
+      "title": { "he": "הפתרון", "ar": "الحل" },
+      "mapToPoster": "solution"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "module": "prompt",
+  "program": "portzot-derech",
+  "approvalNeeded": false,
+  "sourceProvenance": {
+    "repository": "portzot-derech",
+    "commit": "be1eac27c643bcb1a3f0c3b5c1fbe9b36fc5100a",
+    "paths": [
+      "final/image-prompts.html",
+      "poster-builder/src/shared/prompt-builder.js",
+      "poster-builder/src/products/physical/prompt-template.js"
+    ]
+  },
+  "template": {
+    "builder": "buildPhysicalPrompts",
+    "outputs": [
+      "mainPrompt",
+      "usagePrompt"
+    ],
+    "contentFields": [
+      "projectName",
+      "description",
+      "problem",
+      "audience",
+      "solution",
+      "value"
+    ],
+    "promptAnswerFields": [
+      "main_whatToSee",
+      "main_appearance",
+      "main_highlight",
+      "main_exclude",
+      "usage_action",
+      "usage_where",
+      "usage_exclude"
+    ],
+    "introLines": [
+      "צרי תמונת מוצר מקצועית עבור פוסטר חקר תלמידות."
+    ]
+  }
+}

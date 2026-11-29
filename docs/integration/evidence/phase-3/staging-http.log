@@ -1,0 +1,4 @@
+PASS Auth and live PostgREST authorization for four roles and unassigned instructor
+PASS spacetech: real media and logo round trips, save, conflict, submission, archive, logout, rotation and program isolation
+PASS premium: real media and logo round trips, save, conflict, submission, archive, logout, rotation and program isolation
+PASS active Auth JWT cannot bypass revoked Dashboard account

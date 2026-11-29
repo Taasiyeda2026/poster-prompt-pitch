@@ -1,0 +1,214 @@
+:root {
+  --shell-bg: #071325;
+  --shell-border: #58e7ff;
+  --shell-text: #eefbff;
+  --shell-muted: #9ec8d9;
+  --shell-surface: #0d1f38;
+}
+
+body.module-shell-body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Heebo, system-ui, sans-serif;
+  color: var(--shell-text);
+  background: var(--shell-bg);
+}
+
+.module-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.module-shell-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--shell-border) 45%, transparent);
+  background: var(--shell-surface);
+}
+
+.module-shell-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex: 1 1 12rem;
+}
+
+.module-shell-brand img {
+  width: 40px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.module-shell-brand strong {
+  display: block;
+  font-size: 1rem;
+}
+
+.module-shell-brand small {
+  display: block;
+  color: var(--shell-muted);
+  font-size: 0.85rem;
+}
+
+.module-shell-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.module-shell-nav a {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 55%, transparent);
+  border-radius: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.module-shell-nav a[aria-current="page"] {
+  background: color-mix(in srgb, var(--shell-border) 18%, transparent);
+  border-color: var(--shell-border);
+}
+
+.module-shell-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.module-shell-actions .shell-btn {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 55%, transparent);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.module-shell-main {
+  flex: 1;
+  padding: 1rem 1.25rem 2rem;
+  max-width: 52rem;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.module-shell-status {
+  margin: 0 0 1rem;
+  color: var(--shell-muted);
+}
+
+.module-scaffold {
+  padding: 1rem 1.25rem;
+  border: 1px dashed color-mix(in srgb, var(--shell-border) 50%, transparent);
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--shell-surface) 80%, black);
+}
+
+.module-section {
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 35%, transparent);
+  border-radius: 0.65rem;
+  background: var(--shell-surface);
+}
+
+.module-section h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+.module-field {
+  margin-bottom: 0.85rem;
+}
+
+.module-field label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.92rem;
+}
+
+.module-field textarea,
+.module-field input,
+.module-field select {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 40%, transparent);
+  border-radius: 0.45rem;
+  background: #0a1628;
+  color: inherit;
+  font: inherit;
+}
+
+.module-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.module-card-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.module-card {
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 35%, transparent);
+  border-radius: 0.65rem;
+  background: var(--shell-surface);
+}
+
+.module-wizard-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.module-wizard-steps button {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 40%, transparent);
+  border-radius: 0.45rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.module-wizard-steps button.active {
+  border-color: var(--shell-border);
+  background: color-mix(in srgb, var(--shell-border) 15%, transparent);
+}
+
+.module-prompt-output {
+  white-space: pre-wrap;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.88rem;
+  padding: 0.75rem;
+  border-radius: 0.45rem;
+  background: #050d18;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 30%, transparent);
+}
+
+@media print {
+  .module-shell-header,
+  .module-toolbar-row,
+  .module-shell-actions {
+    display: none !important;
+  }
+  body.module-shell-body {
+    background: white;
+    color: black;
+  }
+  .module-section,
+  .module-card {
+    border-color: #ccc;
+    break-inside: avoid;
+  }
+}

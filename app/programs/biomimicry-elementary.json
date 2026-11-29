@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "program": "biomimicry-elementary",
+  "activityMappingExample": {
+    "gefenNumbers": [
+      "6089"
+    ],
+    "validation": "server-only",
+    "season": {
+      "mode": "explicit-allowlist",
+      "values": [
+        "school_2027"
+      ],
+      "status": "prototype-fixture"
+    }
+  },
+  "status": "awaiting-source-content",
+  "questions": [],
+  "modules": {
+    "poster": false,
+    "research": false,
+    "prompt": false,
+    "presentation": false,
+    "pitch": false
+  },
+  "gaps": [
+    "No dedicated poster/editor HTML repo with DEFS or questions for gefen 6089",
+    "dashboard biomicry1 asset is visual-only per audit report",
+    "biomimicry layout exists only in poster_supabase.html DEFAULT_DEFS (cloud editor variant)"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "program": "applied-ai",
+  "activityMappingExample": {
+    "gefenNumbers": [
+      "53819"
+    ],
+    "validation": "server-only",
+    "season": {
+      "mode": "explicit-allowlist",
+      "values": [
+        "school_2027"
+      ],
+      "status": "prototype-fixture"
+    }
+  },
+  "status": "awaiting-source-content",
+  "questions": [],
+  "modules": {
+    "poster": false,
+    "research": false,
+    "prompt": false,
+    "presentation": false,
+    "pitch": false
+  },
+  "gaps": [
+    "No dedicated poster/editor site or question bank for gefen 53819 (יישומי AI ברפואה ובחקלאות)",
+    "No modules (research/prompt/pitch) located in audited repos"
+  ]
+}

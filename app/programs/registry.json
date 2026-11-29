@@ -1,0 +1,44 @@
+{
+  "spacetech": {
+    "name": "טכנולוגיות החלל",
+    "profile": "spacetech.json",
+    "returnPath": "/app/",
+    "publicEntry": true
+  },
+  "premium": {
+    "name": "פרימיום",
+    "profile": "premium.json",
+    "returnPath": "/app/",
+    "publicEntry": true
+  },
+  "biomimicry-elementary": {
+    "name": "ביומימיקרי יסודי",
+    "profile": "biomimicry-elementary.json",
+    "publicEntry": false
+  },
+  "biomimicry-middle": {
+    "name": "ביומימיקרי חטיבה",
+    "profile": "biomimicry-middle.json",
+    "publicEntry": false
+  },
+  "portzot-derech": {
+    "name": "פורצות דרך",
+    "profile": "portzot-derech.json",
+    "publicEntry": false
+  },
+  "artificial-intelligence": {
+    "name": "בינה מלאכותית",
+    "profile": "artificial-intelligence.json",
+    "publicEntry": false
+  },
+  "applied-ai": {
+    "name": "יישומי AI",
+    "profile": "applied-ai.json",
+    "publicEntry": false
+  },
+  "rokhim-olam": {
+    "name": "רוקחים עולם",
+    "profile": "rokhim-olam.json",
+    "publicEntry": false
+  }
+}

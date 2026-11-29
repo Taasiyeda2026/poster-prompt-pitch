@@ -1,0 +1,235 @@
+BEGIN
+CREATE FUNCTION
+INSERT 0 2
+INSERT 0 1
+UPDATE 2
+INSERT 0 1
+INSERT 0 2
+SET
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-000000000101
+(1 row)
+
+NOTICE:  PASS instructor code allocated through Dashboard identity
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS both Premium numbers, correct season and instructor
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS SpaceTech avoids unrelated activities
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS instructor cannot administer logos
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-000000000106
+(1 row)
+
+NOTICE:  PASS manager sees jointly assigned activities only
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-000000000107
+(1 row)
+
+NOTICE:  PASS legacy global permission stays in SpaceTech
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-000000000105
+(1 row)
+
+NOTICE:  PASS inactive accounts rejected
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-000000000104
+(1 row)
+
+NOTICE:  PASS staff can attach uploaded logo using the program namespace
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS same school cannot attach another program logo
+SET
+ set_config 
+------------
+ 
+(1 row)
+
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS private schema and restrictive bucket RLS
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS anonymous management denied
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS instructor code yields scoped creation ticket
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS creation ticket cannot cross programs
+NOTICE:  PASS retry creates one group poster
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS student code cannot cross programs
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS student session cannot cross programs
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS invalid student session rejected
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS valid code resumes student work
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS authorized media write
+NOTICE:  PASS student can read linked logo
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+SET
+NOTICE:  PASS autosave stores media reference and advances revision
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS stale concurrent autosave rejected
+NOTICE:  PASS submission receipt
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+                                                                                                                                                                                              central_poster                                                                                                                                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"id": "8bf47509-0dc2-4151-81cd-7b11fee863c8", "code": "380607", "deleted": false, "archived": false, "revision": 1, "schoolId": "1", "updatedAt": "2026-11-28T19:03:26.642242+00:00", "activityId": "space", "schoolLogo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "submittedAt": "2026-11-28T19:03:26.642242+00:00", "classDefault": "4A", "schoolDefault": "Test School"}
+(1 row)
+
+SET
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-000000000104
+(1 row)
+
+NOTICE:  PASS authorized archive
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS authorized unarchive
+NOTICE:  PASS authorized soft deletion
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+NOTICE:  PASS authorized restore
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+SET
+ set_config 
+------------
+ 
+(1 row)
+
+NOTICE:  PASS restore does not revive revoked student sessions
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+RESET
+NOTICE:  PASS submission is idempotent
+ fixture_assert 
+----------------
+ 
+(1 row)
+
+ROLLBACK

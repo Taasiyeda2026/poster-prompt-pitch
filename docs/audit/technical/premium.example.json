@@ -1,0 +1,423 @@
+{
+  "schemaVersion": 1,
+  "example": true,
+  "program": "premium",
+  "profileVersion": "0.1.0-example",
+  "displayName": {
+    "he": "פרימיום"
+  },
+  "activityMappingExample": {
+    "gefenNumbers": [
+      "960",
+      "52279"
+    ],
+    "validation": "server-only",
+    "season": {
+      "mode": "explicit-allowlist",
+      "values": [
+        "school_2027"
+      ],
+      "status": "prototype-fixture"
+    }
+  },
+  "poster": {
+    "renderer": "fixed-canvas",
+    "layoutRef": "premium.reference-layout@0.1.0-example",
+    "questionSetRef": "premium.reference-questions@0.1.0-example"
+  },
+  "modules": {
+    "poster": {
+      "status": "prototype"
+    },
+    "research": {
+      "status": "pending-content-approval",
+      "sourcePath": "premium web/poster/js/research-data.js"
+    },
+    "prompt": {
+      "status": "pending-content-approval",
+      "sourcePath": "premium web/poster/prompt.html"
+    },
+    "presentation": {
+      "status": "pending-content-approval",
+      "sourcePath": "premium web/poster/presentation.html"
+    },
+    "pitch": {
+      "status": "legacy-link-only",
+      "sourcePath": "premium web/pitchpremium.html",
+      "sourceCommit": "c2d88023aa8922047cd43a44a83639aedb002856"
+    }
+  },
+  "branding": {
+    "assetCatalogRef": "premium.reference-assets@0.1.0-example",
+    "logoSourcePath": "premium web/poster/images/logo-1.png",
+    "backgroundCatalogSourcePath": "premium web/poster/backgrounds/catalog.js"
+  },
+  "evidence": {
+    "repository": "Premium",
+    "commit": "c7d6504f670e8bced3147474b7bcf08e73e2b44e",
+    "path": "premium web/poster/poster.html"
+  },
+  "additionalEvidence": {
+    "headerSourcePath": "premium web/posterpremium.html",
+    "headerSourceCommit": "c2d88023aa8922047cd43a44a83639aedb002856",
+    "contentApproval": "pending"
+  },
+  "questions": [
+    {
+      "id": "poster-project",
+      "label": {
+        "he": "שם המיזם"
+      },
+      "kind": "text",
+      "maxLength": 40,
+      "bindTo": "poster-project"
+    },
+    {
+      "id": "solution-type",
+      "label": {
+        "he": "סוג המוצר"
+      },
+      "kind": "productType",
+      "maxLength": null,
+      "bindTo": "solution-type"
+    },
+    {
+      "id": "short-desc",
+      "label": {
+        "he": "תיאור קצר של המיזם"
+      },
+      "kind": "multiline",
+      "maxLength": 135,
+      "bindTo": "short-desc"
+    },
+    {
+      "id": "poster-class",
+      "label": {
+        "he": "כיתה"
+      },
+      "kind": "text",
+      "maxLength": null,
+      "bindTo": "poster-class"
+    },
+    {
+      "id": "poster-school",
+      "label": {
+        "he": "בית הספר"
+      },
+      "kind": "text",
+      "maxLength": null,
+      "bindTo": "poster-school"
+    },
+    {
+      "id": "problem",
+      "label": {
+        "he": "מה הבעיה שזיהינו?"
+      },
+      "kind": "multiline",
+      "maxLength": 100,
+      "bindTo": "c-problem"
+    },
+    {
+      "id": "target",
+      "label": {
+        "he": "קהל יעד — על מי הבעיה משפיעה?"
+      },
+      "kind": "multiline",
+      "maxLength": 80,
+      "bindTo": "c-target"
+    },
+    {
+      "id": "question",
+      "label": {
+        "he": "מה שאלת החקר שלנו?"
+      },
+      "kind": "multiline",
+      "maxLength": 95,
+      "bindTo": "c-question"
+    },
+    {
+      "id": "research1",
+      "label": {
+        "he": "איזה חקר ביצענו? 1"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-research"
+    },
+    {
+      "id": "research2",
+      "label": {
+        "he": "איזה חקר ביצענו? 2"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-research"
+    },
+    {
+      "id": "findings",
+      "label": {
+        "he": "מה גילינו בעקבות החקר?"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-findings"
+    },
+    {
+      "id": "requirements1",
+      "label": {
+        "he": "מה חשוב שהפתרון יכלול? 1"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-requirements"
+    },
+    {
+      "id": "requirements2",
+      "label": {
+        "he": "מה חשוב שהפתרון יכלול? 2"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-requirements"
+    },
+    {
+      "id": "solution",
+      "label": {
+        "he": "מהו הפתרון שפיתחנו?"
+      },
+      "kind": "multiline",
+      "maxLength": 150,
+      "bindTo": "c-solution"
+    },
+    {
+      "id": "use1",
+      "label": {
+        "he": "איך משתמשים? 1"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-use"
+    },
+    {
+      "id": "use2",
+      "label": {
+        "he": "איך משתמשים? 2"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-use"
+    },
+    {
+      "id": "use3",
+      "label": {
+        "he": "איך משתמשים? 3"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-use"
+    },
+    {
+      "id": "feedback",
+      "label": {
+        "he": "איזה משוב קיבלנו?"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-feedback"
+    },
+    {
+      "id": "improvement",
+      "label": {
+        "he": "מה שיפרנו בעקבות המשוב?"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-improvement"
+    },
+    {
+      "id": "value",
+      "label": {
+        "he": "מה הערך המרכזי של הפתרון?"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-value"
+    },
+    {
+      "id": "slogan",
+      "label": {
+        "he": "סלוגן לפוסטר"
+      },
+      "kind": "multiline",
+      "maxLength": 50,
+      "bindTo": "c-slogan"
+    }
+  ],
+  "answerGroups": [
+    {
+      "boxId": "c-research",
+      "fields": [
+        "research1",
+        "research2"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 120
+    },
+    {
+      "boxId": "c-requirements",
+      "fields": [
+        "requirements1",
+        "requirements2"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 110
+    },
+    {
+      "boxId": "c-use",
+      "fields": [
+        "use1",
+        "use2",
+        "use3"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 165
+    }
+  ],
+  "boxes": [
+    {
+      "id": "c-problem",
+      "left": 407,
+      "top": 277,
+      "width": 357,
+      "height": 86
+    },
+    {
+      "id": "c-target",
+      "left": 407,
+      "top": 370,
+      "width": 357,
+      "height": 86
+    },
+    {
+      "id": "c-question",
+      "left": 407,
+      "top": 463,
+      "width": 357,
+      "height": 92
+    },
+    {
+      "id": "img-pair",
+      "left": 407,
+      "top": 561,
+      "width": 357,
+      "height": 170
+    },
+    {
+      "id": "c-research",
+      "left": 407,
+      "top": 755,
+      "width": 357,
+      "height": 91
+    },
+    {
+      "id": "c-findings",
+      "left": 407,
+      "top": 849,
+      "width": 357,
+      "height": 93
+    },
+    {
+      "id": "c-requirements",
+      "left": 407,
+      "top": 944,
+      "width": 357,
+      "height": 98
+    },
+    {
+      "id": "c-solution",
+      "left": 30,
+      "top": 277,
+      "width": 357,
+      "height": 92
+    },
+    {
+      "id": "main-image-box",
+      "left": 84,
+      "top": 384,
+      "width": 250,
+      "height": 250
+    },
+    {
+      "id": "c-use",
+      "left": 30,
+      "top": 656,
+      "width": 357,
+      "height": 120
+    },
+    {
+      "id": "c-feedback",
+      "left": 74.625,
+      "top": 778,
+      "width": 267.75,
+      "height": 84
+    },
+    {
+      "id": "c-improvement",
+      "left": 74.625,
+      "top": 870,
+      "width": 267.75,
+      "height": 84
+    },
+    {
+      "id": "c-value",
+      "left": 74.625,
+      "top": 962,
+      "width": 267.75,
+      "height": 84
+    },
+    {
+      "id": "c-slogan",
+      "left": 30,
+      "top": 1054,
+      "width": 734,
+      "height": 56
+    }
+  ],
+  "productTypes": [
+    {
+      "id": "physical",
+      "label": {
+        "he": "מוצר פיזי"
+      },
+      "imageAspectRatio": "1:1"
+    },
+    {
+      "id": "smart",
+      "label": {
+        "he": "מוצר חכם"
+      },
+      "imageAspectRatio": "1:1"
+    },
+    {
+      "id": "app",
+      "label": {
+        "he": "אפליקציה"
+      },
+      "imageAspectRatio": "9:16"
+    },
+    {
+      "id": "web",
+      "label": {
+        "he": "אתר אינטרנט"
+      },
+      "imageAspectRatio": "16:9"
+    },
+    {
+      "id": "digital",
+      "label": {
+        "he": "מערכת דיגיטלית"
+      },
+      "imageAspectRatio": "16:9"
+    }
+  ]
+}

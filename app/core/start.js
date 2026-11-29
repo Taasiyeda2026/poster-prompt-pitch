@@ -1,0 +1,221 @@
+import { parseAppRoute, serviceWorkerScope, serviceWorkerUrl } from './base-path.js';
+import { MODULE_LABELS, enabledModules, modulePath } from '../modules/contract.js';
+
+const status = document.getElementById('pilot-status');
+
+async function readJson(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error('Missing configuration: ' + path);
+  return response.json();
+}
+
+function element(tag, properties = {}) {
+  return Object.assign(document.createElement(tag), properties);
+}
+
+function createAnswer(field, hidden = false) {
+  const answer = element('textarea', {
+    id: field.id,
+    placeholder: field.placeholder,
+    className: 'limited',
+    hidden,
+  });
+  answer.setAttribute('aria-label', field.accessibleLabel);
+  answer.dataset.label = field.accessibleLabel;
+  applyLimit(answer, field.maxLength);
+  return answer;
+}
+
+function applyLimit(control, limit) {
+  if (limit == null) {
+    control.removeAttribute('maxlength');
+    delete control.dataset.max;
+  } else {
+    control.maxLength = limit;
+    control.dataset.max = limit;
+  }
+}
+
+function mountBoxes(profile) {
+  const poster = document.getElementById('poster');
+  const sources = element('div', { className: 'split-sources' });
+  sources.setAttribute('aria-hidden', 'true');
+  poster.after(sources);
+
+  for (const box of profile.boxes.filter(item => 'heading' in item)) {
+    const fields = profile.questions.filter(field => field.bindTo === box.id);
+    const group = profile.answerGroups.find(item => item.boxId === box.id);
+    const section = element('div', { id: box.id, className: 'box' });
+    const inner = element('div', { className: 'bi' });
+    const title = element('div', { className: 'bq' });
+    if (box.heading) title.append(element('span', { textContent: box.heading }));
+    const limit = group ? group.maxLength : fields[0].maxLength;
+    if (limit) {
+      const counter = element('small', { className: 'counter', textContent: '0/' + limit });
+      counter.dataset.for = group ? box.id.slice(2) : fields[0].id;
+      title.append(counter);
+    }
+    inner.append(title);
+    if (group) {
+      const answer = element('div', { id: box.id.slice(2), className: 'numbered-answer empty' });
+      answer.dataset.max = group.maxLength;
+      for (const [index, id] of group.fields.entries()) {
+        const line = element('div', { className: 'na-line' });
+        line.append(element('b', { textContent: (index + 1) + '.' }),
+          element('span', { id: id + '-out', textContent: group.placeholders[index] }));
+        answer.append(line);
+        sources.append(createAnswer(fields.find(field => field.id === id)));
+      }
+      inner.append(answer);
+    } else {
+      const field = fields[0];
+      if (field.id === 'slogan') {
+        const output = element('div', { id: 'slogan-output' });
+        output.append(element('span', { dir: 'auto' }));
+        inner.append(output);
+      }
+      inner.append(createAnswer(field, field.id === 'slogan'));
+    }
+    section.append(inner);
+    poster.append(section);
+  }
+  for (const field of profile.questions.filter(item => item.id === item.bindTo)) {
+    const control = document.getElementById(field.id);
+    control.setAttribute('aria-label', field.accessibleLabel);
+    control.dataset.label = field.accessibleLabel;
+    if (field.placeholder) control.placeholder = field.placeholder;
+    if (field.kind !== 'productType') applyLimit(control, field.maxLength);
+  }
+}
+
+function mountModuleLinks(program, profile) {
+  const others = enabledModules(profile).filter(id => id !== 'poster');
+  if (!others.length) return;
+  const host = document.querySelector('.tb-acts');
+  if (!host) return;
+  const bar = element('div', { className: 'poster-module-links' });
+  bar.setAttribute('aria-label', 'מודולים נוספים');
+  for (const id of others) {
+    const link = element('a', {
+      className: 'tbb sec',
+      href: modulePath(program, id),
+      textContent: MODULE_LABELS[id]?.he ?? id,
+    });
+    bar.append(link);
+  }
+  host.append(bar);
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = element('script', { src, onload: resolve, onerror: reject });
+    document.body.append(script);
+  });
+}
+
+async function start() {
+  const { program } = parseAppRoute();
+  const registry = await readJson('programs/registry.json');
+  if (!program || !Object.hasOwn(registry, program) || !registry[program].profile) {
+    status.textContent = 'אין תצורת פיילוט לנתיב הזה.';
+    return;
+  }
+  const profile = await readJson('programs/' + registry[program].profile);
+  if (profile.schemaVersion !== 1 || profile.program !== program || !profile.modules.poster) {
+    throw new Error('Unsupported poster profile');
+  }
+  window.posterProfile = profile;
+  document.documentElement.dataset.program = program;
+  const { brand, theme } = profile;
+  document.title = brand.title;
+  document.querySelector('.tb-brand strong').textContent = brand.title;
+  document.querySelector('.tb-brand small').textContent = brand.subtitle;
+  document.querySelector('.sph span').textContent = brand.panelTitle;
+  if (brand.logo) {
+    document.querySelectorAll('#logo-img, .tb-mark').forEach(image => { image.src = brand.logo; });
+  }
+  for (const [id, value] of Object.entries(theme || {})) {
+    const input = document.getElementById(id);
+    if (input) input.value = value;
+  }
+  mountBoxes(profile);
+  mountModuleLinks(program, profile);
+  await loadScript('core/drafts.js');
+  await loadScript('core/editor.js');
+
+  const params = new URLSearchParams(location.search);
+  if (params.get('mode') === 'cloud') {
+    const config = await readJson('cloud-runtime.json');
+    for (const key of ['url', 'dashboardBridge']) {
+      const endpoint = new URL(config[key]);
+      const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname);
+      if (endpoint.username || endpoint.password ||
+          !(endpoint.protocol === 'https:' || (endpoint.protocol === 'http:' && loopback))) {
+        throw new Error('Invalid cloud endpoint');
+      }
+    }
+    if (typeof config.publishableKey !== 'string' || !config.publishableKey) {
+      throw new Error('Missing public key');
+    }
+    window.posterCloudConfig = { ...config, url: config.url.replace(/\/$/, '') };
+    const access = document.getElementById('poster-access');
+    access.className = 'poster-access';
+    document.body.classList.add('poster-access-mode');
+    access.replaceChildren(
+      element('h1', { id: 'poster-access-title', tabIndex: -1 }),
+      element('div', { id: 'poster-access-content' }),
+      element('p', { id: 'poster-access-status', role: 'status' }),
+    );
+    document.head.append(element('link', { rel: 'stylesheet', href: 'core/cloud/access.css' }));
+    await import('./cloud/access.js');
+  } else {
+    await startLocal(program);
+  }
+  document.documentElement.dataset.ready = 'true';
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register(serviceWorkerUrl(), { scope: serviceWorkerScope() })
+      .catch(error => console.warn('Static cache unavailable', error));
+  }
+}
+async function startLocal(program) {
+  const language = document.getElementById('poster-editor-language');
+  const draftId = program + ':synthetic';
+  const draft = await window.posterDrafts.read(draftId);
+  const url = new URL(location.href);
+  if (!url.searchParams.has('lang') && draft?.language === 'ar') {
+    url.searchParams.set('lang', 'ar');
+    history.replaceState(null, '', url);
+  }
+  function localizeShell() {
+    const arabic = new URLSearchParams(location.search).get('lang') === 'ar';
+    document.documentElement.lang = arabic ? 'ar' : 'he';
+    language.textContent = arabic ? 'עברית' : 'العربية';
+  }
+  language.addEventListener('click', () => {
+    const next = new URL(location.href);
+    next.searchParams.set('lang', next.searchParams.get('lang') === 'ar' ? 'he' : 'ar');
+    history.replaceState(null, '', next);
+    localizeShell();
+    window.dispatchEvent(new Event('poster:language-changed'));
+    window.posterEditor.markChanged();
+  });
+  window.posterSubmit = async () => {
+    window.posterEditor.markChanged();
+    const saved = await window.posterEditor.flush();
+    const arabic = document.documentElement.lang === 'ar';
+    document.getElementById('poster-submit-status').textContent = saved
+      ? (arabic ? 'حُفظت المسودة محليًا' : 'הטיוטה נשמרה בדפדפן')
+      : (arabic ? 'تعذّر حفظ المسودة' : 'שמירת הטיוטה נכשלה');
+  };
+  localizeShell();
+  await window.posterEditor.open({ id: draftId, draft });
+  window.openTab('content');
+  window.dispatchEvent(new Event('poster:language-changed'));
+
+}
+
+start().catch(error => {
+  console.error(error);
+  (document.getElementById('poster-access-status') ?? status).textContent = 'לא הצלחנו לטעון את עורך הפוסטר.';
+});

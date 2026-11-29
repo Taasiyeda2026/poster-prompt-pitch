@@ -1,0 +1,4 @@
+project_id = "central-posters-staging"
+
+[functions.central-poster-media]
+verify_jwt = false

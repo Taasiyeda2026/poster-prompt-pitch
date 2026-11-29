@@ -1,0 +1,52 @@
+/** Shared app base-path helpers for GitHub Pages and local static hosting. */
+
+const MODULE_SEGMENT = new Set(['research', 'prompt', 'presentation', 'pitch', 'hub']);
+
+export function appBasePath(pathname = location.pathname) {
+  const parts = String(pathname || '').split('/').filter(Boolean);
+  const index = parts.indexOf('app');
+  if (index < 0) return '/app/';
+  return '/' + parts.slice(0, index + 1).join('/') + '/';
+}
+
+export function parseAppRoute(pathname = location.pathname) {
+  const parts = String(pathname || '').split('/').filter(Boolean);
+  const index = parts.indexOf('app');
+  if (index < 0) return { base: '/app/', program: '', moduleId: '' };
+  const program = parts[index + 1] || '';
+  const next = parts[index + 2] || '';
+  const moduleId = MODULE_SEGMENT.has(next) ? next : '';
+  return { base: appBasePath(pathname), program, moduleId };
+}
+
+export function appUrl(path = '', pathname = location.pathname) {
+  const base = appBasePath(pathname);
+  const clean = String(path || '').replace(/^\/+/, '');
+  if (!clean || clean === 'app' || clean.startsWith('app/')) {
+    return base + clean.replace(/^app\/?/, '');
+  }
+  return base + clean;
+}
+
+export function programHomeUrl(program, pathname = location.pathname) {
+  return appUrl(`${program}/`, pathname);
+}
+
+export function moduleUrl(program, moduleId, pathname = location.pathname) {
+  if (!moduleId || moduleId === 'poster') return programHomeUrl(program, pathname);
+  if (moduleId === 'hub') return appUrl(`${program}/hub/`, pathname);
+  return appUrl(`${program}/${moduleId}/`, pathname);
+}
+
+export function serviceWorkerUrl(pathname = location.pathname) {
+  return appUrl('sw.js', pathname);
+}
+
+export function serviceWorkerScope(pathname = location.pathname) {
+  return appBasePath(pathname);
+}
+
+/** Inline-safe snippet that writes <base href> before other relative URLs resolve. */
+export function baseHrefBootstrap() {
+  return `(function(){var p=location.pathname.split('/').filter(Boolean);var i=p.indexOf('app');if(i<0)return;document.write('<base href="/'+p.slice(0,i+1).join('/')+'/">');})();`;
+}

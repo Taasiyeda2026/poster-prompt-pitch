@@ -1,0 +1,109 @@
+import {
+  moduleUrl,
+  parseAppRoute,
+  serviceWorkerScope,
+  serviceWorkerUrl,
+} from './base-path.js';
+import {
+  assertContract,
+  enabledModules,
+  loadModuleContent,
+} from '../modules/contract.js';
+import { mountShell } from '../modules/shell.js';
+
+const MODULE_LOADERS = {
+  research: () => import('../modules/research/index.js'),
+  prompt: () => import('../modules/prompt/index.js'),
+  presentation: () => import('../modules/presentation/index.js'),
+  pitch: () => import('../modules/pitch/index.js'),
+};
+
+const status = document.getElementById('module-status');
+const shellRoot = document.getElementById('module-shell');
+
+async function readJson(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error('Missing configuration: ' + path);
+  return response.json();
+}
+
+function parseRoute() {
+  const route = parseAppRoute();
+  let moduleId = route.moduleId;
+  if (!moduleId || moduleId === 'hub') {
+    moduleId = new URLSearchParams(location.search).get('module') || '';
+  }
+  return { program: route.program, moduleId };
+}
+
+async function start() {
+  const { program, moduleId } = parseRoute();
+  if (!program || !moduleId) {
+    status.textContent = 'נתיב מודול לא תקין.';
+    return;
+  }
+  if (!MODULE_LOADERS[moduleId]) {
+    status.textContent = 'מודול לא נתמך.';
+    return;
+  }
+
+  const registry = await readJson('programs/registry.json');
+  const entry = registry[program];
+  if (!entry?.profile) {
+    status.textContent = 'אין תצורה לתוכנית.';
+    return;
+  }
+  const profile = await readJson('programs/' + entry.profile);
+  if (!profile.modules?.[moduleId]) {
+    status.textContent = 'המודול אינו מופעל בתוכנית.';
+    return;
+  }
+
+  const language = new URLSearchParams(location.search).get('lang') === 'ar' ? 'ar' : 'he';
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === 'ar' ? 'rtl' : 'rtl';
+
+  const content = await loadModuleContent(profile, moduleId);
+  const impl = await MODULE_LOADERS[moduleId]();
+  assertContract(impl, moduleId);
+  await impl.validate(content);
+
+  status.hidden = true;
+  shellRoot.hidden = false;
+
+  const main = mountShell(shellRoot, {
+    program,
+    profile,
+    language,
+    moduleId,
+    registryEntry: entry,
+  });
+
+  const ctx = {
+    program,
+    profile,
+    language,
+    content,
+    drafts: null,
+    navigate(id) {
+      const enabled = enabledModules(profile);
+      if (!enabled.includes(id)) return;
+      const url = new URL(moduleUrl(program, id), location.origin);
+      if (language === 'ar') url.searchParams.set('lang', 'ar');
+      location.href = url.pathname + url.search;
+    },
+  };
+
+  await impl.mount(main, ctx);
+  document.documentElement.dataset.ready = 'true';
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register(serviceWorkerUrl(), { scope: serviceWorkerScope() })
+      .catch(error => console.warn('Static cache unavailable', error));
+  }
+}
+
+start().catch(error => {
+  console.error(error);
+  status.textContent = 'לא הצלחנו לטעון את המודול.';
+});

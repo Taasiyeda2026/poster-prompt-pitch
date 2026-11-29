@@ -1,0 +1,51 @@
+const CACHE = 'taasiyeda-poster-pilot-static-v9';
+const PREFIX = 'taasiyeda-poster-pilot-static-';
+const SCOPE = new URL('./', self.location.href).pathname;
+const STATIC_PATHS = new Set([
+  'core/editor.css',
+  'core/editor.js',
+  'core/start.js',
+  'core/drafts.js',
+  'core/base-path.js',
+  'core/module-start.js',
+  'core/hub-start.js',
+  'modules/shell.css',
+  'modules/contract.js',
+  'modules/shell.js',
+  'modules/research/index.js',
+  'modules/prompt/index.js',
+  'modules/presentation/index.js',
+  'modules/pitch/index.js',
+].map(path => SCOPE + path));
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || request.mode === 'navigate' ||
+      url.origin !== self.location.origin || url.search || !STATIC_PATHS.has(url.pathname) ||
+      request.headers.has('Authorization')) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const staticRequest = new Request(url.href, { credentials: 'omit' });
+    try {
+      const response = await fetch(staticRequest);
+      if (response.ok && !response.redirected && !/\b(?:private|no-store)\b/i.test(response.headers.get('Cache-Control') ?? '')) {
+        await cache.put(staticRequest, response.clone());
+      }
+      return response;
+    } catch (error) {
+      const cached = await cache.match(staticRequest);
+      if (cached) return cached;
+      throw error;
+    }
+  })());
+});

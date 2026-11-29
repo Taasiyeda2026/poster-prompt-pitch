@@ -218,10 +218,39 @@ a.module-action:focus-visible{
   .brand,.program-card,.module-panel{animation:none}
   .program-card,.module-action{transition:none}
 }
+
+.language-bar{display:flex;justify-content:flex-end;margin:0 0 8px}
+.language-switch{display:flex;direction:rtl;gap:3px;padding:3px;border:1px solid #d7e3ee;background:#eef3f6;border-radius:100px}
+.language-switch button{font:inherit;font-size:12px;min-height:32px;padding:5px 13px;border:0;border-radius:100px;color:#52677b;background:transparent;cursor:pointer}
+.language-switch button[aria-pressed=true]{background:white;color:var(--ink);font-weight:700;box-shadow:0 2px 6px #14243c12}
+.language-switch button:focus-visible{outline:2px solid #008d99;outline-offset:2px}
+.program-list>li{display:flex}.program-card{height:100%}
+
+/* Light, subject-specific course cards; keep typography and layout intact. */
+.program-card{--accent:#2876a5;--tint:#eaf5fc;--edge:#bddbec;background:linear-gradient(155deg,#fff 0%,var(--tint) 100%);color:#18374f;border:1px solid var(--edge);box-shadow:0 3px 9px #163a6610}
+.program-card .icon{color:var(--accent)}
+.program-card[data-program="spacetech"]{--accent:#2674b2;--tint:#e7f3ff;--edge:#b9d8f2}
+.program-card[data-program="premium"]{--accent:#b07820;--tint:#fff5e3;--edge:#ead7ae}
+.program-card[data-program="portzot-derech"]{--accent:#a04f91;--tint:#fcf0fa;--edge:#e8c9e1}
+.program-card[data-program="rokhim-olam"]{--accent:#bd4e60;--tint:#fff0f2;--edge:#efc6cc}
+.program-card[data-program="biomimicry-elementary"]{--accent:#37834d;--tint:#eef8eb;--edge:#c9e2c2}
+.program-card[data-program="biomimicry-middle"]{--accent:#148274;--tint:#e7f6f2;--edge:#b9e0d6}
+.program-card[data-program="artificial-intelligence"]{--accent:#3867b9;--tint:#edf1ff;--edge:#cbd6f3}
+.program-card[data-program="applied-ai"]{--accent:#117e98;--tint:#e8f7fa;--edge:#b9dfe9}
+.program-card:hover{filter:none;border-color:var(--accent);box-shadow:0 5px 12px #163a6618}
+.program-card.is-selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 5px 12px #163a6618;filter:none}
+.module-panel{background:#f9fbfd;border-color:#dbe6ee}
+.module-action{background:#edf5fb;color:#183b59;border:1px solid #c5ddeb;box-shadow:0 2px 6px #163a660c}
+.module-action .icon{color:#2876a5}
+a.module-action:hover{background:#dceefa;filter:none}
+.module-action.is-disabled,.module-action:disabled{background:#f0f2f4;border-color:#e1e5e9;color:#677482;opacity:1;filter:none}
+.module-action.is-disabled .icon,.module-action:disabled .icon{color:#8c98a4}
+.program-card .icon{width:52px;height:52px}.program-card .icon svg{width:48px;height:48px}
 </style>
 </head>
 <body>
 <main class="shell">
+  <div class="language-bar"><nav class="language-switch" aria-label="בחירת שפה"><button type="button" lang="he" data-lang="he" aria-pressed="true">עברית</button><button type="button" lang="ar" data-lang="ar" aria-pressed="false">العربية</button></nav></div>
   <h1 class="brand">פוסטר חקר</h1>
   <p id="picker-status" role="status">טוען תוכניות…</p>
   <ul id="program-nav" class="program-list" hidden></ul>
@@ -252,14 +281,14 @@ a.module-action:focus-visible{
   ];
 
   const PROGRAM_ICONS = {
-    'spacetech': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1 1-1.5 3-1.5 4.5 1.5 0 3.5-.5 4.5-1.5M12 15l-3 3-3-3 3-3M9 12c3-6 7-9 12-9 0 5-3 9-9 12M9 12H5l-2 4h3M12 15v4l-4 2v-3"/><circle cx="15.5" cy="8.5" r="2"/></svg>',
-    'premium': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3h5l.7 3 2 .9 2.7-1.5 2.5 4.3-2.3 2.1v2.4l2.3 2.1-2.5 4.3-2.7-1.5-2 .9-.7 3h-5l-.7-3-2-.9-2.7 1.5-2.5-4.3 2.3-2.1v-2.4L1.6 9.7l2.5-4.3 2.7 1.5 2-.9z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3.4"/></svg>',
-    'portzot-derech': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 1.5 4.5L23 8l-4.5 1.5L17 14l-1.5-4.5L11 8l4.5-1.5L17 2Z"/><path d="M12 12 3 21M9 10l-7 7M15 15l-6 6"/></svg>',
-    'rokhim-olam': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8M10 3v7l-5 8a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-8V3M8 15h8"/><circle cx="10" cy="18" r=".7"/><circle cx="14" cy="12" r=".7"/></svg>',
-    'biomimicry-elementary': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3C10 3 4 7 4 14a6 6 0 0 0 6 6c7 0 10-7 10-17ZM3 21 15 9M8 16v-5M12 12h5"/></svg>',
-    'biomimicry-middle': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3C10 3 4 7 4 14a6 6 0 0 0 6 6c7 0 10-7 10-17ZM3 21 15 9M8 16v-5M12 12h5"/><circle cx="19" cy="19" r="2"/><path d="M19 17v-3M17 19h-3M21 19h2M19 21v2" stroke-width="1.3"/></svg>',
-    'artificial-intelligence': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a3.5 3.5 0 0 0-6.5-1A4 4 0 0 0 4 11a4 4 0 0 0 1.5 7A3.5 3.5 0 0 0 12 19V5Zm0 0a3.5 3.5 0 0 1 6.5-1A4 4 0 0 1 20 11a4 4 0 0 1-1.5 7A3.5 3.5 0 0 1 12 19"/><path d="M6 7h3v3h3m-6 6h3v-3m9-6h-3v3h-3m6 6h-3v-3"/><circle cx="6" cy="7" r=".9" fill="currentColor"/><circle cx="6" cy="16" r=".9" fill="currentColor"/><circle cx="18" cy="7" r=".9" fill="currentColor"/><circle cx="18" cy="16" r=".9" fill="currentColor"/></svg>',
-    'applied-ai': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></svg>',
+    'spacetech': '<svg viewBox="-2 -2 36 36" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 15C11 7 18 2 26 2c1 8-4 15-12 19L8 15ZM18 4l6 6M8 15l6 6-3 3-6-6zM11 10C5 9 2 13 2 18l6-3M19 18c1 6-3 10-8 10l3-7M5 21c-3 1-4 4-4 7m6-5-5 6"/><circle cx="19" cy="10" r="2.8"/></svg>',
+    'premium': '<svg viewBox="-2 -2 36 36" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2h6l1 4 3 1 3-2 4 4-2 3 1 3 4 1v6l-4 1-1 3 2 3-4 4-3-2-3 1-1 4h-6l-1-4-3-1-3 2-4-4 2-3-1-3-4-1v-6l4-1 1-3-2-3 4-4 3 2 3-1z" transform="translate(2 0) scale(.85)"/><circle cx="14.75" cy="16.15" r="5"/></svg>',
+    'portzot-derech': '<svg viewBox="-2 -2 36 36" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 2 4.3 9.1 10 1.2-7.4 7 2 10-8.9-5-8.9 5 2-10-7.4-7 10-1.2z"/></svg>',
+    'rokhim-olam': '<svg viewBox="-2 -2 36 36" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h10M11 3v9L3 25q-2 4 3 4h11M17 3v9l6 9M6 21q4 2 8-1t8 0"/><circle cx="11" cy="25" r="1.4"/><g transform="rotate(42 24 24)"><rect x="20" y="15" width="8" height="18" rx="4"/><path d="M20 24h8"/></g></svg>',
+    'biomimicry-elementary': '<svg viewBox="-2 -2 36 36" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M15 15C9 4 0 2 1 7c1 4 2 5 2 9 1 3 5 2 9 3-7 2-9 5-5 10 4 5 7-3 8-9zM17 15C23 4 32 2 31 7c-1 4-2 5-2 9-1 3-5 2-9 3 7 2 9 5 5 10-4 5-7-3-8-9z"/></svg>',
+    'biomimicry-middle': '<svg viewBox="-2 -2 36 36" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2h6l1 4 3 1 3-2 4 4-2 3 1 3 4 1v6l-4 1-1 3 2 3-4 4-3-2-3 1-1 4h-6l-1-4-3-1-3 2-4-4 2-3-1-3-4-1v-6l4-1 1-3-2-3 4-4 3 2 3-1z" transform="translate(2 0) scale(.85)"/><circle cx="14.75" cy="16.15" r="5"/></svg>',
+    'artificial-intelligence': '<svg viewBox="-2 -2 36 36" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 10V5a4 4 0 0 0-8-1 5 5 0 0 0-4 6 5 5 0 0 0 0 9 5 5 0 0 0 4 7 4 4 0 0 0 8-1v-4M18 10V5a4 4 0 0 1 8-1 5 5 0 0 1 4 6 5 5 0 0 1 0 9 5 5 0 0 1-4 7 4 4 0 0 1-8-1v-4"/><rect x="10" y="10" width="12" height="12" rx="2"/><path d="M10 13H7L5 10M10 19H7L5 22M22 13h3l2-3M22 19h3l2 3M13 19l2-6 2 6m-3.3-2h2.6M19 13v6"/><circle cx="5" cy="9" r="1"/><circle cx="5" cy="23" r="1"/><circle cx="27" cy="9" r="1"/><circle cx="27" cy="23" r="1"/></svg>',
+    'applied-ai': '<svg viewBox="-2 -2 36 36" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><rect x="11" y="11" width="10" height="10" rx="2"/><path d="M11 3v4m5-4v4m5-4v4M11 25v4m5-4v4m5-4v4M3 11h4m-4 5h4m-4 5h4m18-10h4m-4 5h4m-4 5h4"/></svg>',
   };
 
   const MODULE_ICONS = {
@@ -268,6 +297,34 @@ a.module-action:focus-visible{
     prompt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="1.5"/><path d="m21 16-4.5-4.5L8 20"/></svg>',
     pitch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Z"/><path d="M7 11a5 5 0 0 0 10 0"/><path d="M12 16v4"/><path d="M9 20h6"/></svg>',
   };
+
+  const AR_NAMES = {'spacetech':'تكنولوجيا الفضاء','premium':'ريادة الأعمال – بريميوم','portzot-derech':'رائدات المستقبل','rokhim-olam':'صيادلة المستقبل','biomimicry-elementary':'المحاكاة الحيوية (ابتدائي)','biomimicry-middle':'المحاكاة الحيوية (إعدادي)','artificial-intelligence':'الذكاء الاصطناعي','applied-ai':'تطبيقات الذكاء الاصطناعي'};
+  const AR_MODULES = {research:'أسئلة البحث',poster:'الملصق',prompt:'الموجّه النصي',pitch:'العرض المختصر'};
+  const LANG_KEY = 'taasiyeda-language';
+  let language = 'he';
+  let activeItem = null;
+  let pickerState = 'loading';
+  const queryLang = new URLSearchParams(location.search).get('lang');
+  if (['he','ar'].includes(queryLang)) language = queryLang;
+  else { try { const stored = localStorage.getItem(LANG_KEY); if (['he','ar'].includes(stored)) language = stored; } catch {} }
+  const programName = item => language === 'ar' ? (AR_NAMES[item.program] || item.name) : item.name;
+  const moduleName = option => language === 'ar' ? AR_MODULES[option.id] : option.label;
+  function applyLanguage(next) {
+    language = next === 'ar' ? 'ar' : 'he';
+    document.documentElement.lang = language;
+    document.documentElement.dir = 'rtl';
+    document.title = document.querySelector('.brand').textContent = language === 'ar' ? 'ملصق البحث' : 'פוסטר חקר';
+    document.querySelector('.language-switch').setAttribute('aria-label', language === 'ar' ? 'اختيار اللغة' : 'בחירת שפה');
+    document.querySelectorAll('[data-lang]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lang === language)));
+    const status = document.getElementById('picker-status');
+    status.textContent = pickerState === 'error' ? (language === 'ar' ? 'تعذّر تحميل قائمة البرامج.' : 'לא הצלחנו לטעון את רשימת התוכניות.') : (language === 'ar' ? 'جارٍ تحميل البرامج…' : 'טוען תוכניות…');
+    document.querySelectorAll('.program-card').forEach(card => { const label = card.querySelector('.label'); label.textContent = programName({program:card.dataset.program,name:card.dataset.name}); });
+    if (activeItem) renderModulePanel(activeItem, appBasePath());
+    try { localStorage.setItem(LANG_KEY, language); } catch {}
+    try { const url = new URL(location.href); url.searchParams.set('lang', language); history.replaceState(history.state,'',url); } catch {}
+  }
+  document.querySelectorAll('[data-lang]').forEach(button => button.addEventListener('click', () => applyLanguage(button.dataset.lang)));
+  applyLanguage(language);
 
   async function loadProgram(program, entry) {
     if (!entry.profile) return { program, name: entry.name, modules: {}, publicEntry: false };
@@ -281,17 +338,18 @@ a.module-action:focus-visible{
   }
 
   function moduleHref(base, program, moduleId) {
-    const path = moduleId === 'poster'
-      ? base + program + '/'
-      : base + program + '/' + moduleId + '/';
-    return program === 'spacetech' && moduleId !== 'presentation' ? path + '?mode=cloud' : path;
+    const path = moduleId === 'poster' ? base + program + '/' : base + program + '/' + moduleId + '/';
+    const url = new URL(path, location.href);
+    url.searchParams.set('lang', language);
+    if (program === 'spacetech' && moduleId !== 'presentation') url.searchParams.set('mode', 'cloud');
+    return url.href;
   }
 
   function renderModulePanel(item, base) {
     const panel = document.getElementById('module-panel');
     const title = document.getElementById('module-panel-title');
     const row = document.getElementById('module-row');
-    title.textContent = item.name;
+    title.textContent = programName(item);
     row.replaceChildren();
     for (const option of MODULE_OPTIONS) {
       const enabled = item.publicEntry && item.modules[option.id] === true;
@@ -299,7 +357,7 @@ a.module-action:focus-visible{
         const link = document.createElement('a');
         link.className = 'module-action deep-link';
         link.href = moduleHref(base, item.program, option.id);
-        link.innerHTML = `<span class="icon">${MODULE_ICONS[option.id]}</span><span>${option.label}</span>`;
+        link.innerHTML = `<span class="icon">${MODULE_ICONS[option.id]}</span><span>${moduleName(option)}</span>`;
         row.append(link);
       } else {
         const button = document.createElement('button');
@@ -307,7 +365,7 @@ a.module-action:focus-visible{
         button.className = 'module-action is-disabled';
         button.disabled = true;
         button.setAttribute('aria-disabled', 'true');
-        button.innerHTML = `<span class="icon">${MODULE_ICONS[option.id]}</span><span>${option.label}</span>`;
+        button.innerHTML = `<span class="icon">${MODULE_ICONS[option.id]}</span><span>${moduleName(option)}</span>`;
         row.append(button);
       }
     }
@@ -315,6 +373,7 @@ a.module-action:focus-visible{
   }
 
   function selectProgram(item, base, cards) {
+    activeItem = item;
     for (const card of cards) {
       const active = card.dataset.program === item.program;
       card.classList.toggle('is-selected', active);
@@ -338,6 +397,7 @@ a.module-action:focus-visible{
         if (!PROGRAM_ORDER.includes(item.program)) items.push(item);
       }
 
+      pickerState = 'ready';
       status.hidden = true;
       nav.hidden = false;
       const cards = [];
@@ -347,8 +407,9 @@ a.module-action:focus-visible{
         button.type = 'button';
         button.className = 'program-card';
         button.dataset.program = item.program;
+        button.dataset.name = item.name;
         button.setAttribute('aria-pressed', 'false');
-        button.innerHTML = `<span class="icon">${PROGRAM_ICONS[item.program] || PROGRAM_ICONS.premium}</span><span class="label">${item.name}</span>`;
+        button.innerHTML = `<span class="icon">${PROGRAM_ICONS[item.program] || PROGRAM_ICONS.premium}</span><span class="label">${programName(item)}</span>`;
         button.addEventListener('click', () => selectProgram(item, base, cards));
         li.append(button);
         nav.append(li);
@@ -359,7 +420,8 @@ a.module-action:focus-visible{
     } catch (error) {
       console.error(error);
       status.hidden = false;
-      status.textContent = 'לא הצלחנו לטעון את רשימת התוכניות.';
+      pickerState = 'error';
+      applyLanguage(language);
     }
   }
 

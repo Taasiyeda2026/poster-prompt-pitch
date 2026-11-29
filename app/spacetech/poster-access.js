@@ -459,7 +459,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   }
   const savedLanguage=draft.language;
   const requestedLanguage = new URLSearchParams(location.search).get('lang');
-  if (!access.bearer && ['he', 'ar'].includes(requestedLanguage)) setPosterLanguage(requestedLanguage === 'ar');
+  if (!access.bearer && new URLSearchParams(location.search).get('mode') === 'cloud' && ['he', 'ar'].includes(requestedLanguage)) setPosterLanguage(requestedLanguage === 'ar');
   else if(savedLanguage==='ar'||savedLanguage==='he') setPosterLanguage(savedLanguage==='ar');
   else if(access.bearer || poster.revision>0){
     const authored=Object.entries(draft.values??{}).filter(([k])=>!['poster-school','poster-class'].includes(k)).map(([,v])=>String(v)).join(' ');

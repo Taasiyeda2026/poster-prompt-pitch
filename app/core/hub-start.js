@@ -171,9 +171,17 @@ async function start() {
 
   status.hidden = true;
   shellRoot.hidden = false;
+  const brand = profile.brand;
+  const shellProfile = program === 'spacetech' && language === 'ar' && brand
+    ? { ...profile, brand: {
+      ...brand,
+      title: profile.translations?.[brand.title] ?? brand.title,
+      subtitle: profile.translations?.[brand.subtitle] ?? brand.subtitle,
+    } }
+    : profile;
   const main = mountShell(shellRoot, {
     program,
-    profile,
+    profile: shellProfile,
     language,
     moduleId: null,
     registryEntry: entry,

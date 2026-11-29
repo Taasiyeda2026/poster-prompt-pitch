@@ -1,4 +1,4 @@
-const CACHE = 'taasiyeda-poster-pilot-static-v10';
+const CACHE = 'taasiyeda-poster-pilot-static-v11';
 const PREFIX = 'taasiyeda-poster-pilot-static-';
 const SCOPE = new URL('./', self.location.href).pathname;
 const STATIC_PATHS = new Set([
@@ -9,11 +9,15 @@ const STATIC_PATHS = new Set([
   'core/base-path.js',
   'core/module-start.js',
   'core/hub-start.js',
+  'core/cloud/group-session.js',
+  'core/cloud/module-cloud.js',
   'modules/shell.css',
   'modules/contract.js',
   'modules/shell.js',
   'modules/research/index.js',
   'modules/prompt/index.js',
+  'modules/prompt/wizard-generate.js',
+  'modules/prompt/wizard-strings.js',
   'modules/presentation/index.js',
   'modules/pitch/index.js',
 ].map(path => SCOPE + path));

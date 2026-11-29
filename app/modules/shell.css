@@ -162,6 +162,52 @@ body.module-shell-body {
   border: 1px solid color-mix(in srgb, var(--shell-border) 35%, transparent);
   border-radius: 0.65rem;
   background: var(--shell-surface);
+  color: inherit;
+  text-decoration: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.module-card strong {
+  font-size: 1.05rem;
+}
+
+.module-card small {
+  color: var(--shell-muted);
+}
+
+.module-chip-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.module-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 35%, transparent);
+  background: #0a1a2e;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+
+.module-chip:has(input:checked) {
+  border-color: var(--shell-border);
+  background: color-mix(in srgb, var(--shell-border) 14%, #0a1a2e);
+}
+
+.module-other-input {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 35%, transparent);
+  background: #0a1628;
+  color: inherit;
+  font: inherit;
 }
 
 .module-wizard-steps {

@@ -1,31 +1,87 @@
 {
   "schemaVersion": 1,
-  "title": { "he": "פיץ׳", "ar": "عرض تقديمي" },
+  "module": "pitch",
+  "program": "spacetech",
+  "approvalNeeded": false,
+  "sourceProvenance": {
+    "repository": "spin-off",
+    "commit": "db846f8a186b0fbd0a429656fcf0416c291796c3",
+    "note": "Pitch UI maps approved SpaceTech poster/research fields; no new pedagogical prompts. Presenter roles support group division of the existing pitch narrative.",
+    "mappedFrom": [
+      "programs/spacetech.json questions (slogan, target, question, solution, problem, use, value)",
+      "research-data.js audience/need framing already approved for SpaceTech"
+    ]
+  },
+  "title": {
+    "he": "פיץ׳ הקבוצה",
+    "ar": "عرض المجموعة"
+  },
+  "intro": {
+    "he": "חלקו את הצגת הפתרון בין חברי הקבוצה. הטקסטים מבוססים על תוכן הפוסטר והחקר שכבר מילאתם.",
+    "ar": "قسّموا عرض الحل بين أعضاء المجموعة. تستند النصوص إلى محتوى الملصق والبحث الذي عبّأتموه بالفعل."
+  },
   "presenterRoles": [
-    { "id": "host", "label": { "he": "מנחה/ה", "ar": "مقدّم/ة" } },
-    { "id": "tech", "label": { "he": "הסבר טכני", "ar": "شرح تقني" } },
-    { "id": "demo", "label": { "he": "הדגמה", "ar": "عرض توضيحي" } }
+    {
+      "id": "host",
+      "label": { "he": "מנחה/ה – פתיחה וסיכום", "ar": "مقدّم/ة – افتتاح وختام" }
+    },
+    {
+      "id": "need",
+      "label": { "he": "מציג/ה את הצורך", "ar": "يعرض/تعرض الحاجة" }
+    },
+    {
+      "id": "idea",
+      "label": { "he": "מציג/ה את הרעיון שנבחר", "ar": "يعرض/تعرض الفكرة المختارة" }
+    },
+    {
+      "id": "demo",
+      "label": { "he": "מציג/ה את הפתרון והשימוש", "ar": "يعرض/تعرض الحل والاستخدام" }
+    }
   ],
   "sections": [
     {
       "id": "hook",
-      "title": { "he": "פתיחה", "ar": "افتتاحية" },
-      "mapToPoster": "slogan"
+      "title": { "he": "פתיחה במשפט אחד", "ar": "افتتاحية في جملة واحدة" },
+      "hint": { "he": "מתוך משפט הסיום בפוסטר", "ar": "من الجملة الختامية في الملصق" },
+      "mapToPoster": "slogan",
+      "roleId": "host"
+    },
+    {
+      "id": "problem",
+      "title": { "he": "איזו בעיה בחרנו לפתור?", "ar": "أي مشكلة اخترنا حلّها؟" },
+      "hint": { "he": "מתוך שאלות הפוסטר/החקר", "ar": "من أسئلة الملصق/البحث" },
+      "mapToPoster": "problem",
+      "roleId": "need"
     },
     {
       "id": "need",
-      "title": { "he": "הצורך", "ar": "الحاجة" },
-      "mapToPoster": "target"
+      "title": { "he": "מי נתקל בבעיה ומה הוא צריך?", "ar": "من يواجه المشكلة وماذا يحتاج؟" },
+      "mapToPoster": "target",
+      "roleId": "need"
     },
     {
       "id": "idea",
-      "title": { "he": "הרעיון שנבחר", "ar": "الفكرة المختارة" },
-      "mapToPoster": "question"
+      "title": { "he": "איזה רעיון בחרנו ולמה?", "ar": "أي فكرة اخترنا ولماذا؟" },
+      "mapToPoster": "question",
+      "roleId": "idea"
     },
     {
       "id": "product",
-      "title": { "he": "הפתרון", "ar": "الحل" },
-      "mapToPoster": "solution"
+      "title": { "he": "מה כולל הפתרון שלנו?", "ar": "ماذا يتضمّن حلّنا؟" },
+      "mapToPoster": "solution",
+      "roleId": "demo"
+    },
+    {
+      "id": "use",
+      "title": { "he": "איך הפתרון אמור לעבוד?", "ar": "كيف يُفترض أن يعمل الحل؟" },
+      "mapToPoster": "use1",
+      "roleId": "demo"
+    },
+    {
+      "id": "close",
+      "title": { "he": "מה שיפרנו ומה חשוב לזכור?", "ar": "ماذا حسّنّا وما المهم تذكّره؟" },
+      "mapToPoster": "value",
+      "roleId": "host"
     }
   ]
 }

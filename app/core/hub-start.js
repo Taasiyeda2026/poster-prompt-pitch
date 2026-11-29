@@ -1,6 +1,16 @@
-import { parseAppRoute } from './base-path.js';
+import { parseAppRoute, moduleUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath, element } from '../modules/contract.js';
 import { mountShell } from '../modules/shell.js';
+import {
+  clearGroupSession,
+  loadGroupSession,
+  withSessionParams,
+} from './cloud/group-session.js';
+import {
+  bindExistingSession,
+  createModuleCloudApi,
+  resumeWithCode,
+} from './cloud/module-cloud.js';
 
 const status = document.getElementById('hub-status');
 const shellRoot = document.getElementById('module-shell');
@@ -9,6 +19,129 @@ async function readJson(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error('Missing configuration: ' + path);
   return response.json();
+}
+
+function studentModules(profile) {
+  // Student workspace order for SpaceTech: research, poster, prompt, pitch.
+  const preferred = ['research', 'poster', 'prompt', 'pitch'];
+  const enabled = new Set(enabledModules(profile));
+  const ordered = preferred.filter(id => enabled.has(id));
+  for (const id of enabledModules(profile)) {
+    if (!ordered.includes(id) && id !== 'presentation') ordered.push(id);
+  }
+  return ordered;
+}
+
+function moduleHref(program, id, language, cloud) {
+  if (id === 'poster') {
+    const url = new URL(moduleUrl(program, 'poster'), location.origin);
+    if (language === 'ar') url.searchParams.set('lang', 'ar');
+    if (cloud) url.searchParams.set('mode', 'cloud');
+    return url.pathname + url.search;
+  }
+  const path = modulePath(program, id);
+  return cloud ? withSessionParams(path, language) : path + (language === 'ar' ? '?lang=ar' : '');
+}
+
+function renderWorkspace(main, {
+  program,
+  profile,
+  language,
+  groupTitle,
+  code,
+  progress,
+  onLogout,
+}) {
+  main.replaceChildren();
+  main.append(element('h1', {
+    textContent: language === 'ar' ? 'مساحة عمل المجموعة' : 'מרחב העבודה הקבוצתי',
+  }));
+  const meta = element('p', {
+    className: 'module-shell-status',
+    textContent: [
+      groupTitle || (language === 'ar' ? 'مجموعة بدون اسم' : 'קבוצה ללא שם'),
+      code ? `${language === 'ar' ? 'الرمز' : 'קוד'}: ${code}` : '',
+    ].filter(Boolean).join(' · '),
+  });
+  main.append(meta);
+
+  const list = element('nav', { className: 'module-card-grid', ariaLabel: 'מודולים' });
+  for (const id of studentModules(profile)) {
+    const labels = MODULE_LABELS[id] ?? { he: id };
+    const card = element('a', {
+      className: 'module-card',
+      href: moduleHref(program, id, language, true),
+    });
+    card.append(element('strong', {
+      textContent: labels[language] ?? labels.he,
+    }));
+    const done = progress?.[id];
+    card.append(element('small', {
+      textContent: done
+        ? (language === 'ar' ? 'هناك محتوى محفوظ' : 'יש תוכן שמור')
+        : (language === 'ar' ? 'لم يبدأ بعد' : 'טרם התחילו'),
+    }));
+    list.append(card);
+  }
+  main.append(list);
+
+  const actions = element('div', { className: 'module-toolbar-row' });
+  const logout = element('button', {
+    type: 'button',
+    className: 'shell-btn',
+    textContent: language === 'ar' ? 'خروج من المجموعة' : 'יציאה מהקבוצה',
+  });
+  logout.addEventListener('click', onLogout);
+  actions.append(logout);
+  main.append(actions);
+}
+
+function renderLogin(main, { language, onSubmit, errorText }) {
+  main.replaceChildren();
+  main.append(element('h1', {
+    textContent: language === 'ar' ? 'دخول المجموعة' : 'כניסת קבוצה',
+  }));
+  main.append(element('p', {
+    className: 'module-shell-status',
+    textContent: language === 'ar'
+      ? 'أدخلوا رمز المجموعة للوصول إلى وحدات البحث والملصق والموجه والعرض.'
+      : 'הזינו את קוד הקבוצה כדי לפתוח את שאלות החקר, הפוסטר, הפרומפט והפיץ׳.',
+  }));
+  const form = element('form', { className: 'module-section' });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const code = form.querySelector('input')?.value?.trim() || '';
+    onSubmit(code);
+  });
+  const field = element('div', { className: 'module-field' });
+  field.append(element('label', {
+    htmlFor: 'group-code',
+    textContent: language === 'ar' ? 'رمز المجموعة' : 'קוד הקבוצה',
+  }));
+  field.append(element('input', {
+    id: 'group-code',
+    inputMode: 'numeric',
+    pattern: '[1-9][0-9]{5}',
+    maxLength: 6,
+    required: true,
+    dir: 'ltr',
+    autocomplete: 'one-time-code',
+  }));
+  form.append(field);
+  form.append(element('button', {
+    type: 'submit',
+    className: 'shell-btn',
+    textContent: language === 'ar' ? 'دخول' : 'כניסה',
+  }));
+  main.append(form);
+  if (errorText) {
+    main.append(element('p', {
+      className: 'module-shell-status',
+      role: 'alert',
+      textContent: errorText,
+    }));
+  }
+  form.querySelector('input')?.focus();
 }
 
 async function start() {
@@ -26,6 +159,7 @@ async function start() {
   const profile = await readJson('programs/' + entry.profile);
   const language = new URLSearchParams(location.search).get('lang') === 'ar' ? 'ar' : 'he';
   document.documentElement.lang = language;
+  document.documentElement.dir = 'rtl';
 
   status.hidden = true;
   shellRoot.hidden = false;
@@ -35,23 +169,66 @@ async function start() {
     language,
     moduleId: null,
     registryEntry: entry,
+    hubMode: true,
   });
 
-  main.append(element('h1', {
-    textContent: language === 'ar' ? 'اختيار وحدة' : 'בחירת מודול',
-  }));
+  const messages = {
+    code: language === 'ar' ? 'الرمز غير موجود أو غير متاح.' : 'הקוד לא נמצא או שאינו זמין.',
+    denied: language === 'ar' ? 'لا توجد صلاحية.' : 'אין גישה.',
+    network: language === 'ar' ? 'تعذر الاتصال.' : 'לא ניתן להתחבר כרגע.',
+    invalid: language === 'ar' ? 'تحققوا من الرمز وحاولوا مجددًا.' : 'בדקו את הקוד ונסו שוב.',
+  };
 
-  const list = element('nav', { className: 'module-card-grid', ariaLabel: 'מודולים' });
-  for (const id of enabledModules(profile)) {
-    const labels = MODULE_LABELS[id] ?? { he: id };
-    const card = element('a', {
-      className: 'module-card',
-      href: modulePath(program, id),
-      textContent: labels[language] ?? labels.he,
+  async function showWorkspace(binding) {
+    const cloud = createModuleCloudApi({
+      runtime: binding.runtime,
+      access: binding.access,
+      poster: binding.poster,
+      moduleId: 'hub',
+      readOnly: binding.readOnly,
     });
-    list.append(card);
+    renderWorkspace(main, {
+      program,
+      profile,
+      language,
+      groupTitle: cloud.groupTitle,
+      code: cloud.code || loadGroupSession(program)?.code || '',
+      progress: cloud.progress(),
+      onLogout() {
+        clearGroupSession(program);
+        showLogin();
+      },
+    });
   }
-  main.append(list);
+
+  function showLogin(errorText = '') {
+    renderLogin(main, {
+      language,
+      errorText,
+      async onSubmit(code) {
+        try {
+          status.hidden = false;
+          status.textContent = language === 'ar' ? 'جارٍ الدخول…' : 'מתחברים…';
+          const binding = await resumeWithCode(program, code);
+          status.hidden = true;
+          await showWorkspace(binding);
+        } catch (error) {
+          status.hidden = true;
+          showLogin(messages[error.message] ?? messages.network);
+        }
+      },
+    });
+  }
+
+  try {
+    // Student hub never reuses leftover instructor staff context.
+    const existing = await bindExistingSession(program, { allowStaff: false });
+    if (existing) await showWorkspace(existing);
+    else showLogin();
+  } catch {
+    clearGroupSession(program);
+    showLogin(messages.denied);
+  }
   document.documentElement.dataset.ready = 'true';
 }
 

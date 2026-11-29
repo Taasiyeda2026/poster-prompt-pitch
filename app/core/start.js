@@ -89,16 +89,25 @@ function mountBoxes(profile) {
 }
 
 function mountModuleLinks(program, profile) {
-  const others = enabledModules(profile).filter(id => id !== 'poster');
-  if (!others.length) return;
+  const cloud = new URLSearchParams(location.search).get('mode') === 'cloud';
+  const preferred = profile.studentWorkspace?.modules
+    || enabledModules(profile).filter(id => id !== 'presentation');
+  const others = preferred.filter(id => id !== 'poster' && profile.modules?.[id]);
   const host = document.querySelector('.tb-acts');
   if (!host) return;
   const bar = element('div', { className: 'poster-module-links' });
   bar.setAttribute('aria-label', 'מודולים נוספים');
+  const hub = element('a', {
+    className: 'tbb sec',
+    href: modulePath(program, 'hub') + (cloud ? '?mode=cloud' : ''),
+    textContent: 'מרחב העבודה',
+  });
+  bar.append(hub);
   for (const id of others) {
+    const href = modulePath(program, id) + (cloud ? '?mode=cloud' : '');
     const link = element('a', {
       className: 'tbb sec',
-      href: modulePath(program, id),
+      href,
       textContent: MODULE_LABELS[id]?.he ?? id,
     });
     bar.append(link);

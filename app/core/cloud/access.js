@@ -1,5 +1,6 @@
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './language.js';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, endPosterSession } from './transport.js';
+import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession } from './group-session.js';
 
 import { dashboardLogin } from './dashboard-login.js';
 
@@ -24,6 +25,7 @@ async function endCloudSession() {
   if (subject) recovery.delete(subject.access);
   window.posterSubmit = null;
   window.refreshSchoolLogo = null;
+  clearGroupSession(window.posterProfile.program);
   document.body.hidden = true;
   if (subject?.access.session) {
     await Promise.race([
@@ -271,6 +273,7 @@ function createDetails(ticket, activities) {
   let created;
   submit(form, 'יצירת פוסטר', async () => {
     created ??= await posterRequest('create', { requestId, ticket, activityId: activity.value, participants: [] }, access);
+    rememberGroupSession(created, access);
     await openPoster(created, access, home);
     document.querySelector('[data-tab="students"]').click();
     document.querySelector('#pcf input')?.focus();
@@ -281,8 +284,46 @@ function resumeEntry() {
   codeForm('המשך עבודה על פוסטר', 'קוד הפוסטר', '[1-9][0-9]{5}', 6, async (code) => {
     const access = { session: newToken() };
     const poster = await posterRequest('resume', { code }, access);
+    rememberGroupSession(poster, access);
     await openPoster(poster, access, home);
   });
+}
+
+function rememberGroupSession(poster, access) {
+  if (!access?.session && !access?.bearer) return;
+  saveGroupSession({
+    program: window.posterProfile.program,
+    posterId: poster.id,
+    session: access.session || null,
+    bearer: access.bearer || null,
+    code: poster.code || '',
+    title: poster.title || poster.state?.values?.['poster-project'] || '',
+    revision: poster.revision || 0,
+  });
+}
+
+function openGroupHub() {
+  const language = arabic ? 'ar' : 'he';
+  const url = new URL('../hub/', location.href);
+  if (language === 'ar') url.searchParams.set('lang', 'ar');
+  url.searchParams.set('mode', 'cloud');
+  location.assign(url.pathname + url.search);
+}
+
+function openStaffModule(poster, moduleId, readOnly) {
+  saveStaffModuleContext({
+    program: window.posterProfile.program,
+    posterId: poster.id,
+    bearer: staff.bearer,
+    title: poster.title || '',
+    moduleId,
+    readOnly,
+  });
+  const language = arabic ? 'ar' : 'he';
+  const url = new URL(`../${moduleId}/`, location.href);
+  if (language === 'ar') url.searchParams.set('lang', 'ar');
+  url.searchParams.set('mode', 'cloud');
+  location.assign(url.pathname + url.search);
 }
 
 function instructorEntry() {
@@ -386,6 +427,17 @@ function renderManagement(data, previous = null) {
           button('צפייה', () => openFromManagement(poster.id, 'view').catch(showError), bar,true);
           if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit').catch(showError), bar);
           button('PDF', () => openFromManagement(poster.id, 'pdf').catch(showError), bar);
+          const progress = moduleProgressSummary(poster.modules || {});
+          const moduleBar = element('div', '', card);
+          moduleBar.className = 'pm-module-progress';
+          for (const [moduleId, label] of [['research', 'חקר'], ['prompt', 'פרומפט'], ['pitch', 'פיץ׳']]) {
+            if (!window.posterProfile.modules?.[moduleId]) continue;
+            const mark = progress[moduleId] ? '●' : '○';
+            const moduleBtn = button(`${mark} ${t(label)}`, () => {
+              openStaffModule(poster, moduleId, Boolean(poster.archived));
+            }, moduleBar);
+            moduleBtn.className = 'pm-module-btn';
+          }
         }
         const actions = poster.deleted ? [['restore', 'שחזור']] : [...(!poster.archived ? [['rotate', 'החלפת קוד']] : []),
             ...(data.admin ? [poster.archived ? ['unarchive', 'הוצאה מהארכיון'] : ['archive', 'ארכוב']] : []), ['delete', 'מחיקה']];
@@ -428,9 +480,13 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   window.posterSubmit=null;
   activePoster = { id: poster.id, access };
   lastActivity = Date.now();
+  rememberGroupSession(poster, access);
   if (!recovery.has(access)) recovery.set(access, new Map());
   const drafts = recovery.get(access);
   let logoGeneration=0;
+  let modulesBag = (poster.state?.modules && typeof poster.state.modules === 'object')
+    ? structuredClone(poster.state.modules)
+    : {};
   async function updateSchoolLogo(current=poster) {
     const generation=++logoGeneration;
     const source=current.schoolLogo && current.schoolId
@@ -543,12 +599,12 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       }
       try {
         if (conflicted) throw new Error('conflict');
-        const state = await encodePosterState(snapshot, media);
+        const state = await encodePosterState({ ...snapshot, modules: modulesBag }, media);
         if (leaving) return;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
         revision = saved.revision;
         if (sequence === latest) {
-          await writeLocal({ revision, draft: snapshot, pending: false }).catch(() => {});
+          await writeLocal({ revision, draft: { ...snapshot, modules: modulesBag }, pending: false }).catch(() => {});
           if (!editor.hasUnsavedChanges()) setIndicator('נשמר');
         }
       } catch (error) {
@@ -592,6 +648,13 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       control.disabled = false;
     }
   }, toolbar);
+  if (access.session) {
+    button('מרחב העבודה', async () => {
+      await editor.flush();
+      await saveQueue;
+      openGroupHub();
+    }, toolbar);
+  }
   button('יציאה', endCloudSession, toolbar);
   let submitting=false;
   window.posterSubmit=readOnly||poster.archived?null:async()=>{

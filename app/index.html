@@ -354,8 +354,7 @@ a.module-action:focus-visible{
         cards.push(button);
       }
 
-      const initial = items.find(item => item.program === 'spacetech') || items[0];
-      if (initial) selectProgram(initial, base, cards);
+      // Keep the module panel closed until the visitor selects a course.
     } catch (error) {
       console.error(error);
       status.hidden = false;

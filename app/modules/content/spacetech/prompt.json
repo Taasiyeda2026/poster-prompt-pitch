@@ -891,6 +891,1053 @@
         ],
         "coreCount": null
       }
+    },
+    "coreCounts": {
+      "aud": 7,
+      "shape": 6,
+      "size": 5,
+      "material": 6,
+      "components": 12,
+      "digital": 9,
+      "action": 8,
+      "place": 5,
+      "space": 7,
+      "colors": 10
+    },
+    "profiles": {
+      "0": {
+        "components": [
+          2,
+          8,
+          9,
+          10,
+          1,
+          22,
+          23
+        ],
+        "material": [
+          2,
+          3,
+          7,
+          9,
+          11
+        ],
+        "action": [
+          1,
+          2,
+          7
+        ],
+        "size": [
+          0,
+          2,
+          6,
+          8
+        ]
+      },
+      "1": {
+        "components": [
+          13,
+          3,
+          19,
+          12,
+          8,
+          10,
+          17,
+          20
+        ],
+        "action": [
+          5,
+          19,
+          9,
+          16
+        ]
+      },
+      "2": {
+        "components": [
+          3,
+          13,
+          29,
+          27,
+          28,
+          12,
+          8,
+          10,
+          7
+        ],
+        "action": [
+          8,
+          9,
+          11,
+          5
+        ],
+        "size": [
+          9,
+          8,
+          4
+        ]
+      },
+      "3": {
+        "components": [
+          24,
+          25,
+          26,
+          14,
+          15,
+          8,
+          11,
+          33
+        ],
+        "action": [
+          18,
+          5,
+          4,
+          7
+        ],
+        "size": [
+          10,
+          11,
+          4
+        ]
+      },
+      "4": {
+        "components": [
+          0,
+          1,
+          4,
+          6,
+          18,
+          8,
+          10,
+          5
+        ],
+        "action": [
+          2,
+          0,
+          3,
+          13,
+          14
+        ]
+      },
+      "5": {
+        "components": [
+          5,
+          15,
+          16,
+          21,
+          31,
+          11,
+          8,
+          10,
+          14
+        ],
+        "action": [
+          14,
+          15,
+          5,
+          17,
+          16
+        ],
+        "size": [
+          1,
+          3,
+          10,
+          11
+        ]
+      }
+    },
+    "domainProfiles": [
+      {
+        "aud": [
+          1,
+          8,
+          4,
+          12,
+          0
+        ],
+        "space": [
+          0,
+          3,
+          4,
+          8
+        ],
+        "components": [
+          8,
+          9,
+          12,
+          2,
+          22,
+          29,
+          20
+        ],
+        "action": [
+          7,
+          1,
+          5,
+          17
+        ],
+        "place": [
+          1,
+          5,
+          4,
+          9
+        ],
+        "digital": [
+          2,
+          10,
+          1,
+          5
+        ],
+        "material": [
+          3,
+          9,
+          11,
+          1
+        ]
+      },
+      {
+        "aud": [
+          13,
+          7,
+          5,
+          0,
+          3
+        ],
+        "space": [
+          0,
+          2,
+          9,
+          6
+        ],
+        "components": [
+          8,
+          7,
+          9,
+          10,
+          2,
+          5
+        ],
+        "action": [
+          17,
+          7,
+          6,
+          1
+        ],
+        "place": [
+          10,
+          0,
+          13
+        ],
+        "digital": [
+          5,
+          7,
+          2,
+          10,
+          12
+        ],
+        "material": [
+          7,
+          2,
+          3,
+          9
+        ]
+      },
+      {
+        "aud": [
+          2,
+          1,
+          4,
+          11
+        ],
+        "space": [
+          11,
+          5,
+          1,
+          6
+        ],
+        "components": [
+          5,
+          21,
+          8,
+          11,
+          16,
+          15
+        ],
+        "action": [
+          16,
+          14,
+          17,
+          5
+        ],
+        "place": [
+          2,
+          7,
+          8,
+          0
+        ],
+        "digital": [
+          7,
+          1,
+          5,
+          6,
+          12
+        ],
+        "material": [
+          5,
+          6,
+          0
+        ]
+      },
+      {
+        "aud": [
+          2,
+          11,
+          10,
+          1
+        ],
+        "space": [
+          1,
+          0,
+          11
+        ],
+        "components": [
+          5,
+          16,
+          21,
+          15,
+          4,
+          6,
+          8
+        ],
+        "action": [
+          14,
+          16,
+          5,
+          17
+        ],
+        "place": [
+          0,
+          2,
+          8,
+          11
+        ],
+        "digital": [
+          5,
+          7,
+          2,
+          12
+        ],
+        "material": [
+          0,
+          4,
+          10,
+          7
+        ],
+        "shape": [
+          2,
+          1,
+          0
+        ]
+      },
+      {
+        "aud": [
+          2,
+          4,
+          11,
+          1
+        ],
+        "space": [
+          5,
+          13,
+          0,
+          9
+        ],
+        "components": [
+          11,
+          10,
+          9,
+          30,
+          8,
+          33
+        ],
+        "action": [
+          11,
+          10,
+          5,
+          17
+        ],
+        "place": [
+          0,
+          2,
+          9,
+          8
+        ],
+        "digital": [
+          7,
+          5,
+          12,
+          2
+        ],
+        "material": [
+          1,
+          0,
+          4
+        ]
+      },
+      {
+        "aud": [
+          11,
+          4,
+          2
+        ],
+        "space": [
+          12,
+          0,
+          5,
+          1,
+          9
+        ],
+        "components": [
+          16,
+          31,
+          8,
+          11,
+          21,
+          15,
+          14
+        ],
+        "action": [
+          15,
+          17,
+          5,
+          14
+        ],
+        "place": [
+          8,
+          7,
+          2
+        ],
+        "digital": [
+          5,
+          7,
+          12,
+          2
+        ],
+        "material": [
+          0,
+          1,
+          10
+        ]
+      },
+      {
+        "aud": [
+          8,
+          3,
+          1,
+          5
+        ],
+        "space": [
+          8,
+          0,
+          4,
+          5
+        ],
+        "components": [
+          3,
+          29,
+          13,
+          12,
+          8,
+          7,
+          10
+        ],
+        "action": [
+          8,
+          9,
+          11,
+          7
+        ],
+        "place": [
+          5,
+          3,
+          2
+        ],
+        "digital": [
+          1,
+          2,
+          5,
+          12,
+          10
+        ],
+        "size": [
+          9,
+          8,
+          4
+        ],
+        "material": [
+          1,
+          0,
+          3,
+          4
+        ]
+      },
+      {
+        "aud": [
+          4,
+          12,
+          1,
+          11
+        ],
+        "space": [
+          7,
+          0,
+          4,
+          10
+        ],
+        "components": [
+          13,
+          19,
+          3,
+          12,
+          8,
+          10,
+          17
+        ],
+        "action": [
+          19,
+          5,
+          9,
+          16,
+          17
+        ],
+        "place": [
+          9,
+          4,
+          8,
+          2
+        ],
+        "digital": [
+          12,
+          9,
+          2,
+          5,
+          7
+        ],
+        "material": [
+          1,
+          0,
+          3
+        ]
+      },
+      {
+        "aud": [
+          5,
+          7,
+          0,
+          1
+        ],
+        "space": [
+          0,
+          4,
+          8,
+          6
+        ],
+        "components": [
+          0,
+          2,
+          8,
+          20,
+          9,
+          1,
+          3
+        ],
+        "action": [
+          7,
+          2,
+          1,
+          6
+        ],
+        "place": [
+          0,
+          1,
+          3,
+          5,
+          10
+        ],
+        "digital": [
+          10,
+          15,
+          6,
+          2,
+          1
+        ],
+        "material": [
+          3,
+          2,
+          9,
+          7
+        ]
+      },
+      {
+        "aud": [
+          0,
+          1,
+          9,
+          10,
+          4
+        ],
+        "space": [
+          3,
+          6,
+          9,
+          0
+        ],
+        "components": [
+          2,
+          22,
+          23,
+          8,
+          9,
+          10
+        ],
+        "action": [
+          1,
+          2,
+          7
+        ],
+        "place": [
+          2,
+          13,
+          3,
+          1
+        ],
+        "digital": [
+          5,
+          2,
+          7
+        ],
+        "material": [
+          2,
+          11,
+          7,
+          9,
+          3
+        ],
+        "shape": [
+          4,
+          5,
+          3
+        ]
+      },
+      {
+        "aud": [
+          2,
+          4,
+          12
+        ],
+        "space": [
+          3,
+          2,
+          9,
+          5,
+          6
+        ],
+        "components": [
+          24,
+          25,
+          26,
+          14,
+          15,
+          11,
+          8,
+          33
+        ],
+        "action": [
+          18,
+          4,
+          5,
+          17
+        ],
+        "place": [
+          0,
+          9,
+          4,
+          2
+        ],
+        "digital": [
+          12,
+          7,
+          2,
+          5
+        ],
+        "material": [
+          1,
+          4,
+          6,
+          11
+        ],
+        "size": [
+          11,
+          10,
+          4
+        ]
+      },
+      {
+        "aud": [
+          1,
+          4,
+          12,
+          10
+        ],
+        "space": [
+          4,
+          8,
+          10,
+          0
+        ],
+        "components": [
+          17,
+          20,
+          32,
+          7,
+          10,
+          1,
+          8
+        ],
+        "action": [
+          6,
+          7,
+          19,
+          0
+        ],
+        "place": [
+          3,
+          4,
+          2,
+          1
+        ],
+        "digital": [
+          14,
+          15,
+          2,
+          1,
+          9,
+          4
+        ],
+        "material": [
+          0,
+          1,
+          3
+        ]
+      },
+      {
+        "aud": [
+          6,
+          11,
+          2,
+          0
+        ],
+        "space": [
+          0,
+          8,
+          10,
+          1
+        ],
+        "components": [
+          8,
+          12,
+          21,
+          2,
+          16,
+          10
+        ],
+        "action": [
+          17,
+          14,
+          7,
+          19
+        ],
+        "place": [
+          8,
+          0,
+          7,
+          12,
+          2
+        ],
+        "digital": [
+          1,
+          2,
+          9,
+          5,
+          12
+        ],
+        "material": [
+          0,
+          2,
+          3,
+          7
+        ]
+      },
+      {
+        "aud": [
+          1,
+          0,
+          2,
+          3
+        ],
+        "space": [
+          4,
+          8,
+          0,
+          10
+        ],
+        "digital": [
+          1,
+          2,
+          4,
+          12,
+          10,
+          7,
+          14
+        ],
+        "action": [
+          0,
+          6,
+          7,
+          12,
+          17
+        ],
+        "place": [
+          1,
+          0,
+          3,
+          4
+        ],
+        "components": [
+          7,
+          8,
+          12,
+          20,
+          32
+        ]
+      },
+      {}
+    ],
+    "englishLabels": {
+      "aud": [
+        "children",
+        "school students",
+        "families",
+        "adults",
+        "workers",
+        "people with disabilities",
+        "animals",
+        "older adults",
+        "drivers",
+        "athletes",
+        "hikers",
+        "farmers",
+        "rescue teams",
+        "medical staff"
+      ],
+      "shape": [
+        "round",
+        "rectangular",
+        "cylindrical",
+        "rounded edges",
+        "flexible",
+        "foldable",
+        "spherical",
+        "flat",
+        "box-shaped",
+        "asymmetrical"
+      ],
+      "size": [
+        "palm-sized",
+        "bottle-sized",
+        "backpack-sized",
+        "table-sized",
+        "larger than a table",
+        "pen-sized",
+        "phone-sized",
+        "chair-sized",
+        "human-sized",
+        "vehicle-sized",
+        "room-sized",
+        "building-sized"
+      ],
+      "material": [
+        "plastic",
+        "metal",
+        "fabric",
+        "rubber",
+        "glass",
+        "recycled materials",
+        "wood",
+        "silicone",
+        "ceramic",
+        "foam",
+        "transparent material",
+        "insulating material"
+      ],
+      "colors": [
+        "blue",
+        "white",
+        "black",
+        "gray",
+        "green",
+        "orange",
+        "purple",
+        "red",
+        "yellow",
+        "silver",
+        "pink",
+        "brown",
+        "transparent",
+        "gold"
+      ],
+      "components": [
+        "handle",
+        "button",
+        "strap",
+        "wheels",
+        "lid",
+        "filter",
+        "opening",
+        "screen",
+        "sensor",
+        "indicator light",
+        "battery",
+        "solar panel",
+        "camera",
+        "motor",
+        "fan",
+        "tube",
+        "pump",
+        "antenna",
+        "magnet",
+        "arm",
+        "speaker",
+        "container",
+        "buckle",
+        "padding",
+        "door",
+        "window",
+        "roof",
+        "wing",
+        "propeller",
+        "brakes",
+        "cable",
+        "sprayer",
+        "microphone",
+        "heating element"
+      ],
+      "digital": [
+        "buttons",
+        "map",
+        "notifications",
+        "images",
+        "search",
+        "measurement",
+        "instructions",
+        "data chart",
+        "menu",
+        "camera interface",
+        "help button",
+        "sign-in",
+        "dashboard",
+        "game interface",
+        "messages",
+        "audio controls",
+        "item list"
+      ],
+      "action": [
+        "pressing",
+        "wearing",
+        "holding",
+        "placing",
+        "opening",
+        "activating",
+        "reading information",
+        "receiving an alert",
+        "riding or driving",
+        "aiming or directing",
+        "connecting",
+        "charging",
+        "scanning",
+        "pulling",
+        "filling",
+        "watering",
+        "cleaning",
+        "monitoring information",
+        "entering a structure",
+        "remote operation"
+      ],
+      "place": [
+        "at home",
+        "in a classroom",
+        "outdoors",
+        "while traveling",
+        "at work",
+        "on a road",
+        "at the beach",
+        "in a garden",
+        "on a farm",
+        "in a factory",
+        "in a hospital",
+        "underwater",
+        "in a forest",
+        "on a sports field",
+        "in space"
+      ],
+      "space": [
+        "sensors and measurement",
+        "water filtration",
+        "ventilation and breathing",
+        "protection and insulation",
+        "communication and control",
+        "solar energy",
+        "advanced materials",
+        "robotics",
+        "navigation and positioning",
+        "temperature control",
+        "remote imaging",
+        "resource recycling",
+        "plant cultivation",
+        "energy storage"
+      ],
+      "look": [
+        "simple and clean",
+        "modern",
+        "technological",
+        "user-friendly",
+        "futuristic"
+      ],
+      "category": [
+        "wearable or carried product",
+        "robot or machine",
+        "vehicle",
+        "structure or installation",
+        "tool or accessory",
+        "water, energy or agriculture system",
+        "other physical product"
+      ],
+      "domain": [
+        "Safety",
+        "Health",
+        "Environment",
+        "Water",
+        "Energy",
+        "Agriculture",
+        "Transportation",
+        "Robotics",
+        "Accessibility",
+        "Clothing",
+        "Buildings and infrastructure",
+        "Communication",
+        "Animals",
+        "Digital solutions",
+        "Other"
+      ]
     }
   },
   "imageOutput": {

@@ -225,6 +225,26 @@ a.module-action:focus-visible{
 .language-switch button[aria-pressed=true]{background:white;color:var(--ink);font-weight:700;box-shadow:0 2px 6px #14243c12}
 .language-switch button:focus-visible{outline:2px solid #008d99;outline-offset:2px}
 .program-list>li{display:flex}.program-card{height:100%}
+
+/* Light, subject-specific course cards; keep typography and layout intact. */
+.program-card{--accent:#2876a5;--tint:#eaf5fc;--edge:#bddbec;background:linear-gradient(155deg,#fff 0%,var(--tint) 100%);color:#18374f;border:1px solid var(--edge);box-shadow:0 3px 9px #163a6610}
+.program-card .icon{color:var(--accent)}
+.program-card[data-program="spacetech"]{--accent:#2674b2;--tint:#e7f3ff;--edge:#b9d8f2}
+.program-card[data-program="premium"]{--accent:#b07820;--tint:#fff5e3;--edge:#ead7ae}
+.program-card[data-program="portzot-derech"]{--accent:#a04f91;--tint:#fcf0fa;--edge:#e8c9e1}
+.program-card[data-program="rokhim-olam"]{--accent:#bd4e60;--tint:#fff0f2;--edge:#efc6cc}
+.program-card[data-program="biomimicry-elementary"]{--accent:#37834d;--tint:#eef8eb;--edge:#c9e2c2}
+.program-card[data-program="biomimicry-middle"]{--accent:#148274;--tint:#e7f6f2;--edge:#b9e0d6}
+.program-card[data-program="artificial-intelligence"]{--accent:#3867b9;--tint:#edf1ff;--edge:#cbd6f3}
+.program-card[data-program="applied-ai"]{--accent:#117e98;--tint:#e8f7fa;--edge:#b9dfe9}
+.program-card:hover{filter:none;border-color:var(--accent);box-shadow:0 5px 12px #163a6618}
+.program-card.is-selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 5px 12px #163a6618;filter:none}
+.module-panel{background:#f9fbfd;border-color:#dbe6ee}
+.module-action{background:#edf5fb;color:#183b59;border:1px solid #c5ddeb;box-shadow:0 2px 6px #163a660c}
+.module-action .icon{color:#2876a5}
+a.module-action:hover{background:#dceefa;filter:none}
+.module-action.is-disabled,.module-action:disabled{background:#f0f2f4;border-color:#e1e5e9;color:#677482;opacity:1;filter:none}
+.module-action.is-disabled .icon,.module-action:disabled .icon{color:#8c98a4}
 </style>
 </head>
 <body>

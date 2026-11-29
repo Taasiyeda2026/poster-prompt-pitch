@@ -218,10 +218,18 @@ a.module-action:focus-visible{
   .brand,.program-card,.module-panel{animation:none}
   .program-card,.module-action{transition:none}
 }
+
+.language-bar{display:flex;justify-content:flex-end;margin:0 0 8px}
+.language-switch{display:flex;direction:rtl;gap:3px;padding:3px;border:1px solid #d7e3ee;background:#eef3f6;border-radius:100px}
+.language-switch button{font:inherit;font-size:12px;min-height:32px;padding:5px 13px;border:0;border-radius:100px;color:#52677b;background:transparent;cursor:pointer}
+.language-switch button[aria-pressed=true]{background:white;color:var(--ink);font-weight:700;box-shadow:0 2px 6px #14243c12}
+.language-switch button:focus-visible{outline:2px solid #008d99;outline-offset:2px}
+.program-list>li{display:flex}.program-card{height:100%}
 </style>
 </head>
 <body>
 <main class="shell">
+  <div class="language-bar"><nav class="language-switch" aria-label="בחירת שפה"><button type="button" lang="he" data-lang="he" aria-pressed="true">עברית</button><button type="button" lang="ar" data-lang="ar" aria-pressed="false">العربية</button></nav></div>
   <h1 class="brand">פוסטר חקר</h1>
   <p id="picker-status" role="status">טוען תוכניות…</p>
   <ul id="program-nav" class="program-list" hidden></ul>
@@ -269,6 +277,34 @@ a.module-action:focus-visible{
     pitch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Z"/><path d="M7 11a5 5 0 0 0 10 0"/><path d="M12 16v4"/><path d="M9 20h6"/></svg>',
   };
 
+  const AR_NAMES = {'spacetech':'تكنولوجيا الفضاء','premium':'ريادة الأعمال – بريميوم','portzot-derech':'رائدات المستقبل','rokhim-olam':'صيادلة المستقبل','biomimicry-elementary':'المحاكاة الحيوية (ابتدائي)','biomimicry-middle':'المحاكاة الحيوية (إعدادي)','artificial-intelligence':'الذكاء الاصطناعي','applied-ai':'تطبيقات الذكاء الاصطناعي'};
+  const AR_MODULES = {research:'أسئلة البحث',poster:'الملصق',prompt:'الموجّه النصي',pitch:'العرض المختصر'};
+  const LANG_KEY = 'taasiyeda-language';
+  let language = 'he';
+  let activeItem = null;
+  let pickerState = 'loading';
+  const queryLang = new URLSearchParams(location.search).get('lang');
+  if (['he','ar'].includes(queryLang)) language = queryLang;
+  else { try { const stored = localStorage.getItem(LANG_KEY); if (['he','ar'].includes(stored)) language = stored; } catch {} }
+  const programName = item => language === 'ar' ? (AR_NAMES[item.program] || item.name) : item.name;
+  const moduleName = option => language === 'ar' ? AR_MODULES[option.id] : option.label;
+  function applyLanguage(next) {
+    language = next === 'ar' ? 'ar' : 'he';
+    document.documentElement.lang = language;
+    document.documentElement.dir = 'rtl';
+    document.title = document.querySelector('.brand').textContent = language === 'ar' ? 'ملصق البحث' : 'פוסטר חקר';
+    document.querySelector('.language-switch').setAttribute('aria-label', language === 'ar' ? 'اختيار اللغة' : 'בחירת שפה');
+    document.querySelectorAll('[data-lang]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lang === language)));
+    const status = document.getElementById('picker-status');
+    status.textContent = pickerState === 'error' ? (language === 'ar' ? 'تعذّر تحميل قائمة البرامج.' : 'לא הצלחנו לטעון את רשימת התוכניות.') : (language === 'ar' ? 'جارٍ تحميل البرامج…' : 'טוען תוכניות…');
+    document.querySelectorAll('.program-card').forEach(card => { const label = card.querySelector('.label'); label.textContent = programName({program:card.dataset.program,name:card.dataset.name}); });
+    if (activeItem) renderModulePanel(activeItem, appBasePath());
+    try { localStorage.setItem(LANG_KEY, language); } catch {}
+    try { const url = new URL(location.href); url.searchParams.set('lang', language); history.replaceState(history.state,'',url); } catch {}
+  }
+  document.querySelectorAll('[data-lang]').forEach(button => button.addEventListener('click', () => applyLanguage(button.dataset.lang)));
+  applyLanguage(language);
+
   async function loadProgram(program, entry) {
     if (!entry.profile) return { program, name: entry.name, modules: {}, publicEntry: false };
     const profile = await fetch('programs/' + entry.profile).then(r => r.json());
@@ -281,16 +317,15 @@ a.module-action:focus-visible{
   }
 
   function moduleHref(base, program, moduleId) {
-    return moduleId === 'poster'
-      ? base + program + '/'
-      : base + program + '/' + moduleId + '/';
+    const path = moduleId === 'poster' ? base + program + '/' : base + program + '/' + moduleId + '/';
+    const url = new URL(path, location.href); url.searchParams.set('lang',language); return url.href;
   }
 
   function renderModulePanel(item, base) {
     const panel = document.getElementById('module-panel');
     const title = document.getElementById('module-panel-title');
     const row = document.getElementById('module-row');
-    title.textContent = item.name;
+    title.textContent = programName(item);
     row.replaceChildren();
     for (const option of MODULE_OPTIONS) {
       const enabled = item.publicEntry && item.modules[option.id] === true;
@@ -298,7 +333,7 @@ a.module-action:focus-visible{
         const link = document.createElement('a');
         link.className = 'module-action deep-link';
         link.href = moduleHref(base, item.program, option.id);
-        link.innerHTML = `<span class="icon">${MODULE_ICONS[option.id]}</span><span>${option.label}</span>`;
+        link.innerHTML = `<span class="icon">${MODULE_ICONS[option.id]}</span><span>${moduleName(option)}</span>`;
         row.append(link);
       } else {
         const button = document.createElement('button');
@@ -306,7 +341,7 @@ a.module-action:focus-visible{
         button.className = 'module-action is-disabled';
         button.disabled = true;
         button.setAttribute('aria-disabled', 'true');
-        button.innerHTML = `<span class="icon">${MODULE_ICONS[option.id]}</span><span>${option.label}</span>`;
+        button.innerHTML = `<span class="icon">${MODULE_ICONS[option.id]}</span><span>${moduleName(option)}</span>`;
         row.append(button);
       }
     }
@@ -314,6 +349,7 @@ a.module-action:focus-visible{
   }
 
   function selectProgram(item, base, cards) {
+    activeItem = item;
     for (const card of cards) {
       const active = card.dataset.program === item.program;
       card.classList.toggle('is-selected', active);
@@ -337,6 +373,7 @@ a.module-action:focus-visible{
         if (!PROGRAM_ORDER.includes(item.program)) items.push(item);
       }
 
+      pickerState = 'ready';
       status.hidden = true;
       nav.hidden = false;
       const cards = [];
@@ -346,8 +383,9 @@ a.module-action:focus-visible{
         button.type = 'button';
         button.className = 'program-card';
         button.dataset.program = item.program;
+        button.dataset.name = item.name;
         button.setAttribute('aria-pressed', 'false');
-        button.innerHTML = `<span class="icon">${PROGRAM_ICONS[item.program] || PROGRAM_ICONS.premium}</span><span class="label">${item.name}</span>`;
+        button.innerHTML = `<span class="icon">${PROGRAM_ICONS[item.program] || PROGRAM_ICONS.premium}</span><span class="label">${programName(item)}</span>`;
         button.addEventListener('click', () => selectProgram(item, base, cards));
         li.append(button);
         nav.append(li);
@@ -358,7 +396,8 @@ a.module-action:focus-visible{
     } catch (error) {
       console.error(error);
       status.hidden = false;
-      status.textContent = 'לא הצלחנו לטעון את רשימת התוכניות.';
+      pickerState = 'error';
+      applyLanguage(language);
     }
   }
 

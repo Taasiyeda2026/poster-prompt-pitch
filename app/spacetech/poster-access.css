@@ -346,10 +346,18 @@ body:has(.poster-access.is-home:not([hidden])) {
 
 /* Compact management only; never affects editor or print. */
 @media screen {
-body .poster-access:has(.pm-panel){width:50%;max-width:none;margin-inline:auto;padding:12px 16px;font-size:14px}
+body .poster-access:has(.pm-panel){width:50%;max-width:none;margin-inline:auto;padding:10px 14px;font-size:14px}
 .poster-access:has(.pm-panel) #poster-access-content > p{margin-block-end:4px}
-.poster-access:has(.pm-panel) :is(input,select,button){min-height:30px;padding:4px 8px;font-size:12px;line-height:1.2}
-.poster-access:has(.pm-panel) input[type=file]{height:auto}
+.poster-access:has(.pm-panel) :is(input,select,button,.pm-menu>summary){
+  box-sizing:border-box;height:32px;min-height:32px;padding:4px 8px;font-size:12px;line-height:1.2;
+}
+.poster-access:has(.pm-panel) :is(button,.pm-menu>summary){
+  flex:0 0 auto;width:fit-content;max-width:100%;margin:0;border-radius:8px;white-space:nowrap;
+}
+.poster-access .pm-settings :is(select,input[type=file]){width:50%;justify-self:start;min-width:0}
+.poster-access .pm-settings input::file-selector-button{font:inherit;margin-inline-end:4px}
+.poster-access .pm-settings [role=status]{margin-block:4px}
+.poster-access .pm-settings [role=status]:empty{display:none}
 .poster-access:has(.pm-panel) #poster-access-status:empty{margin:0}
 .pm-panel{display:grid;gap:6px}
 .pm-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
@@ -357,9 +365,9 @@ body .poster-access:has(.pm-panel){width:50%;max-width:none;margin-inline:auto;p
 .pm-stats strong{font-size:20px;color:#a6eaff;line-height:1.1}
 .pm-stats span{font-size:12px;color:#c7dbea}
 .poster-access .pm-panel :is(input,select){background:#102a43;color:#eefbff;border-color:#47708d;min-width:0;width:100%}
-.pm-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.pm-controls{display:flex;justify-content:flex-end;gap:6px}
-.poster-access .pm-controls button{font-size:12px;padding:4px 9px}
+.pm-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:50%;justify-self:start}
+.pm-button-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#poster-access-content>.pm-button-row{margin-block-end:4px}
 .poster-access .pm-settings{padding:5px 8px;border:1px solid #315277;border-radius:8px;margin-bottom:6px}
 .poster-access .pm-settings .poster-school-logos{margin:5px 0 0;padding:8px}
 .poster-access .pm-activity{padding:4px 0}
@@ -371,7 +379,7 @@ body .poster-access:has(.pm-panel){width:50%;max-width:none;margin-inline:auto;p
 .pm-heading strong{font-size:16px;overflow-wrap:anywhere}
 .pm-heading small{font-size:12px;font-weight:400;color:#b2c3d8}
 .pm-count{font-size:12px;white-space:nowrap;color:#bce8f6}
-.poster-access .pm-activity .poster-activity-id{margin:3px 10px;font-size:11px;flex-wrap:nowrap}
+.poster-access .pm-activity .poster-activity-id{margin:3px 0;font-size:11px;gap:8px}
 .pm-activity .poster-activity-id bdi{max-width:18ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
 .poster-access article.pm-card{padding:6px 8px;margin:4px 0;background:#142b48;border:1px solid #284b66;display:grid;gap:4px}
 .pm-card-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -381,14 +389,13 @@ body .poster-access:has(.pm-panel){width:50%;max-width:none;margin-inline:auto;p
 .pm-status.submitted{color:#a2f5cb;background:#174537}
 .poster-access .pm-card .pm-code{font-size:12px;direction:ltr;padding:3px 7px;background:transparent;color:#bce8f6}
 .poster-access .pm-card .pm-meta{font-size:12px;margin:0;color:#bdccdf;overflow-wrap:anywhere}
-.pm-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.poster-access .pm-actions button{font-size:12px;padding:4px 10px;min-height:30px;margin:0}
-.poster-access .pm-menu{position:relative;margin-inline-start:auto;padding:0;border:0}
-.pm-menu>summary{list-style:none;border:1px solid #47708d;border-radius:6px;padding:2px 12px;color:#d5f4ff}
-.pm-menu-body{position:absolute;inset-inline-end:0;top:100%;z-index:20;display:grid;gap:4px;min-width:155px;padding:6px;background:#10243c;border:1px solid #47708d;border-radius:8px;box-shadow:0 5px 16px #0008}
-.poster-access .pm-menu-body button{text-align:start;white-space:nowrap}
+.poster-access .pm-menu{max-width:100%;padding:0;border:0}
+.poster-access .pm-menu[open]{flex-basis:100%}
+.pm-menu>summary{display:flex;align-items:center;justify-content:center;list-style:none;border:1px solid #47708d;color:#d5f4ff}
+.pm-menu-body{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:8px}
 .poster-access .pm-menu-body button.pm-danger{color:#ffb3b9}
 @media(max-width:900px){body .poster-access:has(.pm-panel){width:min(680px,calc(100% - 24px))}}
-@media(max-width:520px){body .poster-access:has(.pm-panel){padding:10px}.pm-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-card-top{gap:5px}}
+@media(max-width:1350px){.pm-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){body .poster-access:has(.pm-panel){padding:8px}.pm-card-top{gap:8px}.pm-filters{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:400px){.pm-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 }

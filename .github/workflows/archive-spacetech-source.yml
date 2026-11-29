@@ -1,0 +1,58 @@
+name: Archive pinned SpaceTech source
+on:
+  push:
+    branches: [tools/copy-spacetech-source-20261129]
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: backup/spacetech-source-20261129
+      - name: Copy exact tracked blobs and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 69e82f9e81533c684408147525603dc09b3cdf7e
+          git init /tmp/spin-source
+          git -C /tmp/spin-source fetch --depth=1 https://github.com/Taasiyeda2026/spin-off.git d20e5ffc8863a6609814e90f2f3e255c6670f435
+          python3 - <<'PY'
+          import subprocess, pathlib, json, re, hashlib, os
+          source = 'd20e5ffc8863a6609814e90f2f3e255c6670f435'
+          target = pathlib.Path('archive/spacetech-source-20261129')
+          assert not target.exists()
+          def git(*args):
+              return subprocess.check_output(['git','-C','/tmp/spin-source',*args])
+          pattern = re.compile(r'^(poster[.-]|poster-backgrounds/|fonts/|research[.-]|prompt(?:-v2)?\.html|TAASIYEDA\.png|images/logo-1\.png|docs/(?:cloud-posters|poster-backgrounds|supabase-production)|tests/poster|scripts/build-poster|supabase/)')
+          extras = {'index.html','style.css','images/home-bg.png','404.html'}
+          files = []
+          for record in git('ls-tree','-rz',source).split(b'\0'):
+              if not record: continue
+              meta, raw = record.split(b'\t',1)
+              mode, kind, sha = meta.decode().split()
+              path = raw.decode()
+              if kind != 'blob' or not (pattern.match(path) or path in extras): continue
+              assert mode in ('100644','100755')
+              data = git('cat-file','blob',sha)
+              assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest() == sha
+              out = target / path
+              out.parent.mkdir(parents=True,exist_ok=True)
+              out.write_bytes(data)
+              os.chmod(out,0o755 if mode=='100755' else 0o644)
+              files.append(dict(path=path,sha=sha,mode=mode,size=len(data)))
+          assert any(x['path']=='poster.html' for x in files)
+          assert len(files)==156, len(files)
+          manifest = target.with_suffix('.manifest.json')
+          manifest.write_text(json.dumps(dict(source_repository='Taasiyeda2026/spin-off',source_commit=source,files=files),indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+          subprocess.run(['git','add','--',str(target),str(manifest)],check=True)
+          for f in files:
+              entry = subprocess.check_output(['git','ls-files','--stage','--',str(target/f['path'])]).decode().split()
+              assert entry[0]==f['mode'] and entry[1]==f['sha'], f['path']
+          print(f'Verified {len(files)} original Git blobs, {sum(x["size"] for x in files)} bytes.')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Archive verified original SpaceTech poster files from pinned source"
+          git push origin HEAD:refs/heads/backup/spacetech-source-20261129

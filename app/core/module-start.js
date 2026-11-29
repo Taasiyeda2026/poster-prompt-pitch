@@ -1,4 +1,10 @@
 import {
+  moduleUrl,
+  parseAppRoute,
+  serviceWorkerScope,
+  serviceWorkerUrl,
+} from './base-path.js';
+import {
   assertContract,
   enabledModules,
   loadModuleContent,
@@ -22,13 +28,12 @@ async function readJson(path) {
 }
 
 function parseRoute() {
-  const parts = location.pathname.split('/').filter(Boolean);
-  const program = parts[1];
-  let moduleId = parts[2];
+  const route = parseAppRoute();
+  let moduleId = route.moduleId;
   if (!moduleId || moduleId === 'hub') {
-    moduleId = new URLSearchParams(location.search).get('module');
+    moduleId = new URLSearchParams(location.search).get('module') || '';
   }
-  return { program, moduleId };
+  return { program: route.program, moduleId };
 }
 
 async function start() {
@@ -83,8 +88,7 @@ async function start() {
     navigate(id) {
       const enabled = enabledModules(profile);
       if (!enabled.includes(id)) return;
-      const base = id === 'poster' ? `/app/${program}/` : `/app/${program}/${id}/`;
-      const url = new URL(base, location.origin);
+      const url = new URL(moduleUrl(program, id), location.origin);
       if (language === 'ar') url.searchParams.set('lang', 'ar');
       location.href = url.pathname + url.search;
     },
@@ -94,7 +98,7 @@ async function start() {
   document.documentElement.dataset.ready = 'true';
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' })
+    navigator.serviceWorker.register(serviceWorkerUrl(), { scope: serviceWorkerScope() })
       .catch(error => console.warn('Static cache unavailable', error));
   }
 }

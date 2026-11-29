@@ -1,3 +1,4 @@
+import { parseAppRoute } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath, element } from '../modules/contract.js';
 import { mountShell } from '../modules/shell.js';
 
@@ -11,7 +12,7 @@ async function readJson(path) {
 }
 
 async function start() {
-  const program = location.pathname.split('/').filter(Boolean)[1];
+  const { program } = parseAppRoute();
   if (!program) {
     status.textContent = 'נתיב לא תקין.';
     return;

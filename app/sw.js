@@ -1,20 +1,22 @@
-const CACHE = 'taasiyeda-poster-pilot-static-v8';
+const CACHE = 'taasiyeda-poster-pilot-static-v9';
 const PREFIX = 'taasiyeda-poster-pilot-static-';
+const SCOPE = new URL('./', self.location.href).pathname;
 const STATIC_PATHS = new Set([
-  '/app/core/editor.css',
-  '/app/core/editor.js',
-  '/app/core/start.js',
-  '/app/core/drafts.js',
-  '/app/core/module-start.js',
-  '/app/core/hub-start.js',
-  '/app/modules/shell.css',
-  '/app/modules/contract.js',
-  '/app/modules/shell.js',
-  '/app/modules/research/index.js',
-  '/app/modules/prompt/index.js',
-  '/app/modules/presentation/index.js',
-  '/app/modules/pitch/index.js',
-]);
+  'core/editor.css',
+  'core/editor.js',
+  'core/start.js',
+  'core/drafts.js',
+  'core/base-path.js',
+  'core/module-start.js',
+  'core/hub-start.js',
+  'modules/shell.css',
+  'modules/contract.js',
+  'modules/shell.js',
+  'modules/research/index.js',
+  'modules/prompt/index.js',
+  'modules/presentation/index.js',
+  'modules/pitch/index.js',
+].map(path => SCOPE + path));
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {

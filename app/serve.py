@@ -1,4 +1,4 @@
-"""Serve the pilot and the existing root pages on loopback."""
+"""Local development server. Production GitHub Pages uses static routes only."""
 import argparse
 import json
 import re
@@ -8,9 +8,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 MODULE_IDS = {'research', 'prompt', 'presentation', 'pitch'}
-PROGRAM_ROOT = re.compile(r'/app/([a-z][a-z0-9-]*)/?$')
-PROGRAM_HUB = re.compile(r'/app/([a-z][a-z0-9-]*)/hub/?$')
-PROGRAM_MODULE = re.compile(r'/app/([a-z][a-z0-9-]*)/(' + '|'.join(MODULE_IDS) + r')/?$')
+PROGRAM_ROOT = re.compile(r'(?:/poster-prompt-pitch)?/app/([a-z][a-z0-9-]*)/?$')
+PROGRAM_HUB = re.compile(r'(?:/poster-prompt-pitch)?/app/([a-z][a-z0-9-]*)/hub/?$')
+PROGRAM_MODULE = re.compile(r'(?:/poster-prompt-pitch)?/app/([a-z][a-z0-9-]*)/(' + '|'.join(MODULE_IDS) + r')/?$')
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PROFILE_CACHE = {}
 
@@ -37,23 +37,46 @@ def profile_for_program(program):
     return profile
 
 
+def static_index_for(path):
+    """Prefer generated static GitHub Pages entry points when present."""
+    match = PROGRAM_MODULE.fullmatch(path) or PROGRAM_HUB.fullmatch(path) or PROGRAM_ROOT.fullmatch(path)
+    if not match:
+        return None
+    program = match.group(1)
+    if PROGRAM_MODULE.fullmatch(path):
+        candidate = REPO_ROOT / 'app' / program / match.group(2) / 'index.html'
+    elif PROGRAM_HUB.fullmatch(path):
+        candidate = REPO_ROOT / 'app' / program / 'hub' / 'index.html'
+    else:
+        candidate = REPO_ROOT / 'app' / program / 'index.html'
+    return candidate if candidate.is_file() else None
+
+
 class PilotHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, cloud_runtime=None, **kwargs):
         self.cloud_runtime = cloud_runtime
         super().__init__(*args, **kwargs)
 
     def do_GET(self):
-        if urlsplit(self.path).path == '/app/cloud-runtime.json' and self.cloud_runtime is not None:
-            payload = self.cloud_runtime
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json')
-            self.send_header('Cache-Control', 'no-store')
-            self.send_header('Content-Length', str(len(payload)))
-            self.end_headers()
-            self.wfile.write(payload)
-            return
-
         path = urlsplit(self.path).path
+        if path.endswith('/cloud-runtime.json') and path.rsplit('/', 1)[-1] == 'cloud-runtime.json' and self.cloud_runtime is not None:
+            if path.endswith('/app/cloud-runtime.json') or path.endswith('/poster-prompt-pitch/app/cloud-runtime.json'):
+                payload = self.cloud_runtime
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('Content-Length', str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                return
+
+        static = static_index_for(path)
+        if static is not None:
+            # Map URL onto the static file under the repository root.
+            rel = '/' + static.relative_to(REPO_ROOT).as_posix()
+            self.path = rel + (('?' + urlsplit(self.path).query) if urlsplit(self.path).query else '')
+            return super().do_GET()
+
         hub_match = PROGRAM_HUB.fullmatch(path)
         if hub_match:
             self.path = '/app/hub.html'
@@ -68,9 +91,6 @@ class PilotHandler(SimpleHTTPRequestHandler):
                     profile = profile_for_program(program)
                     modules = (profile or {}).get('modules') or {}
                     layout = (profile or {}).get('layoutMode') or 'adaptive-two-column'
-                    # Fixed-canvas editor is only for SpaceTech/Premium-style layouts.
-                    # Free-form / product-flow keep content configs but open the hub until
-                    # dedicated renderers ship; legacy course URLs remain the active editor.
                     if modules.get('poster') and layout in {
                         'adaptive-two-column', 'fixed-canvas', 'fixed'
                     }:

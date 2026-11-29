@@ -1,5 +1,7 @@
 /** Shared module contract helpers and draft I/O for central modules. */
 
+import { appBasePath, moduleUrl } from '../core/base-path.js';
+
 export const MODULE_IDS = ['poster', 'research', 'prompt', 'presentation', 'pitch'];
 
 export const MODULE_LABELS = {
@@ -10,14 +12,23 @@ export const MODULE_LABELS = {
   pitch: { he: 'פיץ׳', ar: 'عرض تقديمي' },
 };
 
-const APPROVED_RETURN_PATHS = new Set(['/app/', '/app/index.html', '../', '../../']);
-
 export function approvedReturnPath(path) {
-  if (!path || typeof path !== 'string') return '/app/';
-  const normalized = path.startsWith('/') ? path : path;
-  if (APPROVED_RETURN_PATHS.has(normalized)) return normalized;
-  if (normalized === '/app' || normalized.endsWith('/app/')) return '/app/';
-  return '/app/';
+  const home = appBasePath();
+  if (!path || typeof path !== 'string') return home;
+  const normalized = path.trim();
+  if (
+    normalized === '/app/' ||
+    normalized === '/app' ||
+    normalized === '/app/index.html' ||
+    normalized === '../' ||
+    normalized === '../../' ||
+    normalized === home ||
+    normalized === `${home}index.html` ||
+    normalized.endsWith('/app/')
+  ) {
+    return home;
+  }
+  return home;
 }
 
 export function enabledModules(profile) {
@@ -26,8 +37,7 @@ export function enabledModules(profile) {
 }
 
 export function modulePath(program, moduleId) {
-  if (moduleId === 'poster') return `/app/${program}/`;
-  return `/app/${program}/${moduleId}/`;
+  return moduleUrl(program, moduleId);
 }
 
 export function defaultContentPath(program, moduleId) {

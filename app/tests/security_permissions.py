@@ -104,8 +104,8 @@ def main() -> int:
     log('PASS course-entry allowlist covers eight programs')
 
     sw = (REPO / 'app' / 'sw.js').read_text(encoding='utf-8')
-    if 'taasiyeda-poster-pilot-static-v8' not in sw:
-        fail('service worker cache name not v8', failures)
+    if 'taasiyeda-poster-pilot-static-v9' not in sw:
+        fail('service worker cache name not v9', failures)
     if 'Authorization' not in sw:
         fail('service worker does not skip Authorization requests', failures)
     log('PASS service worker cache isolation heuristics')

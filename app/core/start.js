@@ -1,3 +1,4 @@
+import { parseAppRoute, serviceWorkerScope, serviceWorkerUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath } from '../modules/contract.js';
 
 const status = document.getElementById('pilot-status');
@@ -113,9 +114,9 @@ function loadScript(src) {
 }
 
 async function start() {
-  const program = location.pathname.split('/').filter(Boolean)[1];
+  const { program } = parseAppRoute();
   const registry = await readJson('programs/registry.json');
-  if (!Object.hasOwn(registry, program) || !registry[program].profile) {
+  if (!program || !Object.hasOwn(registry, program) || !registry[program].profile) {
     status.textContent = 'אין תצורת פיילוט לנתיב הזה.';
     return;
   }
@@ -173,7 +174,7 @@ async function start() {
   document.documentElement.dataset.ready = 'true';
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' })
+    navigator.serviceWorker.register(serviceWorkerUrl(), { scope: serviceWorkerScope() })
       .catch(error => console.warn('Static cache unavailable', error));
   }
 }

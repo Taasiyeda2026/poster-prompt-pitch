@@ -3,12 +3,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>פוסטרים לתעשיידע</title>
+<script>(function(){var p=location.pathname.split('/').filter(Boolean);var i=p.indexOf('app');if(i<0)return;document.write('<base href="/'+p.slice(0,i+1).join('/')+'/">');})();</script>
 <style>
   body { margin: 4rem auto; padding: 0 1.5rem; max-width: 40rem; font: 1.05rem system-ui;
     color: #eefbff; background: #071325; }
   .program-list { display: grid; gap: .75rem; list-style: none; padding: 0; }
   .program-card { display: grid; gap: .35rem; padding: .85rem 1rem;
     border: 1px solid #58e7ff; border-radius: .65rem; background: #0d1f38; }
+  .program-card.disabled { opacity: .55; border-color: #355066; }
   .badges { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; }
   .badge { font-size: .78rem; padding: .15rem .45rem; border-radius: .35rem;
     border: 1px solid color-mix(in srgb, #58e7ff 50%, transparent); color: #9ec8d9; }
@@ -22,19 +24,27 @@
 <p id="picker-status" role="status">טוען תוכניות…</p>
 <ul id="program-nav" class="program-list" hidden></ul>
 <script type="module">
+  import { appBasePath } from './core/base-path.js';
+
   const MODULE_LABELS = {
     poster: 'פוסטר', research: 'חקר', prompt: 'פרומפט', presentation: 'פרזנטציה', pitch: 'פיץ׳',
   };
 
   async function loadProgram(program, entry) {
-    if (!entry.profile) return { program, name: entry.name, modules: {} };
+    if (!entry.profile) return { program, name: entry.name, modules: {}, publicEntry: false };
     const profile = await fetch('programs/' + entry.profile).then(r => r.json());
-    return { program, name: entry.name, modules: profile.modules ?? {} };
+    return {
+      program,
+      name: entry.name,
+      modules: profile.modules ?? {},
+      publicEntry: entry.publicEntry === true,
+    };
   }
 
   async function start() {
     const status = document.getElementById('picker-status');
     const nav = document.getElementById('program-nav');
+    const base = appBasePath();
     try {
       const registry = await fetch('programs/registry.json').then(r => r.json());
       const items = await Promise.all(Object.entries(registry).map(([program, entry]) => loadProgram(program, entry)));
@@ -42,7 +52,7 @@
       nav.hidden = false;
       for (const item of items) {
         const card = document.createElement('li');
-        card.className = 'program-card';
+        card.className = 'program-card' + (item.publicEntry ? '' : ' disabled');
         const title = document.createElement('strong');
         title.textContent = item.name;
         card.append(title);
@@ -55,17 +65,26 @@
           badges.append(badge);
         }
         card.append(badges);
-        const links = document.createElement('p');
-        links.className = 'badges';
-        for (const [id, enabled] of Object.entries(item.modules)) {
-          if (!enabled) continue;
-          const link = document.createElement('a');
-          link.className = 'badge on deep-link';
-          link.href = id === 'poster' ? './' + item.program + '/' : './' + item.program + '/' + id + '/';
-          link.textContent = '→ ' + (MODULE_LABELS[id] ?? id);
-          links.append(link);
+        if (item.publicEntry) {
+          const links = document.createElement('p');
+          links.className = 'badges';
+          for (const [id, enabled] of Object.entries(item.modules)) {
+            if (!enabled) continue;
+            const link = document.createElement('a');
+            link.className = 'badge on deep-link';
+            link.href = id === 'poster'
+              ? base + item.program + '/'
+              : base + item.program + '/' + id + '/';
+            link.textContent = '→ ' + (MODULE_LABELS[id] ?? id);
+            links.append(link);
+          }
+          card.append(links);
+        } else {
+          const note = document.createElement('p');
+          note.className = 'badge';
+          note.textContent = 'טרם הופעלה במערכת המרכזית';
+          card.append(note);
         }
-        card.append(links);
         nav.append(card);
       }
     } catch (error) {

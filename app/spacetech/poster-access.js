@@ -250,6 +250,7 @@ async function openGroupPoster(poster, access, research) {
   if (arabic) workspace.searchParams.set('lang', 'ar');
   editorHome.href = workspace.href;
   if (research) window.researchWorksheet?.show();
+  if (new URLSearchParams(location.search).get('mode') !== 'cloud') return;
   const activeModule = () => document.body.classList.contains('research-active') ? 'research' : 'poster';
   groupHeader = mountGroupHeader({
     before: document.getElementById('toolbar'),

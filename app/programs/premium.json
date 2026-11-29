@@ -7,12 +7,23 @@
       "52279"
     ],
     "validation": "server-only",
+    "ownership": "approved",
     "season": {
       "mode": "explicit-allowlist",
       "values": [
+        "regular",
         "school_2027"
       ],
-      "status": "prototype-fixture"
+      "byGefen": {
+        "960": [
+          "regular"
+        ],
+        "52279": [
+          "school_2027"
+        ]
+      },
+      "status": "approved-live-aligned",
+      "notes": "Live Dashboard 2026-11-29: 960 only regular; 52279 only school_2027. Both gefen numbers approved for Premium."
     }
   },
   "questions": [
@@ -648,11 +659,13 @@
   },
   "theme": {
     "bg-color": "#142435",
-    "border-color": "#8baebf",
+    "border-color": "#b0c4d8",
     "q-color": "#eefbff",
     "t-color": "#e6f6ff",
-    "arrow-color": "#8baebf",
-    "secondaryBorder": "#7c9aae"
+    "arrow-color": "#b0c4d8",
+    "secondaryBorder": "#9bb0c4",
+    "logo-frame-color": "#f3f6fa",
+    "logo-frame-stroke": "#b0c4d8"
   },
   "processSurface": {
     "top": 770,

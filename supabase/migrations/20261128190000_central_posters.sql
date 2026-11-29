@@ -13,7 +13,7 @@ create table central_poster_private.program_activities (
 alter table central_poster_private.program_activities enable row level security;
 insert into central_poster_private.program_activities values
   ('spacetech', '57651', 'school_2027'),
-  ('premium', '960', 'school_2027'),
+  ('premium', '960', 'regular'),
   ('premium', '52279', 'school_2027');
 
 create table central_poster_private.instructor_codes (

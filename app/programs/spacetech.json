@@ -9,9 +9,17 @@
     "season": {
       "mode": "explicit-allowlist",
       "values": [
+        "regular",
         "school_2027"
       ],
-      "status": "prototype-fixture"
+      "byGefen": {
+        "57651": [
+          "regular",
+          "school_2027"
+        ]
+      },
+      "status": "live-aligned",
+      "notes": "Live Dashboard: 57651 appears in both regular and school_2027. Seasons stay separated by program_activities PK."
     }
   },
   "questions": [

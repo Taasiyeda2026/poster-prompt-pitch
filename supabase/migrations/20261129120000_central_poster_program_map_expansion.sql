@@ -4,9 +4,15 @@
 -- Does not invent pedagogical content. Does not migrate posters.
 begin;
 
+-- Remove any seed that mapped Premium 960 to school_2027 (live activities are regular-only).
+delete from central_poster_private.program_activities
+ where program = 'premium' and gefen_number = '960' and season = 'school_2027';
+
 insert into central_poster_private.program_activities (program, gefen_number, season) values
   ('spacetech', '57651', 'regular'),
+  ('spacetech', '57651', 'school_2027'),
   ('premium', '960', 'regular'),
+  ('premium', '52279', 'school_2027'),
   ('portzot-derech', '67861', 'regular'),
   ('biomimicry-elementary', '6089', 'school_2027'),
   ('biomimicry-elementary', '6089', 'regular'),
@@ -33,9 +39,9 @@ alter table central_poster_private.program_rollout enable row level security;
 
 insert into central_poster_private.program_rollout (program, cloud_enabled, modules, notes) values
   ('spacetech', false, '{"poster":true,"research":true,"prompt":true,"presentation":true,"pitch":false}'::jsonb,
-   'Pilot ready after staging + dashboard SSO approval. SpaceTech live remains on poster_private until cutover.'),
+   'Pilot candidate. cloud_enabled stays false until centralized approval. SpaceTech live remains on poster_private until cutover.'),
   ('premium', false, '{"poster":true,"research":true,"prompt":true,"presentation":true,"pitch":true}'::jsonb,
-   'Requires 960/52279 ownership sign-off. Unique logo-header title from Premium main retained as separate decision.'),
+   '960+52279 ownership approved. Seasons: 960=regular, 52279=school_2027. Logo-header #78 colors applied in premium.json; visual sign-off pending.'),
   ('portzot-derech', false, '{"poster":true,"research":false,"prompt":true,"presentation":false,"pitch":true}'::jsonb,
    'Product-flow + school questions_config overrides. Free-form product layouts.'),
   ('rokhim-olam', false, '{"poster":true,"research":false,"prompt":false,"presentation":true,"pitch":true}'::jsonb,

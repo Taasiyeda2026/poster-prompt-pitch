@@ -13,7 +13,7 @@ insert into public.schools values (1, 'Synthetic School');
 insert into public.contacts_instructors values (101, 'activities_manager', 'yes');
 insert into public.activities values
  ('space',101,null,'Synthetic School','4','A','57651','activities_manager','school_2027',1),
- ('premium-960',101,null,'Synthetic School','4','B','960','activities_manager','school_2027',1),
+ ('premium-960',101,null,'Synthetic School','4','B','960','activities_manager','regular',1),
  ('premium-52279',101,null,'Synthetic School','4','C','52279',null,'school_2027',1),
  ('premium-previous',101,null,'Synthetic School','4','D','960',null,'school_2026',1);
 create function public.get_current_app_user() returns setof public.users

@@ -1,0 +1,62 @@
+name: Verify original SpaceTech interfaces
+
+on:
+  pull_request:
+    paths:
+      - 'app/spacetech/**'
+      - 'app/core/**'
+      - 'app/modules/pitch/**'
+      - 'app/tests/**'
+      - '.github/workflows/spacetech-original-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Taasiyeda2026/spin-off
+          ref: d20e5ffc8863a6609814e90f2f3e255c6670f435
+          fetch-depth: 0
+          path: spacetech-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0 playwright==1.56.0 PyMuPDF==1.26.6
+      - name: Verify background history
+        run: |
+          python spacetech-source/tests/poster-background-build.test.py
+          python spacetech-source/scripts/build-poster-backgrounds.py --root spacetech-source --output spacetech-source
+          cmp spacetech-source/poster-backgrounds/catalog.js app/spacetech/poster-backgrounds/catalog.js
+          diff -qr spacetech-source/poster-backgrounds/versions app/spacetech/poster-backgrounds/versions
+      - name: Run the original and central Chromium acceptance checks
+        env:
+          SPACETECH_SOURCE_URL: http://127.0.0.1:8000
+          POSTER_TEST_URL: http://127.0.0.1:8001/poster-prompt-pitch/app/spacetech/
+          SPACETECH_CENTRAL_URL: http://127.0.0.1:8001/poster-prompt-pitch/app
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          python -m http.server 8000 --bind 127.0.0.1 --directory spacetech-source &
+          python scripts/serve_pages_like.py --port 8001 --quiet &
+          trap 'kill $(jobs -p)' EXIT
+          for url in "$SPACETECH_SOURCE_URL" "$SPACETECH_CENTRAL_URL/"; do
+            curl --fail --silent --retry 5 --retry-connrefused "$url" --output /dev/null
+          done
+          python app/tests/pages_static_smoke.py
+          python app/tests/spacetech_original_browser.py
+          python app/tests/spacetech_group_browser.py
+          python spacetech-source/tests/poster-header.browser.py
+          python spacetech-source/tests/poster-layout-design.browser.py
+          python spacetech-source/tests/poster-drafts.browser.py
+          python spacetech-source/tests/poster-cloud.browser.py
+          python spacetech-source/tests/poster-submit-logo.browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spacetech-browser-evidence
+          path: test-results

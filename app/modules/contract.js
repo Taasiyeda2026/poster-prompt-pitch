@@ -80,8 +80,8 @@ export async function validateContent(content) {
   return { ok: true, missing: false };
 }
 
-export function createDraftStore(program, moduleId) {
-  const draftKey = `${program}:${moduleId}`;
+export function createDraftStore(program, moduleId, posterId) {
+  const draftKey = [program, moduleId, posterId].filter(Boolean).join(':');
   return {
     async read() {
       await import('../core/drafts.js');

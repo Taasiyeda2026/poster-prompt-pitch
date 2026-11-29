@@ -21,7 +21,7 @@ export async function mount(root, ctx) {
   const { program, language, content } = ctx;
   cloudApi = ctx.cloud || null;
   readOnly = Boolean(cloudApi?.readOnly);
-  draftStore = createDraftStore(program, 'pitch');
+  draftStore = createDraftStore(program, 'pitch', program === 'spacetech' ? cloudApi?.posterId : null);
 
   let saved = null;
   if (cloudApi?.readModule) {
@@ -33,7 +33,7 @@ export async function mount(root, ctx) {
   }
   localState = { roles: {}, sections: {}, ...(saved || {}) };
 
-  const posterDraft = await readPosterDraft(program);
+  const posterDraft = program === 'spacetech' && cloudApi ? null : await readPosterDraft(program);
   const posterValues = posterFieldValues(posterDraft);
   if (cloudApi?.readPosterValues) {
     try {

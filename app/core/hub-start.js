@@ -157,7 +157,8 @@ async function start() {
     return;
   }
   const profile = await readJson('programs/' + entry.profile);
-  const language = new URLSearchParams(location.search).get('lang') === 'ar' ? 'ar' : 'he';
+  const params = new URLSearchParams(location.search);
+  const language = params.get('lang') === 'ar' ? 'ar' : 'he';
   document.documentElement.lang = language;
   document.documentElement.dir = 'rtl';
 
@@ -180,6 +181,10 @@ async function start() {
   };
 
   async function showWorkspace(binding) {
+    if (program === 'spacetech' && params.get('open') === 'pitch') {
+      location.replace(moduleHref(program, 'pitch', language, true));
+      return;
+    }
     const cloud = createModuleCloudApi({
       runtime: binding.runtime,
       access: binding.access,

@@ -105,12 +105,15 @@ export function createPosterMedia(id, access, schoolId = null) {
 }
 
 export async function encodePosterState(draft, media) {
-  const { images, savedAt, design: { bgImage, bgOpacity, ...design }, ...state } = draft;
+  const { images, savedAt, design: { bgImage, bgOpacity, ...design }, modules, ...state } = draft;
   const { logo, ...slots } = images ?? {};
   const uploaded = await Promise.all(Object.entries(slots)
     .filter(([, source]) => source?.startsWith('data:image/'))
     .map(async ([slot, source]) => [slot, await media.upload(source)]));
-  return { ...state, design, media: Object.fromEntries(uploaded) };
+  const encoded = { ...state, design, media: Object.fromEntries(uploaded) };
+  // Preserve sibling module drafts under the shared group poster state.
+  if (modules && typeof modules === 'object') encoded.modules = modules;
+  return encoded;
 }
 
 export async function decodePosterState(state, media) {
@@ -119,7 +122,9 @@ export async function decodePosterState(state, media) {
     .map(async ([slot, hash]) => [slot, await media.download(hash)]));
   const images = Object.fromEntries(sources);
   const { bgImage, bgOpacity, ...design } = state.design ?? {};
-  return { ...state, images, design };
+  const draft = { ...state, images, design };
+  if (state.modules && typeof state.modules === 'object') draft.modules = state.modules;
+  return draft;
 }
 
 export async function schoolLogoRequest(action, params, access) {

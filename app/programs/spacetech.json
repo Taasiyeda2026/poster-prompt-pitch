@@ -527,12 +527,17 @@
     "research": true,
     "prompt": true,
     "presentation": true,
-    "pitch": false
+    "pitch": true
   },
   "moduleContent": {
     "research": "modules/content/spacetech/research.json",
     "prompt": "modules/content/spacetech/prompt.json",
-    "presentation": "modules/content/spacetech/presentation.json"
+    "presentation": "modules/content/spacetech/presentation.json",
+    "pitch": "modules/content/spacetech/pitch.json"
+  },
+  "studentWorkspace": {
+    "modules": ["research", "poster", "prompt", "pitch"],
+    "sharedGroupCode": true
   },
   "brand": {
     "title": "SpaceTech | פוסטר חקר",

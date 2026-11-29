@@ -162,6 +162,52 @@ body.module-shell-body {
   border: 1px solid color-mix(in srgb, var(--shell-border) 35%, transparent);
   border-radius: 0.65rem;
   background: var(--shell-surface);
+  color: inherit;
+  text-decoration: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.module-card strong {
+  font-size: 1.05rem;
+}
+
+.module-card small {
+  color: var(--shell-muted);
+}
+
+.module-chip-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.module-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 35%, transparent);
+  background: #0a1a2e;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+
+.module-chip:has(input:checked) {
+  border-color: var(--shell-border);
+  background: color-mix(in srgb, var(--shell-border) 14%, #0a1a2e);
+}
+
+.module-other-input {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 35%, transparent);
+  background: #0a1628;
+  color: inherit;
+  font: inherit;
 }
 
 .module-wizard-steps {
@@ -194,6 +240,169 @@ body.module-shell-body {
   border-radius: 0.45rem;
   background: #050d18;
   border: 1px solid color-mix(in srgb, var(--shell-border) 30%, transparent);
+}
+
+.prompt-wizard-progress {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.prompt-wizard-progress span {
+  flex: 1;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.55rem 0.35rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 35%, transparent);
+  background: var(--shell-surface);
+  color: var(--shell-muted);
+}
+
+.prompt-wizard-progress span.active {
+  color: var(--shell-text);
+  border-color: var(--shell-border);
+  background: color-mix(in srgb, var(--shell-border) 12%, var(--shell-surface));
+}
+
+.prompt-wizard-progress span.done {
+  color: #7fd4c8;
+  border-color: color-mix(in srgb, #7fd4c8 40%, transparent);
+}
+
+.prompt-wizard-panel h2 {
+  margin: 0 0 0.65rem;
+  font-size: 1.1rem;
+}
+
+.prompt-wizard-field {
+  margin: 0.85rem 0;
+}
+
+.prompt-wizard-field h3,
+.prompt-wizard-field > label {
+  margin: 0 0 0.45rem;
+  font-size: 0.95rem;
+  display: block;
+}
+
+.prompt-wizard-tip {
+  margin: 0 0 0.75rem;
+  color: var(--shell-muted);
+  font-size: 0.9rem;
+}
+
+.prompt-wizard-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.prompt-wizard-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.55rem;
+  min-height: 2.1rem;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 35%, transparent);
+  background: #0a1a2e;
+  cursor: pointer;
+  font-size: 0.88rem;
+  user-select: none;
+}
+
+.prompt-wizard-chip:has(input:checked) {
+  border-color: var(--shell-border);
+  background: color-mix(in srgb, var(--shell-border) 14%, #0a1a2e);
+  color: #c8f7ff;
+}
+
+.prompt-wizard-chip input {
+  accent-color: var(--shell-border);
+}
+
+.prompt-wizard-other {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--shell-muted);
+}
+
+.prompt-wizard-text-input,
+.prompt-wizard-textarea {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 40%, transparent);
+  border-radius: 0.45rem;
+  background: #0a1628;
+  color: inherit;
+  font: inherit;
+}
+
+.prompt-wizard-textarea {
+  min-height: 3.5rem;
+  resize: vertical;
+}
+
+.prompt-wizard-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.prompt-wizard-nav-status {
+  flex: 1;
+  color: var(--shell-muted);
+  font-size: 0.88rem;
+}
+
+.prompt-wizard-primary {
+  border-color: var(--shell-border);
+  background: color-mix(in srgb, var(--shell-border) 18%, transparent);
+}
+
+.prompt-wizard-domain-selected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--shell-border) 30%, transparent);
+  background: #081525;
+}
+
+.prompt-wizard-muted {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--shell-muted);
+}
+
+.prompt-wizard-error {
+  color: #ff9a9a;
+  margin: 0.5rem 0 0;
+}
+
+.prompt-wizard-finish h2 {
+  margin-top: 0;
+}
+
+.prompt-wizard-hint {
+  color: var(--shell-muted);
+  font-size: 0.88rem;
+}
+
+.prompt-wizard-copy-row {
+  margin: 0.75rem 0;
+}
+
+.prompt-wizard-output {
+  margin-top: 1rem;
 }
 
 @media print {

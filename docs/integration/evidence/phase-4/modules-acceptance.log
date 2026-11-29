@@ -42,3 +42,27 @@
 2026-11-29T01:45:22Z PASS awaiting-content program opens hub
 2026-11-29T01:45:22Z PASS disabled spacetech pitch shows gate message
 2026-11-29T01:45:22Z DONE 10 checks
+2026-11-29T09:26:28Z PASS picker lists eight programs
+2026-11-29T09:26:28Z PASS spacetech poster shows hub + research/prompt/pitch links
+2026-11-29T09:26:28Z PASS premium poster shows hub + research/prompt/pitch links
+2026-11-29T09:26:28Z PASS spacetech hub shows group login
+2026-11-29T09:26:28Z PASS spacetech research mount + local save
+2026-11-29T09:26:28Z PASS spacetech prompt wizard opens
+2026-11-29T09:26:28Z PASS spacetech presentation still opens; pitch enabled in nav
+2026-11-29T09:26:28Z PASS premium pitch opens
+2026-11-29T09:26:28Z PASS rokhim-olam hub opens
+2026-11-29T09:26:28Z PASS awaiting-content program opens hub
+2026-11-29T09:26:28Z PASS spacetech pitch mounts with approved mapped sections
+2026-11-29T09:26:28Z DONE 11 checks
+2026-11-29T09:27:13Z PASS picker lists eight programs
+2026-11-29T09:27:13Z PASS spacetech poster shows hub + research/prompt/pitch links
+2026-11-29T09:27:13Z PASS premium poster shows hub + research/prompt/pitch links
+2026-11-29T09:27:13Z PASS spacetech hub shows group login
+2026-11-29T09:27:13Z PASS spacetech research mount + local save
+2026-11-29T09:27:13Z PASS spacetech prompt wizard opens
+2026-11-29T09:27:13Z PASS spacetech presentation still opens; pitch enabled in nav
+2026-11-29T09:27:13Z PASS premium pitch opens
+2026-11-29T09:27:13Z PASS rokhim-olam hub opens
+2026-11-29T09:27:13Z PASS awaiting-content program opens hub
+2026-11-29T09:27:13Z PASS spacetech pitch mounts with approved mapped sections
+2026-11-29T09:27:13Z DONE 11 checks

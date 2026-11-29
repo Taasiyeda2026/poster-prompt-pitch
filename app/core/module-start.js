@@ -10,6 +10,8 @@ import {
   loadModuleContent,
 } from '../modules/contract.js';
 import { mountShell } from '../modules/shell.js';
+import { bindExistingSession, createModuleCloudApi } from './cloud/module-cloud.js';
+import { loadStaffModuleContext } from './cloud/group-session.js';
 
 const MODULE_LOADERS = {
   research: () => import('../modules/research/index.js'),
@@ -61,12 +63,34 @@ async function start() {
 
   const language = new URLSearchParams(location.search).get('lang') === 'ar' ? 'ar' : 'he';
   document.documentElement.lang = language;
-  document.documentElement.dir = language === 'ar' ? 'rtl' : 'rtl';
+  document.documentElement.dir = 'rtl';
 
   const content = await loadModuleContent(profile, moduleId);
   const impl = await MODULE_LOADERS[moduleId]();
   assertContract(impl, moduleId);
   await impl.validate(content);
+
+  let cloud = null;
+  let groupTitle = '';
+  try {
+    const staff = loadStaffModuleContext(program);
+    if (staff && staff.moduleId && staff.moduleId !== moduleId) {
+      // Keep staff context when navigating between modules of the same poster.
+    }
+    const binding = await bindExistingSession(program);
+    if (binding) {
+      cloud = createModuleCloudApi({
+        runtime: binding.runtime,
+        access: binding.access,
+        poster: binding.poster,
+        moduleId,
+        readOnly: binding.readOnly,
+      });
+      groupTitle = cloud.groupTitle;
+    }
+  } catch (error) {
+    console.warn('Module cloud session unavailable', error);
+  }
 
   status.hidden = true;
   shellRoot.hidden = false;
@@ -77,6 +101,7 @@ async function start() {
     language,
     moduleId,
     registryEntry: entry,
+    groupTitle,
   });
 
   const ctx = {
@@ -84,12 +109,14 @@ async function start() {
     profile,
     language,
     content,
+    cloud,
     drafts: null,
     navigate(id) {
       const enabled = enabledModules(profile);
       if (!enabled.includes(id)) return;
       const url = new URL(moduleUrl(program, id), location.origin);
       if (language === 'ar') url.searchParams.set('lang', 'ar');
+      if (cloud) url.searchParams.set('mode', 'cloud');
       location.href = url.pathname + url.search;
     },
   };

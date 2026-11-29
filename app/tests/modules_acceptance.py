@@ -56,13 +56,18 @@ def main():
 
             page.goto(f'{base}/spacetech/')
             expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=15000)
-            expect(page.locator('.poster-module-links a')).to_have_count(3)
-            lines.append('PASS spacetech poster shows three module links')
+            expect(page.locator('.poster-module-links a')).to_have_count(4)
+            lines.append('PASS spacetech poster shows hub + research/prompt/pitch links')
 
             page.goto(f'{base}/premium/')
             expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=15000)
             expect(page.locator('.poster-module-links a')).to_have_count(4)
-            lines.append('PASS premium poster shows four module links')
+            lines.append('PASS premium poster shows hub + research/prompt/pitch links')
+
+            page.goto(f'{base}/spacetech/hub/')
+            expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=15000)
+            expect(page.get_by_role('heading', name='כניסת קבוצה')).to_be_visible()
+            lines.append('PASS spacetech hub shows group login')
 
             page.goto(f'{base}/spacetech/research/')
             expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=15000)
@@ -75,16 +80,15 @@ def main():
 
             page.goto(f'{base}/spacetech/prompt/')
             expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=15000)
-            expect(page.locator('.module-prompt-output').first).to_be_visible()
-            lines.append('PASS spacetech prompt opens')
+            expect(page.locator('.prompt-wizard-progress, .module-prompt-output').first).to_be_visible()
+            lines.append('PASS spacetech prompt wizard opens')
 
             page.goto(f'{base}/spacetech/presentation/')
             expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=15000)
             texts = page.locator('.module-shell-nav a').all_text_contents()
             assert 'פוסטר' in texts and 'חקר' in texts and 'פרומפט תמונה' in texts
-            assert 'פרזנטציה' in texts
-            assert 'פיץ׳' not in texts
-            lines.append('PASS spacetech presentation opens and hides pitch')
+            assert 'פיץ׳' in texts
+            lines.append('PASS spacetech presentation still opens; pitch enabled in nav')
 
             page.goto(f'{base}/premium/pitch/')
             expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=15000)
@@ -101,8 +105,9 @@ def main():
             lines.append('PASS awaiting-content program opens hub')
 
             page.goto(f'{base}/spacetech/pitch/')
-            expect(page.get_by_text('המודול אינו מופעל')).to_be_visible(timeout=8000)
-            lines.append('PASS disabled spacetech pitch shows gate message')
+            expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=15000)
+            expect(page.locator('#module-shell-main textarea').first).to_be_visible()
+            lines.append('PASS spacetech pitch mounts with approved mapped sections')
 
             browser.close()
     finally:

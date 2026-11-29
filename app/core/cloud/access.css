@@ -369,6 +369,8 @@ body .poster-access:has(.pm-panel){width:min(1180px,calc(100% - 28px));max-width
 .poster-access .pm-card .pm-meta{font-size:12px;margin:0;color:#bdccdf;overflow-wrap:anywhere}
 .pm-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .poster-access .pm-actions button{font-size:12px;padding:4px 10px;min-height:30px;margin:0}
+.pm-module-progress{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.poster-access .pm-module-btn{font-size:11px;padding:3px 8px;min-height:28px;margin:0;background:#0d2238;border:1px solid #2f5f7a;color:#d7f6ff}
 .poster-access .pm-menu{position:relative;margin-inline-start:auto;padding:0;border:0}
 .pm-menu>summary{list-style:none;border:1px solid #47708d;border-radius:6px;padding:2px 12px;color:#d5f4ff}
 .pm-menu-body{position:absolute;inset-inline-end:0;top:100%;z-index:20;display:grid;gap:4px;min-width:155px;padding:6px;background:#10243c;border:1px solid #47708d;border-radius:8px;box-shadow:0 5px 16px #0008}

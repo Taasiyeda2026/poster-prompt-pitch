@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SpaceTech | פוסטר חקר</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Heebo',Arial,sans-serif;background:radial-gradient(circle at top,#111a3b 0%,#090d1f 38%,#050711 100%);direction:rtl;color:#111}
+button,input,textarea,select{font-family:'Heebo',Arial,sans-serif}
+
+:root{
+  --poster-bg:#071325;
+  --box-bg:rgba(8,18,44,0.78);
+  --border:#58e7ff;
+  --border-2:#b366ff;
+  --title:#eefbff;
+  --text:#e6f6ff;
+  --accent:#58e7ff;
+  --warn:#ff6b88;
+  --ok:#72f2ba;
+}
+
+/* TOOLBAR */
+#toolbar{position:fixed;top:0;right:0;left:0;z-index:9000;min-height:52px;background:linear-gradient(90deg,#12172f,#1e2a5e);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 18px;box-shadow:0 3px 12px rgba(0,0,0,.4)}
+.tb-brand{display:flex;align-items:center;gap:10px;color:#fff;min-width:190px}
+.tb-mark{width:30px;height:30px;border-radius:9px;background:#2d7ff9;display:flex;align-items:center;justify-content:center;font-weight:900}
+.tb-brand strong{font-size:13px;font-weight:900;display:block;line-height:1.2}
+.tb-brand small{font-size:10px;color:#b8c7ff;display:block}
+.tb-acts{display:flex;align-items:center;gap:6px}
+.tbb{border:none;border-radius:999px;background:#2d4a8a;color:#fff;padding:6px 13px;font-size:11px;font-weight:800;cursor:pointer;min-height:30px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.tbb:hover{background:#3a5fa8}
+.tbb.sec{background:#475467}.tbb.sec:hover{background:#667085}
+.tbb.hm{width:30px;height:30px;padding:0;background:rgba(255,255,255,.15)}
+
+/* EDIT PANEL */
+#sp{position:fixed;top:52px;right:0;bottom:0;width:326px;z-index:8800;background:#f4f7ff;border-left:2px solid rgba(45,74,138,.2);box-shadow:-4px 0 18px rgba(0,0,0,.18);transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column;overflow:hidden}
+body.panel-open #sp{transform:translateX(0)}
+body.panel-open #wrap{padding-right:344px}
+.sph{background:#1a1a2e;color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.sph strong{font-size:13px}.sph span{font-size:10px;color:#b8c7ff;display:block}
+.spc{border:none;background:rgba(255,255,255,.12);color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px}
+.sptabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:7px 8px;background:#e8eeff;border-bottom:1px solid rgba(45,74,138,.14)}
+.sptab{border:1px solid rgba(45,74,138,.2);background:#fff;color:#1a1a2e;border-radius:8px;padding:6px 2px;font-size:10.5px;font-weight:900;cursor:pointer;text-align:center}
+.sptab.active{background:#1a1a2e;color:#fff;border-color:#1a1a2e}
+.spb{flex:1;overflow-y:auto;padding:10px 10px 24px}.tp{display:none}.tp.active{display:block}
+.st{font-size:11px;font-weight:900;color:#1a1a2e;margin:8px 0 6px;padding-bottom:4px;border-bottom:1px solid rgba(45,74,138,.1)}
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}.fg label{font-size:10px;font-weight:800;color:#536079}.fg input,.fg select{border:1px solid rgba(45,74,138,.22);border-radius:7px;padding:6px 8px;font-size:11px;outline:none;background:#fff;width:100%}.fg input:focus,.fg select:focus{border-color:#2d7ff9}
+.fg-c{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;gap:8px}.fg-c label{font-size:10px;font-weight:800;color:#536079;flex:1;min-width:0}.fg-c input[type=color]{width:42px;height:28px;padding:0;border-radius:6px;border:1px solid rgba(45,74,138,.22);cursor:pointer;flex-shrink:0;background:transparent;box-sizing:border-box;-webkit-appearance:none;appearance:none}.fg-c input[type=color]::-webkit-color-swatch-wrapper{padding:2px}.fg-c input[type=color]::-webkit-color-swatch{border:none;border-radius:4px}
+.fsz-row{display:flex;align-items:center;gap:5px;margin-bottom:8px}.fsz-row label{font-size:10px;font-weight:800;color:#536079;flex:1}.fsz-ctrl{display:flex;align-items:center;gap:3px}.fsz-val{min-width:34px;text-align:center;font-size:12px;font-weight:900;border:1px solid rgba(45,74,138,.2);border-radius:6px;padding:2px 4px;background:#fff}
+.pb{border:none;border-radius:7px;background:#2d4a8a;color:#fff;padding:6px 8px;font-size:10.5px;font-weight:900;cursor:pointer;min-height:28px;text-align:center;display:flex;align-items:center;justify-content:center}.pb:hover{background:#3a5fa8}.pb.sec{background:#475467}.pb.warn{background:#b42318}.pb.ok{background:#067647}.br2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.pn{font-size:9.5px;color:#667085;line-height:1.35;margin:4px 0 8px}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}.prow{display:grid;grid-template-columns:32px 1fr;gap:4px;align-items:center}.prow span{font-size:9.5px;font-weight:900;color:#536079}.prow input{border:1px solid rgba(45,74,138,.2);border-radius:6px;padding:4px 6px;font-size:10.5px;outline:none;background:#fff;width:100%}
+
+/* WRAP + POSTER */
+#wrap{margin-top:52px;display:flex;justify-content:center;padding:24px;min-height:calc(100vh - 52px);transition:padding-right .22s ease}
+#poster{width:794px;height:1123px;background:var(--poster-bg);position:relative;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,.05),0 0 24px rgba(88,231,255,.18),0 20px 40px rgba(0,0,0,.55);outline:2px solid rgba(88,231,255,.9);overflow:hidden;font-family:'Heebo',Arial,sans-serif;isolation:isolate}
+#bg-layer{position:absolute;inset:0;background-size:contain;background-position:center;background-repeat:no-repeat;z-index:1;pointer-events:none;opacity:.28;mix-blend-mode:screen}
+#space-overlay{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.55;mix-blend-mode:screen;background:radial-gradient(circle at 14% 23%, rgba(88,231,255,.22) 0 1px, transparent 1.5px),radial-gradient(circle at 86% 18%, rgba(179,102,255,.18) 0 1px, transparent 1.6px),radial-gradient(circle at 79% 72%, rgba(88,231,255,.18) 0 1px, transparent 1.6px),radial-gradient(circle at 18% 78%, rgba(179,102,255,.16) 0 1px, transparent 1.6px),radial-gradient(circle at 50% 48%, rgba(255,255,255,.08) 0 170px, transparent 171px),radial-gradient(circle at 50% 48%, rgba(88,231,255,.12) 0 220px, transparent 221px),radial-gradient(circle at 50% 48%, rgba(179,102,255,.10) 0 275px, transparent 276px),repeating-linear-gradient(0deg, transparent 0 41px, rgba(130,214,255,.05) 41px 42px),repeating-linear-gradient(90deg, transparent 0 41px, rgba(130,214,255,.05) 41px 42px)}
+#space-overlay::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 340px 210px at 72% 28%, transparent 0 96%, rgba(88,231,255,.26) 97%, transparent 100%),radial-gradient(ellipse 270px 180px at 24% 70%, transparent 0 96%, rgba(179,102,255,.22) 97%, transparent 100%),linear-gradient(135deg, transparent 0 20%, rgba(88,231,255,.05) 20.3% 20.6%, transparent 21% 79%, rgba(179,102,255,.05) 79.3% 79.6%, transparent 80%)}
+#space-overlay::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg, transparent 0 73%, rgba(88,231,255,.11) 73.2% 73.5%, transparent 73.8%),linear-gradient(24deg, transparent 0 18%, rgba(179,102,255,.09) 18.2% 18.45%, transparent 18.7%),linear-gradient(0deg, transparent 0 50%, rgba(255,255,255,.06) 50.15% 50.3%, transparent 50.45%)}
+#poster::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle at 16% 18%, rgba(0,238,255,.16) 0%, rgba(0,238,255,0) 24%),radial-gradient(circle at 82% 16%, rgba(171,95,255,.22) 0%, rgba(171,95,255,0) 26%),radial-gradient(circle at 76% 72%, rgba(255,64,180,.12) 0%, rgba(255,64,180,0) 22%),radial-gradient(circle at 28% 82%, rgba(0,110,255,.14) 0%, rgba(0,110,255,0) 24%),linear-gradient(180deg,#06101f 0%,#081732 46%,#050912 100%)}
+#poster::after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.95;background-image:radial-gradient(circle at 8% 12%, rgba(255,255,255,.95) 0 1px, transparent 1.5px),radial-gradient(circle at 21% 33%, rgba(151,245,255,.95) 0 1px, transparent 1.7px),radial-gradient(circle at 38% 18%, rgba(255,255,255,.9) 0 1.2px, transparent 1.8px),radial-gradient(circle at 62% 11%, rgba(255,255,255,.95) 0 1px, transparent 1.6px),radial-gradient(circle at 82% 27%, rgba(196,165,255,.85) 0 1.1px, transparent 1.9px),radial-gradient(circle at 91% 13%, rgba(255,255,255,.95) 0 1px, transparent 1.6px),radial-gradient(circle at 12% 56%, rgba(255,255,255,.9) 0 1px, transparent 1.6px),radial-gradient(circle at 29% 49%, rgba(155,239,255,.95) 0 1.1px, transparent 1.7px),radial-gradient(circle at 44% 64%, rgba(255,255,255,.85) 0 1.2px, transparent 1.8px),radial-gradient(circle at 66% 52%, rgba(255,255,255,.9) 0 1px, transparent 1.6px),radial-gradient(circle at 79% 61%, rgba(171,95,255,.88) 0 1.2px, transparent 1.9px),radial-gradient(circle at 93% 47%, rgba(255,255,255,.92) 0 1px, transparent 1.7px),radial-gradient(circle at 17% 84%, rgba(255,255,255,.95) 0 1.1px, transparent 1.6px),radial-gradient(circle at 34% 88%, rgba(151,245,255,.9) 0 1px, transparent 1.7px),radial-gradient(circle at 57% 79%, rgba(255,255,255,.85) 0 1.2px, transparent 1.8px),radial-gradient(circle at 72% 87%, rgba(255,255,255,.95) 0 1px, transparent 1.6px),radial-gradient(circle at 88% 82%, rgba(255,255,255,.9) 0 1.1px, transparent 1.7px)}
+
+/* HEADER */
+#p-hdr{position:absolute;left:30px;right:30px;top:16px;height:56px;z-index:2;display:flex;align-items:center;justify-content:center;isolation:isolate}
+.logo-area{position:absolute;right:0;top:0;display:flex;align-items:flex-start;gap:8px}
+.logo-box{width:62px;height:62px;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;font-size:9px;color:#8796aa;overflow:visible;border:none;background:transparent}
+.logo-box img{width:100%;height:100%;object-fit:contain;display:none}.logo-box .ltxt{font-size:8px;font-weight:900;color:#cfeeff;text-align:center}.logo-box:hover::after{content:'לוגו';position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:rgba(45,74,138,.9);color:#fff;font-size:8px;padding:1px 5px;border-radius:4px;white-space:nowrap}
+#poster-project{font-weight:900;font-size:36px;color:var(--project-color,var(--title));background:transparent;border:none;outline:none;width:450px;padding:0;resize:none;overflow:hidden;box-sizing:content-box;text-align:center;text-decoration:underline;text-underline-offset:4px;line-height:1.1}
+#poster-project::placeholder{font-weight:400;font-size:20px;color:#99c8e3;text-decoration:none}
+#project-counter{position:absolute;left:10px;top:7px}
+#short-desc-box{position:absolute;left:30px;right:30px;top:73px;height:42px;z-index:2;display:flex;align-items:center;justify-content:center;isolation:isolate}
+#short-desc{width:100%;height:100%;border:none;background:transparent;resize:none;outline:none;text-align:center;font-size:13px;font-weight:600;color:#d7ebff;line-height:1.35;overflow:hidden;padding:2px 95px}
+#short-desc::placeholder{color:#9bc5df}
+#desc-counter{position:absolute;left:-132px;top:1px}
+#poster-project,#short-desc,.logo-box img,.logo-box .ltxt{position:relative;z-index:2}
+#p-hdr::before,#short-desc-box::before,.logo-box::before{content:'';position:absolute;z-index:1;pointer-events:none;opacity:0;transition:opacity .15s ease}
+#p-hdr::before{left:50%;top:50%;width:430px;height:40px;transform:translate(-50%,-50%);border-radius:999px;filter:blur(12px)}
+#short-desc-box::before{left:50%;top:calc(50% - 11px);width:210px;height:14px;transform:translate(-50%,-50%);border-radius:999px;filter:blur(7px)}
+.logo-box::before{left:50%;top:50%;width:86px;height:86px;transform:translate(-50%,-50%);border-radius:999px;filter:blur(10px)}
+#p-hdr.glow-dark::before,#short-desc-box.glow-dark::before,.logo-box.glow-dark::before{background:rgba(0,0,0,.45);opacity:1}
+#p-hdr.glow-light::before,#short-desc-box.glow-light::before,.logo-box.glow-light::before{background:rgba(255,255,255,.82);opacity:1}
+#short-desc-box.glow-dark::before{background:rgba(0,0,0,.26);opacity:1}#short-desc-box.glow-light::before{background:rgba(255,255,255,.72);opacity:1}
+.glow-controls{display:flex;gap:6px;margin-top:4px}.glow-controls .pb{flex:1}
+#p-bar{position:absolute;left:190px;right:190px;top:132px;height:38px;z-index:2;background:rgba(9,21,48,.58);border:1px solid rgba(88,231,255,.62);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;box-shadow:0 0 12px rgba(88,231,255,.18),0 0 24px rgba(179,102,255,.10);backdrop-filter:blur(8px)}
+.bar-mf{display:flex;align-items:center;gap:5px}.bar-mf label{font-weight:900;color:var(--title);white-space:nowrap}.bar-mf input{border:none;border-bottom:1px solid rgba(116,223,255,.35);background:transparent;color:#eefbff;outline:none;font-size:14px;text-align:right}.bar-div{width:1px;height:20px;background:linear-gradient(180deg,rgba(88,231,255,.15),rgba(88,231,255,.95),rgba(179,102,255,.75))}
+
+/* BOXES */
+.box{position:absolute;border:1.5px solid var(--border);background:var(--box-bg);border-radius:10px;display:flex;flex-direction:column;overflow:hidden;z-index:2;box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 0 12px rgba(88,231,255,.22),0 0 24px rgba(179,102,255,.10),0 10px 20px rgba(0,0,0,.24);backdrop-filter:blur(7px)}
+.bi{flex:1;padding:5px 9px;display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden}.bq{font-weight:900;color:var(--title);text-align:right;line-height:1.18;font-size:13.5px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0}.bq span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.box textarea,.box input[type=text]{border:none;background:transparent;color:var(--text);outline:none;resize:none;width:100%;line-height:1.34;padding:1px 0 0;text-align:right;font-size:12px;flex:1;min-height:0;overflow:hidden;margin:0}.box textarea::placeholder,.box input::placeholder{color:#9fb7d1}.counter{font-size:9px;font-weight:900;color:#9adfff;direction:ltr;white-space:nowrap}.counter.full{color:#ff7d9f}.counter.good{color:#72f2ba}
+.two-line-answer{line-height:1.52!important;white-space:pre-wrap}.numbered-answer{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:1px;color:var(--text);font-size:12px;line-height:1.28;overflow:hidden;padding-top:1px;margin-top:0}.numbered-answer .na-line{display:flex;align-items:flex-start;gap:5px;min-height:1.25em;margin:0}.numbered-answer b{font-weight:900;color:var(--title);flex:0 0 auto;line-height:1.28}.numbered-answer span{flex:1;white-space:pre-wrap;word-break:break-word;line-height:1.28}.numbered-answer.empty span{color:#b8c2cf}.split-sources{display:none!important}
+#c-research .bi,#c-requirements .bi,#c-use .bi{padding-top:5px;padding-bottom:4px;gap:2px}#c-research .numbered-answer,#c-requirements .numbered-answer,#c-use .numbered-answer{flex:0 0 auto;gap:0;padding-top:0}#c-research .na-line,#c-requirements .na-line,#c-use .na-line{min-height:0;line-height:1.22}#c-research .na-line b,#c-requirements .na-line b,#c-use .na-line b,#c-research .na-line span,#c-requirements .na-line span,#c-use .na-line span{line-height:1.22}
+#c-slogan .bi{padding:6px 10px;gap:4px}.space-footer-text{font-size:15px;font-weight:800;text-align:center;line-height:1.35;color:var(--text)}
+.flow-arrow{position:absolute;width:28px;display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:4;filter:drop-shadow(0 0 3px rgba(88,231,255,.4)) drop-shadow(0 0 7px rgba(179,102,255,.18))}.flow-arrow .shaft{width:7px;flex:1;background:linear-gradient(180deg,#58e7ff 0%,#8ef7ff 42%,#b366ff 100%);border-radius:999px;box-shadow:0 0 3px rgba(88,231,255,.28)}.flow-arrow .head{width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:14px solid #58e7ff;margin-top:-1px}
+#p-names{position:absolute;left:190px;right:190px;top:178px;height:34px;z-index:2;display:flex;align-items:center;justify-content:center;border:1px solid rgba(88,231,255,.6);border-radius:10px;background:rgba(9,21,48,.52);box-shadow:0 0 12px rgba(88,231,255,.16),0 0 20px rgba(179,102,255,.08);padding:3px 8px;box-sizing:border-box;backdrop-filter:blur(8px)}
+#poster-students{border:none;outline:none;text-align:center;align-content:center;font-size:11px;color:#eefbff;background:transparent;width:100%;height:100%;resize:none;overflow:hidden;line-height:1.3;padding:0;font-family:Heebo,Arial,sans-serif}
+
+/* IMAGES */
+.image-box{position:absolute;z-index:2;border:1.5px solid var(--border);background:var(--box-bg);border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 0 14px rgba(88,231,255,.24),0 0 28px rgba(179,102,255,.12),0 10px 20px rgba(0,0,0,.24);backdrop-filter:blur(7px)}
+.iw{width:100%;height:100%;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}.iw img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}.iw img.show{display:block}.iph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;text-align:center;pointer-events:none;color:#9fe8ff}.iph svg{width:28px;height:28px;stroke:#7eefff;fill:none;stroke-width:1.5}.iph span{font-size:11px;font-weight:900}.iph small{font-size:9px;color:#bed4ef}.ichg{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,rgba(88,231,255,.9),rgba(179,102,255,.9));color:#081325;border:none;border-radius:999px;padding:2px 10px;font-size:10px;font-weight:900;cursor:pointer;z-index:4;display:none;box-shadow:0 0 10px rgba(88,231,255,.35)}.iw:hover .ichg{display:block}.img-pair{position:absolute;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:10px}.img-pair .image-box{position:relative;width:100%;height:100%}
+
+@media (max-width:720px){#sp{width:92vw}body.panel-open #wrap{padding-right:0}#wrap{padding:12px}}
+@media (max-width:620px){.tb-brand{display:none}#toolbar{justify-content:center;padding-left:7px;padding-right:7px;gap:5px}.tbb{padding:6px 8px;font-size:10px}}
+
+/* PRINT */
+@media print{body:not(.research-active){page:poster}@page poster{size:A4 portrait;margin:0}html,body{width:210mm!important;height:297mm!important;overflow:hidden!important}body{background:none!important;min-height:0!important;height:297mm!important}#toolbar,#sp,.counter,.ichg,.logo-box:after{display:none!important}#wrap{margin:0!important;padding:0!important;background:none!important;min-height:0!important;height:297mm!important;width:210mm!important}#poster{width:210mm!important;height:297mm!important;zoom:1!important;transform:none!important;box-shadow:none!important;outline:none!important;page-break-inside:avoid;break-inside:avoid;overflow:hidden!important;max-height:297mm}#poster-project,.bar-mf input,.box textarea,.box input{border-bottom:none!important}-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+/* תיקוני פריסה וריווח: line-height +~10%, רווח כותרת→תוכן מעט גדול יותר, בלי שינוי גודל גופן */
+.bi{padding:6px 10px;gap:6px}.bq{line-height:1.22}.box textarea,.box input[type=text]{line-height:1.61;padding-top:2px}.numbered-answer{gap:4px;line-height:1.52;padding-top:2px}.numbered-answer .na-line{min-height:1.52em;line-height:1.52}.numbered-answer b,.numbered-answer span{line-height:1.52}#c-research .bi,#c-findings .bi,#c-requirements .bi,#c-use .bi{padding-top:6px;padding-bottom:5px;gap:4px}#c-research .numbered-answer,#c-findings .numbered-answer,#c-requirements .numbered-answer,#c-use .numbered-answer{gap:3px;padding-top:1px}#c-research .na-line,#c-findings .na-line,#c-requirements .na-line,#c-use .na-line{min-height:1.41em;line-height:1.41}#c-research .na-line b,#c-findings .na-line b,#c-requirements .na-line b,#c-use .na-line b,#c-research .na-line span,#c-findings .na-line span,#c-requirements .na-line span,#c-use .na-line span{line-height:1.41}#c-use .bi{padding-top:7px;padding-bottom:7px;gap:6px}#c-use .numbered-answer{gap:4px;padding-top:1px;justify-content:flex-start}#c-use .na-line{line-height:1.36;min-height:1.36em}#c-use .na-line b,#c-use .na-line span{line-height:1.36}#c-question .bi,#c-solution .bi{padding:6px 10px;gap:5px}#c-question textarea,#c-solution textarea{line-height:1.56!important}
+
+/* Neutral class/school/students colors - detached from color pickers */
+#p-bar,#p-names{border:1px solid rgba(88,231,255,.6)!important}#p-bar .bar-div{background:linear-gradient(180deg,rgba(88,231,255,.15),rgba(88,231,255,.95),rgba(179,102,255,.75))!important}#p-bar label,#p-bar input,#poster-students{color:#eefbff!important}
+.home-emoji{width:30px!important;height:30px!important;min-width:30px!important;padding:0!important;border-radius:50%!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:15px!important;line-height:1!important;text-decoration:none!important}
+/* READABILITY CONTRAST FIX */
+.logo-box .ltxt{color:#475569!important}.counter{color:#475569!important}.iph span{color:#40586e!important}.iph small{color:#526579!important}.numbered-answer.empty span{color:#475569!important}
+
+/* Center the slogan box title and text without letting the counter shift them */
+#c-slogan .bq{position:relative;justify-content:center;text-align:center;width:100%}
+#c-slogan .bq span:first-child{overflow:visible;text-overflow:clip;white-space:normal;text-align:center}
+#c-slogan .counter{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+#c-slogan textarea,#c-slogan textarea::placeholder{text-align:center!important}
+
+/* Use the official logo instead of the decorative toolbar star. */
+#toolbar .tb-mark{display:block;width:34px;height:38px;padding:0;border:0;border-radius:0;background:transparent;object-fit:contain;flex-shrink:0}
+</style>
+
+<style id="back-to-top-style">
+.back-to-top{
+  position:fixed;
+  left:18px;
+  bottom:18px;
+  z-index:9998;
+  width:32px;
+  height:32px;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:1px solid rgba(78,214,231,.48);
+  border-radius:50%;
+  background:rgba(5,22,43,.76);
+  color:rgba(229,253,255,.94);
+  box-shadow:0 3px 12px rgba(0,0,0,.14);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  cursor:pointer;
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(6px);
+  transition:opacity .18s ease,transform .18s ease,visibility .18s ease,border-color .18s ease;
+}
+.back-to-top.is-visible{
+  opacity:.82;
+  visibility:visible;
+  transform:translateY(0);
+}
+.back-to-top:hover,
+.back-to-top:focus-visible{
+  opacity:1;
+  border-color:rgba(111,239,253,.82);
+  outline:none;
+}
+.back-to-top svg{
+  width:16px;
+  height:16px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.5;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+@media(max-width:560px){
+  .back-to-top{left:12px;width:30px;height:30px}
+}
+@media print{
+  .back-to-top{display:none!important}
+}
+</style>
+<style>
+.poster-background-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.poster-background-gallery button{display:flex;flex-direction:column;gap:3px;align-items:center;min-width:0;padding:3px;border:1px solid #c5d1e2;border-radius:7px;background:#fff;color:#41516a;cursor:pointer;font:inherit;font-size:10px}
+.poster-background-gallery button img{display:block;width:100%;aspect-ratio:210/297;object-fit:contain;object-position:center;background:#0a1628;border-radius:4px}
+.poster-background-gallery button[aria-pressed="true"]{border:2px solid #2d7ff9;box-shadow:0 0 0 1px #2d7ff9;font-weight:700}
+.poster-background-gallery button:focus-visible{outline:2px solid #2d7ff9;outline-offset:2px}
+#approved-bg-image{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+#approved-bg-image:not([src]){display:none}
+#poster.approved-background #bg-layer{opacity:1;mix-blend-mode:normal;background:none}
+#poster.approved-background::before,#poster.approved-background::after,#poster.approved-background #space-overlay{display:none}
+@media print{#poster,#approved-bg-image{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}#approved-bg-image{object-fit:contain!important;object-position:center!important;width:100%!important;height:100%!important}#bg-layer{background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}}
+</style>
+<link rel="stylesheet" href="poster-access.css?v=20261128-taasi-v1">
+<style>@media screen{#toolbar .poster-cloud-toolbar,#toolbar .poster-cloud-toolbar>strong{color:#e6f6ff}#toolbar .poster-cloud-toolbar>strong{font-weight:700}#toolbar .poster-cloud-toolbar>span{color:#b5efff;font-weight:500}}</style>
+<style id="school-logo-placement">
+/* Compact title/identity band; logos live in the independent tech header. */
+#p-hdr{top:72px;height:60px}
+#short-desc-box{left:172px;right:172px;top:134px;height:58px}
+#p-bar,#p-names{left:182px;right:182px}
+#p-bar{top:198px;height:34px}
+#p-names{top:238px;height:30px}
+</style>
+<style id="logo-tech-header">
+#poster .logo-area{
+  position:absolute;top:0;right:0;left:auto;
+  height:72px;width:auto;max-width:220px;min-width:76px;
+  display:block;z-index:5;pointer-events:none;
+  --logo-header-fill:#f3f6fa;--logo-header-stroke:var(--border,#58e7ff);--logo-header-opacity:.92;
+}
+#poster .logo-area .logo-header-svg{
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;
+  filter:drop-shadow(0 4px 8px rgba(8,18,40,.18));
+  opacity:var(--logo-header-opacity);pointer-events:none;
+}
+#poster .logo-area.is-frame-off .logo-header-svg,
+#poster .logo-area.is-ornament-off .logo-header-ornament{display:none}
+#poster .logo-area .logo-header-ornament{
+  position:absolute;top:10px;left:-18px;width:22px;height:52px;overflow:visible;pointer-events:none;
+  opacity:calc(var(--logo-header-opacity) * .9);
+}
+#poster .logo-area .logo-header-inner{
+  position:relative;z-index:2;height:100%;display:flex;align-items:center;justify-content:flex-end;
+  gap:10px;padding:10px 14px 10px 30px;box-sizing:border-box;pointer-events:auto;
+}
+#poster .logo-area .logo-header-divider{
+  width:1px;align-self:stretch;margin:6px 0;flex:0 0 1px;
+  background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--logo-header-stroke) 55%,#8a97a8),transparent);
+}
+#poster .logo-area #logo-box,
+#poster .logo-area #school-logo-box{
+  position:relative;left:auto;right:auto;top:auto;width:52px;height:52px;flex:0 0 auto;
+  cursor:default;overflow:visible;border:none;background:transparent;visibility:visible!important;
+}
+#poster .logo-area #school-logo-box{max-width:96px}
+#poster .logo-area #logo-box img,
+#poster .logo-area #school-logo-img{
+  width:100%;height:100%;object-fit:contain;object-position:center;display:block;
+  image-rendering:auto;-webkit-user-drag:none;
+}
+#poster .logo-area #logo-box::before,
+#poster .logo-area #school-logo-box::before{display:none!important}
+#poster .logo-area.is-frame-on #logo-box::before,
+#poster .logo-area.is-frame-on #school-logo-box::before{content:none!important;opacity:0!important}
+@media print{
+  #poster .logo-area .logo-header-svg{filter:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<link rel="stylesheet" href="research.css?v=20261128-print-pages-v1">
+<script defer src="research-data.js?v=1"></script>
+<script defer src="research.js?v=4"></script>
+<style id="poster-home-grid-2x2">
+.poster-access.is-home .poster-home-actions{grid-template-columns:repeat(2,minmax(0,1fr));max-width:420px;gap:10px;direction:rtl}
+.poster-access.is-home .poster-home-actions>button{width:100%;min-width:0;min-height:44px;margin:0}
+@media(max-width:560px){.poster-access.is-home .poster-home-actions{max-width:100%;gap:9px}.poster-access.is-home .poster-home-actions>button{font-size:clamp(12px,3.5vw,14px);min-height:48px}}
+</style>
+<style>.poster-access details.no-posters{opacity:.68}.empty-poster-status{display:inline-block;margin-inline-start:9px;padding:2px 7px;border:1px solid #71869e;border-radius:5px;font-size:11px;color:#cad9e9}#poster-editor-language:disabled{opacity:.55;cursor:default}</style>
+<style id="poster-arabic-font">
+@font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Light.ttf') format('truetype');font-style:normal;font-weight:300;font-display:swap}
+@font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Medium.ttf') format('truetype');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Bold.ttf') format('truetype');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Tajawal';src:url('fonts/Tajawal-ExtraBold.ttf') format('truetype');font-style:normal;font-weight:800;font-display:swap}
+@font-face{font-family:'Tajawal';src:url('fonts/Tajawal-Black.ttf') format('truetype');font-style:normal;font-weight:900;font-display:swap}
+#poster:lang(ar),#poster:lang(ar) input,#poster:lang(ar) textarea,#poster:lang(ar) select,#poster:lang(ar) button{font-family:'Tajawal',Arial,sans-serif;letter-spacing:normal}
+#poster:lang(ar) #poster-project{font-weight:700}
+#poster:lang(ar) .bq{font-weight:700}
+#poster:lang(ar) .box textarea,#poster:lang(ar) .box input,#poster:lang(ar) .numbered-answer,#poster:lang(ar) #poster-students,#poster:lang(ar) .bar-mf input{font-weight:500}
+#poster:lang(ar) #slogan-output{font-weight:700}
+</style>
+<style id="poster-grouped-fill-style">
+#sp #fill-list .fill-question-group{display:grid;gap:5px;min-width:0;border:0;border-radius:8px;padding:0;margin:0;outline:1px solid #b4c4d9;outline-offset:2px}
+#sp #fill-list .fill-question-heading{font-size:14px;font-weight:800;color:#142641;margin:0 0 3px}
+#sp #fill-list .fill-question-group .edit-card{margin:0;border:0;padding:0;background:transparent;box-shadow:none}
+#sp #fill-list .fill-project{margin-bottom:0;padding-bottom:3px;border-bottom:0}
+#sp #fill-list .fill-solution-group{margin-top:-4px}
+#sp #fill-list .fill-identity-start{margin-top:8px}
+#sp #fill-list .fill-problem-start{margin-top:16px}
+#c-research #research{gap:6px}
+#research .research-answer-icon{width:1.2em;height:1.2em;flex:0 0 1.2em;color:var(--title);margin-top:.05em}
+</style>
+<style id="poster-fixed-typography">
+#poster #poster-project{font-size:30px!important;font-weight:700!important}
+#poster .bq{font-size:14px!important;font-weight:700!important}
+#poster .box textarea,#poster .box input[type=text],#poster .numbered-answer{font-size:12px!important;font-weight:300!important}
+#poster .numbered-answer b{font-weight:500!important}
+#poster #c-feedback .bq,#poster #c-improvement .bq,#poster #c-value .bq{font-size:13px!important;font-weight:700!important}
+#poster #c-feedback textarea,#poster #c-improvement textarea,#poster #c-value textarea{font-size:11px!important;font-weight:400!important;text-align:center;line-height:1.32;padding:0}
+#process-surface{position:absolute;left:74.625px;top:754px;width:267.75px;height:282px;border:0;border-radius:12px;background:var(--box-bg);z-index:1;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* top/height for process-surface and content boxes are assigned by reflowPosterBody() */
+#poster :is(#c-feedback,#c-improvement,#c-value) .bi{padding:4px 8px;gap:3px;justify-content:center;align-items:stretch}
+#poster :is(#c-feedback,#c-improvement,#c-value) .bq{justify-content:center;text-align:center;flex:0 0 auto}
+#poster :is(#c-feedback,#c-improvement,#c-value) .bq span:first-child{white-space:normal;overflow:visible;text-overflow:clip}
+#poster :is(#c-feedback,#c-improvement,#c-value) .counter{display:none}
+#poster :is(#c-feedback,#c-improvement,#c-value) textarea{flex:0 1 auto;height:auto;min-height:1.35em;max-height:100%;field-sizing:content;overflow:hidden}
+#poster #solution-description-heading{font-size:13px!important;font-weight:400!important}
+#poster #solution-description-heading *{font-weight:400!important}
+#poster #solution-description-heading,#poster #solution-description-heading *{color:var(--description-color,#d7ebff)!important}
+#poster #poster-class,#poster #poster-school{font-size:13px!important;font-weight:400!important}
+#poster #poster-students{font-size:12px!important;font-weight:300!important}
+#poster #slogan-output,#poster #slogan-output *{font-weight:700!important}
+#poster #slogan-output{font-size:15px!important}
+</style>
+<style id="poster-arrow-color-style">
+#poster .flow-arrow{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--arrow-color,#58e7ff) 50%,transparent))}
+#poster .flow-arrow .shaft{background:var(--arrow-color,#58e7ff);box-shadow:0 0 3px color-mix(in srgb,var(--arrow-color,#58e7ff) 45%,transparent)}
+#poster .flow-arrow .head{border-top-color:var(--arrow-color,#58e7ff)}
+</style>
+<style id="poster-content-glow">
+#p-hdr::before,#short-desc-box::before,#poster .logo-box::before,#poster #school-logo-box::before{content:'';position:absolute;left:var(--glow-x,50%);top:var(--glow-y,50%);width:var(--glow-w,0px);height:var(--glow-h,0px);transform:translate(-50%,-50%);border-radius:999px;pointer-events:none;z-index:1;opacity:0}
+#poster #school-logo-box{isolation:isolate}
+#poster #school-logo-img{position:relative;z-index:2}
+#poster #school-logo-box::before{filter:blur(10px)}
+#poster .logo-box.glow-light::before,#poster #school-logo-box.glow-light::before{background:rgba(255,255,255,.82);opacity:1}
+#poster .logo-box.glow-dark::before,#poster #school-logo-box.glow-dark::before{background:rgba(0,0,0,.45);opacity:1}
+#poster .glow-empty::before{opacity:0!important}
+</style>
+</head>
+<body class="panel-open">
+<main id="poster-access" class="poster-access">
+
+  <h1 id="poster-access-title" tabindex="-1">SpaceTech | פוסטר חקר</h1>
+  <div id="poster-access-content"></div>
+  <p id="poster-access-status" role="status"></p>
+</main>
+<div id="toolbar" hidden><div class="tb-brand"><img class="tb-mark" src="TAASIYEDA.png?v=20261128-taasi-v1" alt="תעשיידע" width="40" height="40"><div><strong>SpaceTech | פוסטר חקר</strong><small>מהחלל לכדור הארץ</small></div></div><div class="tb-acts"><button class="tbb" onclick="togglePanel()">☰ עריכה</button><button class="tbb" onclick="openTab('design')">עיצוב</button></div><div class="poster-nav"><button id="research-toggle" class="tbb" type="button" hidden>שאלות חקר</button><button id="poster-editor-language" class="tbb poster-language-toggle" type="button">العربية</button><a href="index.html" id="poster-editor-home" class="tbb hm poster-home-icon" title="חזרה לדף הבית" aria-label="חזרה לדף הבית"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h5v-7h4v7h5V9"/></svg></a></div></div>
+<section id="research-sheet" hidden aria-label="שאלות חקר"><div id="research-content"></div></section><aside id="sp" hidden><div class="sph"><div><strong>לוח עריכה</strong><span>פוסטר SpaceTech</span></div><div class="sp-heading-actions"><button class="spc" aria-label="סגירת לוח העריכה" onclick="togglePanel()">✕</button></div></div><div class="sptabs"><button class="sptab active" data-tab="design" onclick="openTab('design')">עיצוב</button><button class="sptab" data-tab="content" onclick="openTab('content')">מילוי</button><button class="sptab" data-tab="students" onclick="openTab('students')">משתתפים</button></div><div class="spb"><section id="tab-design" class="tp active"><div class="st">עיצוב</div><div class="fg"><label id="poster-background-label">בחירת רקע לפוסטר</label><div id="poster-background-gallery" class="poster-background-gallery" role="group" aria-labelledby="poster-background-label"></div><p id="poster-background-status" class="pn" role="status"></p></div><input type="hidden" id="bg-color" value="#071325"><div class="fg-c"><label>צבע מסגרת תיבות</label><input type="color" id="border-color" value="#58e7ff"></div><div class="fg-c"><label for="project-color">צבע כותרת ראשית</label><input type="color" id="project-color" value="#eefbff"></div><div class="fg-c"><label for="description-color">צבע תיאור הפתרון</label><input type="color" id="description-color" value="#d7ebff"></div><div class="fg-c"><label for="q-color">צבע כותרות השאלות</label><input type="color" id="q-color" value="#eefbff"></div><div class="fg-c"><label for="t-color">צבע תוכן התשובות</label><input type="color" id="t-color" value="#e6f6ff"></div><div class="fg-c"><label for="slogan-color">צבע משפט הסיום</label><input type="color" id="slogan-color" value="#ffffff"></div><div class="fg-c"><label for="arrow-color">צבע חצים</label><input type="color" id="arrow-color" value="#58e7ff"></div><div class="fg"><label>שקיפות תיבות</label><div style="display:flex;align-items:center;gap:6px"><input type="range" id="box-opacity" min="0" max="100" step="any" value="68.5714285714286" style="cursor:pointer;flex:1"><div id="box-op-v" class="fsz-val">69%</div></div></div><div class="fg"><label>טשטוש מאחורי הכותרת</label><div class="glow-controls"><button class="pb sec" id="title-glow-none" onclick="setGlow('title','none')">ללא</button><button class="pb" id="title-glow-light" onclick="setGlow('title','light')">לבן</button><button class="pb" id="title-glow-dark" onclick="setGlow('title','dark')">שחור</button></div></div><div class="fg"><label>טשטוש מאחורי הלוגו</label><div class="glow-controls"><button class="pb sec" id="logo-glow-none" onclick="setGlow('logo','none')">ללא</button><button class="pb" id="logo-glow-light" onclick="setGlow('logo','light')">לבן</button><button class="pb" id="logo-glow-dark" onclick="setGlow('logo','dark')">שחור</button></div></div><div class="st" style="margin-top:10px">עיצוב אזור הלוגואים</div><div class="fg"><label for="logo-frame-show">הצגת המסגרת</label><select id="logo-frame-show"><option value="on" selected>עם</option><option value="off">ללא</option></select></div><div class="fg-c"><label for="logo-frame-color">צבע המסגרת</label><input type="color" id="logo-frame-color" value="#f3f6fa"></div><div class="fg-c"><label for="logo-frame-stroke">צבע קו המתאר</label><input type="color" id="logo-frame-stroke" value="#58e7ff"></div><div class="fg"><label>שקיפות המסגרת</label><div style="display:flex;align-items:center;gap:6px"><input type="range" id="logo-frame-opacity" min="30" max="100" step="1" value="92" style="cursor:pointer;flex:1"><div id="logo-frame-op-v" class="fsz-val">92%</div></div></div><div class="fg"><label for="logo-frame-ornament">העיטור הטכנולוגי</label><select id="logo-frame-ornament"><option value="on" selected>עם</option><option value="off">ללא</option></select></div><p class="pn">כשהמסגרת מוצגת, טשטוש מאחורי הלוגו כבוי אוטומטית כדי למנוע עומס חזותי.</p><div class="fg"><label>טשטוש מאחורי תיאור הפתרון</label><div class="glow-controls"><button class="pb sec" id="desc-glow-none" onclick="setGlow('desc','none')">ללא</button><button class="pb" id="desc-glow-light" onclick="setGlow('desc','light')">לבן</button><button class="pb" id="desc-glow-dark" onclick="setGlow('desc','dark')">שחור</button></div></div><div style="margin-top:10px"><button class="pb warn" style="width:100%" onclick="clearPoster()">נקה תוכן</button></div></section><section id="tab-content" class="tp"><div class="st">שאלות למילוי</div><div id="fill-list" class="edit-list"></div><p class="pn">כל שינוי כאן מתעדכן מיד בפוסטר.</p></section><section id="tab-students" class="tp"><div class="st">שמות המשתתפים</div><p class="pn">בחרו את מספר חברי הקבוצה והזינו את שמותיכם כאן. השמות יישמרו בפוסטר.</p><div class="fg"><label>מספר משתתפים</label><select id="pc-cnt" onchange="setParts(this.value)"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></div><div class="fg"><label>שמות</label><div id="pcf" class="pgrid"></div></div></section></div></aside>
+<div id="wrap" hidden><div id="poster"><div id="bg-layer"><img id="approved-bg-image" alt="" aria-hidden="true" decoding="async"></div><div id="space-overlay"></div><div class="logo-area is-frame-on" id="logo-header" dir="ltr"><svg class="logo-header-svg" id="logo-header-svg" aria-hidden="true"></svg><svg class="logo-header-ornament" id="logo-header-ornament" viewBox="0 0 22 52" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><path d="M18 6h-7M11 6v8M11 14h-5M6 14v7M6 21h8M14 21v8M14 29h-6M8 29v10M8 39h5"/><circle cx="18" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="6" cy="14" r="1.3" fill="currentColor" stroke="none"/><circle cx="14" cy="21" r="1.3" fill="currentColor" stroke="none"/><circle cx="8" cy="39" r="1.3" fill="currentColor" stroke="none"/></g></svg><div class="logo-header-inner"><div id="school-logo-box" hidden><img id="school-logo-img" alt=""></div><div class="logo-header-divider" id="logo-header-divider" hidden></div><div class="logo-box" id="logo-box"><img id="logo-img" src="TAASIYEDA.png?v=20261128-taasi-v1" alt="תעשיידע" style="display:block"><span class="ltxt" id="logo-txt" style="display:none">לוגו</span></div></div></div><div id="p-hdr"><textarea rows="1" id="poster-project" autocomplete="off" aria-label="שם הפתרון שלנו?" class="limited" data-label="שם הפתרון שלנו?" data-max="35" maxlength="35" placeholder="שם הפתרון"></textarea><small id="project-counter" class="counter" data-for="poster-project">0/35</small></div><input id="solution-type" type="hidden" value=""><div id="short-desc-box"><div id="solution-description-heading"><div><bdi id="poster-solution-type"></bdi><span id="poster-solution-description"></span></div></div><textarea id="short-desc" hidden aria-label="תיאור הפתרון שלנו?" class="limited" data-label="תיאור הפתרון שלנו?" data-max="105" maxlength="105" placeholder="תיאור קצר של הפתרון"></textarea><small id="desc-counter" class="counter" data-for="short-desc">0/105</small></div><div id="p-bar"><div class="bar-mf"><label>כיתה:</label><input id="poster-class" aria-label="כיתה" data-label="כיתה" type="text" autocomplete="off" value="" oninput="autoWidth(this)"></div><div class="bar-div"></div><div class="bar-mf"><label>בית הספר:</label><input id="poster-school" aria-label="שם בית הספר" data-label="שם בית הספר" type="text" placeholder="שם בית הספר" style="width:132px" oninput="autoWidth(this)"></div></div>
+<div class="box" id="c-problem"><div class="bi"><div class="bq"><span>איזו בעיה בחרנו לפתור?</span><small class="counter" data-for="problem">0/85</small></div><textarea id="problem" aria-label="איזו בעיה בחרנו לפתור?" class="limited" data-label="איזו בעיה בחרנו לפתור?" data-max="85" maxlength="85" placeholder="תארו בקצרה את הבעיה..."></textarea></div></div><div class="box" id="c-target"><div class="bi"><div class="bq"><span>מי נתקל בבעיה ומה הוא צריך?</span><small class="counter" data-for="target">0/80</small></div><textarea id="target" aria-label="מי נתקל בבעיה ומה הוא צריך?" class="limited" data-label="מי נתקל בבעיה ומה הוא צריך?" data-max="80" maxlength="80" placeholder="מי קהל היעד ומה הצורך שלו?"></textarea></div></div><div class="box" id="c-question"><div class="bi"><div class="bq"><span>איזה רעיון בחרנו ולמה?</span><small class="counter" data-for="question">0/125</small></div><textarea id="question" aria-label="איזה רעיון בחרנו ולמה?" class="limited" data-label="איזה רעיון בחרנו ולמה?" data-max="125" maxlength="125" placeholder="הסבירו למה הוא מתאים לבעיה ולדרישות שהגדרתם..."></textarea></div></div>
+<div class="image-box" id="main-image-box"><div class="iw" onclick="G('img-main-file').click()"><div class="iph" id="img-main-ph"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg><span id="img-main-label">הדמיית הפתרון</span><small id="img-main-note">תמונה ראשית</small></div><img id="img-main" alt=""><button class="ichg" onclick="event.stopPropagation();G('img-main-file').click()">שנה</button><input type="file" id="img-main-file" accept="image/*" style="display:none" onchange="loadImg(this,'img-main','img-main-ph')"></div></div>
+<div class="box" id="c-research"><div class="bi"><div class="bq"><span>מה למדנו מטכנולוגיות החלל?</span><small class="counter" data-for="research">0/110</small></div><div id="research" class="numbered-answer empty" data-label="מה למדנו מטכנולוגיות החלל?" data-max="110"><div class="na-line"><svg class="research-answer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15 9 12c2-5 6-8 12-9-1 6-4 10-9 12Z"/><path d="M9 12H5l-3 4 6 1m4-2v4l-4 3-1-6M6 19l-3 3"/><circle cx="16" cy="8" r="1.5"/></svg><span id="research1-out">מה למדנו מטכנולוגיות החלל?</span></div><div class="na-line"><svg class="research-answer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m10 2 4 0 1 3 3-1 3 3-1 3 2 1v3l-3 1 1 3-3 3-3-1-1 2h-3l-1-3-3 1-3-3 1-3-2-1v-3l3-1-1-3 3-3 3 1Z"/><circle cx="12" cy="12" r="3"/></svg><span id="research2-out">איך טכנולוגיות החלל תרמו לפתרון?</span></div></div></div></div><div class="box" id="c-findings"><div class="bi"><div class="bq"><span>אילו רעיונות לפתרון הצענו?</span><small class="counter" data-for="findings">0/165</small></div><div id="findings" class="numbered-answer empty" data-label="אילו רעיונות לפתרון הצענו?" data-max="165"><div class="na-line"><b>1.</b><span id="findings1-out">רעיון 1</span></div><div class="na-line"><b>2.</b><span id="findings2-out">רעיון 2</span></div><div class="na-line"><b>3.</b><span id="findings3-out">רעיון 3</span></div></div></div></div><div class="box" id="c-requirements"><div class="bi"><div class="bq"><span>מה הפתרון חייב לעשות?</span><small class="counter" data-for="requirements">0/180</small></div><div id="requirements" class="numbered-answer empty" data-label="מה הפתרון חייב לעשות?" data-max="180"><div class="na-line"><b>1.</b><span id="requirements1-out">דרישה 1</span></div><div class="na-line"><b>2.</b><span id="requirements2-out">דרישה 2</span></div><div class="na-line"><b>3.</b><span id="requirements3-out">דרישה 3</span></div></div></div></div>
+<div class="box" id="c-solution"><div class="bi"><div class="bq"><span>מה כולל הפתרון שלנו?</span><small class="counter" data-for="solution">0/115</small></div><textarea id="solution" aria-label="מה כולל הפתרון שלנו?" class="limited" data-label="מה כולל הפתרון שלנו?" data-max="115" maxlength="115" placeholder="כתבו כאן את התשובה"></textarea></div></div>
+<div class="img-pair" id="img-pair"><div class="image-box" id="image-box-1"><div class="iw" onclick="G('img-1-file').click()"><div class="iph" id="img-1-ph"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg><span id="img-1-label">הדמיית הפתרון</span><small id="img-1-note">תמונה נוספת</small></div><img id="img-1" alt=""><button class="ichg" onclick="event.stopPropagation();G('img-1-file').click()">שנה</button><input type="file" id="img-1-file" accept="image/*" style="display:none" onchange="loadImg(this,'img-1','img-1-ph')"></div></div><div class="image-box" id="image-box-2"><div class="iw" onclick="G('img-2-file').click()"><div class="iph" id="img-2-ph"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg><span id="img-2-label">הדמיית הפתרון</span><small id="img-2-note">תמונה נוספת</small></div><img id="img-2" alt=""><button class="ichg" onclick="event.stopPropagation();G('img-2-file').click()">שנה</button><input type="file" id="img-2-file" accept="image/*" style="display:none" onchange="loadImg(this,'img-2','img-2-ph')"></div></div></div>
+<div class="box" id="c-use"><div class="bi"><div class="bq"><span>איך הפתרון אמור לעבוד?</span><small class="counter" data-for="use">0/180</small></div><div id="use" class="numbered-answer empty" data-label="איך הפתרון אמור לעבוד?" data-max="180"><div class="na-line"><b>1.</b><span id="use1-out">שלב 1</span></div><div class="na-line"><b>2.</b><span id="use2-out">שלב 2</span></div><div class="na-line"><b>3.</b><span id="use3-out">שלב 3</span></div></div></div></div><div id="process-surface" aria-hidden="true"></div><div class="box" id="c-feedback"><div class="bi"><div class="bq"><span>מה בדקנו בתכנון הפתרון שלנו?</span><small class="counter" data-for="feedback">0/60</small></div><textarea id="feedback" aria-label="מה בדקנו בתכנון הפתרון שלנו?" class="limited" data-label="מה בדקנו בתכנון הפתרון שלנו?" data-max="60" maxlength="60" placeholder="כתבו כאן את התשובה"></textarea></div></div><div class="box" id="c-improvement"><div class="bi"><div class="bq"><span>איזה משוב קיבלנו על הפתרון?</span><small class="counter" data-for="improvement">0/60</small></div><textarea id="improvement" aria-label="איזה משוב קיבלנו על הפתרון?" class="limited" data-label="איזה משוב קיבלנו על הפתרון?" data-max="60" maxlength="60" placeholder="כתבו כאן את התשובה"></textarea></div></div><div class="box" id="c-value"><div class="bi"><div class="bq"><span>מה שיפרנו בעקבות המשוב?</span><small class="counter" data-for="value">0/60</small></div><textarea id="value" aria-label="מה שיפרנו בעקבות המשוב?" class="limited" data-label="מה שיפרנו בעקבות המשוב?" data-max="60" maxlength="60" placeholder="כתבו כאן את התשובה"></textarea></div></div><div class="flow-arrow" id="arrow-feedback-improvement" aria-hidden="true"><div class="shaft"></div><div class="head"></div></div><div class="flow-arrow" id="arrow-improvement-value" aria-hidden="true"><div class="shaft"></div><div class="head"></div></div><div class="box" id="c-slogan"><div class="bi"><div class="bq"><small class="counter" data-for="slogan">0/85</small></div><div id="slogan-output"><span dir="auto"></span></div><textarea id="slogan" hidden aria-label="איך נציג את הפתרון שלנו במשפט אחד?" class="limited" data-label="איך נציג את הפתרון שלנו במשפט אחד?" data-max="85" maxlength="85" placeholder="כתבו כאן את התשובה"></textarea></div></div><div id="p-names"><textarea id="poster-students" placeholder="שמות המשתתפים" rows="2" oninput="syncNamesToPanel()"></textarea></div></div></div>
+<div class="split-sources" aria-hidden="true"><textarea id="research1" aria-label="מה למדנו מטכנולוגיות החלל?" data-label="מה למדנו מטכנולוגיות החלל?" data-max="55" maxlength="55"></textarea><textarea id="research2" aria-label="איך טכנולוגיות החלל תרמו לפתרון?" data-label="איך טכנולוגיות החלל תרמו לפתרון?" data-max="55" maxlength="55"></textarea><textarea id="requirements1" aria-label="מה הפתרון חייב לעשות? – דרישה ראשונה" data-label="מה הפתרון חייב לעשות? – דרישה ראשונה" data-max="60" maxlength="60"></textarea><textarea id="requirements2" aria-label="מה הפתרון חייב לעשות? – דרישה שנייה" data-label="מה הפתרון חייב לעשות? – דרישה שנייה" data-max="60" maxlength="60"></textarea><textarea id="findings1" aria-label="איזה רעיון לפתרון הצענו? – רעיון ראשון" data-label="איזה רעיון לפתרון הצענו? – רעיון ראשון" data-max="55" maxlength="55"></textarea><textarea id="findings2" aria-label="איזה רעיון לפתרון הצענו? – רעיון שני" data-label="איזה רעיון לפתרון הצענו? – רעיון שני" data-max="55" maxlength="55"></textarea><textarea id="findings3" aria-label="איזה רעיון לפתרון הצענו? – רעיון שלישי" data-label="איזה רעיון לפתרון הצענו? – רעיון שלישי" data-max="55" maxlength="55"></textarea><textarea id="requirements3" aria-label="מה הפתרון חייב לעשות? – דרישה שלישית" data-label="מה הפתרון חייב לעשות? – דרישה שלישית" data-max="60" maxlength="60"></textarea><textarea id="use1" aria-label="איך הפתרון אמור לעבוד? – שלב ראשון" data-label="איך הפתרון אמור לעבוד? – שלב ראשון" data-max="60" maxlength="60"></textarea><textarea id="use2" aria-label="איך הפתרון אמור לעבוד? – שלב שני" data-label="איך הפתרון אמור לעבוד? – שלב שני" data-max="60" maxlength="60"></textarea><textarea id="use3" aria-label="איך הפתרון אמור לעבוד? – שלב שלישי" data-label="איך הפתרון אמור לעבוד? – שלב שלישי" data-max="60" maxlength="60"></textarea></div>
+<script src="poster-drafts.js"></script>
+<script src="poster-backgrounds/catalog.js?v=11b0769615e8b461"></script>
+<script>
+const G=id=>document.getElementById(id);const qs=(s,root=document)=>Array.from(root.querySelectorAll(s));const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const esc=s=>String(s||'').replace(/[&<>\"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[ch]));const SZ=Object.freeze({h:30,q:14,t:12});
+// A null poster ID selects the pre-upgrade local draft.
+let localPosterId = null;
+let cloudEditor = null;
+let autosaveTimer = null;
+let restoringDraft = true;
+let draftDirty = false;
+let printTitleBackup = '';
+let localWrite = Promise.resolve();
+
+function queueLocalWrite(operation) {
+  const pending = localWrite.then(operation);
+  localWrite = pending.catch(() => {});
+  return pending;
+}
+let identityDefaults=null;
+function localizeIdentityDefaults(){
+  for(const [id,labels] of Object.entries(identityDefaults??{})){
+    const field=G(id);if(!field)continue;
+    // Only authored automatic defaults follow the UI language. Student edits remain verbatim.
+    if([labels.original,labels.he,labels.ar].includes(field.value))field.value=(BG_ARABIC()?labels.ar:labels.he)??labels.original;
+  }
+}
+const BG_ARABIC = () => new URLSearchParams(location.search).get('lang') === 'ar';
+const EDITOR_AR = {
+ "צבע חצים":"لون الأسهم",
+"2. סוג הפתרון שלנו ותיאורו?":"2. نوع حلّنا ووصفه؟",
+"9. אילו רעיונות לפתרון הצענו?":"9. ما الأفكار التي اقترحناها للحل؟",
+"11. מה הפתרון חייב לעשות?":"11. ماذا يجب أن يفعل الحل؟",
+"13. איך הפתרון אמור לעבוד?":"13. كيف يُفترض أن يعمل الحل؟",
+"9א. רעיון ראשון":"9أ. الفكرة الأولى",
+"9ב. רעיון שני":"9ب. الفكرة الثانية",
+"9ג. רעיון שלישי":"9ج. الفكرة الثالثة",
+"11א. דרישה ראשונה":"11أ. المتطلب الأول",
+"11ב. דרישה שנייה":"11ب. المتطلب الثاني",
+"11ג. דרישה שלישית":"11ج. المتطلب الثالث",
+"13א. שלב ראשון":"13أ. الخطوة الأولى",
+"13ב. שלב שני":"13ب. الخطوة الثانية",
+"13ג. שלב שלישי":"13ج. الخطوة الثالثة",
+"אילו רעיונות לפתרון הצענו?":"ما الأفكار التي اقترحناها للحل؟",
+ "סוג הפתרון שלנו":"نوع حلّنا", "2א. סוג הפתרון שלנו":"2أ. نوع حلّنا", "2ב. תיאור הפתרון שלנו?":"2ب. وصف حلّنا؟",
+ "בחרו סוג פתרון":"اختاروا نوع الحل", "מוצר פיזי":"منتج مادي", "מוצר חכם":"منتج ذكي", "אפליקציה":"تطبيق", "אתר אינטרנט":"موقع إلكتروني", "מערכת דיגיטלית":"نظام رقمي", "הכנת הדמיות":"إعداد تصوّرات",
+  "מה הפתרון חייב לעשות?": "ماذا يجب أن يفعل الحل؟",
+  "איך הפתרון אמור לעבוד?": "كيف يُفترض أن يعمل الحل؟",
+  "שמירה ושליחה": "حفظ وإرسال",
+  "הפקת PDF": "إنشاء PDF",
+  "שם הפתרון שלנו?": "اسم حلّنا؟",
+  "תיאור הפתרון שלנו?": "وصف حلّنا؟",
+  "כיתה": "الصف",
+  "איזו בעיה בחרנו לפתור?": "أي مشكلة اخترنا حلّها؟",
+  "מי נתקל בבעיה ומה הוא צריך?": "من يواجه المشكلة وماذا يحتاج؟",
+  "מה הפתרון חייב לעשות? – דרישה ראשונה": "ماذا يجب أن يفعل الحل؟ – المتطلب الأول",
+  "מה הפתרון חייב לעשות? – דרישה שנייה": "ماذا يجب أن يفعل الحل؟ – المتطلب الثاني",
+  "מה הפתרון חייב לעשות? – דרישה שלישית": "ماذا يجب أن يفعل الحل؟ – المتطلب الثالث",
+  "איך טכנולוגיות החלל תרמו לפתרון?": "كيف ساهمت تكنولوجيا الفضاء في الحل؟",
+  "איזה רעיון לפתרון הצענו? – רעיון ראשון": "أي فكرة للحل اقترحنا؟ – الفكرة الأولى",
+  "איזה רעיון לפתרון הצענו? – רעיון שני": "أي فكرة للحل اقترحنا؟ – الفكرة الثانية",
+  "איזה רעיון לפתרון הצענו? – רעיון שלישי": "أي فكرة للحل اقترحنا؟ – الفكرة الثالثة",
+  "מה כולל הפתרון שלנו?": "ماذا يتضمّن حلّنا؟",
+  "איך הפתרון אמור לעבוד? – שלב ראשון": "كيف يُفترض أن يعمل الحل؟ – الخطوة الأولى",
+  "איך הפתרון אמור לעבוד? – שלב שני": "كيف يُفترض أن يعمل الحل؟ – الخطوة الثانية",
+  "איך הפתרון אמור לעבוד? – שלב שלישי": "كيف يُفترض أن يعمل الحل؟ – الخطوة الثالثة",
+  "איזה משוב קיבלנו על הפתרון?": "ما الملاحظات التي تلقّيناها حول الحل؟",
+  "מה שיפרנו בעקבות המשוב?": "ماذا حسّنّا بناءً على الملاحظات؟",
+  "SpaceTech | פוסטר חקר": "SpaceTech | ملصق بحثي",
+  "מהחלל לכדור הארץ": "من الفضاء إلى كوكب الأرض",
+  "☰ עריכה": "☰ تحرير",
+  "עיצוב": "تصميم",
+  "📄 הפקת PDF": "📄 إنشاء PDF",
+  "לוח עריכה": "لوحة التحرير",
+  "פוסטר SpaceTech": "ملصق SpaceTech",
+  "מילוי": "تعبئة",
+  "משתתפים": "المشاركون",
+  "בחירת רקע לפוסטר": "اختيار خلفية الملصق",
+  "צבע מסגרת תיבות": "لون حدود المربعات",
+  "צבע כותרת ראשית": "لون العنوان الرئيسي",
+  "צבע תיאור הפתרון": "لون وصف الحل",
+  "צבע כותרות השאלות": "لون عناوين الأسئلة",
+  "צבע תוכן התשובות": "لون نص الإجابات",
+  "צבע משפט הסיום": "لون الجملة الختامية",
+  "צבע כותרות": "لون العناوين",
+  "צבע טקסט": "لون النص",
+  "שקיפות תיבות": "شفافية المربعات",
+  "טשטוש מאחורי הכותרת": "تأثير ضبابي خلف العنوان",
+  "טשטוש מאחורי הלוגו": "تأثير ضبابي خلف الشعار",
+  "טשטוש מאחורי תיאור הפתרון": "تأثير ضبابي خلف وصف الحل",
+  "ללא": "بدون",
+  "לבן": "أبيض",
+  "שחור": "أسود",
+  "גודל כותרת ראשית": "حجم العنوان الرئيسي",
+  "גודל כותרות תיבות": "حجم عناوين المربعات",
+  "גודל טקסט": "حجم النص",
+  "נקה תוכן": "مسح المحتوى",
+  "שאלות למילוי": "أسئلة للتعبئة",
+  "כל שינוי כאן מתעדכן מיד בפוסטר.": "يظهر كل تغيير هنا فورًا في الملصق.",
+  "שמות המשתתפים": "أسماء المشاركين",
+  "בחרו את מספר חברי הקבוצה והזינו את שמותיכם כאן. השמות יישמרו בפוסטר.": "اختاروا عدد أعضاء المجموعة وأدخلوا أسماءكم هنا. ستُحفظ الأسماء في الملصق.",
+  "מספר משתתפים": "عدد المشاركين",
+  "שמות": "الأسماء",
+  "שם": "الاسم",
+  "לוגו": "شعار",
+  "כיתה:": "الصف:",
+  "בית הספר:": "المدرسة:",
+  "שם הפתרון": "اسم الحل",
+  "תיאור קצר של הפתרון": "وصف مختصر للحل",
+  "שם בית הספר": "اسم المدرسة",
+  "תארו בקצרה את הבעיה...": "صفوا المشكلة باختصار...",
+  "מי קהל היעד ומה הצורך שלו?": "من الفئة المستهدفة وما حاجتها؟",
+  "הסבירו למה הוא מתאים לבעיה ולדרישות שהגדרתם...": "اشرحوا لماذا يناسب المشكلة والمتطلبات التي حددتموها...",
+  "כתבו כאן את התשובה": "اكتبوا الإجابة هنا",
+  "מה שם הפתרון שלנו?": "ما اسم حلّنا؟",
+  "איך נתאר בקצרה את הפתרון שלנו?": "كيف نصف حلّنا باختصار؟",
+  "באיזו כיתה אנחנו לומדים?": "في أي صف نتعلم؟",
+  "מה שם בית הספר שלנו?": "ما اسم مدرستنا؟",
+  "מה הבעיה שבחרנו לפתור?": "ما المشكلة التي اخترنا حلّها؟",
+  "מי נתקל בבעיה הזאת ומה הוא צריך?": "من يواجه هذه المشكلة وماذا يحتاج؟",
+  "מה הפתרון שלנו חייב לעשות?": "ماذا يجب أن يفعل حلّنا؟",
+  "מה למדנו מטכנולוגיות החלל?": "ماذا تعلمنا من تكنولوجيا الفضاء؟",
+  "איך מה שלמדנו מטכנולוגיות החלל עזר לנו לפתח את הפתרון?": "كيف ساعدنا ما تعلمناه من تكنولوجيا الفضاء على تطوير الحل؟",
+  "איך זה עזר לנו לפתח את הפתרון?": "كيف ساعدنا ذلك على تطوير الحل؟",
+  "מה למדנו מטכנולוגיות החלל? ואיך זה עזר לנו לפתח את הפתרון?": "ماذا تعلمنا من تكنولوجيا الفضاء؟ وكيف ساعدنا ذلك على تطوير الحل؟",
+  "אילו רעיונות חשבנו עליהם?": "ما الأفكار التي فكرنا فيها؟",
+  "איזה רעיון בחרנו ולמה?": "أي فكرة اخترنا ولماذا؟",
+  "מהם המרכיבים, היכולות או האמצעים שבהם משתמש הפתרון שלנו?": "ما المكوّنات أو القدرات أو الوسائل التي يستخدمها حلّنا؟",
+  "איך הפתרון שלנו אמור לעבוד?": "كيف يُفترض أن يعمل حلّنا؟",
+  "מה בדקנו בתכנון הפתרון שלנו?": "ماذا فحصنا في تصميم حلّنا؟",
+  "איזה משוב קיבלנו על הפתרון שלנו?": "ما الملاحظات التي تلقّيناها حول حلّنا؟",
+  "מה שיפרנו או היינו רוצים לשפר בעקבות הבדיקה והמשוב?": "ماذا حسّنّا أو نرغب في تحسينه بعد الفحص والملاحظات؟",
+  "איך נציג את הפתרון שלנו במשפט אחד?": "كيف نعرض حلّنا في جملة واحدة؟",
+  "תמונות המוצר – הדמיות דיגיטליות של הפתרון המתוכנן.": "صور المنتج – تصوّرات رقمية للحل المخطّط.",
+  "הדמיית הפתרון": "تصوّر الحل",
+  "תמונה ראשית": "الصورة الرئيسية",
+  "תמונה נוספת": "صورة إضافية",
+  "תמונה נוספת 1": "صورة إضافية 1",
+  "תמונה נוספת 2": "صورة إضافية 2",
+  "שנה": "تغيير",
+  "חופשי": "بدون حد",
+  "לנקות את כל התוכן?": "هل تريدون مسح كل المحتوى؟",
+  "סגירת לוח העריכה": "إغلاق لوحة التحرير",
+  "חזרה לראש העמוד": "العودة إلى أعلى الصفحة",
+  "דרישה 1": "متطلب 1",
+  "דרישה 2": "متطلب 2",
+  "דרישה 3": "متطلب 3",
+  "רעיון 1": "فكرة 1",
+  "רעיון 2": "فكرة 2",
+  "רעיון 3": "فكرة 3",
+  "שלב 1": "خطوة 1",
+  "שלב 2": "خطوة 2",
+  "שלב 3": "خطوة 3",
+  "מה הפתרון שלנו חייב לעשות? – דרישה ראשונה": "ماذا يجب أن يفعل حلّنا؟ – المتطلب الأول",
+  "מה הפתרון שלנו חייב לעשות? – דרישה שנייה": "ماذا يجب أن يفعل حلّنا؟ – المتطلب الثاني",
+  "מה הפתרון שלנו חייב לעשות? – דרישה שלישית": "ماذا يجب أن يفعل حلّنا؟ – المتطلب الثالث",
+  "אילו רעיונות חשבנו עליהם? – רעיון ראשון": "ما الأفكار التي فكرنا فيها؟ – الفكرة الأولى",
+  "אילו רעיונות חשבנו עליהם? – רעיון שני": "ما الأفكار التي فكرنا فيها؟ – الفكرة الثانية",
+  "אילו רעיונות חשבנו עליהם? – רעיון שלישי": "ما الأفكار التي فكرنا فيها؟ – الفكرة الثالثة",
+  "איך הפתרון שלנו אמור לעבוד? – שלב ראשון": "كيف يُفترض أن يعمل حلّنا؟ – الخطوة الأولى",
+  "איך הפתרון שלנו אמור לעבוד? – שלב שני": "كيف يُفترض أن يعمل حلّنا؟ – الخطوة الثانية",
+  "איך הפתרון שלנו אמור לעבוד? – שלב שלישי": "كيف يُفترض أن يعمل حلّنا؟ – الخطوة الثالثة"
+};
+function editorText(text) {
+  if (!BG_ARABIC()) return text;
+  if(Object.hasOwn(EDITOR_AR,text))return EDITOR_AR[text];
+  const m=String(text).match(/^(\d+\.\s*)(.*)$/);
+  return m ? m[1]+(EDITOR_AR[m[2]]??m[2]) : (EDITOR_AR[text]??text);
+}
+// Capture only authored UI text and attributes, never live student answers.
+const editorTextNodes=[], editorAttrs=[];
+function captureEditorLanguage() {
+  for(const root of [G('toolbar'),G('sp'),G('poster')]){
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){
+      const node=walker.currentNode,key=node.nodeValue.trim();
+      if(node.parentElement.closest('textarea,.numbered-answer,#fill-list,#pcf,#poster-background-gallery,#solution-description-heading,#slogan-output'))continue;
+      if(Object.hasOwn(EDITOR_AR,key))editorTextNodes.push([node,node.nodeValue,key]);
+    }
+    for(const el of root.querySelectorAll('[placeholder],[aria-label],[title]')){
+      for(const attr of ['placeholder','aria-label','title']){
+        const key=el.getAttribute(attr);
+        if(Object.hasOwn(EDITOR_AR,key))editorAttrs.push([el,attr,key]);
+      }
+    }
+  }
+}
+function applyEditorLanguage() {
+  const project=G('poster-project'), projectMax=BG_ARABIC()?40:35;
+  project.dataset.max=String(projectMax);project.maxLength=projectMax;
+  const description=G('short-desc'), descriptionMax=BG_ARABIC()?85:105;
+  description.dataset.max=String(descriptionMax);description.maxLength=descriptionMax;
+  updateCounterFor(project);
+  updateCounterFor(description);
+  localizeIdentityDefaults();
+  const lang=BG_ARABIC()?'ar':'he';
+  for(const root of [G('toolbar'),G('sp'),G('poster')])root.lang=lang;
+  for(const [node,original,key] of editorTextNodes)node.nodeValue=original.replace(key,editorText(key));
+  for(const [el,attr,key] of editorAttrs)el.setAttribute(attr,editorText(key));
+  const scroll=G('sp').querySelector('.spb'),top=scroll.scrollTop;
+  const active=document.activeElement, focusId=active?.id, start=active?.selectionStart,end=active?.selectionEnd;
+  renderFillPanel();updateSolutionTypeHeading();updateAllCombinedFields();
+  qs('#pcf .prow').forEach((row,i)=>{row.querySelector('span').textContent=(BG_ARABIC()?'ط':'ת')+(i+1);row.querySelector('input').placeholder=editorText('שם')});
+  if(focusId?.startsWith('panel-')){
+    const next=G(focusId);next?.focus({preventScroll:true});if(next&&start!=null)next.setSelectionRange(start,end);
+  }
+  scroll.scrollTop=top;
+  autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();
+  document.fonts?.ready.then(()=>{autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();});
+}
+
+const safeBackgroundAsset = value => /^poster-backgrounds\/(?:versions|thumbs)\/[a-f0-9]{64}\.webp$/.test(value || '');
+const approvedBackgrounds = Array.isArray(window.posterBackgroundCatalog) ? window.posterBackgroundCatalog.filter(entry =>
+ /^[A-Za-z0-9_-]+$/.test(entry.id) && safeBackgroundAsset(entry.image) && safeBackgroundAsset(entry.thumb) &&
+ /^[a-f0-9]{64}$/.test(entry.version) && Array.isArray(entry.versions) && entry.versions.every(v => safeBackgroundAsset(v.image) && safeBackgroundAsset(v.thumb) && /^[a-f0-9]{64}$/.test(v.version))
+).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})) : [];
+let selectedBackgroundId = approvedBackgrounds.find(e=>!e.retired)?.id || '';
+let selectedBackgroundVersion = null;
+function backgroundVersion(entry, version){return version ? entry?.versions.find(v=>v.version===version) : entry;}
+let backgroundReady = Promise.resolve(false);
+function selectPosterBackground(id, persist = false, version = null) {
+  const source = id ? approvedBackgrounds.find(item => item.id === id) : approvedBackgrounds.find(item=>!item.retired);
+  const entry = backgroundVersion(source, version);
+  selectedBackgroundId = id || source?.id || '';
+  selectedBackgroundVersion = version || entry?.version || null;
+  const img = G('approved-bg-image');
+
+  G('poster').classList.toggle('approved-background', Boolean(entry));
+  qs('#poster-background-gallery button').forEach(btn => {const saved=btn.dataset.savedBackgroundId;const item=approvedBackgrounds.find(e=>e.id===(saved||btn.dataset.backgroundId));const version=saved?btn.dataset.backgroundVersion:item?.version;const current=item?.id===selectedBackgroundId&&version===selectedBackgroundVersion;btn.setAttribute('aria-pressed',String(current));if(saved)btn.hidden=!current;});
+  G('poster-background-status').textContent = '';
+  if (!entry) {
+    img.removeAttribute('src');
+    G('poster-background-status').textContent = BG_ARABIC() ? 'الخلفيات غير متاحة الآن.' : 'הרקעים אינם זמינים כרגע.';
+    backgroundReady = Promise.resolve(false);
+    return backgroundReady;
+  }
+  const requestedId = selectedBackgroundId;
+  const src = entry.image;
+  if (img.getAttribute('src') !== src) img.src = src;
+  backgroundReady = img.decode().then(() => true, () => {
+    if (selectedBackgroundId === requestedId) G('poster-background-status').textContent =
+      BG_ARABIC() ? 'تعذّر تحميل الخلفية. حاولوا مجددًا.' : 'לא ניתן לטעון את הרקע. נסו שוב.';
+    return false;
+  });
+  if (persist) scheduleAutosave();
+  return backgroundReady;
+}
+window.addEventListener('poster:language-changed', () => renderBackgroundGallery());
+function renderBackgroundGallery() {
+  const gallery = G('poster-background-gallery');
+  gallery.replaceChildren();
+  G('poster-background-label').textContent = BG_ARABIC() ? 'اختيار خلفية الملصق' : 'בחירת רקע לפוסטר';
+  approvedBackgrounds.filter(entry=>!entry.retired).forEach((entry, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.backgroundId = entry.id;
+    const label = (BG_ARABIC() ? 'خلفية ' : 'רקע ') + entry.id.replace(/^bg(?=\d+$)/,'');
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    const thumb = document.createElement('img');
+    thumb.src = entry.thumb;
+    thumb.alt = '';
+    thumb.loading = 'lazy';
+    thumb.decoding = 'async';
+    const caption = document.createElement('span');
+    caption.textContent = label;
+    btn.append(thumb, caption);
+    btn.addEventListener('click', () => selectPosterBackground(entry.id, true));
+    gallery.append(btn);
+  });
+  const selected=approvedBackgrounds.find(e=>e.id===selectedBackgroundId);
+  if(selected&&(selected.retired||selectedBackgroundVersion!==selected.version)){
+    const saved=backgroundVersion(selected,selectedBackgroundVersion);
+    if(saved){
+      const btn=document.createElement('button');btn.type='button';btn.dataset.savedBackgroundId=selected.id;btn.dataset.backgroundVersion=saved.version;
+      const img=document.createElement('img');img.src=saved.thumb;img.alt='';const label=document.createElement('span');label.textContent=BG_ARABIC()?'الخلفية المحفوظة':'הרקע השמור';btn.append(img,label);
+      btn.addEventListener('click',()=>selectPosterBackground(selected.id,true,saved.version));gallery.append(btn);
+    }
+  }
+  selectPosterBackground(selectedBackgroundId,false,selectedBackgroundVersion);
+}
+
+
+function queueLocalWrite(operation) {
+  const pending = localWrite.then(operation);
+  localWrite = pending.catch(() => {});
+  return pending;
+}
+function collectDraft(){const values={};if(typeof FILL_FIELDS!=='undefined')FILL_FIELDS.forEach(f=>{const el=G(f.id);if(el)values[f.id]=el.value||''});if(G('poster-students'))values['poster-students']=G('poster-students').value||'';const logoHeader=logoHeaderSettings();return{version:1,savedAt:Date.now(),language:BG_ARABIC()?'ar':'he',values,research:window.researchWorksheet?.snapshot()??{},participants:qs('.prow input').map(input=>input.value),design:{bgColor:G('bg-color')?.value||'#071325',borderColor:G('border-color')?.value||'#58e7ff',projectColor:G('project-color')?.value||'#eefbff',descriptionColor:G('description-color')?.value||'#d7ebff',qColor:G('q-color')?.value||'#eefbff',tColor:G('t-color')?.value||'#e6f6ff',sloganColor:G('slogan-color')?.value||'#ffffff',arrowColor:G('arrow-color')?.value||'#58e7ff',opacity:String(boxOpacityActual()),sizes:{...SZ},glow:{...glowState},logoHeader:{show:logoHeader.show,ornament:logoHeader.ornament,fill:logoHeader.fill,stroke:logoHeader.stroke,opacity:logoHeader.opacity,strokeManual:logoHeaderStrokeManual},bgId:selectedBackgroundId,bgVersion:selectedBackgroundVersion},images:{main:G('img-main')?.getAttribute('src')||'',one:G('img-1')?.getAttribute('src')||'',two:G('img-2')?.getAttribute('src')||'',}}}
+async function saveDraft() {
+  clearTimeout(autosaveTimer);
+  if (restoringDraft || !draftDirty) return;
+  if (cloudEditor?.readOnly) return;
+  const draft = collectDraft();
+  const active = cloudEditor;
+  draftDirty = false;
+  try {
+    if (active) {
+      await active.save(draft);
+    } else {
+      const id = localPosterId;
+      await queueLocalWrite(() => posterDrafts.write(id, draft));
+    }
+  } catch (error) {
+    if (cloudEditor === active) draftDirty = true;
+    if (!cloudEditor) console.warn('Poster autosave failed', error);
+  }
+}
+
+function scheduleAutosave() {
+  if (restoringDraft || cloudEditor?.readOnly) return;
+  draftDirty = true;
+  if (cloudEditor) window.dispatchEvent(new Event('poster:dirty'));
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(saveDraft, 300);
+}
+function restoreImage(src,imgId,phId){const img=G(imgId),ph=G(phId);if(!img||!ph)return;if(src){img.src=src;img.classList.add('show');ph.style.display='none'}else{img.removeAttribute('src');img.classList.remove('show');ph.style.display='flex'}}
+function applyLogoHeaderDraft(d){
+ const lh=d?.logoHeader||{};
+ if(G('logo-frame-show'))G('logo-frame-show').value=lh.show===false?'off':'on';
+ if(G('logo-frame-ornament'))G('logo-frame-ornament').value=lh.ornament===false?'off':'on';
+ if(G('logo-frame-color'))G('logo-frame-color').value=/^#[0-9a-f]{6}$/i.test(lh.fill||'')?lh.fill:'#f3f6fa';
+ logoHeaderStrokeManual=Boolean(lh.strokeManual);
+ if(G('logo-frame-stroke'))G('logo-frame-stroke').value=/^#[0-9a-f]{6}$/i.test(lh.stroke||'')?lh.stroke:(G('border-color')?.value||'#58e7ff');
+ if(G('logo-frame-opacity'))G('logo-frame-opacity').value=String(clamp(Number(lh.opacity??92),30,100));
+}
+async function applyDraft(draft){restoringDraft=true;try{Object.entries(draft.values||{}).forEach(([id,value])=>{const el=G(id);if(el)el.value=String(value??'')});const d=draft.design||{};if(d.bgColor&&G('bg-color'))G('bg-color').value=d.bgColor;if(d.borderColor&&G('border-color'))G('border-color').value=d.borderColor;G('q-color').value=/^#[0-9a-f]{6}$/i.test(d.qColor||'')?d.qColor:'#eefbff';G('project-color').value=/^#[0-9a-f]{6}$/i.test(d.projectColor||'')?d.projectColor:G('q-color').value;G('description-color').value=/^#[0-9a-f]{6}$/i.test(d.descriptionColor||'')?d.descriptionColor:'#d7ebff';if(d.tColor&&G('t-color'))G('t-color').value=d.tColor;G('slogan-color').value=/^#[0-9a-f]{6}$/i.test(d.sloganColor||'')?d.sloganColor:'#ffffff';G('arrow-color').value=/^#[0-9a-f]{6}$/i.test(d.arrowColor||'')?d.arrowColor:'#58e7ff';if(d.opacity!=null&&G('box-opacity'))G('box-opacity').value=String(clamp((Number(d.opacity)-30)/.7,0,100));for(const kind of ['title','logo','desc']){const mode=d.glow?.[kind];if(['none','light','dark'].includes(mode))glowState[kind]=mode}applyLogoHeaderDraft(d);await selectPosterBackground(d.bgId,false,d.bgVersion || approvedBackgrounds.find(e=>e.id===d.bgId)?.legacyVersion);renderBackgroundGallery();restoreImage(draft.images?.main,'img-main','img-main-ph');restoreImage(draft.images?.one,'img-1','img-1-ph');restoreImage(draft.images?.two,'img-2','img-2-ph');G('logo-img').src=TAASIYEDA_LOGO;G('logo-img').style.display='block';G('logo-txt').style.display='none';if(Array.isArray(draft.participants)&&draft.participants.length){setParts(draft.participants.length,draft.participants.map(name=>String(name??'')),true)}else{syncNamesToPanel()}localizeIdentityDefaults();updateSolutionTypeHeading();updateAllCombinedFields();renderFillPanel();qs('.limited').forEach(updateCounterFor);autoWidth(G('poster-class'));autoWidth(G('poster-school'));applyDesign();applyAllGlow();applyLayout();fitPreview()}finally{restoringDraft=false}}
+async function offerRestoreDraft() {
+  restoringDraft = true;
+  const editor = [G('toolbar'), G('sp'), G('wrap')];
+  editor.forEach(element => { element.inert = true; });
+  try {
+    const draft = await posterDrafts.read(localPosterId);
+    if (draft && confirm('נמצאה טיוטה של הפוסטר שנשמרה אוטומטית בדפדפן. לשחזר אותה?')) {
+      await applyDraft(draft);
+    }
+  } catch (error) {
+    console.warn('Poster restore failed', error);
+  } finally {
+    restoringDraft = false;
+    editor.forEach(element => { element.inert = false; });
+  }
+}
+function wireAutosave(){document.addEventListener('input',e=>{if(e.target?.matches?.('#wrap input,#wrap textarea,#sp input,#sp textarea,#sp select'))scheduleAutosave()},true);document.addEventListener('change',e=>{if(e.target?.matches?.('#wrap input,#wrap textarea,#sp input,#sp textarea,#sp select'))scheduleAutosave()},true);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveDraft()})}
+function fitPreview(){if(window.matchMedia?.('print')?.matches)return;const poster=G('poster');if(!poster)return;const narrow=window.innerWidth<=720;const panel=document.body.classList.contains('panel-open')&&!narrow;const reserved=panel?380:40;const available=Math.max(260,window.innerWidth-reserved);const scale=Math.max(.33,Math.min(1,available/824));poster.style.zoom=String(scale);fitSolutionDescription();fitSlogan();refreshContentGlows()}
+async function producePdf(){if(!(await backgroundReady)){alert(BG_ARABIC()?'تعذّر تحميل الخلفية للطباعة.':'הרקע לא נטען. נסו שוב לפני ההדפסה.');return}try{await window.refreshSchoolLogo?.()}catch{alert(BG_ARABIC()?'تعذّر تحميل شعار المدرسة. حاولوا مجددًا.':'לא ניתן לטעון את לוגו בית הספר. נסו שוב.');return}await window.posterEditor.flush();if(cloudEditor&&!cloudEditor.readOnly&&draftDirty){alert(BG_ARABIC()?'تعذّر حفظ التغييرات.':'השינויים טרם נשמרו. נסו שוב.');return}if(document.fonts){await document.fonts.ready;fitSolutionDescription();fitSlogan();}refreshContentGlows();printTitleBackup=document.title;const project=(G('poster-project')?.value||'').trim();document.title=project?`${project} - SpaceTech`:'SpaceTech | פוסטר חקר';window.print()}
+const LAYOUT={'c-problem':{left:407,top:277,width:357,height:85},'c-target':{left:407,top:370,width:357,height:85},'c-question':{left:407,top:463,width:357,height:85},'img-pair':{left:407,top:561,width:357,height:170},'c-research':{left:407,top:755,width:357,height:91},'c-findings':{left:407,top:849,width:357,height:93},'c-requirements':{left:407,top:944,width:357,height:98},'c-solution':{left:30,top:277,width:357,height:90},'main-image-box':{left:84,top:384,width:250,height:250},'c-use':{left:30,top:656,width:357,height:101},'c-feedback':{left:74.625,top:762,width:267.75,height:72},'c-improvement':{left:74.625,top:859,width:267.75,height:72},'c-value':{left:74.625,top:956,width:267.75,height:72},'c-slogan':{left:30,top:1054,width:734,height:56}};
+function positionFlowArrows(){[['c-feedback','c-improvement','arrow-feedback-improvement'],['c-improvement','c-value','arrow-improvement-value']].forEach(([fromId,toId,arrowId])=>{const from=G(fromId),to=G(toId),arrow=G(arrowId);if(!from||!to||!arrow)return;const arrowWidth=28,left=from.offsetLeft+(from.offsetWidth/2)-(arrowWidth/2),gap=2,top=from.offsetTop+from.offsetHeight+gap,end=to.offsetTop-gap,height=Math.max(14,end-top);Object.assign(arrow.style,{left:left+'px',top:top+'px',height:height+'px'})})}
+function applyLayout(){Object.entries(LAYOUT).forEach(([id,p])=>{const el=G(id);if(!el)return;Object.assign(el.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'})});const fb=LAYOUT['c-feedback'];Object.assign(G('process-surface').style,{left:fb.left+'px',top:'754px',width:fb.width+'px',height:'282px'});imageSlots['main-image-box']={...LAYOUT['main-image-box']};imageSlots['img-pair']={...LAYOUT['img-pair']};if(G('poster')?.offsetWidth)layoutPosterHeader();else{updatePosterImageLayout();positionFlowArrows()}}function togglePanel(){document.body.classList.toggle('panel-open');setTimeout(fitPreview,230)}function openTab(name){document.body.classList.add('panel-open');setTimeout(fitPreview,230);qs('.sptab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));qs('.tp').forEach(p=>p.classList.toggle('active',p.id==='tab-'+name));if(name==='content')renderFillPanel()}
+const FILL_FIELDS=[{"id":"poster-project","label":"1. שם הפתרון שלנו?","kind":"input"},{"id":"solution-type","label":"2א. סוג הפתרון שלנו","kind":"select"},{"id":"short-desc","label":"2ב. תיאור הפתרון שלנו?","rows":2},{"id":"poster-class","label":"3. כיתה","kind":"input"},{"id":"poster-school","label":"4. שם בית הספר","kind":"input"},{"id":"problem","label":"5. איזו בעיה בחרנו לפתור?","rows":2},{"id":"target","label":"6. מי נתקל בבעיה ומה הוא צריך?","rows":2},{"id":"research1","label":"7. מה למדנו מטכנולוגיות החלל?","rows":2,"combine":"research"},{"id":"research2","label":"8. איך טכנולוגיות החלל תרמו לפתרון?","rows":2,"combine":"research"},{"id":"findings1","label":"9א. רעיון ראשון","rows":2,"combine":"findings"},{"id":"findings2","label":"9ב. רעיון שני","rows":2,"combine":"findings"},{"id":"findings3","label":"9ג. רעיון שלישי","rows":2,"combine":"findings"},{"id":"question","label":"10. איזה רעיון בחרנו ולמה?","rows":3},{"id":"requirements1","label":"11א. דרישה ראשונה","rows":2,"combine":"requirements"},{"id":"requirements2","label":"11ב. דרישה שנייה","rows":2,"combine":"requirements"},{"id":"requirements3","label":"11ג. דרישה שלישית","rows":2,"combine":"requirements"},{"id":"solution","label":"12. מה כולל הפתרון שלנו?","rows":3},{"id":"use1","label":"13א. שלב ראשון","rows":2,"combine":"use"},{"id":"use2","label":"13ב. שלב שני","rows":2,"combine":"use"},{"id":"use3","label":"13ג. שלב שלישי","rows":2,"combine":"use"},{"id":"feedback","label":"14. מה בדקנו בתכנון הפתרון שלנו?","rows":2},{"id":"improvement","label":"15. איזה משוב קיבלנו על הפתרון?","rows":2},{"id":"value","label":"16. מה שיפרנו בעקבות המשוב?","rows":2},{"id":"slogan","label":"17. איך נציג את הפתרון שלנו במשפט אחד?","rows":2}];
+function panelCounterText(src){const max=parseInt(src?.dataset?.max||src?.getAttribute?.('maxlength')||0,10);if(!max)return editorText('חופשי');return `${(src.value||'').length}/${max}`}function updatePanelCounter(id){const src=G(id),c=G('panel-counter-'+id);if(!src||!c)return;const max=parseInt(src.dataset.max||src.getAttribute('maxlength')||0,10);c.textContent=panelCounterText(src);c.classList.toggle('full',!!max&&(src.value||'').length>=max);c.classList.toggle('good',!!max&&(src.value||'').length>0&&(src.value||'').length<max)}
+const COMBINED_FIELDS={research:{ids:['research1','research2'],outs:['research1-out','research2-out'],placeholders:['מה למדנו מטכנולוגיות החלל?','איך טכנולוגיות החלל תרמו לפתרון?'],max:110},findings:{ids:['findings1','findings2','findings3'],outs:['findings1-out','findings2-out','findings3-out'],placeholders:['רעיון 1','רעיון 2','רעיון 3'],max:165},requirements:{ids:['requirements1','requirements2','requirements3'],outs:['requirements1-out','requirements2-out','requirements3-out'],placeholders:['דרישה 1','דרישה 2','דרישה 3'],max:180},use:{ids:['use1','use2','use3'],outs:['use1-out','use2-out','use3-out'],placeholders:['שלב 1','שלב 2','שלב 3'],max:180}};
+function updateCombinedField(key){const cfg=COMBINED_FIELDS[key];if(!cfg)return;let total=0,hasText=false;cfg.ids.forEach((id,i)=>{const src=G(id),out=G(cfg.outs[i]),val=(src?.value||'').trim();total+=(src?.value||'').length;if(val)hasText=true;if(out)out.textContent=val||editorText(cfg.placeholders[i]);updatePanelCounter(id)});const display=G(key);if(display)display.classList.toggle('empty',!hasText);qs(`.counter[data-for="${key}"]`).forEach(c=>{c.textContent=`${total}/${cfg.max}`;c.classList.toggle('full',total>=cfg.max);c.classList.toggle('good',total>0&&total<cfg.max)})}function updateAllCombinedFields(){Object.keys(COMBINED_FIELDS).forEach(updateCombinedField);updateSlogan()}function syncPanelField(id){const src=G(id),dst=G('panel-'+id);if(!src||!dst||document.activeElement===dst)return;dst.value=src.value||'';updatePanelCounter(id)}
+const SOLUTION_TYPES=[['physical','מוצר פיזי'],['smart','מוצר חכם'],['app','אפליקציה'],['web','אתר אינטרנט'],['digital','מערכת דיגיטלית']];
+function solutionTypeLabel(){const choice=SOLUTION_TYPES.find(([id])=>id===G('solution-type').value);return choice?editorText(choice[1]):''}
+const imageSlots={'main-image-box':{...LAYOUT['main-image-box']},'img-pair':{...LAYOUT['img-pair']}};
+function updatePosterImageLayout(){
+ const kind=G('solution-type').value;
+ const ratio=kind==='app'?9/16:['web','digital'].includes(kind)?16/9:['physical','smart'].includes(kind)?1:null;
+ const fit=(width,height)=>ratio?{width:Math.min(width,height*ratio),height:Math.min(height,width/ratio)}:{width,height};
+ for(const [id,pair] of [['main-image-box',false],['img-pair',true]]){
+  const single=pair&&kind==='web';
+  const original=imageSlots[id];
+  const pairGap=pair&&kind==='app'?Math.max(10,original.width-2*original.height*9/16):10;
+  const size=fit(pair&&!single?(original.width-pairGap)/2:original.width,original.height);
+  const width=pair&&!single?size.width*2+pairGap:size.width,height=size.height;
+  if(pair){G('image-box-2').style.display=single?'none':'';G(id).style.gridTemplateColumns=single?'1fr':'1fr 1fr';G(id).style.gap=pairGap+'px';G(id).style.direction=kind==='app'?'ltr':'';}
+  Object.assign(G(id).style,{left:(original.left+(original.width-width)/2)+'px',top:(original.top+(original.height-height)/2)+'px',width:width+'px',height:height+'px'});
+ }
+}
+function fitSlogan(){G('slogan-output').style.fontSize='15px'}
+function updateSlogan(){G('slogan-output').firstElementChild.textContent=(G('slogan').value||'').replace(/\s+/g,' ').trim();fitSlogan()}
+function placeColumn(boxes,top,bottom){
+ const n=boxes.length,nGaps=Math.max(1,n-1);
+ const start=Math.round(top),end=Math.round(bottom);
+ const sum=boxes.reduce((s,b)=>s+b.h,0);
+ const free=Math.max(0,end-start-sum),base=Math.floor(free/nGaps);
+ let rem=free-base*nGaps;
+ const gaps=Array(nGaps).fill(base);
+ // Uniform vertical gaps (±1px). Keep the first two gaps identical for the top trio.
+ if(nGaps>=2){
+  for(let i=nGaps-1;i>=2&&rem>0;i--,rem--) gaps[i]++;
+  while(rem>=2){gaps[0]++;gaps[1]++;rem-=2}
+  if(rem>0){gaps[nGaps-1]++;rem=0}
+ }else if(nGaps===1){gaps[0]+=rem;rem=0}
+ let y=start;const placed=[];
+ for(let i=0;i<n;i++){
+  placed.push({...boxes[i],top:y});
+  y+=boxes[i].h+(i<nGaps?gaps[i]:0);
+ }
+ return {placed,gap:gaps[0]||0};
+}
+// App layout: two aligned question rows, three equally sized phone screens,
+ // then two balanced columns. Existing image nodes and saved IDs stay intact.
+function reflowAppPoster(contentTop,contentBottom){
+ const left=LAYOUT['c-solution'],right=LAYOUT['c-problem'],bottom=Math.round(contentBottom),start=Math.round(contentTop);
+ const gap=12,row1=LAYOUT['c-solution'].height,row2=LAYOUT['c-use'].height,processH=282,researchH=LAYOUT['c-research'].height;
+ const lowerH=processH+gap+researchH;
+ const imageTop=start+row1+gap+row2+gap;
+ const lowerTop=bottom-lowerH;
+ const imageH=Math.max(1,Math.min(280,lowerTop-gap-imageTop));
+ const imageW=imageH*9/16;
+ const fullW=right.left+right.width-left.left;
+ // Three screens with equal outer and inner horizontal spacing.
+ const screenGap=(fullW-3*imageW)/4;
+ const screenTop=imageTop+(lowerTop-gap-imageTop-imageH)/2;
+ const place=(id,x,y,w,h)=>Object.assign(G(id).style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+ place('c-solution',left.left,start,left.width,row1);
+ place('c-problem',right.left,start,right.width,row1);
+ place('c-use',left.left,start+row1+gap,left.width,row2);
+ place('c-target',right.left,start+row1+gap,right.width,row2);
+ imageSlots['main-image-box']={left:left.left+screenGap,top:screenTop,width:imageW,height:imageH};
+ imageSlots['img-pair']={left:left.left+2*screenGap+imageW,top:screenTop,width:2*imageW+screenGap,height:imageH};
+ const fb=LAYOUT['c-feedback'],inset=8,boxH=LAYOUT['c-feedback'].height,between=(processH-2*inset-3*boxH)/2;
+ place('process-surface',fb.left,lowerTop,fb.width,processH);
+ ['c-feedback','c-improvement','c-value'].forEach((id,i)=>place(id,fb.left,lowerTop+inset+i*(boxH+between),fb.width,boxH));
+ place('c-research',left.left,bottom-researchH,left.width,researchH);
+ const lowerRight=placeColumn(['c-question','c-findings','c-requirements'].map(id=>({id,h:LAYOUT[id].height})),lowerTop,bottom);
+ lowerRight.placed.forEach(item=>place(item.id,right.left,item.top,right.width,item.h));
+ const slogan=LAYOUT['c-slogan'];place('c-slogan',slogan.left,slogan.top,slogan.width,slogan.height);
+ updatePosterImageLayout();
+ positionFlowArrows();
+}
+function reflowPosterBody(contentTop,contentBottom){
+ if(G('solution-type').value==='app'){reflowAppPoster(contentTop,contentBottom);return;}
+ const col=LAYOUT['c-solution'],extra=Math.max(0,(contentBottom-contentTop)-(contentBottom-Math.min(LAYOUT['c-problem'].top,LAYOUT['c-solution'].top)));
+ const mainBase=LAYOUT['main-image-box'].height,pairBase=LAYOUT['img-pair'].height;
+ const mainGrow=Math.min(mainBase*.18,extra*.45),pairGrow=Math.min(pairBase*.18,extra*.4);
+ const web=G('solution-type').value==='web';
+ const processBoxH=LAYOUT['c-feedback'].height,processH=282;
+ const mainSize=web?Math.min(156,Math.max(100,Math.round((contentBottom-contentTop)-LAYOUT['c-solution'].height-LAYOUT['c-use'].height-LAYOUT['c-research'].height-processH-32))):Math.round(mainBase+mainGrow);
+ const pairH=web?Math.min(180,Math.round(156+extra*.25)):Math.round(pairBase+pairGrow);
+ // Keep a stable process-unit footprint; remaining slack balances the gaps above it.
+ const right=placeColumn([
+  {id:'c-problem',h:LAYOUT['c-problem'].height},
+  {id:'c-target',h:LAYOUT['c-target'].height},
+  {id:'c-question',h:LAYOUT['c-question'].height},
+  {id:'img-pair',h:pairH,slot:true},
+  ...(!web?[{id:'c-research',h:LAYOUT['c-research'].height}]:[]),
+  {id:'c-findings',h:LAYOUT['c-findings'].height},
+  {id:'c-requirements',h:LAYOUT['c-requirements'].height},
+ ],contentTop,contentBottom);
+ const left=placeColumn([
+  {id:'c-solution',h:LAYOUT['c-solution'].height},
+  ...(web?[
+   {id:'c-use',h:LAYOUT['c-use'].height},
+   {id:'main-image-box',h:mainSize,slot:true},
+   {id:'c-research',h:LAYOUT['c-research'].height}
+  ]:[
+   {id:'main-image-box',h:mainSize,slot:true},
+   {id:'c-use',h:LAYOUT['c-use'].height}
+  ]),
+  {id:'_process',h:processH},
+ ],contentTop,contentBottom);
+ for(const item of [...right.placed,...left.placed]){
+  if(item.id==='_process')continue;
+  const base=LAYOUT[item.id];
+  if(item.slot){
+   if(item.id==='main-image-box'){
+    const width=Math.min(col.width,web?mainSize*16/9:mainSize);
+    imageSlots[item.id]={left:col.left+(col.width-width)/2,top:item.top,width,height:mainSize};
+   }else imageSlots[item.id]={left:base.left,top:item.top,width:base.width,height:item.h};
+   continue;
+  }
+  Object.assign(G(item.id).style,{left:(web&&item.id==='c-research'?col.left:base.left)+'px',top:Math.round(item.top)+'px',width:base.width+'px',height:item.h+'px'});
+ }
+ let processTop=Math.round(left.placed.find(item=>item.id==='_process').top);
+ const fb=LAYOUT['c-feedback'];
+ // Pin surface to the shared column end; equal 8px outer insets + equal mid gaps.
+ let surfaceH=Math.round(contentBottom)-processTop;
+ // Drop 1px from the top when needed so both outer insets stay exactly 8px.
+ if(((surfaceH-3*processBoxH-16)&1)===1){processTop+=1;surfaceH-=1}
+ const topInset=8,between=(surfaceH-3*processBoxH-2*topInset)/2;
+ Object.assign(G('process-surface').style,{left:fb.left+'px',top:processTop+'px',width:fb.width+'px',height:surfaceH+'px'});
+ ['c-feedback','c-improvement','c-value'].forEach((id,i)=>{
+  Object.assign(G(id).style,{left:fb.left+'px',top:Math.round(processTop+topInset+i*(processBoxH+between))+'px',width:fb.width+'px',height:processBoxH+'px'});
+ });
+ Object.assign(G('c-slogan').style,{left:LAYOUT['c-slogan'].left+'px',top:LAYOUT['c-slogan'].top+'px',width:LAYOUT['c-slogan'].width+'px',height:LAYOUT['c-slogan'].height+'px'});
+ updatePosterImageLayout();
+ positionFlowArrows();
+}
+const TAASIYEDA_LOGO='TAASIYEDA.png?v=20261128-taasi-v1';
+const LOGO_HEADER={height:72,taasi:52,schoolMaxH:52,schoolMaxW:96,padRight:14,padLeft:34,padY:10,gap:10,divider:1,maxWidth:220,diag:34,curve:16};
+let logoHeaderStrokeManual=false;
+function logoHeaderSettings(){
+ const show=(G('logo-frame-show')?.value||'on')!=='off';
+ const ornament=(G('logo-frame-ornament')?.value||'on')!=='off';
+ const fill=/^#[0-9a-f]{6}$/i.test(G('logo-frame-color')?.value||'')?G('logo-frame-color').value:'#f3f6fa';
+ const stroke=/^#[0-9a-f]{6}$/i.test(G('logo-frame-stroke')?.value||'')?G('logo-frame-stroke').value:(G('border-color')?.value||'#58e7ff');
+ const opacity=clamp(parseInt(G('logo-frame-opacity')?.value||'92',10),30,100);
+ return {show,ornament,fill,stroke,opacity};
+}
+function updateLogoHeaderSvg(width,height){
+ const svg=G('logo-header-svg');if(!svg)return;
+ const cfg=logoHeaderSettings();
+ const w=Math.max(76,Math.round(width)),h=Math.round(height||LOGO_HEADER.height);
+ const diag=Math.min(LOGO_HEADER.diag,Math.round(w*0.28)),curve=Math.min(LOGO_HEADER.curve,Math.round(h*0.3));
+ const tipY=Math.round(h*0.62);
+ // Geometric path in absolute px so stroke width stays sharp when width changes.
+ const fillPath=`M ${w} 0 L ${diag} 0 L 0 ${tipY} Q 0 ${h} ${curve} ${h} L ${w} ${h} Z`;
+ const strokePath=`M ${diag} 0 L 0 ${tipY} Q 0 ${h} ${curve} ${h} L ${w} ${h}`;
+ const gradId='logoHeaderGrad';
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ svg.setAttribute('width',String(w));
+ svg.setAttribute('height',String(h));
+ svg.innerHTML=`<defs><linearGradient id="${gradId}" x1="0%" y1="0%" x2="88%" y2="100%"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="${cfg.fill}"/><stop offset="100%" stop-color="#cfd6e0"/></linearGradient></defs><path d="${fillPath}" fill="url(#${gradId})"/><path d="${strokePath}" fill="none" stroke="${cfg.stroke}" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"/>`;
+ const ornament=G('logo-header-ornament');
+ if(ornament)ornament.style.color=cfg.stroke;
+}
+function layoutLogoHeader(){
+ const area=G('logo-header')||document.querySelector('#poster .logo-area');
+ const schoolBox=G('school-logo-box'),schoolImg=G('school-logo-img'),logoBox=G('logo-box'),divider=G('logo-header-divider');
+ if(!area||!logoBox)return;
+ const cfg=logoHeaderSettings();
+ const poster=G('poster');
+ const maxWidth=Math.min(LOGO_HEADER.maxWidth,Math.max(96,Math.round((poster?.offsetWidth||794)*0.38)));
+ area.style.maxWidth=maxWidth+'px';
+ area.classList.toggle('is-frame-on',cfg.show);
+ area.classList.toggle('is-frame-off',!cfg.show);
+ area.classList.toggle('is-ornament-off',!cfg.ornament);
+ area.style.setProperty('--logo-header-fill',cfg.fill);
+ area.style.setProperty('--logo-header-stroke',cfg.stroke);
+ area.style.setProperty('--logo-header-opacity',String(cfg.opacity/100));
+ if(G('logo-frame-op-v'))G('logo-frame-op-v').textContent=cfg.opacity+'%';
+ Object.assign(logoBox.style,{width:LOGO_HEADER.taasi+'px',height:LOGO_HEADER.taasi+'px',visibility:'visible'});
+ const hasSchool=Boolean(schoolBox&&!schoolBox.hidden&&schoolImg?.getAttribute('src'));
+ if(divider)divider.hidden=!hasSchool;
+ let schoolW=0,schoolH=0;
+ if(hasSchool){
+  const natW=schoolImg.naturalWidth||LOGO_HEADER.schoolMaxH,natH=schoolImg.naturalHeight||LOGO_HEADER.schoolMaxH;
+  const ratio=natW/Math.max(1,natH);
+  schoolH=LOGO_HEADER.schoolMaxH;
+  schoolW=Math.min(LOGO_HEADER.schoolMaxW,schoolH*ratio);
+  // Reserve room for Taasiyeda + chrome so a wide school logo shrinks instead of overflowing the title.
+  const chrome=LOGO_HEADER.padLeft+LOGO_HEADER.padRight+LOGO_HEADER.taasi+LOGO_HEADER.gap+LOGO_HEADER.divider+LOGO_HEADER.gap;
+  const allowed=Math.max(36,maxWidth-chrome);
+  if(schoolW>allowed){schoolW=allowed;schoolH=Math.min(LOGO_HEADER.schoolMaxH,schoolW/Math.max(ratio,0.01));}
+  Object.assign(schoolBox.style,{width:Math.round(schoolW)+'px',height:Math.round(schoolH)+'px',display:''});
+ }else if(schoolBox){
+  schoolBox.style.width='';schoolBox.style.height='';
+ }
+ const contentW=LOGO_HEADER.padLeft+LOGO_HEADER.padRight+LOGO_HEADER.taasi+(hasSchool?LOGO_HEADER.gap+LOGO_HEADER.divider+LOGO_HEADER.gap+Math.round(schoolW):0);
+ const width=Math.min(maxWidth,Math.max(76,contentW));
+ area.style.width=width+'px';
+ area.style.height=LOGO_HEADER.height+'px';
+ updateLogoHeaderSvg(width,LOGO_HEADER.height);
+}
+// Title at mid-logo; names stay one line above content; body reflows into the freed space.
+function layoutPosterHeader(){
+ const poster=G('poster'),title=G('poster-project'),desc=G('short-desc-box'),heading=G('solution-description-heading'),names=G('poster-students'),hdr=G('p-hdr'),logo=G('logo-box');
+ if(!poster.offsetWidth)return;
+ layoutLogoHeader();
+ const fitField=field=>{field.style.height='0px';const height=field.scrollHeight;field.style.height=height+'px';return height;};
+ const titleHeight=fitField(title),namesHeight=fitField(names);
+ const scale=poster.getBoundingClientRect().width/poster.offsetWidth||1;
+ const descHeight=Math.ceil(heading.firstElementChild.getBoundingClientRect().height/scale)+4;
+ const lineGap=18,preferredContentGap=lineGap*2,tightGap=4,barHeight=34,namesBoxHeight=namesHeight+8;
+ const sloganTop=LAYOUT['c-slogan'].top,contentBottom=sloganTop-lineGap;
+ const baseContentTop=Math.min(LAYOUT['c-problem'].top,LAYOUT['c-solution'].top),minSpan=contentBottom-baseContentTop;
+ const posterRect=poster.getBoundingClientRect(),logoRect=logo.getBoundingClientRect();
+ const logoMidY=(logoRect.top+logoRect.height/2-posterRect.top)/scale;
+ const cascade=(titleTop,contentGap)=>({
+  titleTop,
+  descTop:titleTop+titleHeight+tightGap,
+  barTop:titleTop+titleHeight+tightGap+descHeight+lineGap,
+  namesTop:titleTop+titleHeight+tightGap+descHeight+lineGap+barHeight+tightGap,
+  contentTop:titleTop+titleHeight+tightGap+descHeight+lineGap+barHeight+tightGap+namesBoxHeight+contentGap,
+  contentGap
+ });
+ let packed=cascade(logoMidY,preferredContentGap);
+ if(contentBottom-packed.contentTop<minSpan){
+  // Keep the body at its minimum span and pack the header above it.
+  let contentTop=contentBottom-minSpan,contentGap=preferredContentGap;
+  let namesTop=contentTop-contentGap-namesBoxHeight;
+  let barTop=namesTop-tightGap-barHeight;
+  let descTop=barTop-lineGap-descHeight;
+  let titleTop=descTop-tightGap-titleHeight;
+  if(titleTop<0){
+   contentGap=lineGap;
+   namesTop=contentTop-contentGap-namesBoxHeight;
+   barTop=namesTop-tightGap-barHeight;
+   descTop=barTop-lineGap-descHeight;
+   titleTop=descTop-tightGap-titleHeight;
+  }
+  if(titleTop<0) packed=cascade(0,lineGap);
+  else packed={titleTop,descTop,barTop,namesTop,contentTop,contentGap};
+ }
+ const {titleTop,descTop,barTop,namesTop,contentTop}=packed;
+ // The header host stays in place so the approved logo coordinates do too.
+ Object.assign(title.style,{position:'absolute',top:(titleTop-hdr.offsetTop)+'px'});
+ Object.assign(desc.style,{top:descTop+'px',height:descHeight+'px'});
+ Object.assign(G('p-bar').style,{top:barTop+'px',height:barHeight+'px'});
+ Object.assign(G('p-names').style,{top:namesTop+'px',height:namesBoxHeight+'px'});
+ reflowPosterBody(contentTop,contentBottom);
+ measureGlow('title');
+}
+function fitSolutionDescription(){G('solution-description-heading').style.fontSize='13px';layoutPosterHeader();measureGlow('desc')}
+function updateSolutionDescription(){const label=solutionTypeLabel();G('poster-solution-type').textContent=label?label+': ':'';G('poster-solution-description').textContent=G('short-desc').value||'';fitSolutionDescription()}
+function updateSolutionTypeHeading(){updateSolutionDescription();updatePosterImageLayout()}
+function renderSolutionTypeCard(list){
+ const card=document.createElement('div');card.className='edit-card';
+ const label=document.createElement('label');label.htmlFor='panel-solution-type';label.textContent=editorText('2א. סוג הפתרון שלנו');
+ const select=document.createElement('select');select.id='panel-solution-type';
+ for(const [value,text] of [['','בחרו סוג פתרון'],...SOLUTION_TYPES]){const option=document.createElement('option');option.value=value;option.textContent=editorText(text);select.append(option)}
+ select.value=G('solution-type').value;select.disabled=Boolean(cloudEditor?.readOnly);
+ select.addEventListener('change',()=>{G('solution-type').value=select.value;updateSolutionTypeHeading();scheduleAutosave()});
+ card.append(label,select);list.append(card);updateSolutionTypeHeading();
+}
+function renderFillPanel(){const list=G('fill-list');if(!list)return;list.innerHTML='';const fillGroups={ 'solution-type':['2. סוג הפתרון שלנו ותיאורו?','short-desc'], findings1:['9. אילו רעיונות לפתרון הצענו?','findings3'], requirements1:['11. מה הפתרון חייב לעשות?','requirements3'], use1:['13. איך הפתרון אמור לעבוד?','use3'] };let group=null,groupEnd=null;FILL_FIELDS.forEach(f=>{if(fillGroups[f.id]){const [heading,end]=fillGroups[f.id];group=document.createElement('section');group.className='fill-question-group';if(f.id==='solution-type')group.classList.add('fill-solution-group');const title=document.createElement('h3');title.className='fill-question-heading';title.textContent=editorText(heading);group.append(title);list.append(group);groupEnd=end;}const parent=group||list;const src=G(f.id);if(!src)return;if(f.kind==='select'){renderSolutionTypeCard(parent);return}const max=parseInt(src.dataset.max||src.getAttribute('maxlength')||0,10),card=document.createElement('div');card.className='edit-card';const isInput=f.kind==='input',fieldHtml=isInput?`<input id="panel-${f.id}" type="text" ${max?`maxlength="${max}"`:''} value="${esc(src.value||'')}">`:`<textarea id="panel-${f.id}" rows="${f.rows||2}" ${max?`maxlength="${max}"`:''}>${esc(src.value||'')}</textarea>`;card.innerHTML=`<label for="panel-${f.id}">${esc(editorText(f.label))}</label>${fieldHtml}<small id="panel-counter-${f.id}" class="panel-counter" dir="ltr">${esc(panelCounterText(src))}</small>`;parent.appendChild(card);if(f.id==='poster-project')card.classList.add('fill-project');if(f.id==='poster-class')card.classList.add('fill-identity-start');if(f.id==='problem')card.classList.add('fill-problem-start');if(f.id===groupEnd){group=null;groupEnd=null;}const panelField=G('panel-'+f.id);panelField.setAttribute('aria-describedby','panel-counter-'+f.id);panelField.readOnly=Boolean(cloudEditor?.readOnly);panelField.addEventListener('input',()=>{src.value=panelField.value;if(src.classList.contains('limited'))updateCounterFor(src);if(f.combine)updateCombinedField(f.combine);if(src.id==='poster-class'||src.id==='poster-school')autoWidth(src);if(src.id==='poster-students')syncNamesToPanel();updatePanelCounter(src.id)});if(f.combine)updateCombinedField(f.combine);updatePanelCounter(f.id);if(!isInput){const fit=()=>{panelField.style.height='auto';panelField.style.height=Math.max(76,panelField.scrollHeight)+'px'};panelField.addEventListener('input',fit);fit()}});const images=document.createElement('div');images.className='edit-card poster-image-question';const imageLabel=document.createElement('label');imageLabel.textContent=editorText('תמונות המוצר – הדמיות דיגיטליות של הפתרון המתוכנן.');images.append(imageLabel);for(const [id,label] of [['img-main-file','תמונה ראשית'],['img-1-file','תמונה נוספת 1'],['img-2-file','תמונה נוספת 2']]){const button=document.createElement('button');button.type='button';button.className='pb';button.textContent=editorText(label);button.addEventListener('click',()=>G(id).click());images.append(button)}const visual=document.createElement('a');visual.className='pb sec';visual.textContent=editorText('הכנת הדמיות');visual.id='poster-visualization';visual.target='_blank';visual.rel='noopener';visual.href='prompt.html';visual.addEventListener('click',event=>{try{const token=crypto.randomUUID();const values=collectDraft().values;localStorage.setItem('spacetech.poster.visualization.'+token,JSON.stringify({createdAt:Date.now(),lang:BG_ARABIC()?'ar':'he',solutionType:values['solution-type'],name:values['poster-project'],description:values['short-desc'],target:values.target,inspiration:[values.research1,values.research2].filter(Boolean).join('\n'),components:values.solution,operation:[values.use1,values.use2,values.use3].filter(Boolean).join('\n')}));visual.href='prompt.html?posterBrief='+encodeURIComponent(token)}catch{event.preventDefault();alert(BG_ARABIC()?'تعذّر نقل التفاصيل. حاولوا مجددًا.':'לא ניתן להעביר את הפרטים. נסו שוב.')}});images.append(visual);list.append(images);const actions=document.createElement('div');actions.className='poster-final-actions';actions.innerHTML=`<button id="poster-submit" class="pb ok" type="button">${esc(editorText('שמירה ושליחה'))}</button><button id="poster-pdf" class="pb sec" type="button">${esc(editorText('הפקת PDF'))}</button><p id="poster-submit-status" role="status" aria-live="polite"></p>`;list.append(actions);G('poster-submit').disabled=!window.posterSubmit;G('poster-submit').addEventListener('click',()=>window.posterSubmit?.());G('poster-pdf').addEventListener('click',producePdf)}
+function updateCounterFor(el){const max=parseInt(el.dataset.max||el.getAttribute('maxlength')||0,10);if(!max)return;qs(`.counter[data-for="${el.id}"]`).forEach(c=>{c.textContent=`${el.value.length}/${max}`;c.classList.toggle('full',el.value.length>=max);c.classList.toggle('good',el.value.length>0&&el.value.length<max)});if(el.id==='poster-project'){layoutPosterHeader();measureGlow('title');}if(el.id==='short-desc')updateSolutionDescription();if(el.id==='slogan')updateSlogan();syncPanelField(el.id)}function bindLimits(){qs('.limited').forEach(el=>{el.addEventListener('input',()=>updateCounterFor(el));updateCounterFor(el)});['poster-class','poster-school','poster-students'].forEach(id=>{const el=G(id);if(el)el.addEventListener('input',()=>{syncPanelField(id);if(id==='poster-students')syncNamesToPanel()})})}
+let glowState={title:'none',logo:'none',desc:'none'};function updateGlowButtons(kind){['none','light','dark'].forEach(mode=>{const btn=G(`${kind}-glow-${mode}`);if(!btn)return;btn.style.outline=glowState[kind]===mode?'2px solid #2d7ff9':'none'})}function measureGlow(kind){
+ const host=kind==='title'?G('p-hdr'):kind==='desc'?G('short-desc-box'):G('school-logo-box').hidden?G('logo-box'):G('school-logo-box');
+ if(!host?.offsetWidth||!host.offsetHeight)return;
+ const hostRect=host.getBoundingClientRect(),scale=hostRect.width/host.offsetWidth||1;
+ let x=host.offsetWidth/2,y=host.offsetHeight/2,w=0,ht=0;
+ if(kind==='title'){
+  const field=G('poster-project'),value=field.value.trim()||field.placeholder;
+  const style=getComputedStyle(field),ctx=document.createElement('canvas').getContext('2d');
+  ctx.font=field.value.trim()?style.font:getComputedStyle(field,'::placeholder').font;
+  const metric=ctx.measureText(value);const rect=field.getBoundingClientRect();
+  w=Math.min(rect.width/scale,metric.width);ht=field.offsetHeight;
+  x=(rect.left+rect.width/2-hostRect.left)/scale;y=(rect.top+rect.height/2-hostRect.top)/scale;
+ }else if(kind==='desc'){
+  const content=G('solution-description-heading').firstElementChild,range=document.createRange();
+  range.selectNodeContents(content);
+  const rect=range.getBoundingClientRect();
+  if(rect.width&&rect.height){w=rect.width/scale;ht=rect.height/scale;x=(rect.left+rect.width/2-hostRect.left)/scale;y=(rect.top+rect.height/2-hostRect.top)/scale;}
+ }else{
+  const image=host.querySelector('img');
+  if(image?.naturalWidth&&image.naturalHeight){
+   const rect=image.getBoundingClientRect(),ratio=Math.min(rect.width/scale/image.naturalWidth,rect.height/scale/image.naturalHeight);
+   w=image.naturalWidth*ratio;ht=image.naturalHeight*ratio;x=(rect.left+rect.width/2-hostRect.left)/scale;y=(rect.top+rect.height/2-hostRect.top)/scale;
+  }
+ }
+ const pad=kind==='logo'?10:kind==='title'?14:9;
+ host.style.setProperty('--glow-x',x+'px');host.style.setProperty('--glow-y',y+'px');
+ host.style.setProperty('--glow-w',w?Math.min(host.offsetWidth,w+pad*2)+'px':'0px');
+ host.style.setProperty('--glow-h',ht?ht+pad+'px':'0px');
+ host.classList.toggle('glow-empty',!w||!ht);
+}
+function refreshContentGlows(){['title','logo','desc'].forEach(measureGlow)}
+function applyGlow(kind){
+ let mode=glowState[kind]||'none';
+ // Frame already provides contrast; skip logo glow while the tech plate is visible.
+ if(kind==='logo'&&logoHeaderSettings().show)mode='none';
+ const hosts=kind==='logo'?[G('logo-box'),G('school-logo-box')]:[G(kind==='title'?'p-hdr':'short-desc-box')];
+ for(const el of hosts){if(!el)continue;el.classList.remove('glow-light','glow-dark');if(mode!=='none')el.classList.add('glow-'+mode);}
+ measureGlow(kind);updateGlowButtons(kind);
+}
+function setGlow(kind,mode){
+ if(kind==='logo'&&mode!=='none'&&logoHeaderSettings().show&&G('logo-frame-show')){
+  G('logo-frame-show').value='off';layoutLogoHeader();
+ }
+ glowState[kind]=mode;applyGlow(kind);scheduleAutosave()
+}
+function applyAllGlow(){['title','logo','desc'].forEach(applyGlow)}
+function boxOpacityActual(){return Math.round(30+.7*Number(G('box-opacity')?.value??68.5714285714286));}
+function applyDesign(){const bg=G('bg-color').value,border=G('border-color').value,border2='#b366ff',qc=G('q-color').value,tc=G('t-color').value,op=boxOpacityActual();document.documentElement.style.setProperty('--arrow-color',G('arrow-color').value);document.documentElement.style.setProperty('--poster-bg',bg);document.documentElement.style.setProperty('--border',border);document.documentElement.style.setProperty('--border-2',border2);document.documentElement.style.setProperty('--project-color',G('project-color').value);document.documentElement.style.setProperty('--description-color',G('description-color').value);document.documentElement.style.setProperty('--slogan-color',G('slogan-color').value);document.documentElement.style.setProperty('--title',qc);document.documentElement.style.setProperty('--text',tc);document.documentElement.style.setProperty('--accent',border);document.documentElement.style.setProperty('--box-bg',`rgba(8,18,44,${parseInt(op,10)/100})`);qs('#poster .box,#poster .image-box').forEach(e=>e.style.borderColor=border);qs('#p-bar,#p-names').forEach(e=>e.style.border=`1px solid ${border}`);qs('#p-bar .bar-div').forEach(e=>e.style.background=`linear-gradient(180deg,rgba(88,231,255,.15),${border},rgba(179,102,255,.75))`);G('box-op-v').textContent=Math.round(Number(G('box-opacity').value))+'%';G('poster-project').style.fontSize=SZ.h+'px';const compact='#c-feedback,#c-improvement,#c-value';qs('.bq').forEach(e=>e.style.fontSize=(e.closest(compact)?13:SZ.q)+'px');qs('.box textarea,.box input[type=text],.numbered-answer').forEach(e=>e.style.fontSize=(e.closest(compact)?11:SZ.t)+'px');qs('#poster-class,#poster-school').forEach(e=>e.style.fontSize='13px');G('poster-students').style.fontSize='12px';fitSolutionDescription();qs('#p-bar label,#p-bar input').forEach(e=>e.style.color=tc);G('poster-students').style.color=tc;fitSlogan();if(!logoHeaderStrokeManual&&G('logo-frame-stroke'))G('logo-frame-stroke').value=border;layoutLogoHeader();applyGlow('logo')}
+function wireDesign(){['border-color','project-color','description-color','q-color','t-color','slogan-color','arrow-color','box-opacity'].forEach(id=>G(id).addEventListener('input',applyDesign));['logo-frame-show','logo-frame-ornament'].forEach(id=>G(id)?.addEventListener('change',()=>{if(id==='logo-frame-show'&&G('logo-frame-show').value==='on'&&glowState.logo!=='none'){glowState.logo='none'}applyDesign();scheduleAutosave()}));G('logo-frame-color')?.addEventListener('input',()=>{applyDesign();scheduleAutosave()});G('logo-frame-stroke')?.addEventListener('input',()=>{logoHeaderStrokeManual=true;applyDesign();scheduleAutosave()});G('logo-frame-opacity')?.addEventListener('input',()=>{applyDesign();scheduleAutosave()});renderBackgroundGallery()}const pendingImageReads=new Set();function loadImg(inp,imgId,phId){if(!inp.files?.[0])return;const pending=new Promise((resolve,reject)=>{const r=new FileReader();r.onload=e=>{const img=G(imgId);img.src=e.target.result;img.classList.add('show');G(phId).style.display='none';scheduleAutosave();resolve()};r.onerror=()=>reject(r.error);r.readAsDataURL(inp.files[0])});pendingImageReads.add(pending);pending.finally(()=>pendingImageReads.delete(pending)).catch(()=>{})}function autoWidth(inp){const m=document.createElement('span');m.style.cssText='position:fixed;visibility:hidden;white-space:pre;font:'+getComputedStyle(inp).font;m.textContent=inp.value||inp.placeholder||'x';document.body.appendChild(m);inp.style.width=Math.max(38,Math.min(220,m.offsetWidth+8))+'px';m.remove()}
+function setParts(n,names=[],skipSync=false){n=clamp(parseInt(n)||1,1,8);G('pc-cnt').value=String(n);const wrap=G('pcf');const previous=qs('.prow input',wrap).map(input=>input.value);wrap.replaceChildren();const vals=names.length?names:previous;for(let i=1;i<=n;i++){const row=document.createElement('div');row.className='prow';row.innerHTML=`<span>${BG_ARABIC()?'ط':'ת'}${i}</span><input type="text" placeholder="${editorText('שם')}" value="${esc(vals[i-1]||'')}">`;row.querySelector('input').addEventListener('input',syncNames);wrap.appendChild(row)}if(!skipSync){syncNames();scheduleAutosave()}}function syncNames(){const text=qs('.prow input').map(i=>i.value.trim()).filter(Boolean).join(', ');G('poster-students').value=text;layoutPosterHeader()}function syncNamesToPanel(){const names=G('poster-students').value.split(/[,،;\n]+/).map(s=>s.trim()).filter(Boolean);setParts(Math.max(1,names.length||1),names.length?names:[''],true);layoutPosterHeader()}function clearPoster(){if(cloudEditor?.readOnly)return;if(!confirm(editorText('לנקות את כל התוכן?')))return;qs('#wrap input[type=text], #wrap textarea, #sp input[type=text], #sp textarea').forEach(el=>{if(el.id!=='poster-students'&&!el.readOnly)el.value=''});G('solution-type').value='';updateSolutionTypeHeading();G('poster-students').value='';qs('#poster img:not(#approved-bg-image)').forEach(img=>{if(img.id==='logo-img'){img.src=TAASIYEDA_LOGO;img.style.display='block'}else{img.removeAttribute('src');img.classList.remove('show')}});qs('.iph').forEach(ph=>ph.style.display='flex');G('logo-txt').style.display='none';setParts(1,[]);updateAllCombinedFields();renderFillPanel();if(cloudEditor){scheduleAutosave();return}clearTimeout(autosaveTimer);draftDirty=false;queueLocalWrite(()=>posterDrafts.remove(localPosterId)).catch(error=>console.warn('Poster draft could not be cleared',error))}
+captureEditorLanguage();setParts(1);bindLimits();wireDesign();applyDesign();applyAllGlow();updateAllCombinedFields();renderFillPanel();wireAutosave();window.addEventListener('resize',()=>{positionFlowArrows();fitPreview()});window.addEventListener('beforeprint',()=>{if(G('poster'))G('poster').style.zoom='1';fitSolutionDescription();fitSlogan();refreshContentGlows()});document.fonts?.ready.then(()=>{fitSolutionDescription();fitSlogan();refreshContentGlows()});G('logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});G('school-logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});window.addEventListener('afterprint',()=>{if(printTitleBackup){document.title=printTitleBackup;printTitleBackup=''}fitPreview()});if(window.ResizeObserver){const ro=new ResizeObserver(()=>layoutLogoHeader());const area=G('logo-header');if(area)ro.observe(area)}applyLayout();layoutLogoHeader();autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();
+applyEditorLanguage();
+window.addEventListener('poster:language-changed', applyEditorLanguage);
+// Account for a wrapping toolbar on small laptop screens and after switching languages.
+function updateEditorToolbarHeight(){
+  const height=G('toolbar').offsetHeight;
+  if(height>0)document.documentElement.style.setProperty('--editor-toolbar-height',height+'px');
+}
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(updateEditorToolbarHeight).observe(G('toolbar'));
+window.addEventListener('resize',updateEditorToolbarHeight);
+updateEditorToolbarHeight();
+const blankPoster = collectDraft();
+window.posterEditor = {
+  async open({ id = null, draft, save, readOnly = false, defaults = null } = {}) {
+    document.body.classList.remove('poster-access-mode');
+    identityDefaults=defaults;
+    clearTimeout(autosaveTimer);
+    draftDirty = false;
+    localPosterId = id;
+    cloudEditor = save ? { save, readOnly } : null;
+    const elements = [G('toolbar'), G('sp'), G('wrap')];
+    elements.forEach(element => { element.hidden = false; });
+    G('poster-access').hidden = true;
+    await applyDraft({
+      ...blankPoster,
+      ...draft,
+      values: Object.fromEntries(Object.keys(blankPoster.values)
+        .map(key => [key, draft?.values?.[key] ?? blankPoster.values[key]])),
+      design: { ...blankPoster.design, ...draft?.design, projectColor: draft?.design?.projectColor ?? draft?.design?.qColor ?? blankPoster.design.projectColor, bgVersion: draft?.design?.bgVersion ?? (draft?.design?.bgId ? approvedBackgrounds.find(e=>e.id===draft.design.bgId)?.legacyVersion : blankPoster.design.bgVersion) },
+      images: draft?.images ?? blankPoster.images,
+      participants: draft?.participants ?? blankPoster.participants,
+    });
+    window.researchWorksheet?.load(draft?.research, readOnly, Boolean(id));
+    // The viewing and printing controls sit outside the noninteractive poster.
+    G('poster').inert = readOnly;
+    G('sp').inert = readOnly;
+    G('sp').hidden = readOnly;
+    G('toolbar').querySelector('.tb-acts').classList.toggle('poster-read-only', readOnly);
+    for (const field of ['poster-school', 'poster-class']) {
+      G(field).readOnly = readOnly;
+      const panelField = G('panel-' + field);
+      if (panelField) panelField.readOnly = readOnly;
+    }
+    document.body.classList.toggle('panel-open', !readOnly);
+    restoringDraft = false;
+    if (id === null) await offerRestoreDraft();
+    fitPreview();
+  },
+  async close({ flush = true } = {}) {
+    if (flush) await saveDraft();
+    window.researchWorksheet?.close();
+    restoringDraft = true;
+    cloudEditor = null;
+    [G('sp'), G('wrap')].forEach(element => { element.hidden = true; });
+    G('toolbar').hidden=false;document.body.classList.add('poster-access-mode');
+    G('toolbar').querySelector('.poster-cloud-toolbar').replaceChildren();
+    G('poster-access').hidden = false;
+  },
+  save: saveDraft,
+  async flush() { if (cloudEditor?.readOnly) return true; await Promise.all([...pendingImageReads]); await saveDraft(); return !draftDirty; },
+  async schoolLogo(source) {
+    const image=G('school-logo-img'),box=G('school-logo-box');
+    box.hidden=true;image.removeAttribute('src');
+    if(source){image.src=source;await image.decode();box.hidden=false;}
+    layoutLogoHeader();applyGlow('logo');layoutPosterHeader();
+  },
+  markChanged: scheduleAutosave,
+  hasUnsavedChanges: () => draftDirty,
+};
+</script>
+<script type="module" src="poster-access.js?v=20261128-taasi-v1"></script>
+
+<button class="back-to-top" id="backToTop" type="button" aria-label="חזרה לראש העמוד" title="חזרה לראש העמוד">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12l5-5 5 5M12 7v10"/></svg>
+</button>
+<script id="back-to-top-script">
+(() => {
+  const btn = document.getElementById('backToTop');
+  if (!btn) return;
+
+  const placeAboveBottomBar = () => {
+    const bars = [...document.querySelectorAll('.actions, .bar')];
+    const fixedBar = bars.find(el => getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().bottom >= window.innerHeight - 3);
+    btn.style.bottom = fixedBar ? (fixedBar.getBoundingClientRect().height + 12) + 'px' : '18px';
+  };
+
+  const update = () => {
+    btn.classList.toggle('is-visible', window.scrollY > 260);
+  };
+
+  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', placeAboveBottomBar);
+  placeAboveBottomBar();
+  update();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,942 @@
+{
+  "source_repository": "Taasiyeda2026/spin-off",
+  "source_commit": "d20e5ffc8863a6609814e90f2f3e255c6670f435",
+  "files": [
+    {
+      "path": "404.html",
+      "sha": "7d991bd768b20aa92f3fa618d526073d1c21358a",
+      "mode": "100644",
+      "size": 967
+    },
+    {
+      "path": "TAASIYEDA.png",
+      "sha": "a50078a6cf34d2e608b5d760c66dbd8a007a288f",
+      "mode": "100644",
+      "size": 198804
+    },
+    {
+      "path": "docs/cloud-posters-acceptance.md",
+      "sha": "308ef80bbc3d1e47458c4483710470191a876f38",
+      "mode": "100644",
+      "size": 5191
+    },
+    {
+      "path": "docs/cloud-posters.md",
+      "sha": "2c81bb11616f76b5b628a2d60ce2d4e244362ad0",
+      "mode": "100644",
+      "size": 9327
+    },
+    {
+      "path": "docs/poster-backgrounds.md",
+      "sha": "ee3be52c902b8d13d5c8388191562a719fe916e5",
+      "mode": "100644",
+      "size": 2193
+    },
+    {
+      "path": "docs/supabase-production-readonly.sql",
+      "sha": "6701f7ef4a05e2554e76c960284810e841da1e36",
+      "mode": "100644",
+      "size": 6617
+    },
+    {
+      "path": "fonts/Alef-bold.ttf",
+      "sha": "4354fd858aa37094ec65ff346019e66b4e013a3c",
+      "mode": "100644",
+      "size": 92676
+    },
+    {
+      "path": "fonts/Alef-bold.woff",
+      "sha": "80f81be4beb733ebce0508c61c90dcd0ddf5b424",
+      "mode": "100644",
+      "size": 44728
+    },
+    {
+      "path": "fonts/Alef-regular.ttf",
+      "sha": "16b205450ae66672e591f80be21b2a3147e7b1a4",
+      "mode": "100644",
+      "size": 91340
+    },
+    {
+      "path": "fonts/Alef-regular.woff",
+      "sha": "6bd4be964d063f63ac8a30f49ef32114ecc458e8",
+      "mode": "100644",
+      "size": 46000
+    },
+    {
+      "path": "fonts/Alice-Regular.ttf",
+      "sha": "3508fed35eb7abf07cedc36f735482759ed39370",
+      "mode": "100644",
+      "size": 128720
+    },
+    {
+      "path": "fonts/Arimo-Bold.ttf",
+      "sha": "5b18824059acf8921d015e7d58f0aed0d8cf7c3b",
+      "mode": "100644",
+      "size": 318180
+    },
+    {
+      "path": "fonts/Arimo-BoldItalic.ttf",
+      "sha": "d2eb43f09dc8a300849a88f15dd3cec3786e4082",
+      "mode": "100644",
+      "size": 341280
+    },
+    {
+      "path": "fonts/Arimo-Italic-VariableFont_wght.ttf",
+      "sha": "b6762e17981e47f88ca165f8f6094d137695722d",
+      "mode": "100644",
+      "size": 542968
+    },
+    {
+      "path": "fonts/Arimo-Italic.ttf",
+      "sha": "0ed2f6ed6043296cc20294c657954a3539d3e33a",
+      "mode": "100644",
+      "size": 339876
+    },
+    {
+      "path": "fonts/Arimo-Medium.ttf",
+      "sha": "4c133a64da6b7f439f7b717870c4080b48ef4992",
+      "mode": "100644",
+      "size": 320660
+    },
+    {
+      "path": "fonts/Arimo-MediumItalic.ttf",
+      "sha": "565af8d05156eece89893c62c8973954a5df8bd2",
+      "mode": "100644",
+      "size": 344464
+    },
+    {
+      "path": "fonts/Arimo-Regular.ttf",
+      "sha": "c14e0a4189276e79a930f9cd47d12dfd92f6958a",
+      "mode": "100644",
+      "size": 317648
+    },
+    {
+      "path": "fonts/Arimo-SemiBold.ttf",
+      "sha": "98bb7cffa20dc275edc17ed4dba896ff7b7cd3bc",
+      "mode": "100644",
+      "size": 321656
+    },
+    {
+      "path": "fonts/Arimo-SemiBoldItalic.ttf",
+      "sha": "6336bb80b34e297916f0f0ef6baccec4bace1807",
+      "mode": "100644",
+      "size": 345012
+    },
+    {
+      "path": "fonts/Arimo-VariableFont_wght.ttf",
+      "sha": "b48679b5005a76a98769dae8ff7aceabaac37497",
+      "mode": "100644",
+      "size": 500516
+    },
+    {
+      "path": "fonts/Choco.otf",
+      "sha": "670ae718e5571a355527ae74f662e627cce4eecc",
+      "mode": "100644",
+      "size": 57908
+    },
+    {
+      "path": "fonts/Dana Yad Alef Alef Alef Normal.ttf",
+      "sha": "69831fff39608561b4b16147eb9a3c982e978b76",
+      "mode": "100644",
+      "size": 22524
+    },
+    {
+      "path": "fonts/FtPilKahol2.ttf",
+      "sha": "417a7f2b06ecfd64ef62b44c5a9bed3e9db0dcd9",
+      "mode": "100644",
+      "size": 164620
+    },
+    {
+      "path": "fonts/FtPilKahol2.woff2",
+      "sha": "9af5f2d87432c5069b0fca5e2b23058f989448ea",
+      "mode": "100644",
+      "size": 70628
+    },
+    {
+      "path": "fonts/GveretLevin-Regular.ttf",
+      "sha": "431c5f00978bd26073b1127c4b14a2db1098da8a",
+      "mode": "100644",
+      "size": 59612
+    },
+    {
+      "path": "fonts/IBMPlexSansHebrew-Bold.ttf",
+      "sha": "21cd9e7f0b2c2352cb626f01bad45819f29ca1a4",
+      "mode": "100644",
+      "size": 94844
+    },
+    {
+      "path": "fonts/IBMPlexSansHebrew-ExtraLight.ttf",
+      "sha": "89ba896c5e2256512a0467e93ede7c6e19903f2b",
+      "mode": "100644",
+      "size": 97808
+    },
+    {
+      "path": "fonts/IBMPlexSansHebrew-Light.ttf",
+      "sha": "b2ee69ee1c9afb3ddae4edb7d72ec979178c24c4",
+      "mode": "100644",
+      "size": 96268
+    },
+    {
+      "path": "fonts/IBMPlexSansHebrew-Medium.ttf",
+      "sha": "2196193e1b767a3d6476717e852eacf1baa7f93b",
+      "mode": "100644",
+      "size": 94732
+    },
+    {
+      "path": "fonts/IBMPlexSansHebrew-Regular.ttf",
+      "sha": "7c2a7d30f5c2aaab9c1ef44f9e171b39572da256",
+      "mode": "100644",
+      "size": 94412
+    },
+    {
+      "path": "fonts/IBMPlexSansHebrew-SemiBold.ttf",
+      "sha": "3128cd1ff66be2bc6366f663b2ae31365b75b7c7",
+      "mode": "100644",
+      "size": 94928
+    },
+    {
+      "path": "fonts/IBMPlexSansHebrew-Thin.ttf",
+      "sha": "d896d5c1b9ef503acde338c652026c1f341dd50e",
+      "mode": "100644",
+      "size": 98108
+    },
+    {
+      "path": "fonts/Lora-Bold.ttf",
+      "sha": "edae21eb689cda1c1a7b7b1a69277b3c01112a4c",
+      "mode": "100644",
+      "size": 133828
+    },
+    {
+      "path": "fonts/Lora-BoldItalic.ttf",
+      "sha": "12dea8c6f5f3af6c7e066b9c6ae5c8b33741e45e",
+      "mode": "100644",
+      "size": 140332
+    },
+    {
+      "path": "fonts/Lora-Italic-VariableFont_wght.ttf",
+      "sha": "81d81c6bba2a2421b11715ca226eb69556913d47",
+      "mode": "100644",
+      "size": 219120
+    },
+    {
+      "path": "fonts/Lora-Italic.ttf",
+      "sha": "e24b69b26b0e14a48fdbb65fd29db51ce1e95aad",
+      "mode": "100644",
+      "size": 139328
+    },
+    {
+      "path": "fonts/Lora-Medium.ttf",
+      "sha": "46a0c1c467d83ae61182da3dc910a56ee95c6cf9",
+      "mode": "100644",
+      "size": 134004
+    },
+    {
+      "path": "fonts/Lora-MediumItalic.ttf",
+      "sha": "286c311e504dfccf7eea52b5576302cdf088cab7",
+      "mode": "100644",
+      "size": 140264
+    },
+    {
+      "path": "fonts/Lora-Regular.ttf",
+      "sha": "dc751db00dc171fc19737d9da800d7a583bb2c6d",
+      "mode": "100644",
+      "size": 133888
+    },
+    {
+      "path": "fonts/Lora-SemiBold.ttf",
+      "sha": "f5d5fd3cfd38ac6d0ac5b5848536d3b7cebeb88a",
+      "mode": "100644",
+      "size": 134352
+    },
+    {
+      "path": "fonts/Lora-SemiBoldItalic.ttf",
+      "sha": "57f9e489bed13ed3834c288de49ab806894b40f6",
+      "mode": "100644",
+      "size": 140396
+    },
+    {
+      "path": "fonts/Lora-VariableFont_wght.ttf",
+      "sha": "f9eb7ceac9e08ecd27bcba18fab5d60dbb992b85",
+      "mode": "100644",
+      "size": 210884
+    },
+    {
+      "path": "fonts/README.md",
+      "sha": "d9b2541f9daf4616b4b1f607cbac7dfab161fa7b",
+      "mode": "100644",
+      "size": 103
+    },
+    {
+      "path": "fonts/Rubik-Black.ttf",
+      "sha": "e391c0016f6fcad57b90fa112102f18ca37deb70",
+      "mode": "100644",
+      "size": 207832
+    },
+    {
+      "path": "fonts/Rubik-BlackItalic.ttf",
+      "sha": "9e96f3e6c2afcc176ac406d4a62334fcdb5a6e64",
+      "mode": "100644",
+      "size": 206960
+    },
+    {
+      "path": "fonts/Rubik-Bold.ttf",
+      "sha": "f46bdfe8c2fcb20ffa19ef6ccbaf45366fddfd9d",
+      "mode": "100644",
+      "size": 208316
+    },
+    {
+      "path": "fonts/Rubik-BoldItalic.ttf",
+      "sha": "d8b5296cfdf005b4b2a9185f0372923b4fa24b63",
+      "mode": "100644",
+      "size": 207200
+    },
+    {
+      "path": "fonts/Rubik-ExtraBold.ttf",
+      "sha": "717d16f10c2b977fb1c3597698e751148a2a3300",
+      "mode": "100644",
+      "size": 208212
+    },
+    {
+      "path": "fonts/Rubik-ExtraBoldItalic.ttf",
+      "sha": "a0e18c6461b9bbb6913f09b985649ac1cf0e037a",
+      "mode": "100644",
+      "size": 207336
+    },
+    {
+      "path": "fonts/Rubik-Italic.ttf",
+      "sha": "81d3c6ce7e70e42734a6ce210cc07d55caf2c12d",
+      "mode": "100644",
+      "size": 206340
+    },
+    {
+      "path": "fonts/Rubik-Light.ttf",
+      "sha": "8d82397b1248a3b09e8f0735e1b4c165cb667860",
+      "mode": "100644",
+      "size": 206696
+    },
+    {
+      "path": "fonts/Rubik-LightItalic.ttf",
+      "sha": "85c102cacdf3180944605cd6b0eee4869f37f594",
+      "mode": "100644",
+      "size": 205672
+    },
+    {
+      "path": "fonts/Rubik-Medium.ttf",
+      "sha": "8572de5cca41f115855a87eec0362dabc73dc4d5",
+      "mode": "100644",
+      "size": 208200
+    },
+    {
+      "path": "fonts/Rubik-MediumItalic.ttf",
+      "sha": "0c5145915d6a6fc75e24c0ababbc457578c3fd65",
+      "mode": "100644",
+      "size": 207048
+    },
+    {
+      "path": "fonts/Rubik-Regular.ttf",
+      "sha": "e799407e13c8ea6a007781c542ae35e7ed8b0773",
+      "mode": "100644",
+      "size": 207628
+    },
+    {
+      "path": "fonts/Rubik-SemiBold.ttf",
+      "sha": "b9125627270ccc251291ebc94dba5054fcf7c48e",
+      "mode": "100644",
+      "size": 208208
+    },
+    {
+      "path": "fonts/Rubik-SemiBoldItalic.ttf",
+      "sha": "ab242e8d0c48a1f13a6df9aa25a4b9bff4a520bf",
+      "mode": "100644",
+      "size": 207184
+    },
+    {
+      "path": "fonts/Tajawal-Black.ttf",
+      "sha": "dd01924cad7035769ede22602e12e3fbd28057c5",
+      "mode": "100644",
+      "size": 55712
+    },
+    {
+      "path": "fonts/Tajawal-Bold.ttf",
+      "sha": "83452b3b5804a5b66acbe69251ca7d5a11586bcf",
+      "mode": "100644",
+      "size": 56568
+    },
+    {
+      "path": "fonts/Tajawal-ExtraBold.ttf",
+      "sha": "8c59db4bbf1bdafdfdbee20e0d80b5daa026b82d",
+      "mode": "100644",
+      "size": 56292
+    },
+    {
+      "path": "fonts/Tajawal-ExtraLight.ttf",
+      "sha": "4fcb191b9ed20e4a8734341f4e6664424a56beee",
+      "mode": "100644",
+      "size": 52444
+    },
+    {
+      "path": "fonts/Tajawal-Light.ttf",
+      "sha": "9132c6156546ddbd8af9ce278bf4e1c0c5dce909",
+      "mode": "100644",
+      "size": 57320
+    },
+    {
+      "path": "fonts/Tajawal-Medium.ttf",
+      "sha": "350ef2386cda399dec14d8c7a95293809188545a",
+      "mode": "100644",
+      "size": 57360
+    },
+    {
+      "path": "fonts/Tajawal-Regular.ttf",
+      "sha": "06a288d9da49b1ac01711750d4be4ad0327e3992",
+      "mode": "100644",
+      "size": 56088
+    },
+    {
+      "path": "fonts/yehudaclm-bold-webfont.ttf",
+      "sha": "52d0b3703c3b7a592181e2c9b3969d25d48b26ef",
+      "mode": "100644",
+      "size": 17672
+    },
+    {
+      "path": "fonts/yehudaclm-bold-webfont.woff",
+      "sha": "0a8294627c55f3d1f3fee3eedef8d168036d6f99",
+      "mode": "100644",
+      "size": 11116
+    },
+    {
+      "path": "fonts/yehudaclm-light-webfont.ttf",
+      "sha": "6280d6e566bf9016bbaeddccf7d177a837127c53",
+      "mode": "100644",
+      "size": 18588
+    },
+    {
+      "path": "fonts/yehudaclm-light-webfont.woff",
+      "sha": "776f84935006d12c2d6e26458d401336d98ba102",
+      "mode": "100644",
+      "size": 11584
+    },
+    {
+      "path": "images/home-bg.png",
+      "sha": "eb3b359598f413d63aef7e60c67b806453b1554a",
+      "mode": "100644",
+      "size": 2200380
+    },
+    {
+      "path": "images/logo-1.png",
+      "sha": "f3f3bb23ab85f7394c1b6df84e013994342b9313",
+      "mode": "100644",
+      "size": 109798
+    },
+    {
+      "path": "index.html",
+      "sha": "d25858bff8ed09aa8e48aef3552dacc3b1569b6f",
+      "mode": "100644",
+      "size": 4049
+    },
+    {
+      "path": "poster-access.css",
+      "sha": "bfe8d55e7c2330cc67bd2ce9623d78f054fa9f43",
+      "mode": "100644",
+      "size": 86103
+    },
+    {
+      "path": "poster-access.js",
+      "sha": "0210650705f70876e404952bb882a1cb3491d4ee",
+      "mode": "100644",
+      "size": 35218
+    },
+    {
+      "path": "poster-backgrounds/README.md",
+      "sha": "a123ba99536b3a3d11f608dc83a2ada50c5e6b40",
+      "mode": "100644",
+      "size": 964
+    },
+    {
+      "path": "poster-backgrounds/bg1.png",
+      "sha": "1d5c84f66c3d4ed69f9aa8f4a3a6c39e39263f2b",
+      "mode": "100644",
+      "size": 3183163
+    },
+    {
+      "path": "poster-backgrounds/bg10.png",
+      "sha": "23b5725c12f19da203cfbcf9d4c9643de6d12cae",
+      "mode": "100644",
+      "size": 2724922
+    },
+    {
+      "path": "poster-backgrounds/bg11.png",
+      "sha": "21a5d8a3a86e8c52e6a996cfeb70327611d2a6e2",
+      "mode": "100644",
+      "size": 2696687
+    },
+    {
+      "path": "poster-backgrounds/bg12.png",
+      "sha": "2708415b6453e7f976774c492980180fe6fd6bae",
+      "mode": "100644",
+      "size": 2452376
+    },
+    {
+      "path": "poster-backgrounds/bg13.png",
+      "sha": "b17b28434eb188e3eb7d365d7c4317b498e88584",
+      "mode": "100644",
+      "size": 2742021
+    },
+    {
+      "path": "poster-backgrounds/bg14.png",
+      "sha": "3cd85a2a013d8623f219d29466b0461210c79beb",
+      "mode": "100644",
+      "size": 3050691
+    },
+    {
+      "path": "poster-backgrounds/bg2.png",
+      "sha": "2f133a08048929fbc33fed3748dd65e3b28ab1c0",
+      "mode": "100644",
+      "size": 2965832
+    },
+    {
+      "path": "poster-backgrounds/bg3.png",
+      "sha": "c2c1a215c8a651ad297b1715a61021a66f1edd19",
+      "mode": "100644",
+      "size": 3075896
+    },
+    {
+      "path": "poster-backgrounds/bg4.png",
+      "sha": "3831b28c18fba5630ca59d2afb698c6580eadefc",
+      "mode": "100644",
+      "size": 3250479
+    },
+    {
+      "path": "poster-backgrounds/bg5.png",
+      "sha": "1125491ae6ecbb90c5376de307bcb529fef104de",
+      "mode": "100644",
+      "size": 2385027
+    },
+    {
+      "path": "poster-backgrounds/bg6.png",
+      "sha": "5feaea7efadf20148ca81619066b4f4a08fdffb6",
+      "mode": "100644",
+      "size": 3281595
+    },
+    {
+      "path": "poster-backgrounds/bg7.png",
+      "sha": "6382153360681d15cfde69f7bfb9025626aa79b7",
+      "mode": "100644",
+      "size": 2098640
+    },
+    {
+      "path": "poster-backgrounds/bg8.png",
+      "sha": "8009a0080c144f67eaee65da611a29c5e0ebd8ac",
+      "mode": "100644",
+      "size": 2121364
+    },
+    {
+      "path": "poster-backgrounds/bg9.png",
+      "sha": "9ad4c64669bd73f9fa7a3cb9577ee0b62f7b401e",
+      "mode": "100644",
+      "size": 2897487
+    },
+    {
+      "path": "poster-backgrounds/catalog.js",
+      "sha": "57e1e342f5ae87bc5cea9ffb1271543cac04f47f",
+      "mode": "100644",
+      "size": 20808
+    },
+    {
+      "path": "poster-backgrounds/legacy-versions.json",
+      "sha": "a2fb3ccbea633591d7df7add5f26d83b240b64f0",
+      "mode": "100644",
+      "size": 1086
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg1.webp",
+      "sha": "0c25562d92c2de3958a033638193f41b0e6c10d4",
+      "mode": "100644",
+      "size": 3110
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg10.webp",
+      "sha": "d7c3710584b9f10f1518f3a91133d60b1f6691fd",
+      "mode": "100644",
+      "size": 4938
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg11.webp",
+      "sha": "f632ccdaf193873aa1b2412223699e66e48bba3f",
+      "mode": "100644",
+      "size": 8444
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg12.webp",
+      "sha": "08d5c9a3fc7cbadf5feb4864a8be435186c324ab",
+      "mode": "100644",
+      "size": 5276
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg13.webp",
+      "sha": "f155845da3f374f7e968cda4548da527deae958a",
+      "mode": "100644",
+      "size": 4768
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg14.webp",
+      "sha": "934b110dd684f11e0b2463b4a1796482057158f5",
+      "mode": "100644",
+      "size": 6370
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg2.webp",
+      "sha": "f32b71fdcdb8ec19ad7dd33b093c184079f263ff",
+      "mode": "100644",
+      "size": 4814
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg3.webp",
+      "sha": "d177fcf9232ad40134a4680fcfc6afb369184513",
+      "mode": "100644",
+      "size": 6484
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg4.webp",
+      "sha": "81c20413f9b850a79c8b5b172bf8097c81c95e8a",
+      "mode": "100644",
+      "size": 5632
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg5.webp",
+      "sha": "0891602cbfc2f3403fe51c022bbad67c278108d7",
+      "mode": "100644",
+      "size": 2860
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg6.webp",
+      "sha": "7378611da9b75bc1d7bf12b782b8feef7f0faad2",
+      "mode": "100644",
+      "size": 7764
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg7.webp",
+      "sha": "22333f1bfebc0100746a5bc6864856fb49144bae",
+      "mode": "100644",
+      "size": 3590
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg8.webp",
+      "sha": "3fe3a4a0b8b33252ae89f63088ddf646e4301959",
+      "mode": "100644",
+      "size": 5282
+    },
+    {
+      "path": "poster-backgrounds/thumbs/bg9.webp",
+      "sha": "104f5651d1e3d1c4329789633e50a4ed44c7e9b7",
+      "mode": "100644",
+      "size": 3750
+    },
+    {
+      "path": "poster-backgrounds/webp/bg1.webp",
+      "sha": "b83c919480f8a93b68aacb61b6eae09a87048a57",
+      "mode": "100644",
+      "size": 156590
+    },
+    {
+      "path": "poster-backgrounds/webp/bg10.webp",
+      "sha": "16675b15ac77f33fd0f58f8d0a838aeab6e41068",
+      "mode": "100644",
+      "size": 149080
+    },
+    {
+      "path": "poster-backgrounds/webp/bg11.webp",
+      "sha": "2ebbce8c6cd1c38ba8c7298c9660bbf598f7c078",
+      "mode": "100644",
+      "size": 171324
+    },
+    {
+      "path": "poster-backgrounds/webp/bg12.webp",
+      "sha": "4871ebbe983bff4fcfba414994de5a85ede2be4e",
+      "mode": "100644",
+      "size": 145528
+    },
+    {
+      "path": "poster-backgrounds/webp/bg13.webp",
+      "sha": "7304d36ee5a7ab84d49504ccfbdbcbda0e2c2da8",
+      "mode": "100644",
+      "size": 181982
+    },
+    {
+      "path": "poster-backgrounds/webp/bg14.webp",
+      "sha": "412c0601f7b8672bd81c685ebd3965ba7c1b9c1e",
+      "mode": "100644",
+      "size": 175024
+    },
+    {
+      "path": "poster-backgrounds/webp/bg2.webp",
+      "sha": "9495a824d33d12454b947e843c951552edb44ca7",
+      "mode": "100644",
+      "size": 166000
+    },
+    {
+      "path": "poster-backgrounds/webp/bg3.webp",
+      "sha": "48eca821eea8ccfab12f7f99769a61ea1a460847",
+      "mode": "100644",
+      "size": 200252
+    },
+    {
+      "path": "poster-backgrounds/webp/bg4.webp",
+      "sha": "324e6652a9887da350be5791bd5939abf104e3cb",
+      "mode": "100644",
+      "size": 197500
+    },
+    {
+      "path": "poster-backgrounds/webp/bg5.webp",
+      "sha": "1b259c1f4ff4de19fbb49dbc013096b9de419192",
+      "mode": "100644",
+      "size": 95416
+    },
+    {
+      "path": "poster-backgrounds/webp/bg6.webp",
+      "sha": "ecdfaead7da73144716a230c60c6f591621c80cd",
+      "mode": "100644",
+      "size": 215358
+    },
+    {
+      "path": "poster-backgrounds/webp/bg7.webp",
+      "sha": "f5b23aecbb3ff16bc401c5c37d9772554fd7179d",
+      "mode": "100644",
+      "size": 103858
+    },
+    {
+      "path": "poster-backgrounds/webp/bg8.webp",
+      "sha": "57cbc7ebf63c8d5fd0ba1d9095fd947a44a1315a",
+      "mode": "100644",
+      "size": 102760
+    },
+    {
+      "path": "poster-backgrounds/webp/bg9.webp",
+      "sha": "807e0458908198926a195711d92eff87b95b8b9b",
+      "mode": "100644",
+      "size": 138656
+    },
+    {
+      "path": "poster-cloud.js",
+      "sha": "7e7a33c35297372a973b7aca39023da464ccf708",
+      "mode": "100644",
+      "size": 5454
+    },
+    {
+      "path": "poster-dashboard-login.js",
+      "sha": "e65bacd6938761da5ad6817a1dea2303c3e57fc8",
+      "mode": "100644",
+      "size": 1694
+    },
+    {
+      "path": "poster-drafts.js",
+      "sha": "902f6fdfd4fc2eedd29dc0842a8e4d9d03ee2fc8",
+      "mode": "100644",
+      "size": 1632
+    },
+    {
+      "path": "poster-language.js",
+      "sha": "bedf6890c8e64f6ac77a6a866b2b5d647252ac29",
+      "mode": "100644",
+      "size": 12352
+    },
+    {
+      "path": "poster.html",
+      "sha": "bd870984b00b874e1fa19e70cf2f47e73a8d1eeb",
+      "mode": "100644",
+      "size": 125244
+    },
+    {
+      "path": "prompt-v2.html",
+      "sha": "e25ee1f46d89711426bc853e0941ca33b0a10069",
+      "mode": "100644",
+      "size": 125403
+    },
+    {
+      "path": "prompt.html",
+      "sha": "e25ee1f46d89711426bc853e0941ca33b0a10069",
+      "mode": "100644",
+      "size": 125403
+    },
+    {
+      "path": "research-data.js",
+      "sha": "212c0114547725424774648732cfde3cf3b249ff",
+      "mode": "100644",
+      "size": 17126
+    },
+    {
+      "path": "research.css",
+      "sha": "3cd36e120d261a9a1504acc273d98e3f14e476a6",
+      "mode": "100644",
+      "size": 7167
+    },
+    {
+      "path": "research.html",
+      "sha": "e18771d2080c4cb21b9eb4221970deeb3f0c3cff",
+      "mode": "100644",
+      "size": 476
+    },
+    {
+      "path": "research.js",
+      "sha": "46f72d1d42e9d2f258ba1ff7be32e84427865966",
+      "mode": "100644",
+      "size": 5842
+    },
+    {
+      "path": "scripts/build-poster-backgrounds.py",
+      "sha": "e7f9c75862cbe93be4a9dd63c0468e30aee9d1a5",
+      "mode": "100644",
+      "size": 4359
+    },
+    {
+      "path": "style.css",
+      "sha": "31f4afa08d4fd39ac6ffa1671f3b3f0f0bc233ed",
+      "mode": "100644",
+      "size": 6557
+    },
+    {
+      "path": "supabase/functions/poster-media/index.ts",
+      "sha": "785e43f5bc50c7c47e8401fe8cb3f270c6930db0",
+      "mode": "100644",
+      "size": 5718
+    },
+    {
+      "path": "supabase/migrations/20261125130000_cloud_posters.sql",
+      "sha": "28e36a5085d75c85919ea157f1526d5ad22f4450",
+      "mode": "100644",
+      "size": 21219
+    },
+    {
+      "path": "supabase/migrations/20261125142634_poster_allow_empty_participants_on_creation.sql",
+      "sha": "cd00c92c74f399d48d1a068e85426ceb169759ee",
+      "mode": "100644",
+      "size": 13640
+    },
+    {
+      "path": "supabase/migrations/20261125172304_spacetech_submission_school_logos.sql",
+      "sha": "9fc8c5280ac68db31d6bb917084ebe43f94227f3",
+      "mode": "100644",
+      "size": 19686
+    },
+    {
+      "path": "supabase/migrations/20261125172643_restrict_school_logo_rpc_to_staff.sql",
+      "sha": "9a9b00669ef941fd2edfa1a3a948bd1ba196c871",
+      "mode": "100644",
+      "size": 258
+    },
+    {
+      "path": "supabase/migrations/20261125174151_editable_poster_school_class.sql",
+      "sha": "ce8281831c61070cc5f2e023a6eed1ce951d755b",
+      "mode": "100644",
+      "size": 1574
+    },
+    {
+      "path": "supabase/migrations/20261128104853_poster_manage_all_permission.sql",
+      "sha": "0ac3110948ca000da037fb47e7c13ee9853427b2",
+      "mode": "100644",
+      "size": 16441
+    },
+    {
+      "path": "tests/poster-background-build.test.py",
+      "sha": "a204e4ae029c3a5e1788bcf669171fc14834b929",
+      "mode": "100644",
+      "size": 3797
+    },
+    {
+      "path": "tests/poster-cloud-fixture.sql",
+      "sha": "dbcda40e244750cce0cfe78456d6cdc990c038ac",
+      "mode": "100644",
+      "size": 2372
+    },
+    {
+      "path": "tests/poster-cloud.acceptance.sql",
+      "sha": "24f574be616613fee4f35582ac489309fe4d9822",
+      "mode": "100644",
+      "size": 11100
+    },
+    {
+      "path": "tests/poster-cloud.browser.py",
+      "sha": "e76823f4723fb43bd7b340a7e46e861e7c9380ca",
+      "mode": "100644",
+      "size": 17169
+    },
+    {
+      "path": "tests/poster-drafts.browser.py",
+      "sha": "41c7d59410d884eac1ff5090c09a5d10f1881ac1",
+      "mode": "100644",
+      "size": 12018
+    },
+    {
+      "path": "tests/poster-entry-code-policy.test.mjs",
+      "sha": "f660d62614827a2932ecd6c6fd50cd85e052b597",
+      "mode": "100644",
+      "size": 3286
+    },
+    {
+      "path": "tests/poster-global-manager.acceptance.sql",
+      "sha": "ce48299ff1cf55650a4d610e8ca741975db45afa",
+      "mode": "100644",
+      "size": 4275
+    },
+    {
+      "path": "tests/poster-header.browser.py",
+      "sha": "19b2559f99ed9731660637a2057feeb3cb9f813a",
+      "mode": "100644",
+      "size": 16526
+    },
+    {
+      "path": "tests/poster-layout-design.browser.py",
+      "sha": "b9c1aa3c660f0e8f60bea56b06360efcb6ef00f1",
+      "mode": "100644",
+      "size": 10849
+    },
+    {
+      "path": "tests/poster-manager.acceptance.sql",
+      "sha": "71c43671bb21442a58f6b0818d8b0826734d0f68",
+      "mode": "100644",
+      "size": 6127
+    },
+    {
+      "path": "tests/poster-media.test.mjs",
+      "sha": "edb13c8adc6ba4687fc05be9a5c23b708cc03c55",
+      "mode": "100644",
+      "size": 4884
+    },
+    {
+      "path": "tests/poster-season.acceptance.sql",
+      "sha": "3c8b1def6b2d754857b78c4139325a428fffb8e0",
+      "mode": "100644",
+      "size": 5433
+    },
+    {
+      "path": "tests/poster-staff.test.mjs",
+      "sha": "6b16ed1da6e0a625621943217974f62ced4809ca",
+      "mode": "100644",
+      "size": 1706
+    },
+    {
+      "path": "tests/poster-submit-logo.acceptance.sql",
+      "sha": "9d41ec9941af3ebf94f02fc19e38e68dbc686f3d",
+      "mode": "100644",
+      "size": 6414
+    },
+    {
+      "path": "tests/poster-submit-logo.browser.py",
+      "sha": "18822faa1a627f636c875f7d983341abdba552e2",
+      "mode": "100644",
+      "size": 26272
+    },
+    {
+      "path": "tests/poster-supabase-fixture.sql",
+      "sha": "76e904719705a4a76e4176d232bcb4b280fa3e13",
+      "mode": "100644",
+      "size": 1712
+    },
+    {
+      "path": "tests/poster-supabase.browser.py",
+      "sha": "0df2555c76fd6888e410f1720cf329b309549805",
+      "mode": "100644",
+      "size": 10201
+    }
+  ]
+}

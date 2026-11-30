@@ -230,8 +230,12 @@ async function start() {
       groupTitle: cloud.groupTitle,
       code: cloud.code || loadGroupSession(program)?.code || '',
       progress: cloud.progress(),
-      onLogout() {
+      async onLogout() {
+        const active=loadGroupSession(program);
         clearGroupSession(program);
+        if(program!=='spacetech'&&active?.session&&binding.runtime.url){
+          await Promise.race([fetch(binding.runtime.url+'/rest/v1/rpc/central_poster_end_session',{method:'POST',headers:{apikey:binding.runtime.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({program_slug:program,poster_id:active.posterId,session_token:active.session}),cache:'no-store'}).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1500))]);
+        }
         showLogin();
       },
     });

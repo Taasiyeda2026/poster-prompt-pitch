@@ -1,6 +1,7 @@
 /** Shared module contract helpers and draft I/O for central modules. */
 
 import { appBasePath, moduleUrl } from '../core/base-path.js';
+import { createEncryptedRecovery } from '../core/cloud/secure-recovery.js';
 
 export const MODULE_IDS = ['poster', 'research', 'prompt', 'presentation', 'pitch'];
 
@@ -103,16 +104,65 @@ export function createDraftStore(program, moduleId, posterId) {
 export function createModuleStore(program, moduleId, cloud) {
   if (!cloud) return createDraftStore(program, moduleId);
   let pending = Promise.resolve();
+  let localPending = Promise.resolve();
+  let latest = 0;
+  let safeToLeave = true;
+  let baseline = null;
+  const recovery = cloud.recoveryStore || createEncryptedRecovery(program,cloud.posterId,moduleId);
+  cloud.canLeave=()=>safeToLeave;
   return {
+    canLeave:()=>safeToLeave,
     async read() {
       const state = await cloud.readModule();
-      return state == null ? null : { state };
+      baseline = state == null ? null : structuredClone(state);
+      if (cloud.readOnly) return state == null ? null : {state};
+      const backup = await recovery.read();
+      if (!backup?.pending || backup.posterId !== cloud.posterId) {
+        return state == null ? null : { state };
+      }
+      if (JSON.stringify(state) === JSON.stringify(backup.baseState)) {
+        try {
+          await cloud.writeModule(backup.state);
+          baseline = structuredClone(backup.state);
+          await recovery.remove();
+          return { state: backup.state, recovered: true };
+        } catch {
+          window.dispatchEvent(new CustomEvent('poster:recovery-pending', { detail: { program, moduleId } }));
+          return { state: backup.state, recovered: true };
+        }
+      }
+      window.dispatchEvent(new CustomEvent('poster:recovery-conflict', { detail: {
+        program, moduleId,
+        async restore() {
+          await cloud.writeModule(backup.state);
+          await recovery.remove();
+        },
+      } }));
+      return state == null ? null : { state, recoveryConflict: true };
     },
     write(state) {
       if (cloud.readOnly) return Promise.reject(new Error('Read-only poster'));
       const snapshot = structuredClone(state);
+      const sequence=++latest;
+      safeToLeave=false;
+      const backup = {
+        posterId: cloud.posterId, state: snapshot, baseState: baseline,
+        pending: true, savedAt: Date.now(),
+      };
+      const localWrite=localPending.then(()=>recovery.write(backup));
+      localWrite.then(()=>{if(sequence===latest)safeToLeave=true;},()=>{});
+      localPending=localWrite.catch(()=>{});
       const write = pending.then(async () => {
+        let backupError;
+        try { await localWrite; } catch (error) { backupError=error; }
         await cloud.writeModule(snapshot);
+        if(sequence===latest)safeToLeave=true;
+        baseline = structuredClone(snapshot);
+        if (!backupError&&sequence===latest) {
+          const clear=localPending.then(()=>recovery.remove());
+          localPending=clear.catch(()=>{});
+          await clear;
+        }
         return true;
       });
       pending = write.catch(() => {});

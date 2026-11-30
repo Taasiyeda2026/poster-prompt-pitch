@@ -78,7 +78,7 @@ async function start() {
     if (staff && staff.moduleId && staff.moduleId !== moduleId) {
       // Keep staff context when navigating between modules of the same poster.
     }
-    const studentSession = program === 'spacetech' && loadGroupSession(program)?.session;
+    const studentSession = loadGroupSession(program)?.session;
     const binding = await bindExistingSession(program, { allowStaff: !studentSession });
     if (binding) {
       cloud = createModuleCloudApi({
@@ -99,6 +99,14 @@ async function start() {
       new URLSearchParams(location.search).get('mode') === 'cloud') {
     const { groupGateUrl } = await import('../spacetech/group-header.js');
     location.replace(groupGateUrl('pitch', language).href);
+    return;
+  }
+
+  // Cloud entry must never silently fall back to an unscoped local draft.
+  if (program !== 'spacetech' && !cloud && new URLSearchParams(location.search).get('mode') === 'cloud') {
+    const url = new URL(moduleUrl(program, 'hub'), location.origin);
+    url.search = new URLSearchParams({ mode: 'cloud', open: moduleId, lang: language });
+    location.replace(url.href);
     return;
   }
 

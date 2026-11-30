@@ -6,6 +6,7 @@ on:
       - 'app/**'
       - 'supabase/**'
       - '.github/workflows/premium-central-checks.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,12 +41,16 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/rollout_guard.sql
           psql -v ON_ERROR_STOP=1 -c "update central_poster_private.program_rollout set cloud_enabled=true where program in ('premium','spacetech');"
           psql -v ON_ERROR_STOP=1 -f supabase/tests/central_contract.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/activity_archive_contract.sql
       - name: Check approved activity and theme mapping
         run: python3 app/tests/season_map_check.py
       - name: Verify group-scoped module drafts
         run: node --experimental-default-type=module app/tests/module_cloud_store.test.mjs
+      - name: Verify archived poster handoff does not put tokens in URLs
+        run: node --experimental-default-type=module app/tests/activity_archive_handoff.test.mjs
 
       - name: Live Premium media preflight and anonymous denial (no data writes)
+        if: ${{ github.event_name == 'workflow_dispatch' && vars.RUN_READONLY_PRODUCTION_PREFLIGHT == 'true' }}
         run: |
           python3 - <<'PY'
           import json, urllib.request, urllib.error

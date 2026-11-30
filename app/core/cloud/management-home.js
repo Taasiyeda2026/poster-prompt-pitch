@@ -1,18 +1,33 @@
 import {dashboardLogin} from '../../spacetech/poster-dashboard-login.js';
 import {posterRequest, verifyPosterStaff} from '../../spacetech/poster-cloud.js';
 import {openManagement} from './management-handoff.js';
+import {mountActivityArchive} from './activity-archive.js?v=2';
 
 export function mountManagementHome({icons,getLanguage}){
   const G=id=>document.getElementById(id);
   const toggle=G('management-toggle'),panel=G('management-panel'),student=G('student-panel'),status=G('management-status'),courses=G('management-courses');
+  const archiveToggle=G('activity-archive-toggle');
   const L=(he,ar)=>getLanguage()==='ar'?ar:he;
-  let token=null, data=null, pending=false, generation=0;
+  let token=null, data=null, pending=false, refreshing=false, generation=0;
   const children=new Set();
+  const archive=mountActivityArchive({
+    container:G('management-archive'),
+    getBearer:()=>token,
+    getLanguage,
+    onOpen:(context,mode)=>{
+      try{children.add(openManagement(context.program,getLanguage(),token,window,{...context,mode}));}
+      catch{status.textContent=L('לא ניתן לפתוח את הפוסטר מהארכיון.','تعذّر فتح الملصق من الأرشيف.');}
+    },
+  });
   function translate(){
     toggle.textContent=L('ניהול','الإدارة');
     G('management-heading').textContent=L('ניהול הפוסטרים שלי','إدارة ملصقاتي');
     G('management-back').textContent=L('חזרה לקורסים','العودة إلى البرامج');
     G('management-exit').textContent=L('יציאה','خروج');
+    archiveToggle.textContent=archive.section.hidden
+      ?L('ארכיון פעילויות שנמחקו','أرشيف الأنشطة المحذوفة')
+      :L('חזרה לקורסים','العودة إلى البرامج');
+    archive.refreshLabels();
     if(data) render();
   }
   async function centralScope(bearer,program) {
@@ -40,6 +55,7 @@ export function mountManagementHome({icons,getLanguage}){
     const allowed=data.scopes.filter(scope=>scope.admin===true||scope.activities.length>0);
     status.textContent=allowed.length?String(data.scopes[0]?.name||''):L('אין פעילויות משויכות בקורסים הזמינים לניהול.','لا توجد أنشطة مرتبطة بك في البرامج المتاحة للإدارة.');
     if(data.unavailable?.length) status.textContent += L(' · חלק מהקורסים אינם זמינים כרגע.',' · بعض البرامج غير متاحة الآن.');
+    archiveToggle.hidden=!data.scopes.some(scope=>scope.admin===true);
     for(const scope of allowed){
       const program=scope.program;
       const b=document.createElement('button');b.type='button';b.className='program-card';b.dataset.program=program;
@@ -50,29 +66,56 @@ export function mountManagementHome({icons,getLanguage}){
       b.addEventListener('click',()=>{try{children.add(openManagement(program,getLanguage(),token));}catch{status.textContent=L('יש לאפשר חלונות קופצים ולנסות שוב.','يرجى السماح بالنوافذ المنبثقة والمحاولة مجددًا.');}});
       courses.append(b);
     }
+    courses.hidden=!archive.section.hidden;
+  }
+  async function loadScopes(bearer){
+    const scoped=await posterRequest('manage',{}, {bearer});
+    if(!Array.isArray(scoped?.activities))throw Error('denied');
+    const programs=['premium','rokhim-olam','biomimicry-elementary','biomimicry-middle'];
+    const other=await Promise.allSettled(programs.map(program=>centralScope(bearer,program)));
+    return {
+      scopes:[{...scoped,program:'spacetech'},...other.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)],
+      unavailable:other.filter(x=>x.status==='rejected'),
+    };
+  }
+  async function refreshManagement(){
+    if(!token||refreshing||pending||panel.hidden)return;
+    refreshing=true;
+    const current=token;
+    try{
+      const fresh=await loadScopes(current);
+      if(current!==token)return;
+      data=fresh;render();
+      if(!archive.section.hidden)await archive.refresh();
+    }catch{
+      status.textContent=L('לא ניתן לרענן את רשימת הפעילויות כרגע.','تعذّر تحديث قائمة الأنشطة حاليًا.');
+    }finally{refreshing=false;}
   }
   function leave(closeChildren=false){
-    generation++;token=null;data=null;courses.replaceChildren();status.textContent='';panel.hidden=true;student.hidden=false;toggle.disabled=false;pending=false;
+    generation++;token=null;data=null;courses.replaceChildren();courses.hidden=false;archive.hide();status.textContent='';panel.hidden=true;student.hidden=false;toggle.disabled=false;pending=false;
     if(closeChildren){for(const child of children){try{child.close();}catch{}}}children.clear();
   }
   toggle.addEventListener('click',async()=>{
     if(pending)return;
-    if(token&&data){student.hidden=true;panel.hidden=false;render();return;}
+    if(token&&data){student.hidden=true;panel.hidden=false;await refreshManagement();return;}
     pending=true;toggle.disabled=true;const current=++generation;
     try{
       const next=await dashboardLogin();
       await verifyPosterStaff(next);
-      const scoped=await posterRequest('manage',{}, {bearer:next});
-      if(!Array.isArray(scoped?.activities))throw Error('denied');
+      const fresh=await loadScopes(next);
       if(current!==generation)return;
-      const other=await Promise.allSettled(['premium','rokhim-olam','biomimicry-elementary','biomimicry-middle'].map(program=>centralScope(next,program)));
-      if(current!==generation)return;
-      token=next;data={scopes:[{...scoped,program:'spacetech'},...other.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)],unavailable:other.filter(x=>x.status==='rejected')};student.hidden=true;panel.hidden=false;render();
+      token=next;data=fresh;student.hidden=true;panel.hidden=false;render();
     }catch{if(current!==generation)return;student.hidden=true;panel.hidden=false;status.textContent=L('לא ניתן להשלים את ההתחברות. יש לנסות שוב או לאפשר חלון קופץ.','تعذّر تسجيل الدخول. حاول مجددًا أو اسمح بالنوافذ المنبثقة.');}
     finally{if(current===generation){pending=false;toggle.disabled=false;}}
   });
+  archiveToggle.addEventListener('click',async()=>{
+    if(!archive.section.hidden){archive.hide();courses.hidden=false;archiveToggle.textContent=L('ארכיון פעילויות שנמחקו','أرشيف الأنشطة المحذوفة');return;}
+    courses.hidden=true;archiveToggle.textContent=L('חזרה לקורסים','العودة إلى البرامج');await archive.show();
+  });
   G('management-back').addEventListener('click',()=>{panel.hidden=true;student.hidden=false;});
   G('management-exit').addEventListener('click',()=>leave(true));
+  window.addEventListener('focus',()=>{void refreshManagement();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshManagement();});
   let idle;const touch=()=>{clearTimeout(idle);idle=setTimeout(leave,15*60*1000);};
   for(const type of ['pointerdown','keydown'])window.addEventListener(type,touch,{passive:true});
   window.addEventListener('pagehide',()=>leave());

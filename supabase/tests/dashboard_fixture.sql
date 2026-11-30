@@ -40,3 +40,33 @@ update public.activities set school_id = 1;
 insert into public.activities(row_id, emp_id, school_id, school, gefen_number, activity_season) values
  ('premium-960', 101, 1, 'Synthetic School', '960', 'regular'),
  ('premium-52279', 101, 1, 'Synthetic School', '52279', 'school_2027');
+
+-- Synthetic legacy SpaceTech tables exercise deletion compatibility against
+-- the historical submissions foreign key without touching a live database.
+create schema poster_private;
+create table poster_private.posters (
+  id uuid primary key,
+  activity_id text not null references public.activities(row_id),
+  code text not null,
+  creation_id uuid not null,
+  ticket_hash bytea not null,
+  state jsonb not null,
+  revision bigint not null default 0,
+  updated_at timestamptz not null default now(),
+  archived_at timestamptz,
+  deleted_at timestamptz
+);
+create table poster_private.sessions (
+  token_hash bytea primary key,
+  poster_id uuid not null references poster_private.posters(id),
+  expires_at timestamptz not null
+);
+create table poster_private.submissions (
+  poster_id uuid not null references poster_private.posters(id),
+  activity_id text not null references public.activities(row_id),
+  school_id bigint,
+  revision bigint not null,
+  state jsonb not null,
+  submitted_at timestamptz not null default now(),
+  primary key (poster_id, revision)
+);

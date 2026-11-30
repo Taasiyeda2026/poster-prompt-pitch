@@ -6,6 +6,7 @@ import { dashboardLogin } from './dashboard-login.js';
 import { moduleUrl, appBasePath } from '../base-path.js';
 import { groupGateUrl, mountGroupHeader } from '../../spacetech/group-header.js';
 import { receiveManagement } from './management-handoff.js';
+import { prepareArchivedPoster } from './activity-archive.js?v=2';
 
 const root = document.getElementById('poster-access-content');
 const status = document.getElementById('poster-access-status');
@@ -18,6 +19,7 @@ const IDLE_LIMIT_MS = 15 * 60 * 1000;
 let activePoster = null;
 let lastActivity = Date.now();
 let leaving = false;
+let showingArchive = false;
 let groupHeader = null;
 const profile = window.posterProfile;
 const sharedModules = profile.studentWorkspace?.modules ?? ['research','poster','prompt','pitch','presentation'].filter(id=>profile.modules?.[id]);
@@ -53,14 +55,17 @@ for (const event of ['pointerdown', 'keydown', 'input']) {
 window.addEventListener('pagehide', () => { document.body.hidden = true; });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
-async function recheckAccess() {
+async function recheckAccess(refreshManagement = false) {
   const subject = activePoster;
   const currentStaff = staff;
   if (!subject && !currentStaff) return;
   if (Date.now() - lastActivity >= IDLE_LIMIT_MS) return endCloudSession();
   try {
     if (subject) await posterRequest('load', { id: subject.id }, subject.access);
-    else await verifyPosterStaff(currentStaff.bearer);
+    else {
+      await verifyPosterStaff(currentStaff.bearer);
+      if (refreshManagement && currentStaff === staff && !activePoster && !showingArchive) await manage();
+    }
   } catch (error) {
     if (['login', 'denied'].includes(error.message) &&
         (subject ? subject === activePoster : !activePoster && currentStaff === staff)) {
@@ -68,8 +73,11 @@ async function recheckAccess() {
     }
   }
 }
-setInterval(recheckAccess, 60000);
-window.addEventListener('focus', recheckAccess);
+setInterval(() => { void recheckAccess(false); }, 60000);
+window.addEventListener('focus', () => { void recheckAccess(true); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) void recheckAccess(true);
+});
 const toolbar = document.createElement('div');
 toolbar.className = 'poster-cloud-toolbar';
 document.querySelector('#toolbar .poster-nav').append(toolbar);
@@ -349,6 +357,7 @@ function instructorEntry() {
       await verifyPosterStaff(token);
       staff = { bearer: token };
       lastActivity = Date.now();
+      if (await openArchivedPosterFromUrl(token)) return;
       await manage();
     } catch (error) {
       staff = null;
@@ -370,6 +379,7 @@ async function openFromManagement(id, mode) {
 }
 
 async function manage() {
+  showingArchive = false;
   const data = await posterRequest('manage', {}, staff);
   try {data.logoSchools=(await schoolLogoRequest('list',{},staff)).schools;} catch(error) {if(error.message!=='denied')throw error;data.logoSchools=[];}
   renderManagement(data);
@@ -492,6 +502,7 @@ function renderManagement(data, previous = null) {
 }
 
 async function openPoster(poster, access, back, readOnly = false, useCloud = false) {
+  showingArchive = false;
   window.posterSubmit=null;
   window.posterOpenPrompt=null;
   activePoster = { id: poster.id, access };
@@ -705,6 +716,45 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
 }
 
 window.addEventListener('online', () => editor.save());
+async function openArchivedPosterFromUrl(token) {
+  const params = new URLSearchParams(location.search);
+  const fields = ['archiveActivity', 'archivePoster', 'archiveSource', 'archiveProgram', 'archiveMode'];
+  if (!fields.some(key => params.has(key))) return false;
+  const context = {
+    activityId: params.get('archiveActivity'),
+    posterId: params.get('archivePoster'),
+    sourceSystem: params.get('archiveSource'),
+    program: params.get('archiveProgram'),
+    mode: params.get('archiveMode'),
+  };
+  if (!/^[a-z0-9._:-]{1,128}$/i.test(context.activityId || '') ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(context.posterId || '') ||
+      !['spacetech', 'central'].includes(context.sourceSystem) ||
+      context.program !== profile.program || !['view', 'pdf'].includes(context.mode)) {
+    throw new Error('invalid');
+  }
+  const result = await prepareArchivedPoster(context, token);
+  if (!result.poster?.archived) throw new Error('denied');
+  showingArchive = true;
+  const requestedLanguage = params.get('lang');
+  if (requestedLanguage === 'he' || requestedLanguage === 'ar') setPosterLanguage(requestedLanguage === 'ar');
+  activePoster = null;
+  window.posterSubmit = null;
+  window.posterOpenPrompt = null;
+  window.refreshSchoolLogo = async () => editor.schoolLogo(result.schoolLogo);
+  toolbar.replaceChildren();
+  element('strong', arabic ? 'نسخة الأرشيف · للعرض فقط' : 'עותק בארכיון · תצוגה בלבד', toolbar);
+  button(arabic ? 'العودة إلى الأرشيف' : 'חזרה לארכיון', () => {
+    try { if (window.opener && !window.opener.closed) { window.opener.focus(); window.close(); return; } } catch {}
+    location.assign(appBasePath());
+  }, toolbar);
+  button('PDF', async () => window.producePdf(), toolbar);
+  await editor.open({ id: result.poster.id, draft: result.draft, readOnly: true });
+  await editor.schoolLogo(result.schoolLogo);
+  if (context.mode === 'pdf') await window.producePdf();
+  return true;
+}
+
 async function enterRequestedView() {
   const view = new URLSearchParams(location.search).get('view');
   if (view === 'management') {
@@ -714,6 +764,7 @@ async function enterRequestedView() {
       await verifyPosterStaff(token);
       staff = { bearer: token };
       lastActivity = Date.now();
+      if (await openArchivedPosterFromUrl(token)) return;
       await manage();
     } catch { staff = null; instructorEntry(); }
     return;

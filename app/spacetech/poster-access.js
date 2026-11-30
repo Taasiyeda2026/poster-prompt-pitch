@@ -1,4 +1,5 @@
 import { receiveManagement } from '../core/cloud/management-handoff.js';
+import { prepareArchivedPoster } from '../core/cloud/activity-archive.js?v=2';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
 import { clearGroupSession, loadGroupSession, saveGroupSession } from '../core/cloud/group-session.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=20261128-taasi-v1';
@@ -32,6 +33,7 @@ const messages = {
 };
 
 let staff = null;
+let showingArchive = false;
 let groupHeader;
 let researchObserver;
 let waitForPosterSave = () => Promise.resolve();
@@ -293,6 +295,44 @@ function resumeEntry(research = false) {
   });
 }
 
+async function openArchivedPosterFromUrl(token) {
+  const params = new URLSearchParams(location.search);
+  const fields = ['archiveActivity', 'archivePoster', 'archiveSource', 'archiveProgram', 'archiveMode'];
+  if (!fields.some(key => params.has(key))) return false;
+  const context = {
+    activityId: params.get('archiveActivity'),
+    posterId: params.get('archivePoster'),
+    sourceSystem: params.get('archiveSource'),
+    program: params.get('archiveProgram'),
+    mode: params.get('archiveMode'),
+  };
+  if (!/^[a-z0-9._:-]{1,128}$/i.test(context.activityId || '') ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(context.posterId || '') ||
+      !['spacetech', 'central'].includes(context.sourceSystem) ||
+      context.program !== 'spacetech' || !['view', 'pdf'].includes(context.mode)) {
+    throw new Error('invalid');
+  }
+  const result = await prepareArchivedPoster(context, token);
+  if (!result.poster?.archived) throw new Error('denied');
+  showingArchive = true;
+  const requestedLanguage = params.get('lang');
+  if (requestedLanguage === 'he' || requestedLanguage === 'ar') setPosterLanguage(requestedLanguage === 'ar');
+  window.posterSubmit = null;
+  window.posterOpenPrompt = null;
+  window.refreshSchoolLogo = async () => editor.schoolLogo(result.schoolLogo);
+  toolbar.replaceChildren();
+  element('strong', arabic ? 'نسخة الأرشيف · للعرض فقط' : 'עותק בארכיון · תצוגה בלבד', toolbar);
+  button(arabic ? 'العودة إلى الأرشيف' : 'חזרה לארכיון', () => {
+    try { if (window.opener && !window.opener.closed) { window.opener.focus(); window.close(); return; } } catch {}
+    location.assign(groupGateUrl('poster', arabic ? 'ar' : 'he').href);
+  }, toolbar);
+  button('PDF', async () => window.producePdf(), toolbar);
+  await editor.open({ id: result.poster.id, draft: result.draft, readOnly: true });
+  await editor.schoolLogo(result.schoolLogo);
+  if (context.mode === 'pdf') await window.producePdf();
+  return true;
+}
+
 async function instructorEntry() {
   staff = null;
   screen('כניסת מדריכים', home);
@@ -302,6 +342,7 @@ async function instructorEntry() {
       if (token) {
         await verifyPosterStaff(token);
         staff = { bearer: token };
+        if (await openArchivedPosterFromUrl(token)) return;
         await manage();
         return;
       }
@@ -314,6 +355,7 @@ async function instructorEntry() {
       const token = await dashboardLogin();
       await verifyPosterStaff(token);
       staff = { bearer: token };
+      if (await openArchivedPosterFromUrl(token)) return;
       await manage();
     } catch (error) {
       staff = null;
@@ -335,6 +377,7 @@ async function openFromManagement(id, mode) {
 }
 
 async function manage() {
+  showingArchive = false;
   const data = await posterRequest('manage', {}, staff);
   try {data.logoSchools=(await schoolLogoRequest('list',{},staff)).schools;} catch(error) {if(error.message!=='denied')throw error;data.logoSchools=[];}
   renderManagement(data);
@@ -446,6 +489,7 @@ function renderManagement(data, previous = null) {
 }
 
 async function openPoster(poster, access, back, readOnly = false, useCloud = false) {
+  showingArchive = false;
   window.posterSubmit=null;
   let logoGeneration=0;
   async function updateSchoolLogo(current=poster) {
@@ -664,7 +708,10 @@ async function start() {
 }
 start();
 
-window.addEventListener('focus',()=>window.refreshSchoolLogo?.().catch(()=>{}));
+window.addEventListener('focus',()=>{
+  if (staff && accessRoot.hidden && !showingArchive) void manage().catch(showError);
+  else window.refreshSchoolLogo?.().catch(()=>{});
+});
 
 function renderSchoolLogos(schools,parent=root) {
   const section=element('section','',parent);section.className='poster-school-logos';

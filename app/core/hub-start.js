@@ -24,7 +24,7 @@ async function readJson(path) {
 
 function studentModules(profile) {
   // Student workspace order for SpaceTech: research, poster, prompt, pitch.
-  const preferred = groupModules;
+  const preferred = profile.studentWorkspace?.modules ?? groupModules;
   const enabled = new Set(enabledModules(profile));
   const ordered = preferred.filter(id => enabled.has(id));
   for (const id of enabledModules(profile)) {
@@ -176,7 +176,7 @@ async function start() {
   status.hidden = true;
   shellRoot.hidden = false;
   const brand = profile.brand;
-  const shellProfile = program === 'spacetech' && language === 'ar' && brand
+  const shellProfile = language === 'ar' && brand
     ? { ...profile, brand: {
       ...brand,
       title: profile.translations?.[brand.title] ?? brand.title,
@@ -212,9 +212,9 @@ async function start() {
       location.replace(moduleHref(program, requested, language, true));
       return;
     }
-    if (program === 'spacetech') {
+    if (program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode) {
       originalHeader.hidden = true;
-      groupHeader = mountGroupHeader({ before: main, active: 'hub', language });
+      groupHeader = mountGroupHeader({ before: main, active: 'hub', language,program,brandName:profile.brand.title.split('|')[0].trim(),modules:studentModules(profile) });
     }
     const cloud = createModuleCloudApi({
       runtime: binding.runtime,
@@ -241,10 +241,10 @@ async function start() {
     groupHeader?.remove();
     groupHeader = null;
     originalHeader.hidden = false;
-    if (program === 'spacetech') shellRoot.classList.add('spacetech-group-login');
+    if (program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode) shellRoot.classList.add('spacetech-group-login');
     renderLogin(main, {
       language,
-      compact: program === 'spacetech',
+      compact: program === 'spacetech' || Boolean(profile.studentWorkspace?.sharedGroupCode),
       createUrl: profile.modules?.poster ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true), location.origin); url.searchParams.set('view', 'create'); return url.href; })() : null,
       errorText,
       async onSubmit(code) {

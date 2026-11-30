@@ -69,7 +69,7 @@ def main():
             expect(page.locator('#management-toggle')).to_be_visible()
             expect(page.locator('#management-panel')).to_be_hidden()
             expect(page.locator('#management-note')).to_have_count(0)
-            dimensions = page.evaluate("""() => { const p=document.querySelector('#management-panel'); p.hidden=false; const c=document.querySelector('#management-courses'); const b=document.createElement('button'); b.className='program-card'; c.append(b); const widths=[b.getBoundingClientRect().width,...Array.from(p.querySelectorAll('.management-actions button'),x=>x.getBoundingClientRect().width)]; b.remove(); p.hidden=true; return widths; }""")
+            dimensions = page.evaluate("""() => { const p=document.querySelector('#management-panel'); p.hidden=false; const c=document.querySelector('#management-courses'); const b=document.createElement('button'); b.className='program-card'; c.append(b); const widths=[b.getBoundingClientRect().width,...Array.from(p.querySelectorAll('#management-back,#management-exit'),x=>x.getBoundingClientRect().width)]; b.remove(); p.hidden=true; return widths; }""")
             assert 0 < dimensions[0] <= 210, dimensions
             assert dimensions[1] == dimensions[2] and dimensions[1] > 0, dimensions
             page.locator('[data-lang=ar]').click()

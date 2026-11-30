@@ -43,6 +43,7 @@ async function endCloudSession() {
   }
   const destination = new URL(location.href);
   destination.searchParams.delete('view');
+  destination.searchParams.delete('handoff');
   location.replace(destination.href);
 }
 
@@ -717,7 +718,8 @@ async function enterRequestedView() {
     } catch { staff = null; instructorEntry(); }
     return;
   }
-  if (view === 'create') { createEntry(); return; }
+  if (view === 'home') { home();return; }
+  if (view === 'create') { if(loadGroupSession(profile.program)?.session){location.replace(groupGateUrl('poster',arabic?'ar':'he',profile.program).href);return;}createEntry(); return; }
   const group = loadGroupSession(window.posterProfile.program);
   if (group?.session && !group.bearer) {
     try {
@@ -725,8 +727,9 @@ async function enterRequestedView() {
       const poster = await posterRequest('load', { id: group.posterId }, access);
       await openPoster(poster, access, home);
       return;
-    } catch { clearGroupSession(window.posterProfile.program); }
+    } catch(error) { if(error.message==='denied')clearGroupSession(profile.program);else{resumeEntry();showError(error);return;} }
   }
+  if(profile.studentWorkspace?.sharedGroupCode){location.replace(groupGateUrl('poster',arabic?'ar':'he',profile.program).href);return;}
   home();
 }
 await enterRequestedView();

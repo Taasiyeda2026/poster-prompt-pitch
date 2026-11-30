@@ -51,8 +51,8 @@ def main():
                 failures.append(f'{path} -> {error}')
 
         sw = get('/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v27' not in sw:
-            failures.append('SW cache not v27')
+        if 'taasiyeda-poster-pilot-static-v28' not in sw:
+            failures.append('SW cache not v28')
         if "'/app/core/editor.js'" in sw or '"/app/core/editor.js"' in sw:
             failures.append('SW still hardcodes /app/ asset paths')
 
@@ -68,6 +68,10 @@ def main():
             expect(page.locator('#program-nav')).to_be_visible(timeout=15000)
             expect(page.locator('#management-toggle')).to_be_visible()
             expect(page.locator('#management-panel')).to_be_hidden()
+            expect(page.locator('#management-note')).to_have_count(0)
+            dimensions = page.evaluate("""() => { const p=document.querySelector('#management-panel'); p.hidden=false; const c=document.querySelector('#management-courses'); const b=document.createElement('button'); b.className='program-card'; c.append(b); const widths=[b.getBoundingClientRect().width,...Array.from(p.querySelectorAll('.management-actions button'),x=>x.getBoundingClientRect().width)]; b.remove(); p.hidden=true; return widths; }""")
+            assert 0 < dimensions[0] <= 210, dimensions
+            assert dimensions[1] == dimensions[2] and dimensions[1] > 0, dimensions
             page.locator('[data-lang=ar]').click()
             expect(page.locator('#management-toggle')).to_have_text('الإدارة')
             page.locator('[data-lang=he]').click()

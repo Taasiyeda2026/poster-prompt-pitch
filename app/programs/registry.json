@@ -9,7 +9,8 @@
     "name": "פרימיום",
     "profile": "premium.json",
     "returnPath": "/app/",
-    "publicEntry": true
+    "publicEntry": true,
+    "centralCloudEnabled": false
   },
   "biomimicry-elementary": {
     "name": "ביומימיקרי יסודי",

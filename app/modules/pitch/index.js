@@ -1,8 +1,7 @@
 import {
   validateContent,
-  createDraftStore,
-  posterFieldValues,
-  readPosterDraft,
+  createModuleStore,
+  modulePosterValues,
   labelFor,
   element,
 } from '../contract.js';
@@ -21,25 +20,12 @@ export async function mount(root, ctx) {
   const { program, language, content } = ctx;
   cloudApi = ctx.cloud || null;
   readOnly = Boolean(cloudApi?.readOnly);
-  draftStore = createDraftStore(program, 'pitch', program === 'spacetech' ? cloudApi?.posterId : null);
+  draftStore = createModuleStore(program, 'pitch', cloudApi);
 
-  let saved = null;
-  if (cloudApi?.readModule) {
-    try { saved = await cloudApi.readModule(); } catch { saved = null; }
-  }
-  if (!saved) {
-    const local = await draftStore.read();
-    saved = local?.state ?? null;
-  }
+  const saved = (await draftStore.read())?.state ?? null;
   localState = { roles: {}, sections: {}, ...(saved || {}) };
 
-  const posterDraft = program === 'spacetech' && cloudApi ? null : await readPosterDraft(program);
-  const posterValues = posterFieldValues(posterDraft);
-  if (cloudApi?.readPosterValues) {
-    try {
-      Object.assign(posterValues, await cloudApi.readPosterValues());
-    } catch { /* keep local */ }
-  }
+  const posterValues = await modulePosterValues(program, cloudApi);
 
   const sections = content?.sections?.length ? content.sections : null;
   const roles = content?.presenterRoles?.length ? content.presenterRoles : [
@@ -135,8 +121,7 @@ export async function mount(root, ctx) {
     const snapshot = serialize();
     if (!force && savedState === JSON.stringify(snapshot)) return true;
     pendingSave = (async () => {
-      await draftStore.write(snapshot);
-      if (cloudApi?.writeModule) await cloudApi.writeModule(snapshot);
+      if (await draftStore.write(snapshot) === false) throw new Error('Draft save failed');
       savedState = JSON.stringify(snapshot);
       return savedState === JSON.stringify(localState);
     })();

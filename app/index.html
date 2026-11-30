@@ -247,20 +247,35 @@ a.module-action:hover{background:#dceefa;filter:none}
 .module-action.is-disabled .icon,.module-action:disabled .icon{color:#8c98a4}
 .program-card .icon{width:52px;height:52px}.program-card .icon svg{width:48px;height:48px}
 </style>
+<style>
+.language-bar{align-items:center;gap:8px}
+#management-toggle,.management-actions button{font:inherit;font-size:13px;font-weight:700;min-height:38px;padding:6px 16px;border:1px solid #126579;border-radius:10px;background:#126579;color:#fff;cursor:pointer}
+#management-toggle:focus-visible,.management-actions button:focus-visible{outline:3px solid #7ad7ff;outline-offset:2px}
+#management-toggle:disabled{opacity:.65;cursor:wait}
+#management-panel[hidden],#student-panel[hidden]{display:none!important}
+#management-panel{text-align:center}
+.management-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.management-actions button.secondary{background:white;color:#126579}
+.management-note{font-size:13px;color:#52677b;line-height:1.6}
+#management-status{min-height:1.5em;color:#52677b}
+#management-courses{max-width:100%;margin:16px auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+</style>
 </head>
 <body>
 <main class="shell">
-  <div class="language-bar"><nav class="language-switch" aria-label="בחירת שפה"><button type="button" lang="he" data-lang="he" aria-pressed="true">עברית</button><button type="button" lang="ar" data-lang="ar" aria-pressed="false">العربية</button></nav></div>
-  <h1 class="brand">פוסטר חקר</h1>
+  <div class="language-bar"><nav class="language-switch" aria-label="בחירת שפה"><button type="button" lang="he" data-lang="he" aria-pressed="true">עברית</button><button type="button" lang="ar" data-lang="ar" aria-pressed="false">العربية</button></nav><button id="management-toggle" type="button">ניהול</button></div>
+  <div id="student-panel"><h1 class="brand">פוסטר חקר</h1>
   <p id="picker-status" role="status">טוען תוכניות…</p>
   <ul id="program-nav" class="program-list" hidden></ul>
   <section id="module-panel" class="module-panel" hidden aria-live="polite">
     <h2 id="module-panel-title" class="module-panel-title"></h2>
     <div id="module-row" class="module-row"></div>
-  </section>
+  </section></div>
+  <section id="management-panel" hidden><h1 id="management-heading">ניהול הפוסטרים שלי</h1><p id="management-status" role="status"></p><div id="management-courses"></div><p class="management-note" id="management-note"></p><div class="management-actions"><button id="management-back" type="button" class="secondary">חזרה לקורסים</button><button id="management-exit" type="button" class="secondary">יציאה</button></div></section>
 </main>
 <script type="module">
   import { appBasePath } from './core/base-path.js';
+  import { mountManagementHome } from './core/cloud/management-home.js';
 
   const PROGRAM_ORDER = [
     'spacetech',
@@ -425,6 +440,7 @@ a.module-action:hover{background:#dceefa;filter:none}
     }
   }
 
+  mountManagementHome({icons:PROGRAM_ICONS, getLanguage:()=>language});
   start();
 </script>
 </body>

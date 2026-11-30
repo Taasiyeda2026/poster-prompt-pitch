@@ -73,6 +73,7 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
     });
     const brand = element('div', { className: 'spacetech-header-brand' }, [logo, element('strong', { textContent: brandName })]);
     const nav = element('nav', { className: 'spacetech-header-nav', ariaLabel: copy.nav });
+    nav.dataset.moduleCount=String(modules.length);
     for (const id of modules) {
       const url = groupModuleUrl(id, language, program);
       const link = connect(element('a', { href: url.href }, linkContents(id, copy)), url);

@@ -6,6 +6,8 @@ import {
   saveGroupSession,
   moduleProgressSummary,
 } from './group-session.js';
+import { resolveStaffBearer } from './dashboard-login.js';
+import { retainLockedSession } from './retained-session.js';
 
 function hex(bytes) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -33,6 +35,7 @@ async function loadRuntime(program) {
 }
 
 async function rpc(runtime, action, params, access) {
+  if (access.bearer) access.bearer = await resolveStaffBearer(access.bearer);
   if (runtime.request) return runtime.request(action, params, access);
   const response = await fetch(`${runtime.url}/rest/v1/rpc/central_poster`, {
     method: 'POST',
@@ -78,6 +81,12 @@ export async function resumeWithCode(program, code) {
   saveGroupSession({
     program,
     posterId: poster.id,
+    retainLockedWork(onResume,getLanguage) {
+      return retainLockedSession({
+        program:access.program,posterId:poster.id,access,getLanguage,onResume,
+        request:(action,params,next)=>rpc(runtime,action,params,next),
+      });
+    },
     session,
     code: poster.code || code,
     title,
@@ -90,8 +99,9 @@ export async function resumeWithCode(program, code) {
   };
 }
 
-export async function bindExistingSession(program, { allowStaff = true } = {}) {
+export async function bindExistingSession(program, { allowStaff = true, requireStaff = false } = {}) {
   const staff = allowStaff ? loadStaffModuleContext(program) : null;
+  if(requireStaff&&!staff)throw new Error('login');
   const group = loadGroupSession(program);
   const context = staff || group;
   if (!context) return null;
@@ -127,6 +137,7 @@ export async function bindExistingSession(program, { allowStaff = true } = {}) {
 export function createModuleCloudApi({ runtime, access, poster, moduleId, readOnly = false }) {
   let revision = poster.revision;
   let state = normalizeState(poster.state);
+  const pendingWrites = new Map();
 
   async function refresh() {
     const loaded = await rpc(runtime, 'load', { id: poster.id }, access);
@@ -140,6 +151,7 @@ export function createModuleCloudApi({ runtime, access, poster, moduleId, readOn
     groupTitle: poster.title || state.values?.['poster-project'] || '',
     code: poster.code || '',
     readOnly,
+    sessionRequest(action) { return rpc(runtime,action,{id:poster.id},access); },
     progress: () => moduleProgressSummary(state.modules),
     async readModule() {
       await refresh();
@@ -154,24 +166,35 @@ export function createModuleCloudApi({ runtime, access, poster, moduleId, readOn
         ...(next.modules || {}),
         [moduleId]: { state: moduleState, updatedAt: new Date().toISOString() },
       };
-      const saved = await rpc(runtime, 'save', {
-        id: poster.id,
-        revision,
-        state: next,
-      }, access);
-      revision = saved.revision;
-      state = next;
-      if (!access.bearer) {
-        saveGroupSession({
-          program: access.program,
-          posterId: poster.id,
-          session: access.session,
-          code: poster.code,
-          title: next.values?.['poster-project'] || poster.title || '',
+      pendingWrites.set(moduleId, structuredClone(moduleState));
+      try {
+        const saved = await rpc(runtime, 'save', {
+          id: poster.id,
           revision,
-        });
+          state: next,
+        }, access);
+        revision = saved.revision;
+        state = next;
+        pendingWrites.delete(moduleId);
+        if (!access.bearer) {
+          saveGroupSession({
+            program: access.program,
+            posterId: poster.id,
+            session: access.session,
+            title: next.values?.['poster-project'] || poster.title || '',
+            revision,
+          });
+        }
+        return saved;
+      } catch (error) {
+        throw error;
       }
-      return saved;
+    },
+    async flushPending() {
+      for (const [id, snapshot] of pendingWrites) {
+        if (id === moduleId) await this.writeModule(snapshot);
+      }
+      return pendingWrites.size === 0;
     },
     async readPosterValues() {
       await refresh();

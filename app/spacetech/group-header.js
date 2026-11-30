@@ -12,6 +12,7 @@ const stylesheet = new URL('./group-header.css', import.meta.url).href;
 export function groupModuleUrl(moduleId, language, program = 'spacetech') {
   const url = new URL(moduleUrl(program, moduleId), location.href);
   url.searchParams.set('mode', 'cloud');
+  if(new URLSearchParams(location.search).get('actor')==='staff')url.searchParams.set('actor','staff');
   url.searchParams.set('lang', language);
   return url;
 }

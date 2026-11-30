@@ -13,20 +13,16 @@
 אין לחבר את סביבת הפיתוח למסד הנתונים הפעיל. לאחר בדיקת המיגרציה ואישור נפרד, יש לפרוס דרך תהליך ה-Supabase הקיים של הפרויקט:
 
 1. לוודא שמיגרציות הבסיס המרכזיות הוחלו בסדר הזמן: `20261128190000_central_posters.sql`, `20261128193000_central_poster_end_session.sql`, `20261129120000_central_poster_program_map_expansion.sql`, `20261129180000_spacetech_module_progress.sql` ו-`20261130210000_central_poster_rollout_guard.sql`.
-2. לאחר בדיקת כל המיגרציות הממתינות, להחיל את `supabase/migrations/20261130230000_deleted_activity_archive.sql` באמצעות:
-
-   ```sh
-   supabase db push --project-ref <project-ref>
-   ```
-
-   יש להשתמש במזהה הפרויקט הקיים שאושר; אין להכניס כתובת מסד נתונים או מפתח לקוד.
-3. לפרוס את הפונקציה לאחר המיגרציה:
+2. לפתוח את הפרויקט הקיים והמאושר ב־Supabase Dashboard, ולבחור `SQL Editor` ואז `New query`.
+3. להעתיק את **כל** תוכן הקובץ `supabase/migrations/20261130230000_deleted_activity_archive.sql`, לרבות `begin;` ו־`commit;`, לבדוק שזהו הפרויקט הנכון, ולהריץ פעם אחת. הקובץ מתבצע בעסקה אחת; במקרה שגיאה אין להמשיך לפריסת הפונקציה לפני בירור השגיאה. אין צורך למסור כתובת חיבור או מפתח.
+4. לוודא שהשאילתה הסתיימה בהצלחה ושקיימים הפונקציה `public.poster_activity_archive` והטריגר `capture_deleted_activity_posters` על `public.activities`. אין למחוק פעילות אמיתית לצורך בדיקה; בדיקות המחיקה נמצאות בקובץ הבדיקות המבודד.
+5. לפרוס את הפונקציה לאחר המיגרציה:
 
    ```sh
    supabase functions deploy poster-activity-archive-media --project-ref <project-ref>
    ```
 
-4. לפרסם את קובצי האתר דרך GitHub Pages רק לאחר מעבר הבדיקות ואישור הפריסה.
+6. לפרסם את קובצי האתר דרך GitHub Pages רק לאחר מעבר הבדיקות ואישור הפריסה.
 
 המיגרציה מסירה רק מפתחות זרים מעמודות `activity_id` בסכמות הפוסטרים; היא אינה מוחקת תוצרים, הגשות או קובצי מדיה. טריגר בדיקה מונע שיוך עתידי לפעילות שכבר נמחקה.
 

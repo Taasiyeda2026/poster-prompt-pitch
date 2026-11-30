@@ -1,9 +1,21 @@
 // In-memory, single-use handoff. No JWT in URL or storage.
-export function openManagement(program, language, token, win = window) {
-  if (!['spacetech', 'premium', 'rokhim-olam', 'biomimicry-elementary', 'biomimicry-middle'].includes(program)) throw new Error('denied');
+export function openManagement(program, language, token, win = window, archive = null) {
+  if (!['spacetech', 'premium', 'portzot-derech', 'rokhim-olam', 'biomimicry-elementary', 'biomimicry-middle', 'artificial-intelligence', 'applied-ai'].includes(program)) throw new Error('denied');
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), x=>x.toString(16).padStart(2,'0')).join('');
   const url = new URL('./'+program+'/', document.baseURI);
-  url.search = new URLSearchParams({mode:'cloud',view:'management',lang:language,handoff:nonce});
+  const params = new URLSearchParams({mode:'cloud',view:'management',lang:language,handoff:nonce});
+  if (archive) {
+    if (!/^[a-z0-9._:-]{1,128}$/i.test(archive.activityId ?? '') ||
+        !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(archive.posterId ?? '') ||
+        !['spacetech','central'].includes(archive.sourceSystem) ||
+        archive.program !== program || !['view','pdf'].includes(archive.mode)) throw new Error('invalid');
+    params.set('archiveActivity', archive.activityId);
+    params.set('archivePoster', archive.posterId);
+    params.set('archiveSource', archive.sourceSystem);
+    params.set('archiveProgram', archive.program);
+    params.set('archiveMode', archive.mode);
+  }
+  url.search = params;
   let child, timer;
   const cleanup = () => { win.removeEventListener('message', receive); clearTimeout(timer); };
   const receive = event => {
@@ -22,7 +34,7 @@ export function receiveManagement(win = window) {
   const url=new URL(win.location.href), nonce=url.searchParams.get('handoff');
   const parent=win.opener;
   if (!/^[a-f0-9]{64}$/.test(nonce||'') || !parent) return Promise.resolve(null);
-  const match = url.pathname.match(/^(.*\/app\/)(spacetech|premium|rokhim-olam|biomimicry-elementary|biomimicry-middle)\/(?:index\.html)?$/);
+  const match = url.pathname.match(/^(.*\/app\/)(spacetech|premium|portzot-derech|rokhim-olam|biomimicry-elementary|biomimicry-middle|artificial-intelligence|applied-ai)\/(?:index\.html)?$/);
   if (!match) return Promise.resolve(null);
   const base = match[1];
   try { if (![base,base+'index.html'].includes(parent.location.pathname) || parent.location.origin!==url.origin) return Promise.resolve(null); } catch { return Promise.resolve(null); }

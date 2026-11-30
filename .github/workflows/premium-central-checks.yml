@@ -60,7 +60,7 @@ jobs:
               assert r.status==204 and r.headers.get('Access-Control-Allow-Origin')==headers['Origin'],r.status
           with request('/functions/v1/central-poster-media?program=premium&id=00000000-0000-4000-8000-000000000000&image='+'a'*64,'GET') as r:
               assert r.status==403,r.status
-          for program in ('premium','spacetech','portzot-derech'):
+          for program in ('premium','spacetech','portzot-derech','rokhim-olam'):
               body=json.dumps({'p_action':'manage','p':{'program':program}}).encode()
               with request('/rest/v1/rpc/central_poster','POST',body,{'Content-Type':'application/json'}) as r:
                   assert r.status==200 and json.load(r).get('error')=='denied',r.status

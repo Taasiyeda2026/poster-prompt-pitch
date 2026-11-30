@@ -29,9 +29,9 @@ export function mountManagementHome({icons,getLanguage}){
     b.addEventListener('click',()=>{try{children.add(openManagement('spacetech',getLanguage(),token));}catch{status.textContent=L('יש לאפשר חלונות קופצים ולנסות שוב.','يرجى السماح بالنوافذ المنبثقة والمحاولة مجددًا.');}});
     courses.append(b);
   }
-  function leave(){
+  function leave(closeChildren=false){
     generation++;token=null;data=null;courses.replaceChildren();status.textContent='';panel.hidden=true;student.hidden=false;toggle.disabled=false;pending=false;
-    for(const child of children){try{child.close();}catch{}}children.clear();
+    if(closeChildren){for(const child of children){try{child.close();}catch{}}}children.clear();
   }
   toggle.addEventListener('click',async()=>{
     if(pending)return;
@@ -48,10 +48,10 @@ export function mountManagementHome({icons,getLanguage}){
     finally{if(current===generation){pending=false;toggle.disabled=false;}}
   });
   G('management-back').addEventListener('click',()=>{panel.hidden=true;student.hidden=false;});
-  G('management-exit').addEventListener('click',leave);
+  G('management-exit').addEventListener('click',()=>leave(true));
   let idle;const touch=()=>{clearTimeout(idle);idle=setTimeout(leave,15*60*1000);};
   for(const type of ['pointerdown','keydown'])window.addEventListener(type,touch,{passive:true});
-  window.addEventListener('pagehide',leave);
+  window.addEventListener('pagehide',()=>leave());
   document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',translate));
   translate();
 }

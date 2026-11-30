@@ -89,9 +89,16 @@ function mountBoxes(profile) {
 }
 
 function mountModuleLinks(program, profile) {
-  const cloud = new URLSearchParams(location.search).get('mode') === 'cloud';
+  const params = new URLSearchParams(location.search);
+  const cloud = params.get('mode') === 'cloud';
+  const linked = id => {
+    const url = new URL(modulePath(program, id), location.origin);
+    if (cloud) url.searchParams.set('mode', 'cloud');
+    if (['he','ar'].includes(params.get('lang'))) url.searchParams.set('lang', params.get('lang'));
+    return url.pathname + url.search;
+  };
   const preferred = profile.studentWorkspace?.modules
-    || enabledModules(profile).filter(id => id !== 'presentation');
+    || enabledModules(profile).filter(id => id !== 'presentation' || program === 'premium');
   const others = preferred.filter(id => id !== 'poster' && profile.modules?.[id]);
   const host = document.querySelector('.tb-acts');
   if (!host) return;
@@ -99,12 +106,12 @@ function mountModuleLinks(program, profile) {
   bar.setAttribute('aria-label', 'מודולים נוספים');
   const hub = element('a', {
     className: 'tbb sec',
-    href: modulePath(program, 'hub') + (cloud ? '?mode=cloud' : ''),
+    href: linked('hub'),
     textContent: 'מרחב העבודה',
   });
   bar.append(hub);
   for (const id of others) {
-    const href = modulePath(program, id) + (cloud ? '?mode=cloud' : '');
+    const href = linked(id);
     const link = element('a', {
       className: 'tbb sec',
       href,

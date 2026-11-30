@@ -1,8 +1,8 @@
 // In-memory, single-use handoff. No JWT in URL or storage.
 export function openManagement(program, language, token, win = window) {
-  if (program !== 'spacetech') throw new Error('denied');
+  if (!['spacetech', 'premium'].includes(program)) throw new Error('denied');
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), x=>x.toString(16).padStart(2,'0')).join('');
-  const url = new URL('./spacetech/', document.baseURI);
+  const url = new URL('./'+program+'/', document.baseURI);
   url.search = new URLSearchParams({mode:'cloud',view:'management',lang:language,handoff:nonce});
   let child, timer;
   const cleanup = () => { win.removeEventListener('message', receive); clearTimeout(timer); };
@@ -22,7 +22,9 @@ export function receiveManagement(win = window) {
   const url=new URL(win.location.href), nonce=url.searchParams.get('handoff');
   const parent=win.opener;
   if (!/^[a-f0-9]{64}$/.test(nonce||'') || !parent) return Promise.resolve(null);
-  const base=url.pathname.replace(/spacetech\/(?:index\.html)?$/,'');
+  const match = url.pathname.match(/^(.*\/app\/)(spacetech|premium)\/(?:index\.html)?$/);
+  if (!match) return Promise.resolve(null);
+  const base = match[1];
   try { if (![base,base+'index.html'].includes(parent.location.pathname) || parent.location.origin!==url.origin) return Promise.resolve(null); } catch { return Promise.resolve(null); }
   url.searchParams.delete('handoff');win.history.replaceState(null,'',url);
   return new Promise(resolve=>{

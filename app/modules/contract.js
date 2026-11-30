@@ -99,6 +99,32 @@ export function createDraftStore(program, moduleId, posterId) {
   };
 }
 
+// Never fall back to device-wide drafts when a group or staff session is active.
+export function createModuleStore(program, moduleId, cloud) {
+  if (!cloud) return createDraftStore(program, moduleId);
+  let pending = Promise.resolve();
+  return {
+    async read() {
+      const state = await cloud.readModule();
+      return state == null ? null : { state };
+    },
+    write(state) {
+      if (cloud.readOnly) return Promise.reject(new Error('Read-only poster'));
+      const snapshot = structuredClone(state);
+      const write = pending.then(async () => {
+        await cloud.writeModule(snapshot);
+        return true;
+      });
+      pending = write.catch(() => {});
+      return write;
+    },
+  };
+}
+
+export async function modulePosterValues(program, cloud) {
+  return cloud ? (await cloud.readPosterValues()) ?? {} : posterFieldValues(await readPosterDraft(program));
+}
+
 export async function readPosterDraft(program) {
   await import('../core/drafts.js');
   const draft = await window.posterDrafts.read(`${program}:synthetic`);

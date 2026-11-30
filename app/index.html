@@ -277,7 +277,7 @@ a.module-action:hover{background:#dceefa;filter:none}
 </main>
 <script type="module">
   import { appBasePath } from './core/base-path.js';
-  import { mountManagementHome } from './core/cloud/management-home.js?v=28';
+  import { mountManagementHome } from './core/cloud/management-home.js?v=30';
 
   const PROGRAM_ORDER = [
     'spacetech',
@@ -351,14 +351,15 @@ a.module-action:hover{background:#dceefa;filter:none}
       name: entry.name,
       modules: profile.modules ?? {},
       publicEntry: entry.publicEntry === true,
+      centralCloudEnabled: entry.centralCloudEnabled === true,
     };
   }
 
-  function moduleHref(base, program, moduleId) {
+  function moduleHref(base, program, moduleId, centralCloudEnabled = false) {
     const path = moduleId === 'poster' ? base + program + '/' : base + program + '/' + moduleId + '/';
     const url = new URL(path, location.href);
     url.searchParams.set('lang', language);
-    if (program === 'spacetech' && moduleId !== 'presentation') url.searchParams.set('mode', 'cloud');
+    if ((program === 'spacetech' && moduleId !== 'presentation') || centralCloudEnabled) url.searchParams.set('mode', 'cloud');
     return url.href;
   }
 
@@ -373,7 +374,7 @@ a.module-action:hover{background:#dceefa;filter:none}
       if (enabled) {
         const link = document.createElement('a');
         link.className = 'module-action deep-link';
-        link.href = moduleHref(base, item.program, option.id);
+        link.href = moduleHref(base, item.program, option.id, item.centralCloudEnabled);
         link.innerHTML = `<span class="icon">${MODULE_ICONS[option.id]}</span><span>${moduleName(option)}</span>`;
         row.append(link);
       } else {

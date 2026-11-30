@@ -28,7 +28,7 @@ function studentModules(profile) {
   const enabled = new Set(enabledModules(profile));
   const ordered = preferred.filter(id => enabled.has(id));
   for (const id of enabledModules(profile)) {
-    if (!ordered.includes(id) && id !== 'presentation') ordered.push(id);
+    if (!ordered.includes(id) && (id !== 'presentation' || profile.program === 'premium')) ordered.push(id);
   }
   return ordered;
 }
@@ -208,6 +208,10 @@ async function start() {
       location.replace(groupModuleUrl(requested, language).href);
       return;
     }
+    if (program !== 'spacetech' && studentModules(profile).includes(requested)) {
+      location.replace(moduleHref(program, requested, language, true));
+      return;
+    }
     if (program === 'spacetech') {
       originalHeader.hidden = true;
       groupHeader = mountGroupHeader({ before: main, active: 'hub', language });
@@ -241,7 +245,7 @@ async function start() {
     renderLogin(main, {
       language,
       compact: program === 'spacetech',
-      createUrl: program === 'spacetech' ? (() => { const url = groupModuleUrl('poster', language); url.searchParams.set('view', 'create'); return url.href; })() : null,
+      createUrl: profile.modules?.poster ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true), location.origin); url.searchParams.set('view', 'create'); return url.href; })() : null,
       errorText,
       async onSubmit(code) {
         try {

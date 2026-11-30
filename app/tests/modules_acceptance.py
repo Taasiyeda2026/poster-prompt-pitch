@@ -61,8 +61,8 @@ def main():
 
             page.goto(f'{base}/premium/')
             expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=15000)
-            expect(page.locator('.poster-module-links a')).to_have_count(4)
-            lines.append('PASS premium poster shows hub + research/prompt/pitch links')
+            expect(page.locator('.poster-module-links a')).to_have_count(5)
+            lines.append('PASS premium poster shows hub + research/prompt/pitch/presentation links')
 
             page.goto(f'{base}/spacetech/hub/')
             expect(page.locator('html')).to_have_attribute('data-ready', 'true', timeout=15000)

@@ -177,6 +177,28 @@ async function start() {
     }
     students.prepend(section);
   }
+  if(profile.exhibitionLayout){
+    document.documentElement.dataset.posterLayout='exhibition';
+    const poster=document.getElementById('poster');
+    document.getElementById('short-desc-box').hidden=false;
+    if(profile.fixedSubtitle){
+      document.getElementById('short-desc').value=profile.fixedSubtitle;
+    }
+    if(profile.independentImages){
+      for(const id of ['image-box-1','image-box-2'])poster.append(document.getElementById(id));
+      document.getElementById('img-pair').hidden=true;
+    }
+    for(const [i,id] of ['main-image-box','image-box-1','image-box-2'].entries()){
+      const item=document.getElementById(id),caption=element('div',{className:'exhibition-image-caption',textContent:profile.imageLabels[i]});
+      item.append(caption);
+      const note=item.querySelector('.iph small');if(note)note.hidden=true;
+    }
+    for(const heading of profile.sectionHeadings??[]){
+      const banner=element('div',{className:'exhibition-section-heading',textContent:heading.he});
+      Object.assign(banner.style,{left:heading.left+'px',top:heading.top+'px',width:heading.width+'px',height:heading.height+'px'});
+      poster.append(banner);
+    }
+  }
   mountModuleLinks(program, profile);
   await loadScript('core/drafts.js');
   await loadScript('core/editor.js');

@@ -16,6 +16,7 @@ function linkFor(program, id, language, cloud) {
     const url = new URL(modulePath(program, 'poster'), location.origin);
     if (language === 'ar') url.searchParams.set('lang', 'ar');
     if (cloud) url.searchParams.set('mode', 'cloud');
+    if(new URLSearchParams(location.search).get('actor')==='staff')url.searchParams.set('actor','staff');
     return url.pathname + url.search;
   }
   const path = modulePath(program, id);

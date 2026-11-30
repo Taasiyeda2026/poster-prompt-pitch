@@ -140,10 +140,10 @@ async function start() {
   };
 
   const mounted = await impl.mount(main, ctx);
-  if (program === 'spacetech' && moduleId === 'pitch' && studentGroup) {
+  if (studentGroup && ((program === 'spacetech' && moduleId === 'pitch') || (program !== 'spacetech' && profile.studentWorkspace?.sharedGroupCode))) {
     const { mountGroupHeader } = await import('../spacetech/group-header.js');
     shellRoot.querySelector('.module-shell-header')?.remove();
-    mountGroupHeader({ before: main, active: 'pitch', language, flush: mounted?.flush });
+    mountGroupHeader({ before: main, active: moduleId, language, flush: mounted?.flush,program,brandName:profile.brand.title.split('|')[0].trim(),modules:profile.studentWorkspace?.modules?.filter(id=>profile.modules?.[id]) });
   }
   document.documentElement.dataset.ready = 'true';
 

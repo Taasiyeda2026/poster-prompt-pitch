@@ -445,7 +445,7 @@ function renderManagement(data, previous = null) {
           const progress = moduleProgressSummary(poster.modules || {});
           const moduleBar = element('div', '', card);
           moduleBar.className = 'pm-module-progress';
-          for (const [moduleId, label] of [['research', 'חקר'], ['prompt', 'פרומפט'], ['pitch', 'פיץ׳']]) {
+          for (const [moduleId, label] of [['research', 'חקר'], ['prompt', 'פרומפט'], ['pitch', 'פיץ׳'], ...(profile.program==='rokhim-olam'?[['presentation','פרזנטציה']]:[])]) {
             if (!window.posterProfile.modules?.[moduleId]) continue;
             const mark = progress[moduleId] ? '●' : '○';
             const moduleBtn = button(`${mark} ${t(label)}`, () => {

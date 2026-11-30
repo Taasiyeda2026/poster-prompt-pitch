@@ -34,6 +34,9 @@ begin
 end $$;
 revoke all on function public.central_poster_school_logo(text,jsonb) from public, anon, authenticated;
 grant execute on function public.central_poster_school_logo(text,jsonb) to authenticated;
+-- The earlier unused progress RPC checked only whether any active session existed.
+-- Progress is already available through the authorized load/manage contract.
+revoke all on function public.central_poster_module_progress(uuid,text) from public, anon, authenticated;
 -- Keep session revocation callable even when a rollout is switched off.
 notify pgrst,'reload schema';
 commit;

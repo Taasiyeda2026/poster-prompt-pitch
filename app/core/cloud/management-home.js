@@ -15,18 +15,41 @@ export function mountManagementHome({icons,getLanguage}){
     G('management-exit').textContent=L('יציאה','خروج');
     if(data) render();
   }
+  async function centralScope(bearer) {
+    const response = await fetch('programs/registry.json', {cache:'no-store'});
+    if (!response.ok) throw Error('network');
+    const registry = await response.json();
+    if (registry.premium?.centralCloudEnabled !== true) return null;
+    const runtimeResponse = await fetch('cloud-runtime.json', {cache:'no-store'});
+    if (!runtimeResponse.ok) throw Error('network');
+    const runtime = await runtimeResponse.json();
+    const project = new URL(runtime.url);
+    if (project.protocol !== 'https:' && !(project.protocol === 'http:' && ['localhost','127.0.0.1'].includes(project.hostname))) throw Error('denied');
+    const result = await fetch(new URL('/rest/v1/rpc/central_poster', project), {
+      method:'POST', cache:'no-store', signal:AbortSignal.timeout(20000),
+      headers:{apikey:runtime.publishableKey, Authorization:'Bearer '+bearer,'Content-Type':'application/json'},
+      body:JSON.stringify({p_action:'manage',p:{program:'premium'}})
+    });
+    if (!result.ok) throw Error('network');
+    const scoped = await result.json();
+    if (scoped?.error || !Array.isArray(scoped?.activities)) throw Error('denied');
+    return {program:'premium', ...scoped};
+  }
   function render(){
     courses.replaceChildren();
-    const allowed=data.admin===true||data.activities.length>0;
-    status.textContent=allowed?String(data.name||''):L('אין פעילויות משויכות בקורסים הזמינים לניהול.','لا توجد أنشطة مرتبطة بك في البرامج المتاحة للإدارة.');
-    if(!allowed)return;
-    const b=document.createElement('button');b.type='button';b.className='program-card';b.dataset.program='spacetech';
-    const icon=document.createElement('span');icon.className='icon';icon.innerHTML=icons.spacetech;
-    const label=document.createElement('span');label.className='label';label.textContent=L('טכנולוגיות החלל','تكنولوجيا الفضاء');
-    const count=document.createElement('span');count.textContent=data.activities.length+' '+L('פעילויות','أنشطة');
-    b.append(icon,label,count);
-    b.addEventListener('click',()=>{try{children.add(openManagement('spacetech',getLanguage(),token));}catch{status.textContent=L('יש לאפשר חלונות קופצים ולנסות שוב.','يرجى السماح بالنوافذ المنبثقة والمحاولة مجددًا.');}});
-    courses.append(b);
+    const allowed=data.scopes.filter(scope=>scope.admin===true||scope.activities.length>0);
+    status.textContent=allowed.length?String(data.scopes[0]?.name||''):L('אין פעילויות משויכות בקורסים הזמינים לניהול.','لا توجد أنشطة مرتبطة بك في البرامج المتاحة للإدارة.');
+    if(data.premiumUnavailable) status.textContent += L(' · ניהול פרימיום אינו זמין כרגע.',' · إدارة بريميوم غير متاحة الآن.');
+    for(const scope of allowed){
+      const program=scope.program;
+      const b=document.createElement('button');b.type='button';b.className='program-card';b.dataset.program=program;
+      const icon=document.createElement('span');icon.className='icon';icon.innerHTML=icons[program];
+      const label=document.createElement('span');label.className='label';label.textContent=program==='premium'?L('פרימיום','ريادة الأعمال – بريميوم'):L('טכנולוגיות החלל','تكنولوجيا الفضاء');
+      const count=document.createElement('span');count.textContent=scope.activities.length+' '+L('פעילויות','أنشطة');
+      b.append(icon,label,count);
+      b.addEventListener('click',()=>{try{children.add(openManagement(program,getLanguage(),token));}catch{status.textContent=L('יש לאפשר חלונות קופצים ולנסות שוב.','يرجى السماح بالنوافذ المنبثقة والمحاولة مجددًا.');}});
+      courses.append(b);
+    }
   }
   function leave(closeChildren=false){
     generation++;token=null;data=null;courses.replaceChildren();status.textContent='';panel.hidden=true;student.hidden=false;toggle.disabled=false;pending=false;
@@ -42,7 +65,10 @@ export function mountManagementHome({icons,getLanguage}){
       const scoped=await posterRequest('manage',{}, {bearer:next});
       if(!Array.isArray(scoped?.activities))throw Error('denied');
       if(current!==generation)return;
-      token=next;data=scoped;student.hidden=true;panel.hidden=false;render();
+      let premium=null, premiumUnavailable=false;
+      try { premium=await centralScope(next); } catch { premiumUnavailable=true; }
+      if(current!==generation)return;
+      token=next;data={scopes:[{...scoped,program:'spacetech'},...(premium?[premium]:[])],premiumUnavailable};student.hidden=true;panel.hidden=false;render();
     }catch{if(current!==generation)return;student.hidden=true;panel.hidden=false;status.textContent=L('לא ניתן להשלים את ההתחברות. יש לנסות שוב או לאפשר חלון קופץ.','تعذّر تسجيل الدخول. حاول مجددًا أو اسمح بالنوافذ المنبثقة.');}
     finally{if(current===generation){pending=false;toggle.disabled=false;}}
   });

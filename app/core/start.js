@@ -1,4 +1,4 @@
-import { parseAppRoute, serviceWorkerScope, serviceWorkerUrl } from './base-path.js';
+import { applyCourseUiTheme, parseAppRoute, serviceWorkerScope, serviceWorkerUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath } from '../modules/contract.js';
 
 const status = document.getElementById('pilot-status');
@@ -142,6 +142,7 @@ async function start() {
   }
   window.posterProfile = profile;
   document.documentElement.dataset.program = program;
+  await applyCourseUiTheme(profile);
   const { brand, theme } = profile;
   document.title = brand.title;
   document.querySelector('.tb-brand strong').textContent = brand.title;

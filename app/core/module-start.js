@@ -1,4 +1,5 @@
 import {
+  applyCourseUiTheme,
   moduleUrl,
   parseAppRoute,
   serviceWorkerScope,
@@ -56,6 +57,7 @@ async function start() {
     return;
   }
   const profile = await readJson('programs/' + entry.profile);
+  await applyCourseUiTheme(profile);
   if (!profile.modules?.[moduleId]) {
     status.textContent = 'המודול אינו מופעל בתוכנית.';
     return;

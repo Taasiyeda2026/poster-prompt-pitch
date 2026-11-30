@@ -80,6 +80,12 @@ def main():
             assert page.locator('a.deep-link[href*="biomimicry"]').count() == 0
             assert page.locator('a.deep-link[href*="portzot"]').count() == 0
 
+            page.locator('.program-card[data-program="rokhim-olam"]').click()
+            links = page.locator('#module-row a.deep-link')
+            expect(links).to_have_count(3)
+            for url in links.evaluate_all("(nodes)=>nodes.map(n=>n.href)"):
+                assert '/rokhim-olam/' in url and 'mode=cloud' in url, url
+
             registry = json.loads(get('/programs/registry.json')[1])
             for program in registry:
                 if program == 'spacetech':

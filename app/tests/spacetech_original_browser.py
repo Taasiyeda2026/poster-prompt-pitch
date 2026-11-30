@@ -22,6 +22,9 @@ def capture(browser, area, language, width, side):
     page.goto(routes[side][area])
     if area == "poster":
         page.evaluate("posterEditor.open()")
+        if side == "central":
+            assert page.locator("#poster").evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(255, 255, 255)"
+            page.evaluate("selectPosterBackground('bg1')")
         if language == "ar":
             page.locator("#poster-editor-language").click()
         page.evaluate("""() => {

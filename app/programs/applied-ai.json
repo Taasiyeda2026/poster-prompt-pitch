@@ -26,5 +26,52 @@
   "gaps": [
     "No dedicated poster/editor site or question bank for gefen 53819 (יישומי AI ברפואה ובחקלאות)",
     "No modules (research/prompt/pitch) located in audited repos"
+  ],
+  "backgrounds": [
+    {
+      "id": "shared-bg38",
+      "version": "96e652d05565a75471311bf0c70c89a5a46992de",
+      "image": "assets/poster-background-uploads/bg38.webp",
+      "thumb": "assets/poster-background-uploads/bg38.webp",
+      "legacyVersion": "96e652d05565a75471311bf0c70c89a5a46992de",
+      "retired": false,
+      "versions": [
+        {
+          "version": "96e652d05565a75471311bf0c70c89a5a46992de",
+          "image": "assets/poster-background-uploads/bg38.webp",
+          "thumb": "assets/poster-background-uploads/bg38.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg39",
+      "version": "34b5688e6ec8f837a7e364834631e2fed4a0ef20",
+      "image": "assets/poster-background-uploads/bg39.webp",
+      "thumb": "assets/poster-background-uploads/bg39.webp",
+      "legacyVersion": "34b5688e6ec8f837a7e364834631e2fed4a0ef20",
+      "retired": false,
+      "versions": [
+        {
+          "version": "34b5688e6ec8f837a7e364834631e2fed4a0ef20",
+          "image": "assets/poster-background-uploads/bg39.webp",
+          "thumb": "assets/poster-background-uploads/bg39.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg40",
+      "version": "a416b20e9ac296d32b78c3229cfbf3a64d070627",
+      "image": "assets/poster-background-uploads/bg40.webp",
+      "thumb": "assets/poster-background-uploads/bg40.webp",
+      "legacyVersion": "a416b20e9ac296d32b78c3229cfbf3a64d070627",
+      "retired": false,
+      "versions": [
+        {
+          "version": "a416b20e9ac296d32b78c3229cfbf3a64d070627",
+          "image": "assets/poster-background-uploads/bg40.webp",
+          "thumb": "assets/poster-background-uploads/bg40.webp"
+        }
+      ]
+    }
   ]
 }

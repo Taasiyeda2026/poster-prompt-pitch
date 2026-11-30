@@ -72,23 +72,25 @@ function applyEditorLanguage() {
   document.fonts?.ready.then(()=>{autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();});
 }
 
-const approvedBackgrounds = posterProfile.backgrounds;
-let selectedBackgroundId = approvedBackgrounds.find(e=>!e.retired)?.id || '';
+const approvedBackgrounds = posterProfile.backgrounds || [];
+let selectedBackgroundId = '';
 let selectedBackgroundVersion = null;
 function backgroundVersion(entry, version){return version ? entry?.versions.find(v=>v.version===version) : entry;}
 let backgroundReady = Promise.resolve(false);
 function selectPosterBackground(id, persist = false, version = null) {
-  const source = id ? approvedBackgrounds.find(item => item.id === id) : approvedBackgrounds.find(item=>!item.retired);
+  const source = id ? approvedBackgrounds.find(item => item.id === id) : null;
   const entry = backgroundVersion(source, version);
-  selectedBackgroundId = id || source?.id || '';
+  selectedBackgroundId = id || '';
   selectedBackgroundVersion = version || entry?.version || null;
   const img = G('approved-bg-image');
 
   G('poster').classList.toggle('approved-background', Boolean(entry));
-  qs('#poster-background-gallery button').forEach(btn => {const saved=btn.dataset.savedBackgroundId;const item=approvedBackgrounds.find(e=>e.id===(saved||btn.dataset.backgroundId));const version=saved?btn.dataset.backgroundVersion:item?.version;const current=item?.id===selectedBackgroundId&&version===selectedBackgroundVersion;btn.setAttribute('aria-pressed',String(current));if(saved)btn.hidden=!current;});
+  G('poster').classList.toggle('white-background', !selectedBackgroundId);
+  qs('#poster-background-gallery button').forEach(btn => {const saved=btn.dataset.savedBackgroundId;const item=approvedBackgrounds.find(e=>e.id===(saved||btn.dataset.backgroundId));const version=saved?btn.dataset.backgroundVersion:item?.version;const current=btn.dataset.backgroundId===''?!selectedBackgroundId:item?.id===selectedBackgroundId&&version===selectedBackgroundVersion;btn.setAttribute('aria-pressed',String(current));if(saved)btn.hidden=!current;});
   G('poster-background-status').textContent = '';
   if (!entry) {
     img.removeAttribute('src');
+    if (!selectedBackgroundId) { backgroundReady = Promise.resolve(true); if (persist) scheduleAutosave(); return backgroundReady; }
     G('poster-background-status').textContent = BG_ARABIC() ? 'الخلفيات غير متاحة الآن.' : 'הרקעים אינם זמינים כרגע.';
     backgroundReady = Promise.resolve(false);
     return backgroundReady;
@@ -109,11 +111,12 @@ function renderBackgroundGallery() {
   const gallery = G('poster-background-gallery');
   gallery.replaceChildren();
   G('poster-background-label').textContent = BG_ARABIC() ? 'اختيار خلفية الملصق' : 'בחירת רקע לפוסטר';
+  const white=document.createElement('button');white.type='button';white.dataset.backgroundId='';const swatch=document.createElement('span');swatch.className='white-swatch';const whiteLabel=document.createElement('span');whiteLabel.textContent=BG_ARABIC()?'خلفية بيضاء':'רקע לבן';white.append(swatch,whiteLabel);white.addEventListener('click',()=>selectPosterBackground('',true));gallery.append(white);
   approvedBackgrounds.filter(entry=>!entry.retired).forEach((entry, i) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.backgroundId = entry.id;
-    const label = (BG_ARABIC() ? 'خلفية ' : 'רקע ') + entry.id.replace(/^bg(?=\d+$)/,'');
+    const label = (BG_ARABIC() ? 'خلفية ' : 'רקע ') + entry.id.replace(/^(?:shared-)?bg(?=\d+$)/,'');
     btn.title = label;
     btn.setAttribute('aria-label', label);
     const thumb = document.createElement('img');

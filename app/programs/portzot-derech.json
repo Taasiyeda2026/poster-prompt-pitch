@@ -582,5 +582,382 @@
     "Per-school questions_config override in poster_schools merges at runtime — not captured in static profile",
     "app/digital product question sets are empty in source; only physical flow fully sourced",
     "pitch_questions table may override pitch copy per deployment"
+  ],
+  "backgrounds": [
+    {
+      "id": "shared-bg14",
+      "version": "7df614c25276ec25208b58c7bcb5b7010f04b56c",
+      "image": "assets/poster-background-uploads/bg14.webp",
+      "thumb": "assets/poster-background-uploads/bg14.webp",
+      "legacyVersion": "7df614c25276ec25208b58c7bcb5b7010f04b56c",
+      "retired": false,
+      "versions": [
+        {
+          "version": "7df614c25276ec25208b58c7bcb5b7010f04b56c",
+          "image": "assets/poster-background-uploads/bg14.webp",
+          "thumb": "assets/poster-background-uploads/bg14.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg15",
+      "version": "c494c5e7db94a46988054846d45d0ca94e0ef548",
+      "image": "assets/poster-background-uploads/bg15.webp",
+      "thumb": "assets/poster-background-uploads/bg15.webp",
+      "legacyVersion": "c494c5e7db94a46988054846d45d0ca94e0ef548",
+      "retired": false,
+      "versions": [
+        {
+          "version": "c494c5e7db94a46988054846d45d0ca94e0ef548",
+          "image": "assets/poster-background-uploads/bg15.webp",
+          "thumb": "assets/poster-background-uploads/bg15.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg16",
+      "version": "3a92ec7043485b56aea57bd914b2282c96b92019",
+      "image": "assets/poster-background-uploads/bg16.webp",
+      "thumb": "assets/poster-background-uploads/bg16.webp",
+      "legacyVersion": "3a92ec7043485b56aea57bd914b2282c96b92019",
+      "retired": false,
+      "versions": [
+        {
+          "version": "3a92ec7043485b56aea57bd914b2282c96b92019",
+          "image": "assets/poster-background-uploads/bg16.webp",
+          "thumb": "assets/poster-background-uploads/bg16.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg17",
+      "version": "d4bf34fbb1a92fbae49243931f708c06f4425ec9",
+      "image": "assets/poster-background-uploads/bg17.webp",
+      "thumb": "assets/poster-background-uploads/bg17.webp",
+      "legacyVersion": "d4bf34fbb1a92fbae49243931f708c06f4425ec9",
+      "retired": false,
+      "versions": [
+        {
+          "version": "d4bf34fbb1a92fbae49243931f708c06f4425ec9",
+          "image": "assets/poster-background-uploads/bg17.webp",
+          "thumb": "assets/poster-background-uploads/bg17.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg18",
+      "version": "902710f874ccd5926d6796f80760a1ccc33d5ac4",
+      "image": "assets/poster-background-uploads/bg18.webp",
+      "thumb": "assets/poster-background-uploads/bg18.webp",
+      "legacyVersion": "902710f874ccd5926d6796f80760a1ccc33d5ac4",
+      "retired": false,
+      "versions": [
+        {
+          "version": "902710f874ccd5926d6796f80760a1ccc33d5ac4",
+          "image": "assets/poster-background-uploads/bg18.webp",
+          "thumb": "assets/poster-background-uploads/bg18.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg19",
+      "version": "85ffd1a5337b5b76e1d940dec259c7e6ef591846",
+      "image": "assets/poster-background-uploads/bg19.webp",
+      "thumb": "assets/poster-background-uploads/bg19.webp",
+      "legacyVersion": "85ffd1a5337b5b76e1d940dec259c7e6ef591846",
+      "retired": false,
+      "versions": [
+        {
+          "version": "85ffd1a5337b5b76e1d940dec259c7e6ef591846",
+          "image": "assets/poster-background-uploads/bg19.webp",
+          "thumb": "assets/poster-background-uploads/bg19.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg20",
+      "version": "28d0c647eaee5a3cdf4ffde73224db07d0c576a9",
+      "image": "assets/poster-background-uploads/bg20.webp",
+      "thumb": "assets/poster-background-uploads/bg20.webp",
+      "legacyVersion": "28d0c647eaee5a3cdf4ffde73224db07d0c576a9",
+      "retired": false,
+      "versions": [
+        {
+          "version": "28d0c647eaee5a3cdf4ffde73224db07d0c576a9",
+          "image": "assets/poster-background-uploads/bg20.webp",
+          "thumb": "assets/poster-background-uploads/bg20.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg21",
+      "version": "8a7ee521488b5f623b7a0ff9f8c25f4318d73291",
+      "image": "assets/poster-background-uploads/bg21.webp",
+      "thumb": "assets/poster-background-uploads/bg21.webp",
+      "legacyVersion": "8a7ee521488b5f623b7a0ff9f8c25f4318d73291",
+      "retired": false,
+      "versions": [
+        {
+          "version": "8a7ee521488b5f623b7a0ff9f8c25f4318d73291",
+          "image": "assets/poster-background-uploads/bg21.webp",
+          "thumb": "assets/poster-background-uploads/bg21.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg22",
+      "version": "43a4adabc944320ddb1e4afda6d634e95b45702e",
+      "image": "assets/poster-background-uploads/bg22.webp",
+      "thumb": "assets/poster-background-uploads/bg22.webp",
+      "legacyVersion": "43a4adabc944320ddb1e4afda6d634e95b45702e",
+      "retired": false,
+      "versions": [
+        {
+          "version": "43a4adabc944320ddb1e4afda6d634e95b45702e",
+          "image": "assets/poster-background-uploads/bg22.webp",
+          "thumb": "assets/poster-background-uploads/bg22.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg23",
+      "version": "e192da61fe983278bc86093723f610690da8aab1",
+      "image": "assets/poster-background-uploads/bg23.webp",
+      "thumb": "assets/poster-background-uploads/bg23.webp",
+      "legacyVersion": "e192da61fe983278bc86093723f610690da8aab1",
+      "retired": false,
+      "versions": [
+        {
+          "version": "e192da61fe983278bc86093723f610690da8aab1",
+          "image": "assets/poster-background-uploads/bg23.webp",
+          "thumb": "assets/poster-background-uploads/bg23.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg24",
+      "version": "35251e4a3c5016db70dbac6019e948c08680692b",
+      "image": "assets/poster-background-uploads/bg24.webp",
+      "thumb": "assets/poster-background-uploads/bg24.webp",
+      "legacyVersion": "35251e4a3c5016db70dbac6019e948c08680692b",
+      "retired": false,
+      "versions": [
+        {
+          "version": "35251e4a3c5016db70dbac6019e948c08680692b",
+          "image": "assets/poster-background-uploads/bg24.webp",
+          "thumb": "assets/poster-background-uploads/bg24.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg25",
+      "version": "20cdad8e6b55ad40870568f0b4ea895f85d0d9d4",
+      "image": "assets/poster-background-uploads/bg25.webp",
+      "thumb": "assets/poster-background-uploads/bg25.webp",
+      "legacyVersion": "20cdad8e6b55ad40870568f0b4ea895f85d0d9d4",
+      "retired": false,
+      "versions": [
+        {
+          "version": "20cdad8e6b55ad40870568f0b4ea895f85d0d9d4",
+          "image": "assets/poster-background-uploads/bg25.webp",
+          "thumb": "assets/poster-background-uploads/bg25.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg26",
+      "version": "6860620b01b0e3ffa60254fb5e141c8f005d270b",
+      "image": "assets/poster-background-uploads/bg26.webp",
+      "thumb": "assets/poster-background-uploads/bg26.webp",
+      "legacyVersion": "6860620b01b0e3ffa60254fb5e141c8f005d270b",
+      "retired": false,
+      "versions": [
+        {
+          "version": "6860620b01b0e3ffa60254fb5e141c8f005d270b",
+          "image": "assets/poster-background-uploads/bg26.webp",
+          "thumb": "assets/poster-background-uploads/bg26.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg27",
+      "version": "19d9edf74d33b4df623a829a8ad1a5ddf034bf43",
+      "image": "assets/poster-background-uploads/bg27.webp",
+      "thumb": "assets/poster-background-uploads/bg27.webp",
+      "legacyVersion": "19d9edf74d33b4df623a829a8ad1a5ddf034bf43",
+      "retired": false,
+      "versions": [
+        {
+          "version": "19d9edf74d33b4df623a829a8ad1a5ddf034bf43",
+          "image": "assets/poster-background-uploads/bg27.webp",
+          "thumb": "assets/poster-background-uploads/bg27.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg28",
+      "version": "9ef9d8987a560dfe2c05c3ff5d40f30578fee355",
+      "image": "assets/poster-background-uploads/bg28.webp",
+      "thumb": "assets/poster-background-uploads/bg28.webp",
+      "legacyVersion": "9ef9d8987a560dfe2c05c3ff5d40f30578fee355",
+      "retired": false,
+      "versions": [
+        {
+          "version": "9ef9d8987a560dfe2c05c3ff5d40f30578fee355",
+          "image": "assets/poster-background-uploads/bg28.webp",
+          "thumb": "assets/poster-background-uploads/bg28.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg29",
+      "version": "5716e32c8959be46d5a480013b4fc6e9f9c222d0",
+      "image": "assets/poster-background-uploads/bg29.webp",
+      "thumb": "assets/poster-background-uploads/bg29.webp",
+      "legacyVersion": "5716e32c8959be46d5a480013b4fc6e9f9c222d0",
+      "retired": false,
+      "versions": [
+        {
+          "version": "5716e32c8959be46d5a480013b4fc6e9f9c222d0",
+          "image": "assets/poster-background-uploads/bg29.webp",
+          "thumb": "assets/poster-background-uploads/bg29.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg30",
+      "version": "9694cdab6ff66600027689f5535ec82c3e991243",
+      "image": "assets/poster-background-uploads/bg30.webp",
+      "thumb": "assets/poster-background-uploads/bg30.webp",
+      "legacyVersion": "9694cdab6ff66600027689f5535ec82c3e991243",
+      "retired": false,
+      "versions": [
+        {
+          "version": "9694cdab6ff66600027689f5535ec82c3e991243",
+          "image": "assets/poster-background-uploads/bg30.webp",
+          "thumb": "assets/poster-background-uploads/bg30.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg31",
+      "version": "680fe2e050501c384662df3e445153bf2ec17ede",
+      "image": "assets/poster-background-uploads/bg31.webp",
+      "thumb": "assets/poster-background-uploads/bg31.webp",
+      "legacyVersion": "680fe2e050501c384662df3e445153bf2ec17ede",
+      "retired": false,
+      "versions": [
+        {
+          "version": "680fe2e050501c384662df3e445153bf2ec17ede",
+          "image": "assets/poster-background-uploads/bg31.webp",
+          "thumb": "assets/poster-background-uploads/bg31.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg32",
+      "version": "bc6c8a284d35df98717548dbbf6a92d49a99f06f",
+      "image": "assets/poster-background-uploads/bg32.webp",
+      "thumb": "assets/poster-background-uploads/bg32.webp",
+      "legacyVersion": "bc6c8a284d35df98717548dbbf6a92d49a99f06f",
+      "retired": false,
+      "versions": [
+        {
+          "version": "bc6c8a284d35df98717548dbbf6a92d49a99f06f",
+          "image": "assets/poster-background-uploads/bg32.webp",
+          "thumb": "assets/poster-background-uploads/bg32.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg33",
+      "version": "314a28f7dcd5b4173d7f4cfd3a8bedb4eed8e0ca",
+      "image": "assets/poster-background-uploads/bg33.webp",
+      "thumb": "assets/poster-background-uploads/bg33.webp",
+      "legacyVersion": "314a28f7dcd5b4173d7f4cfd3a8bedb4eed8e0ca",
+      "retired": false,
+      "versions": [
+        {
+          "version": "314a28f7dcd5b4173d7f4cfd3a8bedb4eed8e0ca",
+          "image": "assets/poster-background-uploads/bg33.webp",
+          "thumb": "assets/poster-background-uploads/bg33.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg34",
+      "version": "52843fe4c62a7c861ecdc326d226b9835447e921",
+      "image": "assets/poster-background-uploads/bg34.webp",
+      "thumb": "assets/poster-background-uploads/bg34.webp",
+      "legacyVersion": "52843fe4c62a7c861ecdc326d226b9835447e921",
+      "retired": false,
+      "versions": [
+        {
+          "version": "52843fe4c62a7c861ecdc326d226b9835447e921",
+          "image": "assets/poster-background-uploads/bg34.webp",
+          "thumb": "assets/poster-background-uploads/bg34.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg35",
+      "version": "e2b15827687c8c165ccfa951c26289657994fe5c",
+      "image": "assets/poster-background-uploads/bg35.webp",
+      "thumb": "assets/poster-background-uploads/bg35.webp",
+      "legacyVersion": "e2b15827687c8c165ccfa951c26289657994fe5c",
+      "retired": false,
+      "versions": [
+        {
+          "version": "e2b15827687c8c165ccfa951c26289657994fe5c",
+          "image": "assets/poster-background-uploads/bg35.webp",
+          "thumb": "assets/poster-background-uploads/bg35.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg36",
+      "version": "afb7e197151e072f6a278bb8dc636de51dad6130",
+      "image": "assets/poster-background-uploads/bg36.webp",
+      "thumb": "assets/poster-background-uploads/bg36.webp",
+      "legacyVersion": "afb7e197151e072f6a278bb8dc636de51dad6130",
+      "retired": false,
+      "versions": [
+        {
+          "version": "afb7e197151e072f6a278bb8dc636de51dad6130",
+          "image": "assets/poster-background-uploads/bg36.webp",
+          "thumb": "assets/poster-background-uploads/bg36.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg37",
+      "version": "581fa3ebf6cfcf52fc8f304c3a08f002fe52c428",
+      "image": "assets/poster-background-uploads/bg37.webp",
+      "thumb": "assets/poster-background-uploads/bg37.webp",
+      "legacyVersion": "581fa3ebf6cfcf52fc8f304c3a08f002fe52c428",
+      "retired": false,
+      "versions": [
+        {
+          "version": "581fa3ebf6cfcf52fc8f304c3a08f002fe52c428",
+          "image": "assets/poster-background-uploads/bg37.webp",
+          "thumb": "assets/poster-background-uploads/bg37.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg38",
+      "version": "96e652d05565a75471311bf0c70c89a5a46992de",
+      "image": "assets/poster-background-uploads/bg38.webp",
+      "thumb": "assets/poster-background-uploads/bg38.webp",
+      "legacyVersion": "96e652d05565a75471311bf0c70c89a5a46992de",
+      "retired": false,
+      "versions": [
+        {
+          "version": "96e652d05565a75471311bf0c70c89a5a46992de",
+          "image": "assets/poster-background-uploads/bg38.webp",
+          "thumb": "assets/poster-background-uploads/bg38.webp"
+        }
+      ]
+    }
   ]
 }

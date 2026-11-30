@@ -333,3 +333,9 @@ body.panel-open #wrap{padding-inline-end:344px}
 
 .poster-module-links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .poster-module-links .tbb { font-size: 10px; padding: 6px 10px; }
+
+#poster.white-background{background:#fff!important;outline-color:#b5c8d5}
+#poster.white-background::before,#poster.white-background::after,#poster.white-background #space-overlay{display:none!important}
+#poster.white-background #bg-layer{background:none!important}
+#poster.white-background #poster-project,#poster.white-background #short-desc,#poster.white-background #slogan-output,#poster.white-background #slogan-output span{color:#17324d!important;text-shadow:none!important}
+.poster-background-gallery .white-swatch{display:block;width:100%;aspect-ratio:210/297;background:#fff;border:1px solid #c5d1e2;border-radius:4px}

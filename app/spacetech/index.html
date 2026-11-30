@@ -123,6 +123,12 @@ body.panel-open #wrap{padding-right:344px}
 
 /* Use the official logo instead of the decorative toolbar star. */
 #toolbar .tb-mark{display:block;width:34px;height:38px;padding:0;border:0;border-radius:0;background:transparent;object-fit:contain;flex-shrink:0}
+
+#poster.white-background{background:#fff!important;outline-color:#b5c8d5}
+#poster.white-background::before,#poster.white-background::after,#poster.white-background #space-overlay{display:none!important}
+#poster.white-background #bg-layer{background:none!important}
+#poster.white-background #poster-project,#poster.white-background #short-desc,#poster.white-background #slogan-output,#poster.white-background #slogan-output span{color:#17324d!important;text-shadow:none!important}
+.poster-background-gallery .white-swatch{display:block;width:100%;aspect-ratio:210/297;background:#fff;border:1px solid #c5d1e2;border-radius:4px}
 </style>
 
 <style id="back-to-top-style">
@@ -339,7 +345,7 @@ body.panel-open #wrap{padding-right:344px}
 <div id="app-ideas-surface" aria-hidden="true" hidden></div><div class="box" id="c-feedback"><div class="bi"><div class="bq"><span>מה בדקנו בתכנון הפתרון שלנו?</span><small class="counter" data-for="feedback">0/60</small></div><textarea id="feedback" aria-label="מה בדקנו בתכנון הפתרון שלנו?" class="limited" data-label="מה בדקנו בתכנון הפתרון שלנו?" data-max="60" maxlength="60" placeholder="כתבו כאן את התשובה"></textarea></div></div><div class="box" id="c-improvement"><div class="bi"><div class="bq"><span>איזה משוב קיבלנו על הפתרון?</span><small class="counter" data-for="improvement">0/60</small></div><textarea id="improvement" aria-label="איזה משוב קיבלנו על הפתרון?" class="limited" data-label="איזה משוב קיבלנו על הפתרון?" data-max="60" maxlength="60" placeholder="כתבו כאן את התשובה"></textarea></div></div><div class="box" id="c-value"><div class="bi"><div class="bq"><span>מה שיפרנו בעקבות המשוב?</span><small class="counter" data-for="value">0/60</small></div><textarea id="value" aria-label="מה שיפרנו בעקבות המשוב?" class="limited" data-label="מה שיפרנו בעקבות המשוב?" data-max="60" maxlength="60" placeholder="כתבו כאן את התשובה"></textarea></div></div><div class="flow-arrow" id="arrow-feedback-improvement" aria-hidden="true"><div class="shaft"></div><div class="head"></div></div><div class="flow-arrow" id="arrow-improvement-value" aria-hidden="true"><div class="shaft"></div><div class="head"></div></div><div class="box" id="c-slogan"><div class="bi"><div class="bq"><small class="counter" data-for="slogan">0/85</small></div><div id="slogan-output"><span dir="auto"></span></div><textarea id="slogan" hidden aria-label="איך נציג את הפתרון שלנו במשפט אחד?" class="limited" data-label="איך נציג את הפתרון שלנו במשפט אחד?" data-max="85" maxlength="85" placeholder="כתבו כאן את התשובה"></textarea></div></div><div id="p-names"><textarea id="poster-students" placeholder="שמות המשתתפים" rows="2" oninput="syncNamesToPanel()"></textarea></div></div></div>
 <div class="split-sources" aria-hidden="true"><textarea id="research1" aria-label="מה למדנו מטכנולוגיות החלל?" data-label="מה למדנו מטכנולוגיות החלל?" data-max="55" maxlength="55"></textarea><textarea id="research2" aria-label="איך טכנולוגיות החלל תרמו לפתרון?" data-label="איך טכנולוגיות החלל תרמו לפתרון?" data-max="55" maxlength="55"></textarea><textarea id="requirements1" aria-label="מה הפתרון חייב לעשות? – דרישה ראשונה" data-label="מה הפתרון חייב לעשות? – דרישה ראשונה" data-max="60" maxlength="60"></textarea><textarea id="requirements2" aria-label="מה הפתרון חייב לעשות? – דרישה שנייה" data-label="מה הפתרון חייב לעשות? – דרישה שנייה" data-max="60" maxlength="60"></textarea><textarea id="findings1" aria-label="איזה רעיון לפתרון הצענו? – רעיון ראשון" data-label="איזה רעיון לפתרון הצענו? – רעיון ראשון" data-max="55" maxlength="55"></textarea><textarea id="findings2" aria-label="איזה רעיון לפתרון הצענו? – רעיון שני" data-label="איזה רעיון לפתרון הצענו? – רעיון שני" data-max="55" maxlength="55"></textarea><textarea id="findings3" aria-label="איזה רעיון לפתרון הצענו? – רעיון שלישי" data-label="איזה רעיון לפתרון הצענו? – רעיון שלישי" data-max="55" maxlength="55"></textarea><textarea id="requirements3" aria-label="מה הפתרון חייב לעשות? – דרישה שלישית" data-label="מה הפתרון חייב לעשות? – דרישה שלישית" data-max="60" maxlength="60"></textarea><textarea id="use1" aria-label="איך הפתרון אמור לעבוד? – שלב ראשון" data-label="איך הפתרון אמור לעבוד? – שלב ראשון" data-max="60" maxlength="60"></textarea><textarea id="use2" aria-label="איך הפתרון אמור לעבוד? – שלב שני" data-label="איך הפתרון אמור לעבוד? – שלב שני" data-max="60" maxlength="60"></textarea><textarea id="use3" aria-label="איך הפתרון אמור לעבוד? – שלב שלישי" data-label="איך הפתרון אמור לעבוד? – שלב שלישי" data-max="60" maxlength="60"></textarea></div>
 <script src="poster-drafts.js"></script>
-<script src="poster-backgrounds/catalog.js?v=11b0769615e8b461"></script>
+<script src="poster-backgrounds/catalog.js?v=31"></script>
 <script>
 const G=id=>document.getElementById(id);const qs=(s,root=document)=>Array.from(root.querySelectorAll(s));const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const esc=s=>String(s||'').replace(/[&<>\"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[ch]));const SZ=Object.freeze({h:30,q:14,t:12});
 // A null poster ID selects the pre-upgrade local draft.
@@ -548,27 +554,29 @@ function applyEditorLanguage() {
   document.fonts?.ready.then(()=>{autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();});
 }
 
-const safeBackgroundAsset = value => /^poster-backgrounds\/(?:versions|thumbs)\/[a-f0-9]{64}\.webp$/.test(value || '');
+const safeBackgroundAsset = value => /^(?:poster-backgrounds\/(?:versions|thumbs)\/[a-f0-9]{64}|\.\.\/assets\/poster-background-uploads\/bg(?:[1-9]|[1-3][0-9]|4[0-3]))\.webp$/.test(value || '');
 const approvedBackgrounds = Array.isArray(window.posterBackgroundCatalog) ? window.posterBackgroundCatalog.filter(entry =>
  /^[A-Za-z0-9_-]+$/.test(entry.id) && safeBackgroundAsset(entry.image) && safeBackgroundAsset(entry.thumb) &&
- /^[a-f0-9]{64}$/.test(entry.version) && Array.isArray(entry.versions) && entry.versions.every(v => safeBackgroundAsset(v.image) && safeBackgroundAsset(v.thumb) && /^[a-f0-9]{64}$/.test(v.version))
+ /^(?:[a-f0-9]{64}|[a-f0-9]{40})$/.test(entry.version) && Array.isArray(entry.versions) && entry.versions.every(v => safeBackgroundAsset(v.image) && safeBackgroundAsset(v.thumb) && /^(?:[a-f0-9]{64}|[a-f0-9]{40})$/.test(v.version))
 ).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})) : [];
-let selectedBackgroundId = approvedBackgrounds.find(e=>!e.retired)?.id || '';
+let selectedBackgroundId = '';
 let selectedBackgroundVersion = null;
 function backgroundVersion(entry, version){return version ? entry?.versions.find(v=>v.version===version) : entry;}
 let backgroundReady = Promise.resolve(false);
 function selectPosterBackground(id, persist = false, version = null) {
-  const source = id ? approvedBackgrounds.find(item => item.id === id) : approvedBackgrounds.find(item=>!item.retired);
+  const source = id ? approvedBackgrounds.find(item => item.id === id) : null;
   const entry = backgroundVersion(source, version);
-  selectedBackgroundId = id || source?.id || '';
+  selectedBackgroundId = id || '';
   selectedBackgroundVersion = version || entry?.version || null;
   const img = G('approved-bg-image');
 
   G('poster').classList.toggle('approved-background', Boolean(entry));
-  qs('#poster-background-gallery button').forEach(btn => {const saved=btn.dataset.savedBackgroundId;const item=approvedBackgrounds.find(e=>e.id===(saved||btn.dataset.backgroundId));const version=saved?btn.dataset.backgroundVersion:item?.version;const current=item?.id===selectedBackgroundId&&version===selectedBackgroundVersion;btn.setAttribute('aria-pressed',String(current));if(saved)btn.hidden=!current;});
+  G('poster').classList.toggle('white-background', !selectedBackgroundId);
+  qs('#poster-background-gallery button').forEach(btn => {const saved=btn.dataset.savedBackgroundId;const item=approvedBackgrounds.find(e=>e.id===(saved||btn.dataset.backgroundId));const version=saved?btn.dataset.backgroundVersion:item?.version;const current=btn.dataset.backgroundId===''?!selectedBackgroundId:item?.id===selectedBackgroundId&&version===selectedBackgroundVersion;btn.setAttribute('aria-pressed',String(current));if(saved)btn.hidden=!current;});
   G('poster-background-status').textContent = '';
   if (!entry) {
     img.removeAttribute('src');
+    if (!selectedBackgroundId) { backgroundReady = Promise.resolve(true); if (persist) scheduleAutosave(); return backgroundReady; }
     G('poster-background-status').textContent = BG_ARABIC() ? 'الخلفيات غير متاحة الآن.' : 'הרקעים אינם זמינים כרגע.';
     backgroundReady = Promise.resolve(false);
     return backgroundReady;
@@ -589,11 +597,12 @@ function renderBackgroundGallery() {
   const gallery = G('poster-background-gallery');
   gallery.replaceChildren();
   G('poster-background-label').textContent = BG_ARABIC() ? 'اختيار خلفية الملصق' : 'בחירת רקע לפוסטר';
+  const white=document.createElement('button');white.type='button';white.dataset.backgroundId='';const swatch=document.createElement('span');swatch.className='white-swatch';const whiteLabel=document.createElement('span');whiteLabel.textContent=BG_ARABIC()?'خلفية بيضاء':'רקע לבן';white.append(swatch,whiteLabel);white.addEventListener('click',()=>selectPosterBackground('',true));gallery.append(white);
   approvedBackgrounds.filter(entry=>!entry.retired).forEach((entry, i) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.backgroundId = entry.id;
-    const label = (BG_ARABIC() ? 'خلفية ' : 'רקע ') + entry.id.replace(/^bg(?=\d+$)/,'');
+    const label = (BG_ARABIC() ? 'خلفية ' : 'רקע ') + entry.id.replace(/^(?:shared-)?bg(?=\d+$)/,'');
     btn.title = label;
     btn.setAttribute('aria-label', label);
     const thumb = document.createElement('img');

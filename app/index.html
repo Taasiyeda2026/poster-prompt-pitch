@@ -316,7 +316,7 @@ a.module-action:hover{background:#dceefa;filter:none}
   };
 
   const AR_NAMES = {'spacetech':'تكنولوجيا الفضاء','premium':'ريادة الأعمال – بريميوم','portzot-derech':'رائدات المستقبل','rokhim-olam':'صيادلة المستقبل','biomimicry-elementary':'المحاكاة الحيوية (ابتدائي)','biomimicry-middle':'المحاكاة الحيوية (إعدادي)','artificial-intelligence':'الذكاء الاصطناعي','applied-ai':'تطبيقات الذكاء الاصطناعي'};
-  const AR_MODULES = {research:'أسئلة البحث',poster:'الملصق',prompt:'الموجّه النصي',pitch:'العرض المختصر'};
+  const AR_MODULES = {research:'أسئلة البحث',poster:'الملصق',prompt:'الموجّه النصي',pitch:'العرض المختصر',presentation:'العرض التقديمي'};
   const LANG_KEY = 'taasiyeda-language';
   let language = 'he';
   let activeItem = null;
@@ -369,13 +369,13 @@ a.module-action:hover{background:#dceefa;filter:none}
     const row = document.getElementById('module-row');
     title.textContent = programName(item);
     row.replaceChildren();
-    for (const option of MODULE_OPTIONS) {
+    for (const option of [...MODULE_OPTIONS, ...(item.program === 'rokhim-olam' ? [{id:'presentation',label:'פרזנטציה'}] : [])]) {
       const enabled = item.publicEntry && item.modules[option.id] === true;
       if (enabled) {
         const link = document.createElement('a');
         link.className = 'module-action deep-link';
         link.href = moduleHref(base, item.program, option.id, item.centralCloudEnabled);
-        link.innerHTML = `<span class="icon">${MODULE_ICONS[option.id]}</span><span>${moduleName(option)}</span>`;
+        link.innerHTML = `<span class="icon">${(MODULE_ICONS[option.id] || MODULE_ICONS.pitch)}</span><span>${moduleName(option)}</span>`;
         row.append(link);
       } else {
         const button = document.createElement('button');

@@ -691,7 +691,11 @@
           "image": "assets/rokhim-olam/white-v1.svg",
           "thumb": "assets/rokhim-olam/white-v1.svg"
         }
-      ]
+      ],
+      "label": {
+        "he": "לבן",
+        "ar": "أبيض"
+      }
     },
     {
       "id": "molecule",
@@ -706,7 +710,11 @@
           "image": "assets/rokhim-olam/molecule-v1.svg",
           "thumb": "assets/rokhim-olam/molecule-v1.svg"
         }
-      ]
+      ],
+      "label": {
+        "he": "מולקולות",
+        "ar": "جزيئات"
+      }
     },
     {
       "id": "medical",
@@ -721,7 +729,11 @@
           "image": "assets/rokhim-olam/medical-v1.svg",
           "thumb": "assets/rokhim-olam/medical-v1.svg"
         }
-      ]
+      ],
+      "label": {
+        "he": "מדע ופארמה",
+        "ar": "علوم وصيدلة"
+      }
     }
   ],
   "studentWorkspace": {

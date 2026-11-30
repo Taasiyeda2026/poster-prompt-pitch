@@ -1,7 +1,11 @@
 import { receiveManagement } from '../core/cloud/management-handoff.js';
 import { prepareArchivedPoster } from '../core/cloud/activity-archive.js?v=2';
-import { groupGateUrl, mountGroupHeader } from './group-header.js';
-import { clearGroupSession, loadGroupSession, saveGroupSession } from '../core/cloud/group-session.js';
+import { groupGateUrl, groupModuleUrl, mountGroupHeader } from './group-header.js';
+import { clearGroupSession, loadGroupSession, saveGroupSession, loadStaffSession, saveStaffSession, clearStaffSession, saveResumeContext, peekResumeContext, takeResumeContext,saveStaffModuleContext,loadStaffModuleContext,clearStaffModuleContext } from '../core/cloud/group-session.js';
+import { startBoundSession } from '../core/cloud/bound-session.js';
+import { staffSessionScope } from '../core/cloud/dashboard-login.js';
+import { createEncryptedRecovery } from '../core/cloud/secure-recovery.js';
+import { retainLockedSession } from '../core/cloud/retained-session.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=20261128-taasi-v1';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia } from './poster-cloud.js?v=20261128-taasi-v1';
 
@@ -12,7 +16,6 @@ const status = document.getElementById('poster-access-status');
 const homeTitle = 'SpaceTech | פוסטר חקר';
 const title = document.getElementById('poster-access-title');
 const editor = window.posterEditor;
-const drafts = window.posterDrafts;
 const toolbar = document.createElement('div');
 toolbar.className = 'poster-cloud-toolbar';
 document.querySelector('#toolbar .poster-nav').append(toolbar);
@@ -33,6 +36,42 @@ const messages = {
 };
 
 let staff = null;
+let lifecycle = null;
+let activePoster = null;
+function beginSession(access, posterId = null, readOnly = false) {
+  lifecycle?.stop();
+  lifecycle=startBoundSession({
+    scope:access.bearer?staffSessionScope(access.bearer):`spacetech:${posterId}`,
+    getLanguage:()=>arabic?'ar':'he',
+    request:action=>posterRequest(action,posterId?{id:posterId}:{},access),
+    beforeLock:async()=>{
+      if(!posterId)return true;
+      await editor.flush();await waitForPosterSave();
+      return !editor.hasUnsavedChanges();
+    },
+    onLock:async({reason})=>{
+      if(posterId&&reason!=='exit')saveResumeContext('spacetech',{
+        posterId,moduleId:document.body.classList.contains('research-active')?'research':'poster',
+        language:arabic?'ar':'he',readOnly,actor:access.bearer?'staff':'student',
+      });
+      const revocation=posterRequest('session_end',posterId?{id:posterId}:{},access).catch(()=>{});
+      clearGroupSession('spacetech');
+      if(access.bearer)clearStaffSession({requireReauth:true});
+      await Promise.race([revocation,new Promise(resolve=>setTimeout(resolve,1500))]);
+      if(posterId&&reason!=='exit'&&activePoster?.safeToLeave===false){
+        await retainLockedSession({program:'spacetech',posterId,access,request:posterRequest,
+          getLanguage:()=>arabic?'ar':'he',
+          onResume:()=>{if(access.bearer)staff=access;beginSession(access,posterId,readOnly);},
+        });return;
+      }
+      document.body.hidden=true;
+      const destination=access.bearer?new URL(location.href):groupGateUrl(
+        document.body.classList.contains('research-active')?'research':'poster',arabic?'ar':'he');
+      if(access.bearer){destination.searchParams.set('view','management');destination.searchParams.delete('handoff');}
+      location.replace(destination.href);
+    },
+  });
+}
 let showingArchive = false;
 let groupHeader;
 let researchObserver;
@@ -279,12 +318,17 @@ window.addEventListener('poster:language-changed', () => {
 });
 document.addEventListener('click', event => {
   const link = event.target.closest('#poster-visualization');
-  if (!link || !groupHeader || event.defaultPrevented) return;
+  if (!link || (!groupHeader&&!staff) || event.defaultPrevented) return;
   event.preventDefault();
   const url = new URL(link.href);
   url.searchParams.set('mode', 'cloud');
   url.searchParams.set('lang', arabic ? 'ar' : 'he');
-  groupHeader.navigate(url.href);
+  if(staff){url.searchParams.set('actor','staff');void (async()=>{
+    await editor.flush();await waitForPosterSave();
+    if(editor.hasUnsavedChanges()&&!confirm(t('לעבור למרות ששינויים טרם נשמרו בענן?')))return;
+    location.assign(url.href);
+  })();}
+  else groupHeader.navigate(url.href);
 });
 
 function resumeEntry(research = false) {
@@ -342,11 +386,21 @@ async function instructorEntry() {
       if (token) {
         await verifyPosterStaff(token);
         staff = { bearer: token };
+        saveStaffSession(token);beginSession(staff);
         if (await openArchivedPosterFromUrl(token)) return;
         await manage();
         return;
       }
     } catch(error) { staff = null; showError(error); }
+  }
+  const saved=loadStaffSession()?.bearer;
+  if(saved){
+    try{
+      await verifyPosterStaff(saved);staff={bearer:saved};beginSession(staff);
+      if(await openArchivedPosterFromUrl(saved))return;
+      if(await resumeStaffWork())return;
+      await manage();return;
+    }catch{clearStaffSession();staff=null;}
   }
   const form = element('form');
   element('p', t('התחברות באמצעות חשבון דשבורד תעשיידע.'), form);
@@ -355,13 +409,30 @@ async function instructorEntry() {
       const token = await dashboardLogin();
       await verifyPosterStaff(token);
       staff = { bearer: token };
+      saveStaffSession(token);beginSession(staff);
       if (await openArchivedPosterFromUrl(token)) return;
+      if(await resumeStaffWork())return;
       await manage();
     } catch (error) {
       staff = null;
       throw error;
     }
   });
+}
+
+async function resumeStaffWork(){
+  const context=peekResumeContext('spacetech');
+  if(context?.actor!=='staff'||!staff)return false;
+  const poster=await posterRequest('load',{id:context.posterId},staff);
+  takeResumeContext('spacetech',poster.id);
+  if(['prompt','pitch','presentation','hub'].includes(context.moduleId)){
+    saveStaffModuleContext({program:'spacetech',posterId:poster.id,bearer:staff.bearer,readOnly:context.readOnly});
+    const url=groupModuleUrl(context.moduleId,context.language);url.searchParams.set('actor','staff');
+    location.replace(url.href);return true;
+  }
+  await openPoster(poster,staff,manage,context.readOnly);
+  if(context.moduleId==='research')window.researchWorksheet?.show();
+  return true;
 }
 
 function copyCode(code) {
@@ -377,6 +448,8 @@ async function openFromManagement(id, mode) {
 }
 
 async function manage() {
+  activePoster=null;
+  if(staff)beginSession(staff);
   showingArchive = false;
   const data = await posterRequest('manage', {}, staff);
   try {data.logoSchools=(await schoolLogoRequest('list',{},staff)).schools;} catch(error) {if(error.message!=='denied')throw error;data.logoSchools=[];}
@@ -386,7 +459,7 @@ async function manage() {
 function renderManagement(data, previous = null) {
   screen('ניהול הפוסטרים שלי', home);
   const backToCourses = button(arabic?'العودة إلى البرامج':'חזרה לקורסים',()=>{staff=null;try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return;}}catch{}location.assign('../?lang='+(arabic?'ar':'he'));});
-  button(arabic?'خروج':'יציאה',()=>{staff=null;location.assign('../?lang='+(arabic?'ar':'he'));});
+  button(arabic?'خروج':'יציאה',()=>{void lifecycle?.lock('exit');});
   const navigation = element('div', '', root);
   navigation.className = 'pm-button-row';
   navigation.append(root.querySelector('[data-back]'));
@@ -489,6 +562,26 @@ function renderManagement(data, previous = null) {
 }
 
 async function openPoster(poster, access, back, readOnly = false, useCloud = false) {
+  activePoster={id:poster.id,access};
+  if(access.bearer)saveStaffModuleContext({program:'spacetech',posterId:poster.id,bearer:access.bearer,readOnly});
+  const mainRecovery=createEncryptedRecovery('spacetech',poster.id,'poster');
+  const conflictRecovery=createEncryptedRecovery('spacetech',poster.id,'poster:conflict');
+  const drafts={
+    async read(id){
+      const store=id.endsWith(':conflict')?conflictRecovery:mainRecovery;
+      let record=await store.read();
+      if(!record&&!readOnly){
+        const legacy=await window.posterDrafts.read(id).catch(()=>null);
+        if(legacy?.pending||legacy?.draft){
+          await store.write(legacy);
+          await window.posterDrafts.remove(id);
+          record=legacy;
+        }
+      }
+      return record;
+    },
+    write:(id,value)=>(id.endsWith(':conflict')?conflictRecovery:mainRecovery).write(value),
+  };
   showingArchive = false;
   window.posterSubmit=null;
   let logoGeneration=0;
@@ -592,9 +685,13 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   let revision = poster.revision;
   function save(snapshot) {
     const sequence = ++latest;
+    if(activePoster?.id===poster.id)activePoster.safeToLeave=false;
     const local = { revision, draft: snapshot, pending: true };
     // Keep the offline snapshot current while an older request is still in flight.
-    const backup = writeLocal(local).then(() => true, () => false);
+    const backup = writeLocal(local).then(() => {
+      if(sequence===latest&&activePoster?.id===poster.id)activePoster.safeToLeave=true;
+      return true;
+    }, () => false);
     const operation = saveQueue.then(async () => {
       if(!conflicted)setIndicator('שומר...');
       retry.hidden = true;
@@ -608,6 +705,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         const state = await encodePosterState(snapshot, media);
         if (poster.state?.modules) state.modules = poster.state.modules;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
+        if(sequence===latest&&activePoster?.id===poster.id)activePoster.safeToLeave=true;
         revision = saved.revision;
         if (sequence === latest) {
           await writeLocal({ revision, draft: snapshot, pending: false }).catch(() => {});
@@ -668,6 +766,8 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     } finally {submitting=false;panel.inert=art.inert=false;document.getElementById('toolbar').inert=false;languageControl.disabled=false;submit.disabled=false;}
   };
   await editor.open({ id: poster.id, draft, save, defaults:access.bearer?null:defaults, readOnly: readOnly || poster.archived });
+  beginSession(access,poster.id,readOnly);
+  button(arabic?'خروج':'יציאה',()=>{void lifecycle?.lock('exit');},toolbar);
   await updateSchoolLogo();
   if (pendingBackup || (!access.bearer && !poster.archived && !readOnly && !savedLanguage)) editor.markChanged();
 }
@@ -684,6 +784,18 @@ async function start() {
     return createEntry();
   }
   const research = view === 'research';
+  if(new URLSearchParams(location.search).get('actor')==='staff'){
+    const context=loadStaffModuleContext('spacetech');
+    if(context)try{
+      await verifyPosterStaff(context.bearer);staff={bearer:context.bearer};
+      const poster=await posterRequest('load',{id:context.posterId},staff);
+      await openPoster(poster,staff,manage,context.readOnly);
+      if(research)window.researchWorksheet?.show();
+      return;
+    }catch{clearStaffModuleContext('spacetech');}
+    return instructorEntry();
+  }
+  if(loadStaffSession()?.bearer&&!loadGroupSession('spacetech')?.session)return instructorEntry();
   const group = params.get('mode') === 'cloud' && loadGroupSession('spacetech');
   if (group?.session) {
     const access = { session: group.session };
@@ -709,9 +821,10 @@ async function start() {
 start();
 
 window.addEventListener('focus',()=>{
-  if (staff && accessRoot.hidden && !showingArchive) void manage().catch(showError);
+  if (staff && !activePoster && !showingArchive) void manage().catch(showError);
   else window.refreshSchoolLogo?.().catch(()=>{});
 });
+window.addEventListener('pagehide',()=>lifecycle?.stop());
 
 function renderSchoolLogos(schools,parent=root) {
   const section=element('section','',parent);section.className='poster-school-logos';

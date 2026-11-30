@@ -2,6 +2,9 @@ import {dashboardLogin} from '../../spacetech/poster-dashboard-login.js';
 import {posterRequest, verifyPosterStaff} from '../../spacetech/poster-cloud.js';
 import {openManagement} from './management-handoff.js';
 import {mountActivityArchive} from './activity-archive.js?v=2';
+import {loadStaffSession,saveStaffSession,clearStaffSession} from './group-session.js';
+import {staffSessionScope,resolveStaffBearer} from './dashboard-login.js';
+import {startBoundSession,isSessionDenied} from './bound-session.js';
 
 export function mountManagementHome({icons,getLanguage}){
   const G=id=>document.getElementById(id);
@@ -9,6 +12,7 @@ export function mountManagementHome({icons,getLanguage}){
   const archiveToggle=G('activity-archive-toggle');
   const L=(he,ar)=>getLanguage()==='ar'?ar:he;
   let token=null, data=null, pending=false, refreshing=false, generation=0;
+  let lifecycle=null;
   const children=new Set();
   const archive=mountActivityArchive({
     container:G('management-archive'),
@@ -31,6 +35,7 @@ export function mountManagementHome({icons,getLanguage}){
     if(data) render();
   }
   async function centralScope(bearer,program) {
+    bearer=await resolveStaffBearer(bearer);
     const response = await fetch('programs/registry.json', {cache:'no-store'});
     if (!response.ok) throw Error('network');
     const registry = await response.json();
@@ -87,11 +92,13 @@ export function mountManagementHome({icons,getLanguage}){
       if(current!==token)return;
       data=fresh;render();
       if(!archive.section.hidden)await archive.refresh();
-    }catch{
+    }catch(error){
+      if(isSessionDenied(error)){void lifecycle?.lock('idle');return;}
       status.textContent=L('לא ניתן לרענן את רשימת הפעילויות כרגע.','تعذّر تحديث قائمة الأنشطة حاليًا.');
     }finally{refreshing=false;}
   }
   function leave(closeChildren=false){
+    lifecycle?.stop();lifecycle=null;
     generation++;token=null;data=null;courses.replaceChildren();courses.hidden=false;archive.hide();status.textContent='';panel.hidden=true;student.hidden=false;toggle.disabled=false;pending=false;
     if(closeChildren){for(const child of children){try{child.close();}catch{}}}children.clear();
   }
@@ -100,11 +107,28 @@ export function mountManagementHome({icons,getLanguage}){
     if(token&&data){student.hidden=true;panel.hidden=false;await refreshManagement();return;}
     pending=true;toggle.disabled=true;const current=++generation;
     try{
-      const next=await dashboardLogin();
+      let next=loadStaffSession()?.bearer;
+      if(next){
+        try{await verifyPosterStaff(next);}
+        catch(error){if(!isSessionDenied(error))throw error;clearStaffSession();next=null;}
+      }
+      if(!next)next=await dashboardLogin();
       await verifyPosterStaff(next);
       const fresh=await loadScopes(next);
       if(current!==generation)return;
       token=next;data=fresh;student.hidden=true;panel.hidden=false;render();
+      saveStaffSession(next);
+      lifecycle?.stop();
+      lifecycle=startBoundSession({
+        scope:staffSessionScope(next),getLanguage,
+        request:action=>posterRequest(action,{}, {bearer:token}),
+        onLock:async()=>{
+          const ending=token;
+          const revoke=ending?posterRequest('session_end',{}, {bearer:ending}).catch(()=>{}):Promise.resolve();
+          leave(true);clearStaffSession({requireReauth:true});
+          await Promise.race([revoke,new Promise(resolve=>setTimeout(resolve,1500))]);
+        },
+      });
     }catch{if(current!==generation)return;student.hidden=true;panel.hidden=false;status.textContent=L('לא ניתן להשלים את ההתחברות. יש לנסות שוב או לאפשר חלון קופץ.','تعذّر تسجيل الدخول. حاول مجددًا أو اسمح بالنوافذ المنبثقة.');}
     finally{if(current===generation){pending=false;toggle.disabled=false;}}
   });
@@ -113,12 +137,10 @@ export function mountManagementHome({icons,getLanguage}){
     courses.hidden=true;archiveToggle.textContent=L('חזרה לקורסים','العودة إلى البرامج');await archive.show();
   });
   G('management-back').addEventListener('click',()=>{panel.hidden=true;student.hidden=false;});
-  G('management-exit').addEventListener('click',()=>leave(true));
+  G('management-exit').addEventListener('click',()=>{void lifecycle?.lock('exit');});
   window.addEventListener('focus',()=>{void refreshManagement();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshManagement();});
-  let idle;const touch=()=>{clearTimeout(idle);idle=setTimeout(leave,15*60*1000);};
-  for(const type of ['pointerdown','keydown'])window.addEventListener(type,touch,{passive:true});
-  window.addEventListener('pagehide',()=>leave());
+  window.addEventListener('pagehide',()=>{lifecycle?.stop();});
   document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',translate));
   translate();
 }

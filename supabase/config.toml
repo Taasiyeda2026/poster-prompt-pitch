@@ -2,3 +2,6 @@ project_id = "central-posters-staging"
 
 [functions.central-poster-media]
 verify_jwt = false
+
+[functions.poster-activity-archive-media]
+verify_jwt = false

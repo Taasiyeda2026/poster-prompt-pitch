@@ -37,6 +37,8 @@ with sync_playwright() as pw:
         expect(page.locator("#poster .exhibition-section-heading")).to_have_count(2)
         expect(page.locator("#poster .image-box")).to_have_count(3)
         expect(page.locator("#poster .exhibition-image-caption")).to_have_count(3)
+        expected=["white"]+["shared-bg"+str(n) for n in ([43,44,45,46,47,48,49] if level=="elementary" else [43,44,45,48,46,19,30,37])]
+        assert page.locator("#poster-background-gallery [data-background-id]").evaluate_all("(nodes)=>nodes.map(n=>n.dataset.backgroundId)")==expected
         expect(page.locator("[data-background-id=white]")).to_have_attribute("aria-pressed","true")
         assert program+"-bg.webp" in page.locator("body").evaluate("(el)=>getComputedStyle(el).backgroundImage")
         assert "white-v1.svg" in page.locator("#approved-bg-image").get_attribute("src")
@@ -50,8 +52,8 @@ with sync_playwright() as pw:
         page.locator("#panel-poster-school").fill("בית ספר לבדיקה")
         expect(page.locator("#poster-school")).to_have_value("בית ספר לבדיקה")
         page.locator("[data-tab=design]").click()
-        page.locator("[data-background-id=nature]").click()
-        expect(page.locator("[data-background-id=nature]")).to_have_attribute("aria-pressed","true")
+        page.locator("[data-background-id=shared-bg43]").click()
+        expect(page.locator("[data-background-id=shared-bg43]")).to_have_attribute("aria-pressed","true")
         # Save through the same guarded cloud editor used by other programs.
         page.locator("[data-tab=content]").click()
         page.wait_for_function("document.querySelector('#poster-cloud-toolbar [data-status-key]')?.dataset.statusKey !== 'שומר…'")

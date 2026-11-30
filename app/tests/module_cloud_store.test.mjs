@@ -4,6 +4,12 @@ import { createModuleStore, modulePosterValues } from '../modules/contract.js';
 let stored = null;
 let writes = [];
 const cloud = {
+  posterId:'fixture-group',
+  recoveryStore:{
+    async read(){return null;},
+    async write(){return true;},
+    async remove(){},
+  },
   async readModule() { return stored; },
   async readPosterValues() { return { 'poster-project': 'group A' }; },
   async writeModule(state) {
@@ -12,7 +18,7 @@ const cloud = {
     stored = state;
   },
 };
-// No browser / IndexedDB is present; cloud paths cannot accidentally touch local storage.
+// An injected group-scoped recovery store keeps the test independent of IndexedDB.
 const a = createModuleStore('premium', 'prompt', cloud);
 assert.equal(await a.read(), null);
 assert.deepEqual(await modulePosterValues('premium', cloud), {'poster-project':'group A'});

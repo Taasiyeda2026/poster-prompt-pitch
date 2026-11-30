@@ -4,6 +4,21 @@ create role authenticated;
 create role service_role bypassrls;
 create schema extensions;
 create schema auth;
+create table auth.sessions(id uuid primary key, user_id uuid not null);
+create function public.fixture_auth(actor text) returns text
+language plpgsql security definer set search_path=pg_catalog as $$
+begin
+  perform set_config('request.jwt.claim.sub',actor,true);
+  if actor = '' then
+    perform set_config('request.jwt.claims','{}',true);
+  else
+    insert into auth.sessions(id,user_id) values(actor::uuid,actor::uuid) on conflict do nothing;
+    perform set_config('request.jwt.claims',jsonb_build_object(
+      'sub',actor,'session_id',actor,'iat',extract(epoch from clock_timestamp())::bigint)::text,true);
+  end if;
+  return actor;
+end $$;
+grant execute on function public.fixture_auth(text) to anon,authenticated;
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;

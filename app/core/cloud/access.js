@@ -1,11 +1,14 @@
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './language.js';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, endPosterSession } from './transport.js';
-import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext } from './group-session.js';
+import { saveGroupSession, saveStaffModuleContext, loadStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext, saveStaffSession, loadStaffSession, clearStaffSession, saveResumeContext, peekResumeContext, takeResumeContext, clearResumeContext } from './group-session.js';
 
-import { dashboardLogin } from './dashboard-login.js';
+import { dashboardLogin, staffSessionScope } from './dashboard-login.js';
 import { moduleUrl, appBasePath } from '../base-path.js';
 import { groupGateUrl, mountGroupHeader } from '../../spacetech/group-header.js';
 import { receiveManagement } from './management-handoff.js';
+import { startBoundSession } from './bound-session.js';
+import { createEncryptedRecovery } from './secure-recovery.js';
+import { retainLockedSession } from './retained-session.js';
 import { prepareArchivedPoster } from './activity-archive.js?v=2';
 
 const root = document.getElementById('poster-access-content');
@@ -13,22 +16,26 @@ const status = document.getElementById('poster-access-status');
 const homeTitle = window.posterProfile.brand.title;
 const title = document.getElementById('poster-access-title');
 const editor = window.posterEditor;
-// Cloud recovery copies belong to an in-memory access object, never browser storage.
 const recovery = new WeakMap();
-const IDLE_LIMIT_MS = 15 * 60 * 1000;
 let activePoster = null;
-let lastActivity = Date.now();
 let leaving = false;
+let idleLifecycle = null;
 let showingArchive = false;
 let groupHeader = null;
 const profile = window.posterProfile;
 const sharedModules = profile.studentWorkspace?.modules ?? ['research','poster','prompt','pitch','presentation'].filter(id=>profile.modules?.[id]);
 const brandName = profile.brand.title.split('|')[0].trim();
 
-async function endCloudSession() {
+async function endCloudSession({ preserveResume = false, clearAuth = true } = {}) {
   if (leaving) return;
   leaving = true;
+  idleLifecycle?.stop({ clearTimestamp: clearAuth });
+  idleLifecycle = null;
   const subject = activePoster;
+  const identity = subject?.access || staff;
+  const revoke = identity
+    ? posterRequest('session_end',subject ? {id:subject.id} : {},identity).catch(()=>{})
+    : Promise.resolve();
   activePoster = null;
   staff = null;
   if (subject) recovery.delete(subject.access);
@@ -36,7 +43,10 @@ async function endCloudSession() {
   window.refreshSchoolLogo = null;
   clearGroupSession(window.posterProfile.program);
   clearStaffModuleContext(window.posterProfile.program);
+  if (!preserveResume) clearResumeContext(window.posterProfile.program);
+  if (clearAuth) clearStaffSession({requireReauth:Boolean(identity?.bearer)});
   document.body.hidden = true;
+  await Promise.race([revoke,new Promise(resolve=>setTimeout(resolve,1500))]);
   if (subject?.access.session) {
     await Promise.race([
       endPosterSession(subject.id, subject.access.session).catch(() => {}),
@@ -44,22 +54,61 @@ async function endCloudSession() {
     ]);
   }
   const destination = new URL(location.href);
-  destination.searchParams.delete('view');
+  if(identity?.bearer)destination.searchParams.set('view','management');
+  else destination.searchParams.delete('view');
   destination.searchParams.delete('handoff');
   location.replace(destination.href);
 }
 
-for (const event of ['pointerdown', 'keydown', 'input']) {
-  window.addEventListener(event, () => { lastActivity = Date.now(); }, { passive: true });
-}
-window.addEventListener('pagehide', () => { document.body.hidden = true; });
+window.addEventListener('pagehide', () => { idleLifecycle?.stop();document.body.hidden = true; });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+
+function beginIdleLifecycle() {
+  idleLifecycle?.stop();
+  const identity = activePoster?.access || staff;
+  if (!identity) return;
+  idleLifecycle = startBoundSession({
+    scope: identity.bearer ? staffSessionScope(identity.bearer) : `${profile.program}:${activePoster.id}`,
+    request: action => posterRequest(action, activePoster ? {id:activePoster.id} : {}, identity),
+    getLanguage: () => arabic ? 'ar' : 'he',
+    beforeLock: async () => {
+      if (!activePoster) return true;
+      await editor.flush();
+      await waitForPosterSave();
+      return !editor.hasUnsavedChanges();
+    },
+    onLock: async ({reason}) => {
+      const subject = activePoster;
+      if (subject&&reason!=='exit') {
+        saveResumeContext(profile.program, {
+          posterId: subject.id,
+          moduleId: 'poster',
+          language: arabic ? 'ar' : 'he',
+          readOnly: Boolean(subject.readOnly),
+          actor: subject.access.bearer ? 'staff' : 'student',
+        });
+      }
+      if(subject&&reason!=='exit'&&subject.safeToLeave===false){
+        const identity=subject.access;
+        await posterRequest('session_end',{id:subject.id},identity).catch(()=>{});
+        clearGroupSession(profile.program);
+        if(identity.bearer)clearStaffSession({requireReauth:true});
+        await retainLockedSession({
+          program:profile.program,posterId:subject.id,access:identity,
+          getLanguage:()=>arabic?'ar':'he',request:posterRequest,
+          onResume:()=>{if(identity.bearer)staff=identity;beginIdleLifecycle();},
+        });
+        return;
+      }
+      await endCloudSession({ preserveResume: reason!=='exit', clearAuth: true });
+    },
+  });
+}
 
 async function recheckAccess(refreshManagement = false) {
   const subject = activePoster;
   const currentStaff = staff;
   if (!subject && !currentStaff) return;
-  if (Date.now() - lastActivity >= IDLE_LIMIT_MS) return endCloudSession();
   try {
     if (subject) await posterRequest('load', { id: subject.id }, subject.access);
     else {
@@ -69,7 +118,8 @@ async function recheckAccess(refreshManagement = false) {
   } catch (error) {
     if (['login', 'denied'].includes(error.message) &&
         (subject ? subject === activePoster : !activePoster && currentStaff === staff)) {
-      await endCloudSession();
+      if (idleLifecycle) await idleLifecycle.lock('idle');
+      else await endCloudSession();
     }
   }
 }
@@ -115,7 +165,7 @@ editorHome.addEventListener('click', async (event) => {
     await waitForPosterSave();
     if (editor.hasUnsavedChanges() &&
         !confirm(t('יש שינויים שטרם נשמרו בענן. לחזור בכל זאת?'))) return;
-    await endCloudSession();
+    await endCloudSession({ clearAuth: true });
   } catch (error) {
     alert(t(messages[error.message] ?? messages.network));
   } finally {
@@ -304,6 +354,14 @@ function resumeEntry() {
     const access = { session: newToken() };
     const poster = await posterRequest('resume', { code }, access);
     rememberGroupSession(poster, access);
+    const resumed = takeResumeContext(profile.program, poster.id);
+    if (resumed?.moduleId && resumed.moduleId !== 'poster') {
+      const url = new URL(moduleUrl(profile.program, resumed.moduleId), location.origin);
+      url.searchParams.set('mode', 'cloud');
+      url.searchParams.set('lang', resumed.language || (arabic ? 'ar' : 'he'));
+      location.assign(url.pathname + url.search);
+      return;
+    }
     await openPoster(poster, access, home);
   });
 }
@@ -316,7 +374,6 @@ function rememberGroupSession(poster, access) {
     posterId: poster.id,
     session: access.session || null,
     bearer: null,
-    code: poster.code || '',
     title: poster.title || poster.state?.values?.['poster-project'] || '',
     revision: poster.revision || 0,
   });
@@ -343,21 +400,92 @@ function openStaffModule(poster, moduleId, readOnly) {
   const url = new URL(moduleUrl(window.posterProfile.program, moduleId), location.origin);
   if (language === 'ar') url.searchParams.set('lang', 'ar');
   url.searchParams.set('mode', 'cloud');
+  url.searchParams.set('actor', 'staff');
   location.assign(url.pathname + url.search);
 }
 
-function instructorEntry() {
+async function resumeStaffWork(token) {
+  const context = peekResumeContext(profile.program);
+  if (!context || context.actor !== 'staff') return false;
+  const poster = await posterRequest('load', { id: context.posterId }, { bearer: token });
+  takeResumeContext(profile.program, poster.id);
+  staff = { bearer: token };
+  if (context.moduleId && context.moduleId !== 'poster' && profile.modules?.[context.moduleId]) {
+    openStaffModule(poster,context.moduleId,Boolean(context.readOnly));
+    return true;
+  }
+  await openPoster(poster, staff, home, Boolean(context.readOnly));
+  return true;
+}
+
+async function openArchivedPosterFromUrl(token) {
+  const params = new URLSearchParams(location.search);
+  const fields = ['archiveActivity', 'archivePoster', 'archiveSource', 'archiveProgram', 'archiveMode'];
+  if (!fields.some(key => params.has(key))) return false;
+  const context = {
+    activityId: params.get('archiveActivity'),
+    posterId: params.get('archivePoster'),
+    sourceSystem: params.get('archiveSource'),
+    program: params.get('archiveProgram'),
+    mode: params.get('archiveMode'),
+  };
+  if (!/^[a-z0-9._:-]{1,128}$/i.test(context.activityId || '') ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(context.posterId || '') ||
+      !['spacetech', 'central'].includes(context.sourceSystem) ||
+      context.program !== profile.program || !['view', 'pdf'].includes(context.mode)) {
+    throw new Error('invalid');
+  }
+  const result = await prepareArchivedPoster(context, token);
+  if (!result.poster?.archived) throw new Error('denied');
+  showingArchive = true;
+  const requestedLanguage = params.get('lang');
+  if (requestedLanguage === 'he' || requestedLanguage === 'ar') setPosterLanguage(requestedLanguage === 'ar');
+  activePoster = null;
+  window.posterSubmit = null;
+  window.posterOpenPrompt = null;
+  window.refreshSchoolLogo = async () => editor.schoolLogo(result.schoolLogo);
+  toolbar.replaceChildren();
+  element('strong', arabic ? 'نسخة الأرشيف · للعرض فقط' : 'עותק בארכיון · תצוגה בלבד', toolbar);
+  button(arabic ? 'العودة إلى الأرشيف' : 'חזרה לארכיון', () => {
+    try { if (window.opener && !window.opener.closed) { window.opener.focus(); window.close(); return; } } catch {}
+    location.assign(appBasePath());
+  }, toolbar);
+  button('PDF', async () => window.producePdf(), toolbar);
+  await editor.open({ id: result.poster.id, draft: result.draft, readOnly: true });
+  await editor.schoolLogo(result.schoolLogo);
+  if (context.mode === 'pdf') await window.producePdf();
+  return true;
+}
+
+async function instructorEntry() {
   staff = null;
   screen('כניסת מדריכים', home);
+  const saved = loadStaffSession()?.bearer;
+  if (saved) {
+    try {
+      await verifyPosterStaff(saved);
+      staff = { bearer: saved };
+      beginIdleLifecycle();
+      if (await openArchivedPosterFromUrl(saved)) return;
+      if (await resumeStaffWork(saved)) return;
+      await manage();
+      return;
+    } catch {
+      clearStaffSession();
+      staff = null;
+    }
+  }
   const form = element('form');
   element('p', t('התחברות באמצעות חשבון דשבורד תעשיידע.'), form);
   submit(form, 'התחברות דרך הדשבורד', async () => {
     try {
-      const token = await dashboardLogin();
+      const token = await dashboardLogin({forceReauth:peekResumeContext(profile.program)?.actor==='staff'});
       await verifyPosterStaff(token);
+      saveStaffSession(token);
       staff = { bearer: token };
-      lastActivity = Date.now();
+      beginIdleLifecycle();
       if (await openArchivedPosterFromUrl(token)) return;
+      if (await resumeStaffWork(token)) return;
       await manage();
     } catch (error) {
       staff = null;
@@ -379,6 +507,8 @@ async function openFromManagement(id, mode) {
 }
 
 async function manage() {
+  activePoster=null;
+  beginIdleLifecycle();
   showingArchive = false;
   const data = await posterRequest('manage', {}, staff);
   try {data.logoSchools=(await schoolLogoRequest('list',{},staff)).schools;} catch(error) {if(error.message!=='denied')throw error;data.logoSchools=[];}
@@ -389,7 +519,7 @@ function renderManagement(data, previous = null) {
   screen('ניהול הפוסטרים שלי', home);
   const returnCourses = () => { staff=null; clearStaffModuleContext(profile.program); try {if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return;}}catch{} location.assign(appBasePath()+'?lang='+(arabic?'ar':'he')); };
   button(arabic?'العودة إلى البرامج':'חזרה לקורסים',returnCourses);
-  button('יציאה',()=>{staff=null;clearStaffModuleContext(profile.program);location.assign(appBasePath()+'?lang='+(arabic?'ar':'he'));});
+  button('יציאה',()=>{void (idleLifecycle?idleLifecycle.lock('exit'):endCloudSession({clearAuth:true}));});
   const navigation=element('div','');navigation.className='pm-button-row';
   for(const control of Array.from(root.querySelectorAll(':scope > button')))navigation.append(control);
   element('p', data.name);
@@ -505,8 +635,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   showingArchive = false;
   window.posterSubmit=null;
   window.posterOpenPrompt=null;
-  activePoster = { id: poster.id, access };
-  lastActivity = Date.now();
+  activePoster = { id: poster.id, access, readOnly };
   rememberGroupSession(poster, access);
   if (!recovery.has(access)) recovery.set(access, new Map());
   const drafts = recovery.get(access);
@@ -527,7 +656,15 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   };
   const media = createPosterMedia(poster.id, access);
   const cloudDraft = await decodePosterState(poster.state, media);
-  const backup = readOnly ? null : drafts.get(poster.id);
+  const durableRecovery = createEncryptedRecovery(profile.program,poster.id,'poster');
+  let diskBackup = null;
+  if (!readOnly) {
+    try {
+      diskBackup = await durableRecovery.read();
+    } catch {}
+  }
+  const memoryBackup = drafts.get(poster.id);
+  const backup = readOnly ? null : (memoryBackup?.pending ? memoryBackup : diskBackup?.pending ? diskBackup : null);
   let draft = cloudDraft;
   let pendingBackup = false;
   if (!useCloud && backup?.pending) {
@@ -605,18 +742,48 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   let saveQueue = Promise.resolve();
   waitForPosterSave = () => saveQueue;
   let localQueue = Promise.resolve();
+  let durableQueue = Promise.resolve();
   let latest = 0;
   function writeLocal(record) {
     const operation = localQueue.then(() => { if (!leaving) drafts.set(poster.id, record); });
     localQueue = operation.catch(() => {});
     return operation;
   }
+  function writeDurable(record) {
+    const operation = durableQueue.then(async () => {
+      const stored = await durableRecovery.write({
+        ...record,
+        program: profile.program,
+        posterId: poster.id,
+        pending: true,
+        savedAt: Date.now(),
+      });
+      if (stored === false) throw new Error('local_backup_failed');
+      return true;
+    });
+    durableQueue = operation.catch(() => {});
+    return operation;
+  }
+  function clearDurable() {
+    const operation = durableQueue.then(async () => {
+      await durableRecovery.remove();
+    });
+    durableQueue = operation.catch(() => {});
+    return operation;
+  }
   let revision = poster.revision;
   function save(snapshot) {
     const sequence = ++latest;
+    if(activePoster?.id===poster.id)activePoster.safeToLeave=false;
     const local = { revision, draft: snapshot, pending: true };
     // Keep the offline snapshot current while an older request is still in flight.
-    const backup = writeLocal(local).then(() => true, () => false);
+    const backup = Promise.all([
+      writeLocal(local).then(() => true, () => false),
+      writeDurable(local).then(() => {
+        if(sequence===latest&&activePoster?.id===poster.id)activePoster.safeToLeave=true;
+        return true;
+      }, () => false),
+    ]).then(results => results.every(Boolean));
     const operation = saveQueue.then(async () => {
       if (leaving) return;
       if(!conflicted)setIndicator('שומר...');
@@ -631,13 +798,15 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         const state = await encodePosterState({ ...snapshot, modules: modulesBag }, media);
         if (leaving) return;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
+        if(sequence===latest&&activePoster?.id===poster.id)activePoster.safeToLeave=true;
         revision = saved.revision;
         if (sequence === latest) {
           await writeLocal({ revision, draft: { ...snapshot, modules: modulesBag }, pending: false }).catch(() => {});
+          await clearDurable().catch(() => {});
           if (!editor.hasUnsavedChanges()) setIndicator('נשמר');
         }
       } catch (error) {
-        if (error.message === 'denied') { void endCloudSession(); throw error; }
+        if (['denied','session_expired','login'].includes(error.message)) { void idleLifecycle?.lock('idle'); throw error; }
         conflicted = error.message === 'conflict';
         reconcile.hidden = !conflicted;
         retry.hidden = conflicted;
@@ -684,7 +853,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       openGroupHub();
     }, toolbar);
   }
-  button('יציאה', endCloudSession, toolbar);
+  button('יציאה',()=>{void (idleLifecycle?idleLifecycle.lock('exit'):endCloudSession());},toolbar);
   let submitting=false;
   window.posterSubmit=readOnly||poster.archived?null:async()=>{
     if(submitting)return;
@@ -706,6 +875,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     } finally {submitting=false;panel.inert=art.inert=false;document.getElementById('toolbar').inert=false;languageControl.disabled=false;submit.disabled=false;}
   };
   await editor.open({ id: poster.id, draft, save, defaults:access.bearer?null:defaults, readOnly: readOnly || poster.archived });
+  beginIdleLifecycle();
   if (access.session && !access.bearer) {
     groupHeader?.remove();
     groupHeader=mountGroupHeader({before:document.getElementById('toolbar'),active:'poster',language:arabic?'ar':'he',program:profile.program,brandName,modules:sharedModules,flush:async()=>{const ok=await editor.flush();await saveQueue;return ok&&!editor.hasUnsavedChanges()&&!conflicted;},switchLanguage:next=>{if((next==='ar')!==arabic)switchEditorLanguage();groupHeader.update('poster',next);}});
@@ -716,61 +886,52 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
 }
 
 window.addEventListener('online', () => editor.save());
-async function openArchivedPosterFromUrl(token) {
-  const params = new URLSearchParams(location.search);
-  const fields = ['archiveActivity', 'archivePoster', 'archiveSource', 'archiveProgram', 'archiveMode'];
-  if (!fields.some(key => params.has(key))) return false;
-  const context = {
-    activityId: params.get('archiveActivity'),
-    posterId: params.get('archivePoster'),
-    sourceSystem: params.get('archiveSource'),
-    program: params.get('archiveProgram'),
-    mode: params.get('archiveMode'),
-  };
-  if (!/^[a-z0-9._:-]{1,128}$/i.test(context.activityId || '') ||
-      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(context.posterId || '') ||
-      !['spacetech', 'central'].includes(context.sourceSystem) ||
-      context.program !== profile.program || !['view', 'pdf'].includes(context.mode)) {
-    throw new Error('invalid');
-  }
-  const result = await prepareArchivedPoster(context, token);
-  if (!result.poster?.archived) throw new Error('denied');
-  showingArchive = true;
-  const requestedLanguage = params.get('lang');
-  if (requestedLanguage === 'he' || requestedLanguage === 'ar') setPosterLanguage(requestedLanguage === 'ar');
-  activePoster = null;
-  window.posterSubmit = null;
-  window.posterOpenPrompt = null;
-  window.refreshSchoolLogo = async () => editor.schoolLogo(result.schoolLogo);
-  toolbar.replaceChildren();
-  element('strong', arabic ? 'نسخة الأرشيف · للعرض فقط' : 'עותק בארכיון · תצוגה בלבד', toolbar);
-  button(arabic ? 'العودة إلى الأرشيف' : 'חזרה לארכיון', () => {
-    try { if (window.opener && !window.opener.closed) { window.opener.focus(); window.close(); return; } } catch {}
-    location.assign(appBasePath());
-  }, toolbar);
-  button('PDF', async () => window.producePdf(), toolbar);
-  await editor.open({ id: result.poster.id, draft: result.draft, readOnly: true });
-  await editor.schoolLogo(result.schoolLogo);
-  if (context.mode === 'pdf') await window.producePdf();
-  return true;
-}
-
 async function enterRequestedView() {
   const view = new URLSearchParams(location.search).get('view');
   if (view === 'management') {
     const token = await receiveManagement();
-    if (!token) { instructorEntry(); return; }
+    if (!token) { await instructorEntry(); return; }
     try {
       await verifyPosterStaff(token);
+      saveStaffSession(token);
       staff = { bearer: token };
-      lastActivity = Date.now();
+      beginIdleLifecycle();
       if (await openArchivedPosterFromUrl(token)) return;
+      if (await resumeStaffWork(token)) return;
       await manage();
-    } catch { staff = null; instructorEntry(); }
+    } catch { staff = null; await instructorEntry(); }
     return;
   }
   if (view === 'home') { home();return; }
   if (view === 'create') { if(loadGroupSession(profile.program)?.session){location.replace(groupGateUrl('poster',arabic?'ar':'he',profile.program).href);return;}createEntry(); return; }
+  const resume = peekResumeContext(profile.program);
+  if (resume?.actor === 'staff') {
+    const bearer = loadStaffSession()?.bearer;
+    if (bearer) {
+      try {
+        await verifyPosterStaff(bearer);
+        staff = { bearer };
+        beginIdleLifecycle();
+        if (await resumeStaffWork(bearer)) return;
+      } catch {
+        clearStaffSession();
+        staff = null;
+      }
+    }
+  }
+  if(new URLSearchParams(location.search).get('actor')==='staff'){
+    const context=loadStaffModuleContext(profile.program);
+    if(context){
+      try{
+        await verifyPosterStaff(context.bearer);staff={bearer:context.bearer};
+        const poster=await posterRequest('load',{id:context.posterId},staff);
+        await openPoster(poster,staff,manage,context.readOnly);
+        if(view==='research')window.researchWorksheet?.show();
+        return;
+      }catch{clearStaffModuleContext(profile.program);await instructorEntry();return;}
+    }
+    await instructorEntry();return;
+  }
   const group = loadGroupSession(window.posterProfile.program);
   if (group?.session && !group.bearer) {
     try {
@@ -779,6 +940,19 @@ async function enterRequestedView() {
       await openPoster(poster, access, home);
       return;
     } catch(error) { if(error.message==='denied')clearGroupSession(profile.program);else{resumeEntry();showError(error);return;} }
+  }
+  const savedStaff = loadStaffSession()?.bearer;
+  if (savedStaff) {
+    try {
+      await verifyPosterStaff(savedStaff);
+      staff = { bearer: savedStaff };
+      beginIdleLifecycle();
+      await manage();
+      return;
+    } catch {
+      clearStaffSession();
+      staff = null;
+    }
   }
   if(profile.studentWorkspace?.sharedGroupCode){location.replace(groupGateUrl('poster',arabic?'ar':'he',profile.program).href);return;}
   home();

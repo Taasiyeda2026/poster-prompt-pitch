@@ -1,4 +1,4 @@
-import { parseAppRoute, serviceWorkerScope, serviceWorkerUrl } from './base-path.js';
+import { applyCourseUiTheme, parseAppRoute, serviceWorkerScope, serviceWorkerUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath } from '../modules/contract.js';
 
 const status = document.getElementById('pilot-status');
@@ -142,6 +142,7 @@ async function start() {
   }
   window.posterProfile = profile;
   document.documentElement.dataset.program = program;
+  await applyCourseUiTheme(profile);
   const { brand, theme } = profile;
   document.title = brand.title;
   document.querySelector('.tb-brand strong').textContent = brand.title;
@@ -155,6 +156,21 @@ async function start() {
     if (input) input.value = value;
   }
   mountBoxes(profile);
+  // Group metadata is edited in the participants tab, independent of course questions.
+  const students=document.getElementById('tab-students');
+  if(students){
+    const previous=students.querySelector('.st');
+    if(previous)previous.textContent='משתתפים';
+    students.querySelector('.pn')?.remove();
+    const section=document.createElement('section');
+    section.setAttribute('aria-labelledby','group-details-heading');
+    section.append(element('div',{className:'st',id:'group-details-heading',textContent:'פרטי הקבוצה'}));
+    for(const [id,label] of [['poster-school','שם בית הספר'],['poster-class','כיתה']]){
+      const box=element('div',{className:'fg'}),field=element('input',{id:'panel-'+id,type:'text'});
+      box.append(element('label',{htmlFor:field.id,textContent:label}),field);section.append(box);
+    }
+    students.prepend(section);
+  }
   mountModuleLinks(program, profile);
   await loadScript('core/drafts.js');
   await loadScript('core/editor.js');

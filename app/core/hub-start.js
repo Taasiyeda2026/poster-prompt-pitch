@@ -1,5 +1,5 @@
 import { groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
-import { parseAppRoute, moduleUrl } from './base-path.js';
+import { applyCourseUiTheme, parseAppRoute, moduleUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath, element } from '../modules/contract.js';
 import { mountShell } from '../modules/shell.js';
 import {
@@ -24,7 +24,7 @@ async function readJson(path) {
 
 function studentModules(profile) {
   // Student workspace order for SpaceTech: research, poster, prompt, pitch.
-  const preferred = groupModules;
+  const preferred = profile.studentWorkspace?.modules ?? groupModules;
   const enabled = new Set(enabledModules(profile));
   const ordered = preferred.filter(id => enabled.has(id));
   for (const id of enabledModules(profile)) {
@@ -168,6 +168,7 @@ async function start() {
     return;
   }
   const profile = await readJson('programs/' + entry.profile);
+  await applyCourseUiTheme(profile);
   const params = new URLSearchParams(location.search);
   const language = params.get('lang') === 'ar' ? 'ar' : 'he';
   document.documentElement.lang = language;
@@ -176,7 +177,7 @@ async function start() {
   status.hidden = true;
   shellRoot.hidden = false;
   const brand = profile.brand;
-  const shellProfile = program === 'spacetech' && language === 'ar' && brand
+  const shellProfile = language === 'ar' && brand
     ? { ...profile, brand: {
       ...brand,
       title: profile.translations?.[brand.title] ?? brand.title,
@@ -192,6 +193,7 @@ async function start() {
     hubMode: true,
   });
 
+  if(program!=='spacetech'&&profile.backgrounds?.length){const bg=profile.backgrounds.find(x=>!x.retired);if(bg?.image){const src=new URL(bg.image,document.baseURI);if(src.origin===location.origin)shellRoot.style.setProperty('--course-gate-artwork',`url(${JSON.stringify(src.href)})`);}}
   const messages = {
     code: language === 'ar' ? 'الرمز غير موجود أو غير متاح.' : 'הקוד לא נמצא או שאינו זמין.',
     denied: language === 'ar' ? 'لا توجد صلاحية.' : 'אין גישה.',
@@ -212,9 +214,9 @@ async function start() {
       location.replace(moduleHref(program, requested, language, true));
       return;
     }
-    if (program === 'spacetech') {
+    if (program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode) {
       originalHeader.hidden = true;
-      groupHeader = mountGroupHeader({ before: main, active: 'hub', language });
+      groupHeader = mountGroupHeader({ before: main, active: 'hub', language,program,brandName:profile.brand.title.split('|')[0].trim(),modules:studentModules(profile) });
     }
     const cloud = createModuleCloudApi({
       runtime: binding.runtime,
@@ -230,8 +232,12 @@ async function start() {
       groupTitle: cloud.groupTitle,
       code: cloud.code || loadGroupSession(program)?.code || '',
       progress: cloud.progress(),
-      onLogout() {
+      async onLogout() {
+        const active=loadGroupSession(program);
         clearGroupSession(program);
+        if(program!=='spacetech'&&active?.session&&binding.runtime.url){
+          await Promise.race([fetch(binding.runtime.url+'/rest/v1/rpc/central_poster_end_session',{method:'POST',headers:{apikey:binding.runtime.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({program_slug:program,poster_id:active.posterId,session_token:active.session}),cache:'no-store'}).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1500))]);
+        }
         showLogin();
       },
     });
@@ -241,10 +247,10 @@ async function start() {
     groupHeader?.remove();
     groupHeader = null;
     originalHeader.hidden = false;
-    if (program === 'spacetech') shellRoot.classList.add('spacetech-group-login');
+    if (program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode) shellRoot.classList.add('spacetech-group-login');
     renderLogin(main, {
       language,
-      compact: program === 'spacetech',
+      compact: program === 'spacetech' || Boolean(profile.studentWorkspace?.sharedGroupCode),
       createUrl: profile.modules?.poster ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true), location.origin); url.searchParams.set('view', 'create'); return url.href; })() : null,
       errorText,
       async onSubmit(code) {

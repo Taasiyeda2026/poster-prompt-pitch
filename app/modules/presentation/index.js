@@ -65,6 +65,14 @@ export async function mount(root, ctx) {
 
   if (!content) showContentMissing(root, language);
   root.append(grid, toolbar, status);
+  let baseline=JSON.stringify(localState);
+  return {async flush(){
+    if (ctx.cloud?.readOnly || JSON.stringify(localState)===baseline) return true;
+    const snapshot=serialize();
+    if(await draftStore.write(snapshot)===false)return false;
+    baseline=JSON.stringify(snapshot);
+    return baseline===JSON.stringify(localState);
+  }};
 }
 
 export function serialize() {

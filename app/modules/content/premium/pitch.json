@@ -3,7 +3,7 @@
   "module": "pitch",
   "program": "premium",
   "approvalNeeded": true,
-  "approvalNote": "Sourced from Premium main pitchpremium.html; distinct from #77 poster bundle",
+  "approvalNote": "Sourced from Premium main pitchpremium.html; distinct from #77 poster bundle; original question IDs mapped to the shared role-based pitch renderer; Arabic translations added.",
   "sourceProvenance": {
     "repository": "Premium",
     "commit": "c2d88023aa8922047cd43a44a83639aedb002856",
@@ -142,6 +142,210 @@
         "he": "למה הרעיון שלכם חשוב?"
       },
       "kind": "text"
+    }
+  ],
+  "title": {
+    "he": "פיץ׳ הקבוצה",
+    "ar": "عرض المجموعة"
+  },
+  "intro": {
+    "he": "הכינו את הצגת המיזם וחלקו את תפקידי ההצגה בין חברי הקבוצה.",
+    "ar": "حضّروا عرض المشروع ووزّعوا أدوار العرض بين أعضاء الفريق."
+  },
+  "presenterRoles": [
+    {
+      "id": "host",
+      "label": {
+        "he": "פתיחה וסיכום",
+        "ar": "افتتاح وختام"
+      }
+    },
+    {
+      "id": "need",
+      "label": {
+        "he": "הצגת הצורך",
+        "ar": "عرض الحاجة"
+      }
+    },
+    {
+      "id": "idea",
+      "label": {
+        "he": "הצגת הרעיון",
+        "ar": "عرض الفكرة"
+      }
+    },
+    {
+      "id": "demo",
+      "label": {
+        "he": "הצגת הפתרון והשימוש",
+        "ar": "عرض الحل والاستخدام"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "project_name",
+      "title": {
+        "he": "שם המיזם",
+        "ar": "اسم المشروع"
+      },
+      "roleId": "host",
+      "mapToPoster": "poster-project"
+    },
+    {
+      "id": "studentCount",
+      "title": {
+        "he": "מספר חברי הצוות",
+        "ar": "عدد أعضاء الفريق"
+      },
+      "roleId": "host"
+    },
+    {
+      "id": "problem",
+      "title": {
+        "he": "מה הבעיה או הצורך שבחרתם לפתור?",
+        "ar": "ما المشكلة أو الحاجة التي اخترتم حلّها؟"
+      },
+      "roleId": "need",
+      "mapToPoster": "problem"
+    },
+    {
+      "id": "audience",
+      "title": {
+        "he": "למי הפתרון שלכם יכול לעזור?",
+        "ar": "لمن يمكن أن يساعد حلّكم؟"
+      },
+      "roleId": "need",
+      "mapToPoster": "target"
+    },
+    {
+      "id": "situation",
+      "title": {
+        "he": "מתי או איפה הבעיה הזאת קורת?",
+        "ar": "متى أو أين تحدث هذه المشكلة؟"
+      },
+      "roleId": "need"
+    },
+    {
+      "id": "difficulty",
+      "title": {
+        "he": "מה קשה במצב הזה?",
+        "ar": "ما الصعوبة في هذه الحالة؟"
+      },
+      "roleId": "need"
+    },
+    {
+      "id": "main_need",
+      "title": {
+        "he": "איך הפתרון שלכם אמור לעזור?",
+        "ar": "كيف يُفترض أن يساعد حلّكم؟"
+      },
+      "roleId": "need"
+    },
+    {
+      "id": "quality_1",
+      "title": {
+        "he": "מה חשוב שיהיה בפתרון שלכם?",
+        "ar": "ما المهم أن يتضمنه حلّكم؟"
+      },
+      "roleId": "idea",
+      "mapToPoster": "requirements1"
+    },
+    {
+      "id": "idea",
+      "title": {
+        "he": "מה הרעיון שלכם לפתרון?",
+        "ar": "ما فكرتكم للحلّ؟"
+      },
+      "roleId": "idea",
+      "mapToPoster": "solution"
+    },
+    {
+      "id": "product_action",
+      "title": {
+        "he": "איך משתמשים בפתרון שלכם?",
+        "ar": "كيف تستخدمون حلّكم؟"
+      },
+      "roleId": "demo",
+      "mapToPoster": "use1"
+    },
+    {
+      "id": "prototype_description",
+      "title": {
+        "he": "איך השתמשתם ב־AI כדי להמחיש את המוצר?",
+        "ar": "كيف استخدمتم الذكاء الاصطناعي لتوضيح المنتج؟"
+      },
+      "roleId": "demo"
+    },
+    {
+      "id": "focus_1",
+      "title": {
+        "he": "מה ההדמיה מראה על המוצר שלכם?",
+        "ar": "ماذا يُظهر التصوّر عن منتجكم؟"
+      },
+      "roleId": "demo"
+    },
+    {
+      "id": "improvement",
+      "title": {
+        "he": "מה שיפרתם או הייתם רוצים לשפר ברעיון?",
+        "ar": "ما الذي حسّنتموه أو ترغبون في تحسينه في الفكرة؟"
+      },
+      "roleId": "idea",
+      "mapToPoster": "improvement"
+    },
+    {
+      "id": "step_1",
+      "title": {
+        "he": "מה קורה בהתחלה כשמשתמשים במוצר?",
+        "ar": "ماذا يحدث في البداية عند استخدام المنتج؟"
+      },
+      "roleId": "demo",
+      "mapToPoster": "use1"
+    },
+    {
+      "id": "step_2",
+      "title": {
+        "he": "מה קורה אחר כך?",
+        "ar": "ماذا يحدث بعد ذلك؟"
+      },
+      "roleId": "demo",
+      "mapToPoster": "use2"
+    },
+    {
+      "id": "step_3",
+      "title": {
+        "he": "מה התוצאה בסוף?",
+        "ar": "ما النتيجة في النهاية؟"
+      },
+      "roleId": "demo",
+      "mapToPoster": "use3"
+    },
+    {
+      "id": "unique_part",
+      "title": {
+        "he": "מה מיוחד ברעיון שלכם?",
+        "ar": "ما المميز في فكرتكم؟"
+      },
+      "roleId": "idea"
+    },
+    {
+      "id": "target_value",
+      "title": {
+        "he": "איך הרעיון שלכם עוזר למי שישתמש בו?",
+        "ar": "كيف تساعد فكرتكم من سيستخدمها؟"
+      },
+      "roleId": "host",
+      "mapToPoster": "value"
+    },
+    {
+      "id": "main_value",
+      "title": {
+        "he": "למה הרעיון שלכם חשוב?",
+        "ar": "لماذا فكرتكم مهمة؟"
+      },
+      "roleId": "host",
+      "mapToPoster": "value"
     }
   ]
 }

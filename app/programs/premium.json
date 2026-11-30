@@ -917,5 +917,16 @@
     "prompt": "modules/content/premium/prompt.json",
     "presentation": "modules/content/premium/presentation.json",
     "pitch": "modules/content/premium/pitch.json"
-  }
+  },
+  "studentWorkspace": {
+    "modules": [
+      "research",
+      "poster",
+      "prompt",
+      "pitch",
+      "presentation"
+    ],
+    "sharedGroupCode": true
+  },
+  "uiTheme": "premium-light"
 }

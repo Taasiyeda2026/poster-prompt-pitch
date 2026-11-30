@@ -153,3 +153,5 @@
     display: none !important;
   }
 }
+
+@media(max-width:660px){.spacetech-header-nav[data-module-count="5"]{grid-template-columns:repeat(3,minmax(0,1fr))}.spacetech-header-nav[data-module-count="5"] a{white-space:normal;text-align:center}}

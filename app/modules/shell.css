@@ -427,7 +427,7 @@ body.module-shell-body {
   grid-template-rows: minmax(auto, 1fr) auto minmax(1rem, 1fr);
   min-height: 100svh;
   background: linear-gradient(#04102348, #04102388),
-    #051126 url("../spacetech/poster-backgrounds/versions/cf2043e0872ef2332cae86805694efb76dd4d7d3f992556dda84f77cdd45188b.webp") center / cover no-repeat;
+    #051126 var(--course-gate-artwork, url("../spacetech/poster-backgrounds/versions/cf2043e0872ef2332cae86805694efb76dd4d7d3f992556dda84f77cdd45188b.webp")) center / cover no-repeat;
 }
 
 .spacetech-group-login .module-shell-header {
@@ -558,3 +558,19 @@ body:has(.spacetech-group-login) #hub-status:not([hidden]) {
 .spacetech-group-login .new-poster-link{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;max-width:220px;margin:14px auto 0;padding:10px 12px;border:1px solid #7cdef3;border-radius:9px;background:transparent;color:#7cdef3;text-decoration:none;font-weight:700;min-height:38px}
 .spacetech-group-login .new-poster-link:hover{background:#16364b}
 .spacetech-group-login .new-poster-link:focus-visible{outline:2px solid #7cdef3;outline-offset:3px}
+
+/* Same compact worksheet interaction, with questions loaded from the course profile. */
+.module-shell-main.shared-research{box-sizing:border-box;max-width:760px;padding:12px 10px 24px;font-size:13px}
+.shared-research .research-stage{background:rgba(8,25,55,.92);border:1px solid #409ab8;border-radius:8px;margin:8px 0;padding:0;overflow:hidden;box-shadow:0 0 15px #00a4ed18}
+.shared-research .research-stage-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:start;color:#8beaff;cursor:pointer;padding:9px 12px;font-size:16px;font-weight:700;list-style:none}
+.shared-research .research-stage-toggle::-webkit-details-marker{display:none}
+.shared-research .research-stage-toggle::after{content:'⌄';font-size:18px}
+.shared-research details[open]>.research-stage-toggle::after{transform:rotate(180deg)}
+.shared-research .research-stage-body{padding:0 12px 10px}
+.shared-research .module-field{padding:7px 0;margin:7px 0 0;border-top:1px solid #36546b}
+.shared-research .module-field>label{font-size:14px;font-weight:700}
+.shared-research .module-field textarea{box-sizing:border-box;background:#f8fbff;color:#142641;min-height:36px;max-height:180px;padding:5px 8px;font-size:13px;resize:vertical}
+.shared-research .module-chip input{width:auto}
+.shared-research .module-other-input{box-sizing:border-box}
+.shared-research .research-print-value{display:none}
+@media print{.module-shell-main.shared-research{max-width:none;padding:0}.shared-research .research-stage{overflow:visible;background:white;color:#111;border-color:#777;box-shadow:none;break-inside:auto}.shared-research .research-stage-toggle{color:#111}.shared-research .research-stage-toggle::after{display:none}.shared-research .research-stage-body{display:block!important}.shared-research .module-field{break-inside:avoid}.shared-research .module-field textarea{display:none}.shared-research .research-print-value{display:block;white-space:pre-wrap;border:1px solid #aaa;padding:4px;min-height:20px}.shared-research .module-chip{background:white;color:#111;border-color:#aaa}}

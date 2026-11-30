@@ -19,7 +19,9 @@ export async function validate(content) {
 
 function choiceField(question, language, value, onChange) {
   const wrap = element('div', { className: 'module-chip-options', role: 'group' });
-  const options = question.options ?? [];
+  const options = [...(question.options ?? [])];
+  // Preserve previously authored choice values even after a profile wording update.
+  for(const saved of (Array.isArray(value)?value:[value])){if(typeof saved==='string'&&saved&&!options.some(opt=>labelFor(opt,language)===saved))options.push(saved);}
   for (const option of options) {
     const labelText = typeof option === 'string' ? option : labelFor(option, language);
     const id = `research-${question.id}-${labelText}`;
@@ -82,12 +84,15 @@ export async function mount(root, ctx) {
     }));
   }
 
+  const shared=Boolean(ctx.cloud&&ctx.profile?.studentWorkspace?.sharedGroupCode);
+  if(shared){root.classList.add('shared-research');root.prepend(element('h1',{textContent:language==='ar'?'ورقة بحث تحضيرًا للملصق':'דף חקר הכנה לפוסטר חקר'}));}
   const form = element('form', { className: 'module-research-form' });
   form.addEventListener('submit', event => event.preventDefault());
 
   for (const section of sections) {
-    const block = element('section', { className: 'module-section' });
-    block.append(element('h2', { textContent: labelFor(section.title, language) }));
+    const stage=shared?element('details',{className:'research-stage'}):null;
+    const block=element('section',{className:shared?'research-stage-body':'module-section'});
+    if(stage){stage.append(element('summary',{className:'research-stage-toggle',textContent:labelFor(section.title,language)}),block);}else block.append(element('h2',{textContent:labelFor(section.title,language)}));
     if (section.intro) {
       block.append(element('p', {
         className: 'module-shell-status',
@@ -123,10 +128,11 @@ export async function mount(root, ctx) {
           localState.answers[question.id] = input.value;
         });
         field.append(input);
+        if(shared){const print=element('div',{className:'research-print-value',textContent:input.value});field.append(print);input.addEventListener('input',()=>print.textContent=input.value);}
       }
       block.append(field);
     }
-    form.append(block);
+    form.append(stage||block);
   }
 
   const status = element('p', { className: 'module-shell-status', role: 'status' });
@@ -155,6 +161,16 @@ export async function mount(root, ctx) {
     toolbar.append(saveBtn);
   }
   root.append(form, toolbar, status);
+  let baseline=JSON.stringify(localState);
+  const controller={async flush(){
+    if (readOnly || JSON.stringify(localState)===baseline) return true;
+    const snapshot=serialize();
+    if(await draftStore.write(snapshot)===false)return false;
+    baseline=JSON.stringify(snapshot);
+    return baseline===JSON.stringify(localState);
+  }};
+  if(shared){const pdf=element('button',{type:'button',className:'shell-btn',textContent:language==='ar'?'إنشاء PDF':'הפקת PDF'});toolbar.append(pdf);pdf.addEventListener('click',async()=>{pdf.disabled=true;try{if(!await controller.flush())throw Error('unsaved');window.print();}catch{status.textContent=language==='ar'?'فشل الحفظ':'השמירה נכשלה';}finally{pdf.disabled=false;}});let closed=[];window.addEventListener('beforeprint',()=>{closed=[...form.querySelectorAll('details:not([open])')];closed.forEach(d=>d.open=true);});window.addEventListener('afterprint',()=>closed.forEach(d=>d.open=false));}
+  return controller;
 }
 
 export function serialize() {

@@ -155,5 +155,7 @@ async function start() {
 
 start().catch(error => {
   console.error(error);
+  status.hidden = false;
+  shellRoot.hidden = true;
   status.textContent = 'לא הצלחנו לטעון את המודול.';
 });

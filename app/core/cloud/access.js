@@ -3,7 +3,8 @@ import { createPosterMedia, decodePosterState, encodePosterState, newToken, post
 import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext } from './group-session.js';
 
 import { dashboardLogin } from './dashboard-login.js';
-import { moduleUrl } from '../base-path.js';
+import { moduleUrl, appBasePath } from '../base-path.js';
+import { groupGateUrl, mountGroupHeader } from '../../spacetech/group-header.js';
 import { receiveManagement } from './management-handoff.js';
 
 const root = document.getElementById('poster-access-content');
@@ -17,6 +18,10 @@ const IDLE_LIMIT_MS = 15 * 60 * 1000;
 let activePoster = null;
 let lastActivity = Date.now();
 let leaving = false;
+let groupHeader = null;
+const profile = window.posterProfile;
+const sharedModules = profile.studentWorkspace?.modules ?? ['research','poster','prompt','pitch','presentation'].filter(id=>profile.modules?.[id]);
+const brandName = profile.brand.title.split('|')[0].trim();
 
 async function endCloudSession() {
   if (leaving) return;
@@ -186,6 +191,7 @@ function button(text, action, parent = root, primary = false) {
 }
 
 function screen(heading, back) {
+  groupHeader?.remove();groupHeader=null;
   language.disabled=false;
   managementLanguageRefresh = null;accessChoicesRefresh=null;
   document.body.classList.add('poster-access-mode');
@@ -239,11 +245,12 @@ function home() {
   actions.setAttribute('aria-label', t(homeTitle));
   button('יצירת פוסטר חדש', createEntry, actions, true);
   button('המשך עבודה על פוסטר', resumeEntry, actions, true);
+  if (profile.modules?.research) button('שאלות חקר', ()=>location.assign(groupGateUrl('research',arabic?'ar':'he',profile.program).href),actions,true);
   button('כניסת מדריכים', instructorEntry, actions);
 }
 
 function codeForm(heading, caption, pattern, length, action) {
-  screen(heading, home);
+  screen(heading, new URLSearchParams(location.search).get('view') === 'create' ? () => location.assign(groupGateUrl('poster',arabic?'ar':'he',profile.program).href) : home);
   const form = element('form');
   const code = field(form, caption, { required: true, pattern, maxLength: length, inputMode: 'numeric', dir: 'ltr' });
   submit(form, 'המשך', () => action(code.value));
@@ -369,13 +376,17 @@ async function manage() {
 
 function renderManagement(data, previous = null) {
   screen('ניהול הפוסטרים שלי', home);
+  const returnCourses = () => { staff=null; clearStaffModuleContext(profile.program); try {if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return;}}catch{} location.assign(appBasePath()+'?lang='+(arabic?'ar':'he')); };
+  button(arabic?'العودة إلى البرامج':'חזרה לקורסים',returnCourses);
+  button('יציאה',()=>{staff=null;clearStaffModuleContext(profile.program);location.assign(appBasePath()+'?lang='+(arabic?'ar':'he'));});
+  const navigation=element('div','');navigation.className='pm-button-row';
+  for(const control of Array.from(root.querySelectorAll(':scope > button')))navigation.append(control);
   element('p', data.name);
-  button('יציאה', endCloudSession);
   const L=(he,ar)=>arabic?ar:he;
   if(data.logoSchools?.length){const settings=element('details','');settings.className='pm-settings';element('summary',L('הגדרות פעילות · לוגו בית הספר','إعدادات النشاط · شعار المدرسة'),settings);renderSchoolLogos(data.logoSchools,settings);}
   if (data.code) {
     element('p', t('קוד מדריך') + ': ' + data.code);
-    button('העתקת קוד מדריך', () => copyCode(data.code));
+    button('העתקת קוד מדריך', () => copyCode(data.code), navigation);
   }
   const panel=element('section','');panel.className='pm-panel';
   const stats=element('div','',panel);stats.className='pm-stats';
@@ -384,9 +395,8 @@ function renderManagement(data, previous = null) {
   const school=element('select','',filters), group=element('select','',filters), state=element('select','',filters), sort=element('select','',filters);
   const options=(select,items)=>{const old=select.value;select.replaceChildren();for(const [value,label] of items)element('option',label,select).value=value;if(items.some(([v])=>v===old))select.value=old;};
   const refreshFilters=()=>{options(school,[['',L('כל בתי הספר','جميع المدارس')],...Array.from(new Map(data.activities.map(a=>[String(a.schoolId??a.school),arabic?schoolNameArabic(a.schoolId,a.school):a.school])).entries())]);options(group,[['',L('כל הקבוצות','جميع المجموعات')],...Array.from(new Set(data.activities.map(a=>String(a.classGroup??'')).filter(Boolean))).map(v=>[v,arabic?classNameArabic(v):v])]);options(state,[['',L('כל הסטטוסים','جميع الحالات')],['draft',L('טיוטה','مسودة')],['submitted',L('הוגש','تم التسليم')],['archive',L('בארכיון','في الأرشيف')]]);options(sort,[['default',L('מיון לפי פעילות','الترتيب حسب النشاط')],['recent',L('עדכון אחרון','آخر تحديث')]]);for(const [el,he,ar] of [[school,'בית ספר','المدرسة'],[group,'קבוצה','المجموعة'],[state,'סטטוס','الحالة'],[sort,'מיון','الترتيب']])el.setAttribute('aria-label',L(he,ar));};refreshFilters();
-  const controls=element('div','',panel);controls.className='pm-controls';
   const results = element('div','',panel);results.className='pm-results';
-  const expand=button('פתח הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=true),controls);const collapse=button('סגור הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=false),controls);
+  const expand=button('פתח הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=true),filters);const collapse=button('סגור הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=false),filters);
   const refreshLabels=()=>{expand.textContent=L('פתח הכל','فتح الكل');collapse.textContent=L('סגור הכל','إغلاق الكل');const settings=root.querySelector('.pm-settings summary');if(settings)settings.textContent=L('הגדרות פעילות · לוגו בית הספר','إعدادات النشاط · شعار المدرسة');};refreshLabels();
   search.value = previous?.query ?? '';
   function render(expanded = null) {
@@ -517,7 +527,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     }
   }
   const savedLanguage=draft.language;
-  if(savedLanguage==='ar'||savedLanguage==='he') setPosterLanguage(savedLanguage==='ar');
+  const requestedLanguage=new URLSearchParams(location.search).get('lang');
+  if(!access.bearer && ['he','ar'].includes(requestedLanguage)) setPosterLanguage(requestedLanguage==='ar');
+  else if(savedLanguage==='ar'||savedLanguage==='he') setPosterLanguage(savedLanguage==='ar');
   else if(access.bearer || poster.revision>0){
     const authored=Object.entries(draft.values??{}).filter(([k])=>!['poster-school','poster-class'].includes(k)).map(([,v])=>String(v)).join(' ');
     const arCount=(authored.match(/[\u0600-\u06ff]/g)||[]).length, heCount=(authored.match(/[\u0590-\u05ff]/g)||[]).length;
@@ -681,6 +693,10 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     } finally {submitting=false;panel.inert=art.inert=false;document.getElementById('toolbar').inert=false;languageControl.disabled=false;submit.disabled=false;}
   };
   await editor.open({ id: poster.id, draft, save, defaults:access.bearer?null:defaults, readOnly: readOnly || poster.archived });
+  if (access.session && !access.bearer) {
+    groupHeader?.remove();
+    groupHeader=mountGroupHeader({before:document.getElementById('toolbar'),active:'poster',language:arabic?'ar':'he',program:profile.program,brandName,modules:sharedModules,flush:async()=>{const ok=await editor.flush();await saveQueue;return ok&&!editor.hasUnsavedChanges()&&!conflicted;},switchLanguage:next=>{if((next==='ar')!==arabic)switchEditorLanguage();groupHeader.update('poster',next);}});
+  }
   await updateSchoolLogo();
   if (pendingBackup || (!access.bearer && !poster.archived && !readOnly && !savedLanguage)) editor.markChanged();
 }

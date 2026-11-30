@@ -9,20 +9,20 @@ export const groupModules = ['research', 'poster', 'prompt', 'pitch'];
 const icons = { research: '⌕', poster: '▤', prompt: '✦', pitch: '▸', hub: '⌂' };
 const stylesheet = new URL('./group-header.css', import.meta.url).href;
 
-export function groupModuleUrl(moduleId, language) {
-  const url = new URL(moduleUrl('spacetech', moduleId), location.href);
+export function groupModuleUrl(moduleId, language, program = 'spacetech') {
+  const url = new URL(moduleUrl(program, moduleId), location.href);
   url.searchParams.set('mode', 'cloud');
   url.searchParams.set('lang', language);
   return url;
 }
 
-export function groupGateUrl(moduleId, language) {
-  const url = groupModuleUrl('hub', language);
+export function groupGateUrl(moduleId, language, program = 'spacetech') {
+  const url = groupModuleUrl('hub', language, program);
   url.searchParams.set('open', moduleId);
   return url;
 }
 
-export function mountGroupHeader({ before, active, language, flush, switchLanguage }) {
+export function mountGroupHeader({ before, active, language, flush, switchLanguage, program = 'spacetech', brandName = 'SpaceTech', modules = groupModules }) {
   if (!document.querySelector('link[data-spacetech-header]')) {
     const link = element('link', { rel: 'stylesheet', href: stylesheet });
     link.dataset.spacetechHeader = '';
@@ -58,23 +58,23 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
   }
 
   function linkContents(id, copy) {
-    const icon = element('span', { className: 'spacetech-header-icon', ariaHidden: 'true', textContent: icons[id] });
+    const icon = element('span', { className: 'spacetech-header-icon', ariaHidden: 'true', textContent: icons[id] || '▣' });
     return [icon, element('span', { textContent: copy[id] })];
   }
 
   function render() {
     header.lang = language;
-    const copy = labels[language];
+    const copy = { ...labels[language], presentation: language === 'ar' ? 'عرض الشرائح' : 'פרזנטציה', nav: labels[language].nav.replace('SpaceTech', brandName) };
     const logo = element('img', {
       src: new URL('./TAASIYEDA.png', import.meta.url).href,
       alt: language === 'ar' ? 'تاعسيداع' : 'תעשיידע',
       width: 32,
       height: 32,
     });
-    const brand = element('div', { className: 'spacetech-header-brand' }, [logo, element('strong', { textContent: 'SpaceTech' })]);
+    const brand = element('div', { className: 'spacetech-header-brand' }, [logo, element('strong', { textContent: brandName })]);
     const nav = element('nav', { className: 'spacetech-header-nav', ariaLabel: copy.nav });
-    for (const id of groupModules) {
-      const url = groupModuleUrl(id, language);
+    for (const id of modules) {
+      const url = groupModuleUrl(id, language, program);
       const link = connect(element('a', { href: url.href }, linkContents(id, copy)), url);
       if (id === active) link.setAttribute('aria-current', 'page');
       nav.append(link);
@@ -87,9 +87,9 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
     toggle.addEventListener('click', () => guarded(() => {
       const next = language === 'ar' ? 'he' : 'ar';
       if (switchLanguage) return switchLanguage(next);
-      location.assign(groupModuleUrl(active, next).href);
+      location.assign(groupModuleUrl(active, next, program).href);
     }));
-    const home = groupModuleUrl('hub', language);
+    const home = groupModuleUrl('hub', language, program);
     header.replaceChildren(brand, nav, element('div', { className: 'spacetech-header-actions' }, [
       toggle, connect(element('a', { href: home.href }, linkContents('hub', copy)), home),
     ]), message);

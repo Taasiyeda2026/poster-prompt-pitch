@@ -44,3 +44,25 @@ jobs:
         run: python3 app/tests/season_map_check.py
       - name: Verify group-scoped module drafts
         run: node --experimental-default-type=module app/tests/module_cloud_store.test.mjs
+
+      - name: Live Premium media preflight and anonymous denial (no data writes)
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error
+          config=json.load(open('app/cloud-runtime.json'))
+          base=config['url']
+          headers={'Origin':'https://taasiyeda2026.github.io','apikey':config['publishableKey']}
+          def request(url, method, data=None, extra=None):
+              req=urllib.request.Request(base+url,method=method,data=data,headers={**headers,**(extra or {})})
+              try: return urllib.request.urlopen(req,timeout=20)
+              except urllib.error.HTTPError as e: return e
+          with request('/functions/v1/central-poster-media','OPTIONS',extra={'Access-Control-Request-Method':'PUT','Access-Control-Request-Headers':'apikey,x-poster-session,content-type'}) as r:
+              assert r.status==204 and r.headers.get('Access-Control-Allow-Origin')==headers['Origin'],r.status
+          with request('/functions/v1/central-poster-media?program=premium&id=00000000-0000-4000-8000-000000000000&image='+'a'*64,'GET') as r:
+              assert r.status==403,r.status
+          for program in ('premium','spacetech','portzot-derech'):
+              body=json.dumps({'p_action':'manage','p':{'program':program}}).encode()
+              with request('/rest/v1/rpc/central_poster','POST',body,{'Content-Type':'application/json'}) as r:
+                  assert r.status==200 and json.load(r).get('error')=='denied',r.status
+          print('PASS production CORS, media denial and anonymous management denial')
+          PY

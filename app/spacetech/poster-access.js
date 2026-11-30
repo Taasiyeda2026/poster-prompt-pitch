@@ -1,3 +1,4 @@
+import { receiveManagement } from '../core/cloud/management-handoff.js';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
 import { clearGroupSession, loadGroupSession, saveGroupSession } from '../core/cloud/group-session.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=20261128-taasi-v1';
@@ -292,9 +293,20 @@ function resumeEntry(research = false) {
   });
 }
 
-function instructorEntry() {
+async function instructorEntry() {
   staff = null;
   screen('כניסת מדריכים', home);
+  if (new URLSearchParams(location.search).has('handoff')) {
+    try {
+      const token = await receiveManagement();
+      if (token) {
+        await verifyPosterStaff(token);
+        staff = { bearer: token };
+        await manage();
+        return;
+      }
+    } catch(error) { staff = null; showError(error); }
+  }
   const form = element('form');
   element('p', t('התחברות באמצעות חשבון דשבורד תעשיידע.'), form);
   submit(form, 'התחברות דרך הדשבורד', async () => {
@@ -330,6 +342,8 @@ async function manage() {
 
 function renderManagement(data, previous = null) {
   screen('ניהול הפוסטרים שלי', home);
+  const backToCourses = button(arabic?'العودة إلى البرامج':'חזרה לקורסים',()=>{staff=null;try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return;}}catch{}location.assign('../?lang='+(arabic?'ar':'he'));});
+  button(arabic?'خروج':'יציאה',()=>{staff=null;location.assign('../?lang='+(arabic?'ar':'he'));});
   const navigation = element('div', '', root);
   navigation.className = 'pm-button-row';
   navigation.append(root.querySelector('[data-back]'));

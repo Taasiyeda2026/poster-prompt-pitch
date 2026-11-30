@@ -91,6 +91,16 @@ def main():
                 if program == 'premium':
                     expect(page.locator('#border-color')).to_have_value('#b0c4d8')
 
+            # Explicit Premium cloud links must not silently open local editors.
+            page.route('**/app/cloud-runtime.json', lambda route: route.fulfill(json={'url': 'http://127.0.0.1:8091', 'dashboardBridge': 'http://127.0.0.1:8091/fixture-bridge', 'publishableKey': 'synthetic-public-key'}))
+            for lang, label in [('he','יצירת פוסטר חדש'),('ar','إنشاء ملصق جديد')]:
+                page.goto(f'{BASE}/premium/prompt/?mode=cloud&lang={lang}')
+                expect(page.locator('#group-code')).to_be_visible()
+                assert '/premium/hub/' in page.url and 'open=prompt' in page.url
+                page.get_by_role('link', name=label).click()
+                expect(page.locator('#poster-access input[pattern]')).to_have_attribute('maxlength', '4')
+            page.unroute('**/app/cloud-runtime.json')
+
             for lang, label in [('he','יצירת פוסטר חדש'),('ar','إنشاء ملصق جديد')]:
                 page.goto(f'{BASE}/spacetech/hub/?mode=cloud&open=poster&lang={lang}')
                 expect(page.locator('#group-code')).to_be_visible()

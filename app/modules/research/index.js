@@ -155,6 +155,14 @@ export async function mount(root, ctx) {
     toolbar.append(saveBtn);
   }
   root.append(form, toolbar, status);
+  let baseline=JSON.stringify(localState);
+  return {async flush(){
+    if (readOnly || JSON.stringify(localState)===baseline) return true;
+    const snapshot=serialize();
+    if(await draftStore.write(snapshot)===false)return false;
+    baseline=JSON.stringify(snapshot);
+    return baseline===JSON.stringify(localState);
+  }};
 }
 
 export function serialize() {

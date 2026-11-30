@@ -492,6 +492,7 @@ function renderManagement(data, previous = null) {
 
 async function openPoster(poster, access, back, readOnly = false, useCloud = false) {
   window.posterSubmit=null;
+  window.posterOpenPrompt=null;
   activePoster = { id: poster.id, access };
   lastActivity = Date.now();
   rememberGroupSession(poster, access);
@@ -696,6 +697,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   if (access.session && !access.bearer) {
     groupHeader?.remove();
     groupHeader=mountGroupHeader({before:document.getElementById('toolbar'),active:'poster',language:arabic?'ar':'he',program:profile.program,brandName,modules:sharedModules,flush:async()=>{const ok=await editor.flush();await saveQueue;return ok&&!editor.hasUnsavedChanges()&&!conflicted;},switchLanguage:next=>{if((next==='ar')!==arabic)switchEditorLanguage();groupHeader.update('poster',next);}});
+    window.posterOpenPrompt=()=>groupHeader.navigate(new URL(moduleUrl(profile.program,'prompt')+'?mode=cloud&lang='+(arabic?'ar':'he'),location.origin).href);
   }
   await updateSchoolLogo();
   if (pendingBackup || (!access.bearer && !poster.archived && !readOnly && !savedLanguage)) editor.markChanged();

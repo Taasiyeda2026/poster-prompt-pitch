@@ -164,6 +164,7 @@ header #home{display:inline-flex;align-items:center;justify-content:center;width
 <script>
 'use strict';
 const params=new URLSearchParams(location.search);
+if(params.get('mode')==='cloud')document.querySelector('main').hidden=true;
 const brief=(() => {
   try {
     const token=params.get('posterBrief');
@@ -180,7 +181,7 @@ const KEY=(() => {
   if(typeof brief?.posterId==='string'&&/^[0-9a-f-]{36}$/i.test(brief.posterId))return base+':'+brief.posterId;
   if(params.get('mode')!=='cloud')return base;
   try {
-    const group=JSON.parse(sessionStorage.getItem('central_group_session_v1'));
+    const group=JSON.parse(sessionStorage.getItem('central_group_session_v1:spacetech')||sessionStorage.getItem('central_group_session_v1'));
     if(group?.program==='spacetech'&&group.session&&group.posterId)return base+':'+group.posterId;
   } catch {}
   return base;
@@ -188,7 +189,7 @@ const KEY=(() => {
 const $=id=>document.getElementById(id);
 if(params.get('mode')==='cloud')$('home').href='hub/?mode=cloud';
 let state={lang:'he',step:0,kind:'',values:{},outputs:[]};
-try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.values&&['he','ar'].includes(x.lang))state={...state,...x,step:0,outputs:[]}}catch(e){}
+if(params.get('mode')!=='cloud')try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.values&&['he','ar'].includes(x.lang))state={...state,...x,step:0,outputs:[]}}catch(e){}
 if(['he','ar'].includes(params.get('lang')))state.lang=params.get('lang');
 const T=(h,a)=>state.lang==='ar'?a:h;
 const types=[['physical','מוצר פיזי','منتج مادي'],['smart','מוצר חכם','منتج ذكي'],['app','אפליקציה','تطبيق'],['web','אתר אינטרנט','موقع إلكتروني'],['digital','מערכת דיגיטלית','نظام رقمي']];
@@ -200,13 +201,17 @@ const isDigital=()=>['web','app','digital'].includes(state.kind);
 // Explicit one-time hand-off; keep prior wizard work in a separate backup.
 try{
  if(brief){
-   localStorage.setItem(KEY+':before-poster-import',JSON.stringify(state));
+   if(params.get('mode')!=='cloud')localStorage.setItem(KEY+':before-poster-import',JSON.stringify(state));
    const text=key=>typeof brief[key]==='string'?brief[key]:'';
    state={lang:brief.lang==='ar'?'ar':'he',step:0,kind:types.some(t=>t[0]===brief.solutionType)?brief.solutionType:'',outputs:[],values:{name:text('name'),purpose:text('description'),audOther:text('target'),spaceOther:text('inspiration'),componentsOther:text('components'),digitalOther:text('components'),operation:text('operation')}};
  }
 }catch{}
 
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...state,outputs:[]}));return true;}catch(e){$('status').textContent=T('לא ניתן לשמור במכשיר','تعذر الحفظ على الجهاز');return false;}};
+let cloudSave=null;
+const save=()=>{
+  if(params.get('mode')==='cloud'){void cloudSave?.();return true;}
+  try{localStorage.setItem(KEY,JSON.stringify({...state,outputs:[]}));return true;}catch(e){$('status').textContent=T('לא ניתן לשמור במכשיר','تعذر الحفظ على الجهاز');return false;}
+};
 function textfield(k,h,a,ph,pa,multi=false){return '<div class="field"><label for="'+k+'">'+T(h,a)+'</label>'+(multi?'<textarea id="'+k+'" data-text="'+k+'" placeholder="'+esc(T(ph,pa))+'">'+esc(v(k))+'</textarea>':'<input type="text" id="'+k+'" data-text="'+k+'" maxlength="250" value="'+esc(v(k))+'" placeholder="'+esc(T(ph,pa))+'">')+'</div>'}
 const profiles={"0":{"components":[2,8,9,10,1,22,23],"material":[2,3,7,9,11],"action":[1,2,7],"size":[0,2,6,8]},"1":{"components":[13,3,19,12,8,10,17,20],"action":[5,19,9,16]},"2":{"components":[3,13,29,27,28,12,8,10,7],"action":[8,9,11,5],"size":[9,8,4]},"3":{"components":[24,25,26,14,15,8,11,33],"action":[18,5,4,7],"size":[10,11,4]},"4":{"components":[0,1,4,6,18,8,10,5],"action":[2,0,3,13,14]},"5":{"components":[5,15,16,21,31,11,8,10,14],"action":[14,15,5,17,16],"size":[1,3,10,11]}};
 const domainProfiles=[{"aud":[1,8,4,12,0],"space":[0,3,4,8],"components":[8,9,12,2,22,29,20],"action":[7,1,5,17],"place":[1,5,4,9],"digital":[2,10,1,5],"material":[3,9,11,1]},{"aud":[13,7,5,0,3],"space":[0,2,9,6],"components":[8,7,9,10,2,5],"action":[17,7,6,1],"place":[10,0,13],"digital":[5,7,2,10,12],"material":[7,2,3,9]},{"aud":[2,1,4,11],"space":[11,5,1,6],"components":[5,21,8,11,16,15],"action":[16,14,17,5],"place":[2,7,8,0],"digital":[7,1,5,6,12],"material":[5,6,0]},{"aud":[2,11,10,1],"space":[1,0,11],"components":[5,16,21,15,4,6,8],"action":[14,16,5,17],"place":[0,2,8,11],"digital":[5,7,2,12],"material":[0,4,10,7],"shape":[2,1,0]},{"aud":[2,4,11,1],"space":[5,13,0,9],"components":[11,10,9,30,8,33],"action":[11,10,5,17],"place":[0,2,9,8],"digital":[7,5,12,2],"material":[1,0,4]},{"aud":[11,4,2],"space":[12,0,5,1,9],"components":[16,31,8,11,21,15,14],"action":[15,17,5,14],"place":[8,7,2],"digital":[5,7,12,2],"material":[0,1,10]},{"aud":[8,3,1,5],"space":[8,0,4,5],"components":[3,29,13,12,8,7,10],"action":[8,9,11,7],"place":[5,3,2],"digital":[1,2,5,12,10],"size":[9,8,4],"material":[1,0,3,4]},{"aud":[4,12,1,11],"space":[7,0,4,10],"components":[13,19,3,12,8,10,17],"action":[19,5,9,16,17],"place":[9,4,8,2],"digital":[12,9,2,5,7],"material":[1,0,3]},{"aud":[5,7,0,1],"space":[0,4,8,6],"components":[0,2,8,20,9,1,3],"action":[7,2,1,6],"place":[0,1,3,5,10],"digital":[10,15,6,2,1],"material":[3,2,9,7]},{"aud":[0,1,9,10,4],"space":[3,6,9,0],"components":[2,22,23,8,9,10],"action":[1,2,7],"place":[2,13,3,1],"digital":[5,2,7],"material":[2,11,7,9,3],"shape":[4,5,3]},{"aud":[2,4,12],"space":[3,2,9,5,6],"components":[24,25,26,14,15,11,8,33],"action":[18,4,5,17],"place":[0,9,4,2],"digital":[12,7,2,5],"material":[1,4,6,11],"size":[11,10,4]},{"aud":[1,4,12,10],"space":[4,8,10,0],"components":[17,20,32,7,10,1,8],"action":[6,7,19,0],"place":[3,4,2,1],"digital":[14,15,2,1,9,4],"material":[0,1,3]},{"aud":[6,11,2,0],"space":[0,8,10,1],"components":[8,12,21,2,16,10],"action":[17,14,7,19],"place":[8,0,7,12,2],"digital":[1,2,9,5,12],"material":[0,2,3,7]},{"aud":[1,0,2,3],"space":[4,8,0,10],"digital":[1,2,4,12,10,7,14],"action":[0,6,7,12,17],"place":[1,0,3,4],"components":[7,8,12,20,32]},{}];
@@ -305,12 +310,94 @@ render();
 <script type="module">
 import { loadGroupSession } from '../core/cloud/group-session.js';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
+import { clearGroupSession,saveResumeContext,loadStaffModuleContext,clearStaffSession,clearStaffModuleContext } from '../core/cloud/group-session.js';
+import { bindExistingSession,createModuleCloudApi } from '../core/cloud/module-cloud.js';
+import { createModuleStore } from '../modules/contract.js';
+import { startBoundSession } from '../core/cloud/bound-session.js';
+import { staffSessionScope } from '../core/cloud/dashboard-login.js';
+import { createEncryptedRecovery } from '../core/cloud/secure-recovery.js';
 
-const group = loadGroupSession('spacetech');
-if (params.get('mode') === 'cloud' && !group?.session) {
+const explicitStaff=params.get('actor')==='staff';
+const group = explicitStaff?loadStaffModuleContext('spacetech'):loadGroupSession('spacetech');
+const content=document.querySelector('main');
+let pending=Promise.resolve(),failed=false,ready=false;
+window.addEventListener('poster:recovery-conflict',event=>{
+  if(event.detail?.program!=='spacetech'||event.detail?.moduleId!=='prompt')return;
+  const notice=document.createElement('section'),text=document.createElement('p'),restore=document.createElement('button');
+  notice.setAttribute('role','alert');
+  text.textContent=T('קיימת טיוטה מקומית שלא נשמרה, אך התוכן בשרת השתנה.','توجد مسودة محلية لم تُحفظ، لكن المحتوى على الخادم تغيّر.');
+  restore.textContent=T('שחזור הטיוטה המקומית','استعادة المسودة المحلية');
+  restore.onclick=async()=>{
+    if(!confirm(T('הטיוטה תחליף את תוכן הפרומפט שבענן. להמשיך?','ستحل المسودة محل محتوى التعليمات على الخادم. هل تريدون المتابعة؟')))return;
+    try{await event.detail.restore();location.reload();}
+    catch{text.textContent=T('השחזור נכשל; הטיוטה נשמרה. נסו שוב.','تعذّرت الاستعادة؛ احتُفظ بالمسودة. حاولوا مجدداً.');}
+  };
+  notice.append(text,restore);content.prepend(notice);
+});
+if(params.get('mode')==='cloud')content.hidden=true;
+if (params.get('mode') === 'cloud' && !(explicitStaff?group?.bearer:group?.session)) {
   location.replace(groupGateUrl('prompt', state.lang).href);
 } else if (params.get('mode') === 'cloud') {
-  const content = document.querySelector('main');
+ try{
+  const binding=await bindExistingSession('spacetech',{allowStaff:explicitStaff,requireStaff:explicitStaff});
+  if(!binding)throw Error('denied');
+  const cloud=createModuleCloudApi({...binding,moduleId:'prompt'});
+  const store=createModuleStore('spacetech','prompt',cloud);
+  const saved=await store.read();
+  if(!brief&&saved?.state?.values){
+    state={...state,...saved.state,lang:params.get('lang')==='ar'?'ar':'he'};
+  }
+  // Import the old per-group plaintext draft only after server authorization.
+  const oldKey='spacetech_prompt_life_v2:'+group.posterId;
+  {
+    try{const legacy=JSON.parse(localStorage.getItem(oldKey)||'null');
+      if(legacy?.values){
+        if(!saved&&!brief){await store.write(legacy);state={...state,...legacy};}
+        else{
+          const preserved=createEncryptedRecovery('spacetech',group.posterId,'prompt:legacy');
+          await preserved.write({state:legacy,pending:true});
+          window.dispatchEvent(new CustomEvent('poster:recovery-conflict',{detail:{program:'spacetech',moduleId:'prompt',
+            restore:async()=>{await store.write(legacy);await preserved.remove();},
+          }}));
+        }
+        localStorage.removeItem(oldKey);
+      }
+    }catch(error){if(error.message==='denied')throw error;}
+  }
+  async function flush(){
+    if(!ready)return Boolean(binding.readOnly);
+    const snapshot=structuredClone({...state,outputs:[]});
+    const operation=store.write(snapshot);
+    pending=operation.catch(()=>{});
+    try{await operation;failed=false;return true;}
+    catch{failed=true;$('status').textContent=T('השמירה בענן נכשלה; הטיוטה נשמרה מקומית אם ניתן.','تعذّر الحفظ على الخادم؛ حُفظت المسودة محليًا إن أمكن.');return false;}
+  }
+  cloudSave=()=>{void flush();};
+  render();ready=true;content.hidden=false;content.inert=Boolean(binding.readOnly);
+  let lifecycle;
+  const startLifecycle=()=>{
+  lifecycle?.stop();
+  lifecycle=startBoundSession({
+    scope:binding.fromStaff?staffSessionScope(binding.access.bearer):`spacetech:${group.posterId}`,getLanguage:()=>state.lang,
+    request:action=>cloud.sessionRequest(action),
+    beforeLock:async()=>{await flush();await pending;return !failed;},
+    onLock:async({reason})=>{
+      saveResumeContext('spacetech',{posterId:group.posterId,moduleId:'prompt',language:state.lang,actor:binding.fromStaff?'staff':'student',readOnly:binding.readOnly});
+      const ending=cloud.sessionRequest('session_end').catch(()=>{});
+      clearGroupSession('spacetech');
+      if(binding.fromStaff){clearStaffSession({requireReauth:true});clearStaffModuleContext('spacetech');}
+      await Promise.race([ending,new Promise(resolve=>setTimeout(resolve,1500))]);
+      if(reason!=='exit'&&store.canLeave()===false){
+        await cloud.retainLockedWork(startLifecycle,()=>state.lang);return;
+      }
+      content.hidden=true;
+      const destination=binding.fromStaff?new URL('./?view=management&lang='+state.lang,location.href):groupGateUrl('prompt',state.lang);
+      location.replace(destination.href);
+    },
+  });
+  };
+  startLifecycle();
+  window.addEventListener('pagehide',()=>lifecycle.stop());
   const heading = content.querySelector('header');
   heading.classList.add('spacetech-prompt-heading');
   heading.setAttribute('role', 'region');
@@ -319,11 +406,15 @@ if (params.get('mode') === 'cloud' && !group?.session) {
     before: content,
     active: 'prompt',
     language: state.lang,
-    flush: save,
+    flush,
     switchLanguage(language) {
       document.getElementById('lang').click();
       header.update('prompt', language);
     },
   });
+ }catch{
+  clearGroupSession('spacetech');
+  location.replace(groupGateUrl('prompt',state.lang).href);
+ }
 }
 </script></body></html>

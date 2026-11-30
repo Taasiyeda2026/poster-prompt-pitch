@@ -1,0 +1,44 @@
+name: Verify Premium central integration
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'supabase/**'
+      - '.github/workflows/premium-central-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sql-contract:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture-password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply central migrations to disposable synthetic database
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/dashboard_fixture.sql
+          for file in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -f "$file"; done
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/rollout_guard.sql
+          psql -v ON_ERROR_STOP=1 -c "update central_poster_private.program_rollout set cloud_enabled=true where program in ('premium','spacetech');"
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/central_contract.sql
+      - name: Check approved activity and theme mapping
+        run: python3 app/tests/season_map_check.py

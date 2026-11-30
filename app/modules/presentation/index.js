@@ -22,6 +22,21 @@ export async function mount(root, ctx) {
 
   const posterValues = await modulePosterValues(program, ctx.cloud);
 
+  // Existing presentation coaching content, rather than an empty slide scaffold.
+  if (program === 'rokhim-olam' && content?.rules?.length) {
+    root.append(element('h1',{textContent:content.framework}));
+    const rules=element('div',{className:'module-card-grid'});
+    for(const rule of content.rules){
+      const card=element('article',{className:'module-card'});
+      card.append(element('h2',{textContent:rule.letter+' – '+rule.title}),element('p',{textContent:rule.lead}));
+      for(const [label,items] of [['כדאי לעשות',rule.do],['כדאי להימנע',rule.avoid]]){
+        card.append(element('h3',{textContent:label}));const list=element('ul');for(const item of items??[])list.append(element('li',{textContent:item}));card.append(list);
+      }
+      rules.append(card);
+    }
+    root.append(rules);
+    return {flush:async()=>true};
+  }
   const slides = content?.slides?.length ? content.slides : [{
     id: 'intro',
     title: { he: 'הפתרון שלנו', ar: 'حلّنا' },

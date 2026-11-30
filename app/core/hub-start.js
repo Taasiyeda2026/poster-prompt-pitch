@@ -192,6 +192,7 @@ async function start() {
     hubMode: true,
   });
 
+  if(program!=='spacetech'&&profile.backgrounds?.length){const bg=profile.backgrounds.find(x=>!x.retired);if(bg?.image){const src=new URL(bg.image,document.baseURI);if(src.origin===location.origin)shellRoot.style.setProperty('--course-gate-artwork',`url(${JSON.stringify(src.href)})`);}}
   const messages = {
     code: language === 'ar' ? 'الرمز غير موجود أو غير متاح.' : 'הקוד לא נמצא או שאינו זמין.',
     denied: language === 'ar' ? 'لا توجد صلاحية.' : 'אין גישה.',

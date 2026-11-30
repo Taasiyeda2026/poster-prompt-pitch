@@ -1,8 +1,8 @@
 name: Deploy GitHub Pages
 
 on:
-  push:
-    branches: [main]
+  # GitHub's branch-based Pages build deploys main automatically.
+  # Retain this workflow only as a manually invoked fallback.
   workflow_dispatch:
 
 permissions:

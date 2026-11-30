@@ -51,8 +51,8 @@ def main():
                 failures.append(f'{path} -> {error}')
 
         sw = get('/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v34' not in sw:
-            failures.append('SW cache not v34')
+        if 'taasiyeda-poster-pilot-static-v35' not in sw:
+            failures.append('SW cache not v35')
         if "'/app/core/editor.js'" in sw or '"/app/core/editor.js"' in sw:
             failures.append('SW still hardcodes /app/ asset paths')
 
@@ -79,6 +79,12 @@ def main():
             # Incomplete programs must not expose deep links.
             assert page.locator('a.deep-link[href*="biomimicry"]').count() == 0
             assert page.locator('a.deep-link[href*="portzot"]').count() == 0
+
+            page.locator('.program-card[data-program="rokhim-olam"]').click()
+            links = page.locator('#module-row a.deep-link')
+            expect(links).to_have_count(3)
+            for url in links.evaluate_all("(nodes)=>nodes.map(n=>n.href)"):
+                assert '/rokhim-olam/' in url and 'mode=cloud' in url, url
 
             registry = json.loads(get('/programs/registry.json')[1])
             for program in registry:

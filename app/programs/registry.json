@@ -40,6 +40,8 @@
   "rokhim-olam": {
     "name": "רוקחים עולם",
     "profile": "rokhim-olam.json",
-    "publicEntry": false
+    "publicEntry": true,
+    "centralCloudEnabled": true,
+    "returnPath": "/app/"
   }
 }

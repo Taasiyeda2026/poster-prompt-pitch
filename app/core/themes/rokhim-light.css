@@ -1,0 +1,128 @@
+/* Rokhim Olam UI theme. Screen chrome only: do not change printable artwork,
+   background selection, saved poster colors, dimensions, or other courses. */
+@media screen {
+html[data-ui-theme="rokhim-light"] {
+  color-scheme: light;
+  --ui-bg:#edf4fa;
+  --ui-white:#ffffff;
+  --ui-navy:#174d85;
+  --ui-navy-hover:#246397;
+  --ui-text:#22364c;
+  --ui-muted:#526779;
+  --ui-line:#d5dee5;
+  --ui-teal:#c93642;
+  --ui-teal-soft:#fcecee;
+  --ui-shadow:0 4px 18px rgba(23,59,96,.08);
+  --shell-bg:var(--ui-bg);
+  --shell-border:#c5d6e5;
+  --shell-text:var(--ui-text);
+  --shell-muted:var(--ui-muted);
+  --shell-surface:var(--ui-white);
+  background:var(--ui-bg);
+}
+html[data-ui-theme="rokhim-light"] body {
+  background:var(--ui-bg);color:var(--ui-text);
+}
+html[data-ui-theme="rokhim-light"] body::before,
+html[data-ui-theme="rokhim-light"] body::after {
+  content:none!important;background:none!important;
+}
+html[data-ui-theme="rokhim-light"] :is(#toolbar,.spacetech-group-header,.module-shell-header) {
+  background:var(--ui-white);color:var(--ui-navy);
+  border-bottom:1px solid var(--ui-line);box-shadow:var(--ui-shadow);
+}
+html[data-ui-theme="rokhim-light"] :is(.tb-brand,.spacetech-header-brand,.module-shell-brand) {color:var(--ui-navy)}
+html[data-ui-theme="rokhim-light"] :is(.tb-brand small,.module-shell-brand small) {color:var(--ui-muted)}
+html[data-ui-theme="rokhim-light"] :is(.spacetech-group-header a,.spacetech-group-header button,.module-shell-nav a,.module-shell-actions .shell-btn,.tbb.sec,.tbb.hm,.poster-language-toggle,.poster-home-icon) {
+  background:var(--ui-white);color:var(--ui-navy);border:1px solid var(--ui-line);box-shadow:none;text-shadow:none;filter:none;
+}
+html[data-ui-theme="rokhim-light"] :is(.spacetech-group-header a,.spacetech-group-header button,.module-shell-nav a,.module-shell-actions .shell-btn,.tbb.sec,.tbb.hm,.poster-language-toggle):hover {background:var(--ui-teal-soft);border-color:var(--ui-teal)}
+html[data-ui-theme="rokhim-light"] :is(.spacetech-group-header,.module-shell-nav) a[aria-current="page"],
+html[data-ui-theme="rokhim-light"] :is(.spacetech-group-header,.module-shell-nav) a[aria-current="page"]:hover {background:var(--ui-navy);color:white;border-color:var(--ui-navy)}
+html[data-ui-theme="rokhim-light"] .spacetech-header-error {background:#fce9e8;color:#923b38;border:1px solid #e4b9b6}
+html[data-ui-theme="rokhim-light"] :is(.tbb,.pb,.shell-btn,.poster-cloud-toolbar button) {
+  background:var(--ui-navy);color:white;border:1px solid var(--ui-navy);box-shadow:none;
+}
+html[data-ui-theme="rokhim-light"] :is(.tbb,.pb,.shell-btn,.poster-cloud-toolbar button):hover {background:var(--ui-navy-hover)}
+html[data-ui-theme="rokhim-light"] :is(.pb.sec,.tbb.sec,.module-shell-actions .shell-btn,.tbb.hm) {background:white;color:var(--ui-navy);border-color:var(--ui-line)}
+html[data-ui-theme="rokhim-light"] :is(.pb.sec,.tbb.sec,.module-shell-actions .shell-btn,.tbb.hm):hover {background:var(--ui-teal-soft);color:var(--ui-navy)}
+html[data-ui-theme="rokhim-light"] .pb.ok {background:var(--ui-teal);color:white;border-color:var(--ui-teal)}
+html[data-ui-theme="rokhim-light"] .pb.warn {background:#a23f3f;color:white;border-color:#a23f3f}
+html[data-ui-theme="rokhim-light"] #toolbar .poster-cloud-toolbar,
+html[data-ui-theme="rokhim-light"] #toolbar .poster-cloud-toolbar>strong,
+html[data-ui-theme="rokhim-light"] #toolbar .poster-cloud-toolbar>span {color:var(--ui-navy)}
+html[data-ui-theme="rokhim-light"] #sp {background:var(--ui-white);color:var(--ui-text);border-color:var(--ui-line);box-shadow:var(--ui-shadow)}
+html[data-ui-theme="rokhim-light"] #sp .sph {background:var(--ui-navy);color:white}
+html[data-ui-theme="rokhim-light"] #sp .sph span {color:#dcebf2}
+html[data-ui-theme="rokhim-light"] #sp .sptabs {background:var(--ui-bg);border-color:var(--ui-line)}
+html[data-ui-theme="rokhim-light"] #sp .sptab {background:white;color:var(--ui-navy);border-color:var(--ui-line)}
+html[data-ui-theme="rokhim-light"] #sp .sptab.active {background:var(--ui-teal-soft);color:var(--ui-navy);border-color:var(--ui-teal)}
+html[data-ui-theme="rokhim-light"] #sp :is(.st,.fill-question-heading) {color:var(--ui-navy)}
+html[data-ui-theme="rokhim-light"] #sp :is(.fg label,.fg-c label,.pn,.panel-counter) {color:var(--ui-muted)}
+html[data-ui-theme="rokhim-light"] #sp :is(input:not([type=color]),textarea,select) {border-color:var(--ui-line)}
+html[data-ui-theme="rokhim-light"] #sp .poster-background-gallery button[aria-pressed=true] {border-color:var(--ui-teal);box-shadow:0 0 0 1px var(--ui-teal)}
+html[data-ui-theme="rokhim-light"] .poster-access,
+html[data-ui-theme="rokhim-light"] .poster-access.is-home {background:var(--ui-white);color:var(--ui-text);border-color:var(--ui-line);box-shadow:var(--ui-shadow)}
+html[data-ui-theme="rokhim-light"] #toolbar .poster-home-icon {background:white;color:var(--ui-navy);filter:none;box-shadow:none}
+html[data-ui-theme="rokhim-light"] .poster-access h1 {color:var(--ui-navy);text-shadow:none}
+html[data-ui-theme="rokhim-light"] .poster-access>a {color:var(--ui-teal);text-shadow:none}
+html[data-ui-theme="rokhim-light"] .poster-access button {background:white;color:var(--ui-navy);border-color:var(--ui-line);box-shadow:none}
+html[data-ui-theme="rokhim-light"] .poster-access button:not([data-primary]):hover {background:var(--ui-teal-soft);border-color:var(--ui-teal);box-shadow:none}
+html[data-ui-theme="rokhim-light"] .poster-access button[data-primary] {background:var(--ui-navy);color:white;border-color:var(--ui-navy);box-shadow:none}
+html[data-ui-theme="rokhim-light"] .poster-access :is(input,select),
+html[data-ui-theme="rokhim-light"] .poster-access .pm-panel :is(input,select) {background:white;color:var(--ui-text);border-color:var(--ui-line)}
+html[data-ui-theme="rokhim-light"] .poster-access :is(details,.pm-settings,.poster-school-logos) {border-color:var(--ui-line)}
+html[data-ui-theme="rokhim-light"] .poster-access :is(article,.pm-card,.pm-stats>div) {background:var(--ui-bg);border-color:var(--ui-line)}
+html[data-ui-theme="rokhim-light"] .pm-stats strong {color:var(--ui-navy)}
+html[data-ui-theme="rokhim-light"] :is(.pm-stats span,.pm-heading small,.pm-count,.empty-poster-status,.poster-access .poster-activity-id,.poster-access .pm-card .pm-meta) {color:var(--ui-muted)}
+html[data-ui-theme="rokhim-light"] .pm-activity>summary::before {color:var(--ui-teal)}
+html[data-ui-theme="rokhim-light"] .poster-access :is(.pm-module-btn,.pm-card .pm-code,.poster-activity-id button,.pm-menu>summary) {background:var(--ui-white);color:var(--ui-navy);border-color:var(--ui-line)}
+html[data-ui-theme="rokhim-light"] .pm-status {background:#e9eef2;color:var(--ui-text)}
+html[data-ui-theme="rokhim-light"] .pm-status.draft {background:#f8efdb;color:#78591b}
+html[data-ui-theme="rokhim-light"] .pm-status.submitted {background:var(--ui-teal-soft);color:#245f57}
+html[data-ui-theme="rokhim-light"] .poster-access .pm-menu-body button.pm-danger {color:#a23f3f}
+html[data-ui-theme="rokhim-light"] #module-shell.spacetech-group-login {background:linear-gradient(145deg,#f8fafb 30%,#e8f0f4 75%,#fcecee)}
+html[data-ui-theme="rokhim-light"] .spacetech-group-login .module-shell-header {background:white;color:var(--ui-navy)}
+html[data-ui-theme="rokhim-light"] .spacetech-group-login .module-shell-main {background:white;color:var(--ui-text);border-color:var(--ui-line);box-shadow:var(--ui-shadow)}
+html[data-ui-theme="rokhim-light"] .spacetech-group-login .module-section .shell-btn {background:var(--ui-navy);color:white;border-color:var(--ui-navy)}
+html[data-ui-theme="rokhim-light"] .spacetech-group-login .new-poster-link {background:var(--ui-teal-soft);color:var(--ui-navy);border-color:#c5d6e5}
+html[data-ui-theme="rokhim-light"] .spacetech-group-login .new-poster-link:hover {background:#f8dfe2}
+html[data-ui-theme="rokhim-light"] body:has(.spacetech-group-login) #hub-status:not([hidden]) {background:white;color:var(--ui-navy);box-shadow:var(--ui-shadow)}
+html[data-ui-theme="rokhim-light"] .module-shell-main {box-sizing:border-box}
+html[data-ui-theme="rokhim-light"] :is(.module-section,.module-card,.prompt-wizard-progress span,.prompt-wizard-domain-selected,.module-scaffold) {background:white;color:var(--ui-text);border-color:var(--ui-line)}
+html[data-ui-theme="rokhim-light"] :is(.module-field input,.module-field select,.module-field textarea,.module-other-input,.prompt-wizard-text-input,.prompt-wizard-textarea,.module-card textarea,.module-prompt-output) {box-sizing:border-box;background:white;color:var(--ui-text);border:1px solid var(--ui-line);border-radius:7px}
+html[data-ui-theme="rokhim-light"] .module-card textarea {width:100%;padding:8px;font:inherit;resize:vertical}
+html[data-ui-theme="rokhim-light"] :is(.module-chip,.prompt-wizard-chip,.module-wizard-steps button) {background:var(--ui-bg);color:var(--ui-navy);border-color:var(--ui-line)}
+html[data-ui-theme="rokhim-light"] :is(.module-chip,.prompt-wizard-chip):has(input:checked),
+html[data-ui-theme="rokhim-light"] :is(.module-wizard-steps button.active,.prompt-wizard-progress span.active) {background:var(--ui-teal-soft);color:var(--ui-navy);border-color:var(--ui-teal)}
+html[data-ui-theme="rokhim-light"] .prompt-wizard-progress span.done {color:var(--ui-teal);border-color:var(--ui-teal)}
+html[data-ui-theme="rokhim-light"] .prompt-wizard-chip input {accent-color:var(--ui-teal)}
+html[data-ui-theme="rokhim-light"] .prompt-wizard-error {color:#923b38}
+html[data-ui-theme="rokhim-light"] .shared-research .research-stage {background:white;border-color:var(--ui-line);box-shadow:none}
+html[data-ui-theme="rokhim-light"] .shared-research .research-stage-toggle {background:var(--ui-teal-soft);color:var(--ui-navy)}
+html[data-ui-theme="rokhim-light"] .shared-research .module-field {border-color:var(--ui-line)}
+html[data-ui-theme="rokhim-light"] :is(.poster-access,.poster-cloud-toolbar,#sp,.spacetech-group-header,.module-shell) :focus-visible {outline:2px solid var(--ui-teal);outline-offset:2px}
+}
+
+/* A4 scientific poster layout; the legacy field labels and three image roles are retained. */
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster {
+  box-shadow:0 4px 20px #174d8520;outline:1px solid #b4c9df;background:var(--poster-bg);
+}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster :is(#short-desc-box,#process-surface,.flow-arrow) {display:none!important}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #p-hdr {top:95px;height:64px}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster-project {text-decoration:none;width:min(610px,90%)}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #p-bar {top:164px;left:45px;right:45px;height:30px}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #p-names {top:200px;left:45px;right:45px;height:34px}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster :is(.box,.image-box,#p-bar,#p-names) {
+  border-color:var(--border)!important;box-shadow:none;background:var(--box-bg);backdrop-filter:none;
+}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster .box .bi {background:transparent}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster .box .bq {color:var(--title);border-color:var(--border);text-shadow:none}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster :is(.box textarea,#p-bar label,#p-bar input,#poster-students) {color:var(--text)!important;text-shadow:none}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster :is(textarea,input)::placeholder {color:#72869a;text-shadow:none}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster .iph {color:#174d85;background:#edf4fa;text-shadow:none}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster .iph small {color:#526779}
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster .bar-div {background:var(--border)!important}
+@media print {
+html[data-program="rokhim-olam"][data-poster-layout="compact-legacy"] #poster {outline:none;box-shadow:none}
+}

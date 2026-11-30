@@ -1,9 +1,10 @@
-const CACHE = 'taasiyeda-poster-pilot-static-v33';
+const CACHE = 'taasiyeda-poster-pilot-static-v34';
 const PREFIX = 'taasiyeda-poster-pilot-static-';
 const SCOPE = new URL('./', self.location.href).pathname;
 const STATIC_PATHS = new Set([
   'core/editor.css',
   'core/themes/premium-light.css',
+  'core/themes/rokhim-light.css',
   'core/editor.js',
   'core/start.js',
   'core/drafts.js',

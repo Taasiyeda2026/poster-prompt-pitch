@@ -116,12 +116,11 @@ export async function mount(root, ctx) {
     if (saved?.state?.format === 'wizard' || saved?.state?.values) {
       localState = { ...localState, ...structuredClone(saved.state) };
     }
-    await mountWizard(root, ctx);
-    return;
+    return await mountWizard(root, ctx);
   }
 
   localState = { step: 0, prompts: {}, ...structuredClone(saved?.state ?? {}) };
-  await mountLegacy(root, ctx);
+  return await mountLegacy(root, ctx);
 }
 
 async function mountLegacy(root, ctx) {
@@ -214,6 +213,8 @@ async function mountLegacy(root, ctx) {
   if (!content) showContentMissing(root, language);
   root.append(stepNav, body, output, toolbar, status);
   renderStep();
+  let baseline=JSON.stringify(localState);
+  return {async flush(){if(readOnly||JSON.stringify(localState)===baseline)return true;const snapshot=serialize();if(await draftStore.write(snapshot)===false)return false;baseline=JSON.stringify(snapshot);return baseline===JSON.stringify(localState);}};
 }
 
 async function mountWizard(root, ctx) {
@@ -612,6 +613,8 @@ async function mountWizard(root, ctx) {
   if (!content) showContentMissing(root, language);
   root.append(progress, panel, output, nav, toolbar, status);
   render();
+  let baseline=JSON.stringify(localState);
+  return {async flush(){clearTimeout(autosaveTimer);if(readOnly||JSON.stringify(localState)===baseline)return true;const snapshot=serialize();if(await draftStore.write(snapshot)===false)return false;baseline=JSON.stringify(snapshot);return baseline===JSON.stringify(localState);}};
 }
 
 export function serialize() {

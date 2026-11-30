@@ -1,8 +1,7 @@
 import {
   validateContent,
-  createDraftStore,
-  posterFieldValues,
-  readPosterDraft,
+  createModuleStore,
+  modulePosterValues,
   labelFor,
   element,
 } from '../contract.js';
@@ -107,21 +106,10 @@ export async function validate(content) {
 
 export async function mount(root, ctx) {
   const { program, language, content } = ctx;
-  draftStore = createDraftStore(program, 'prompt');
+  draftStore = createModuleStore(program, 'prompt', ctx.cloud);
   readOnly = Boolean(ctx.cloud?.readOnly);
 
-  let saved = null;
-  if (ctx.cloud?.readModule) {
-    try {
-      saved = await ctx.cloud.readModule();
-    } catch {
-      saved = null;
-    }
-  }
-  if (!saved?.state) {
-    const local = await draftStore.read();
-    saved = local;
-  }
+  const saved = await draftStore.read();
 
   if (isWizardContent(content)) {
     localState = emptyWizardState();
@@ -138,8 +126,7 @@ export async function mount(root, ctx) {
 
 async function mountLegacy(root, ctx) {
   const { language, content } = ctx;
-  const posterDraft = await readPosterDraft(ctx.program);
-  const posterValues = safePosterValues(posterFieldValues(posterDraft));
+  const posterValues = safePosterValues(await modulePosterValues(ctx.program, ctx.cloud));
 
   const steps = content?.steps?.length ? content.steps : [{
     id: 'main',
@@ -212,19 +199,15 @@ async function mountLegacy(root, ctx) {
   const saveBtn = element('button', {
     type: 'button',
     className: 'shell-btn',
-    textContent: language === 'ar' ? 'حفظ محلي' : 'שמירה מקומית',
+    textContent: ctx.cloud ? (language === 'ar' ? 'حفظ في السحابة' : 'שמירה בענן') : (language === 'ar' ? 'حفظ محلي' : 'שמירה מקומית'),
+    hidden: readOnly,
   });
   saveBtn.addEventListener('click', async () => {
     localState.step = activeStep;
-    const ok = await draftStore.write(localState);
-    if (ctx.cloud?.writeModule && !readOnly) {
-      try {
-        await ctx.cloud.writeModule(serialize());
-      } catch { /* ignore */ }
-    }
-    status.textContent = ok !== false
-      ? (language === 'ar' ? 'تم الحفظ' : 'נשמר מקומית')
-      : (language === 'ar' ? 'فشل الحفظ' : 'השמירה נכשלה');
+    try {
+      if (await draftStore.write(localState) === false) throw new Error('Draft save failed');
+      status.textContent = ctx.cloud ? (language === 'ar' ? 'تم الحفظ في السحابة' : 'נשמר בענן') : (language === 'ar' ? 'تم الحفظ' : 'נשמר מקומית');
+    } catch { status.textContent = language === 'ar' ? 'فشل الحفظ' : 'השמירה נכשלה'; }
   });
   toolbar.append(copyBtn, saveBtn);
 
@@ -236,8 +219,7 @@ async function mountLegacy(root, ctx) {
 async function mountWizard(root, ctx) {
   const { language, content } = ctx;
   const wizard = content.wizard;
-  const posterDraft = await readPosterDraft(ctx.program);
-  const posterValues = safePosterValues(posterFieldValues(posterDraft));
+  const posterValues = safePosterValues(await modulePosterValues(ctx.program, ctx.cloud));
   localState = applyPosterToWizard(localState, posterValues, wizard.productTypes);
 
   const progress = element('div', { className: 'prompt-wizard-progress', role: 'list' });
@@ -268,11 +250,12 @@ async function mountWizard(root, ctx) {
     type: 'button',
     className: 'shell-btn',
     textContent: uiT(WIZARD_UI.reset, language),
+    hidden: readOnly,
   });
   const saveBtn = element('button', {
     type: 'button',
     className: 'shell-btn',
-    textContent: uiT(WIZARD_UI.saveLocal, language),
+    textContent: ctx.cloud ? (language === 'ar' ? 'حفظ في السحابة' : 'שמירה בענן') : uiT(WIZARD_UI.saveLocal, language),
     hidden: readOnly,
   });
   toolbar.append(resetBtn, saveBtn);
@@ -280,7 +263,7 @@ async function mountWizard(root, ctx) {
   let autosaveTimer;
   function scheduleSave() {
     clearTimeout(autosaveTimer);
-    autosaveTimer = setTimeout(() => persistState(localState), 400);
+    autosaveTimer = setTimeout(() => persistState(localState).catch(() => { status.textContent = uiT(WIZARD_UI.saveFail, language); }), 400);
   }
 
   function syncOutput() {
@@ -619,15 +602,11 @@ async function mountWizard(root, ctx) {
   });
 
   saveBtn.addEventListener('click', async () => {
-    const ok = await draftStore.write(localState);
-    if (ctx.cloud?.writeModule && !readOnly) {
-      try {
-        await ctx.cloud.writeModule(serialize());
-      } catch { /* ignore */ }
-    }
-    status.textContent = ok !== false
-      ? uiT(WIZARD_UI.saved, language)
-      : uiT(WIZARD_UI.saveFail, language);
+    clearTimeout(autosaveTimer);
+    try {
+      if (await draftStore.write(localState) === false) throw new Error('Draft save failed');
+      status.textContent = ctx.cloud ? (language === 'ar' ? 'تم الحفظ في السحابة' : 'נשמר בענן') : uiT(WIZARD_UI.saved, language);
+    } catch { status.textContent = uiT(WIZARD_UI.saveFail, language); }
   });
 
   if (!content) showContentMissing(root, language);

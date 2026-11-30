@@ -196,7 +196,7 @@ function home() {
 }
 
 function codeForm(heading, caption, pattern, length, action) {
-  screen(heading, home);
+  screen(heading, new URLSearchParams(location.search).get('view') === 'create' ? () => location.assign(groupGateUrl('poster', arabic ? 'ar' : 'he').href) : home);
   const form = element('form');
   const code = field(form, caption, { required: true, pattern, maxLength: length, inputMode: 'numeric', dir: 'ltr' });
   submit(form, 'המשך', () => action(code.value));
@@ -633,6 +633,12 @@ async function start() {
   const params = new URLSearchParams(location.search);
   const view = params.get('view');
   if (view === 'management') return instructorEntry();
+  if (view === 'create' && params.get('mode') === 'cloud') {
+    const requestedLanguage = params.get('lang');
+    if (['he','ar'].includes(requestedLanguage)) setPosterLanguage(requestedLanguage === 'ar');
+    if (loadGroupSession('spacetech')?.session) { location.replace(groupGateUrl('poster', arabic ? 'ar' : 'he').href); return; }
+    return createEntry();
+  }
   const research = view === 'research';
   const group = params.get('mode') === 'cloud' && loadGroupSession('spacetech');
   if (group?.session) {

@@ -51,8 +51,8 @@ def main():
                 failures.append(f'{path} -> {error}')
 
         sw = get('/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v28' not in sw:
-            failures.append('SW cache not v28')
+        if 'taasiyeda-poster-pilot-static-v29' not in sw:
+            failures.append('SW cache not v29')
         if "'/app/core/editor.js'" in sw or '"/app/core/editor.js"' in sw:
             failures.append('SW still hardcodes /app/ asset paths')
 
@@ -91,6 +91,11 @@ def main():
                 if program == 'premium':
                     expect(page.locator('#border-color')).to_have_value('#b0c4d8')
 
+            for lang, label in [('he','יצירת פוסטר חדש'),('ar','إنشاء ملصق جديد')]:
+                page.goto(f'{BASE}/spacetech/hub/?mode=cloud&open=poster&lang={lang}')
+                expect(page.locator('#group-code')).to_be_visible()
+                page.get_by_role('link', name=label).click()
+                expect(page.locator('#poster-access input[pattern]')).to_have_attribute('maxlength', '4')
             page.goto(f'{BASE}/spacetech/')
             expect(page.locator('#poster-access button').first).to_be_visible()
             expect(page.locator('#border-color')).to_have_value('#58e7ff')

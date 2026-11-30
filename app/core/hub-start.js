@@ -1,5 +1,5 @@
 import { groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
-import { parseAppRoute, moduleUrl } from './base-path.js';
+import { applyCourseUiTheme, parseAppRoute, moduleUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath, element } from '../modules/contract.js';
 import { mountShell } from '../modules/shell.js';
 import {
@@ -168,6 +168,7 @@ async function start() {
     return;
   }
   const profile = await readJson('programs/' + entry.profile);
+  await applyCourseUiTheme(profile);
   const params = new URLSearchParams(location.search);
   const language = params.get('lang') === 'ar' ? 'ar' : 'he';
   document.documentElement.lang = language;

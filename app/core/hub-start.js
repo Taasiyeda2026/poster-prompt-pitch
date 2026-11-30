@@ -6,12 +6,15 @@ import {
   clearGroupSession,
   loadGroupSession,
   withSessionParams,
+  clearStaffSession,clearStaffModuleContext,
 } from './cloud/group-session.js';
 import {
   bindExistingSession,
   createModuleCloudApi,
   resumeWithCode,
 } from './cloud/module-cloud.js';
+import { startBoundSession } from './cloud/bound-session.js';
+import { staffSessionScope } from './cloud/dashboard-login.js';
 
 const status = document.getElementById('hub-status');
 const shellRoot = document.getElementById('module-shell');
@@ -42,6 +45,7 @@ function moduleHref(program, id, language, cloud) {
     const url = new URL(moduleUrl(program, 'poster'), location.origin);
     if (language === 'ar') url.searchParams.set('lang', 'ar');
     if (cloud) url.searchParams.set('mode', 'cloud');
+    if(new URLSearchParams(location.search).get('actor')==='staff')url.searchParams.set('actor','staff');
     return url.pathname + url.search;
   }
   const path = modulePath(program, id);
@@ -202,6 +206,7 @@ async function start() {
   };
 
   let groupHeader;
+  let hubLifecycle;
   const originalHeader = shellRoot.querySelector('.module-shell-header');
   async function showWorkspace(binding) {
     shellRoot.classList.remove('spacetech-group-login');
@@ -214,7 +219,7 @@ async function start() {
       location.replace(moduleHref(program, requested, language, true));
       return;
     }
-    if (program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode) {
+    if (!binding.fromStaff&&(program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode)) {
       originalHeader.hidden = true;
       groupHeader = mountGroupHeader({ before: main, active: 'hub', language,program,brandName:profile.brand.title.split('|')[0].trim(),modules:studentModules(profile) });
     }
@@ -233,17 +238,32 @@ async function start() {
       code: cloud.code || loadGroupSession(program)?.code || '',
       progress: cloud.progress(),
       async onLogout() {
-        const active=loadGroupSession(program);
+        await hubLifecycle?.lock('exit');
+      },
+    });
+    hubLifecycle?.stop();
+    hubLifecycle=startBoundSession({
+      scope:binding.fromStaff?staffSessionScope(binding.access.bearer):`${program}:${binding.poster.id}`,
+      request:action=>cloud.sessionRequest(action),
+      getLanguage:()=>language,
+      onLock:async()=>{
+        const ending=cloud.sessionRequest('session_end').catch(()=>{});
         clearGroupSession(program);
-        if(program!=='spacetech'&&active?.session&&binding.runtime.url){
-          await Promise.race([fetch(binding.runtime.url+'/rest/v1/rpc/central_poster_end_session',{method:'POST',headers:{apikey:binding.runtime.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({program_slug:program,poster_id:active.posterId,session_token:active.session}),cache:'no-store'}).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1500))]);
+        if(binding.fromStaff){
+          clearStaffSession({requireReauth:true});clearStaffModuleContext(program);
+          await Promise.race([ending,new Promise(resolve=>setTimeout(resolve,1500))]);
+          const url=new URL(moduleUrl(program,'poster'),location.origin);
+          url.search=new URLSearchParams({view:'management',lang:language});
+          location.replace(url.href);return;
         }
-        showLogin();
+        await Promise.race([ending,new Promise(resolve=>setTimeout(resolve,1500))]);
+        showLogin(messages.denied);
       },
     });
   }
 
   function showLogin(errorText = '') {
+    hubLifecycle?.stop();hubLifecycle=null;
     groupHeader?.remove();
     groupHeader = null;
     originalHeader.hidden = false;
@@ -270,7 +290,8 @@ async function start() {
 
   try {
     // Student hub never reuses leftover instructor staff context.
-    const existing = await bindExistingSession(program, { allowStaff: false });
+    const explicitStaff=params.get('actor')==='staff';
+    const existing = await bindExistingSession(program, { allowStaff: explicitStaff,requireStaff:explicitStaff });
     if (existing) await showWorkspace(existing);
     else showLogin();
   } catch {
@@ -278,6 +299,7 @@ async function start() {
     showLogin(messages.denied);
   }
   document.documentElement.dataset.ready = 'true';
+  window.addEventListener('pagehide',()=>hubLifecycle?.stop());
 }
 
 start().catch(error => {

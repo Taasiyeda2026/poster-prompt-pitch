@@ -101,7 +101,7 @@ function renderWorkspace(main, {
   main.append(actions);
 }
 
-function renderLogin(main, { language, onSubmit, errorText, compact }) {
+function renderLogin(main, { language, onSubmit, errorText, compact, createUrl }) {
   main.replaceChildren();
   main.append(element('h1', {
     textContent: language === 'ar' ? 'دخول المجموعة' : 'כניסת קבוצה',
@@ -141,6 +141,10 @@ function renderLogin(main, { language, onSubmit, errorText, compact }) {
     textContent: language === 'ar' ? 'دخول' : 'כניסה',
   }));
   main.append(form);
+  if (createUrl) {
+    const link = element('a', { className: 'shell-btn new-poster-link', href: createUrl, textContent: language === 'ar' ? 'إنشاء ملصق جديد' : 'יצירת פוסטר חדש' });
+    main.append(link);
+  }
   if (errorText) {
     main.append(element('p', {
       className: 'module-shell-status',
@@ -237,6 +241,7 @@ async function start() {
     renderLogin(main, {
       language,
       compact: program === 'spacetech',
+      createUrl: program === 'spacetech' ? (() => { const url = groupModuleUrl('poster', language); url.searchParams.set('view', 'create'); return url.href; })() : null,
       errorText,
       async onSubmit(code) {
         try {

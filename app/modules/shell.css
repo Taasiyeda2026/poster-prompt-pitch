@@ -554,3 +554,7 @@ body:has(.spacetech-group-login) #hub-status:not([hidden]) {
 .module-shell-header[hidden] {
   display: none;
 }
+
+.spacetech-group-login .new-poster-link{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;max-width:220px;margin:14px auto 0;padding:10px 12px;border:1px solid #7cdef3;border-radius:9px;background:transparent;color:#7cdef3;text-decoration:none;font-weight:700;min-height:38px}
+.spacetech-group-login .new-poster-link:hover{background:#16364b}
+.spacetech-group-login .new-poster-link:focus-visible{outline:2px solid #7cdef3;outline-offset:3px}

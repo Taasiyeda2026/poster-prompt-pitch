@@ -1,6 +1,6 @@
 // In-memory, single-use handoff. No JWT in URL or storage.
 export function openManagement(program, language, token, win = window) {
-  if (!['spacetech', 'premium', 'rokhim-olam'].includes(program)) throw new Error('denied');
+  if (!['spacetech', 'premium', 'rokhim-olam', 'biomimicry-elementary', 'biomimicry-middle'].includes(program)) throw new Error('denied');
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), x=>x.toString(16).padStart(2,'0')).join('');
   const url = new URL('./'+program+'/', document.baseURI);
   url.search = new URLSearchParams({mode:'cloud',view:'management',lang:language,handoff:nonce});
@@ -22,7 +22,7 @@ export function receiveManagement(win = window) {
   const url=new URL(win.location.href), nonce=url.searchParams.get('handoff');
   const parent=win.opener;
   if (!/^[a-f0-9]{64}$/.test(nonce||'') || !parent) return Promise.resolve(null);
-  const match = url.pathname.match(/^(.*\/app\/)(spacetech|premium|rokhim-olam)\/(?:index\.html)?$/);
+  const match = url.pathname.match(/^(.*\/app\/)(spacetech|premium|rokhim-olam|biomimicry-elementary|biomimicry-middle)\/(?:index\.html)?$/);
   if (!match) return Promise.resolve(null);
   const base = match[1];
   try { if (![base,base+'index.html'].includes(parent.location.pathname) || parent.location.origin!==url.origin) return Promise.resolve(null); } catch { return Promise.resolve(null); }

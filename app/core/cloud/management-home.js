@@ -44,7 +44,7 @@ export function mountManagementHome({icons,getLanguage}){
       const program=scope.program;
       const b=document.createElement('button');b.type='button';b.className='program-card';b.dataset.program=program;
       const icon=document.createElement('span');icon.className='icon';icon.innerHTML=icons[program];
-      const label=document.createElement('span');label.className='label';label.textContent=program==='premium'?L('פרימיום','ريادة الأعمال – بريميوم'):program==='rokhim-olam'?L('רוקחים עולם','صيادلة المستقبل'):L('טכנולוגיות החלל','تكنولوجيا الفضاء');
+      const label=document.createElement('span');label.className='label';label.textContent=program==='premium'?L('פרימיום','ريادة الأعمال – بريميوم'):program==='rokhim-olam'?L('רוקחים עולם','صيادلة المستقبل'):program==='biomimicry-elementary'?L('ביומימיקרי יסודי','المحاكاة الحيوية (ابتدائي)'):program==='biomimicry-middle'?L('ביומימיקרי חטיבה','المحاكاة الحيوية (إعدادي)'):L('טכנולוגיות החלל','تكنولوجيا الفضاء');
       const count=document.createElement('span');count.textContent=scope.activities.length+' '+L('פעילויות','أنشطة');
       b.append(icon,label,count);
       b.addEventListener('click',()=>{try{children.add(openManagement(program,getLanguage(),token));}catch{status.textContent=L('יש לאפשר חלונות קופצים ולנסות שוב.','يرجى السماح بالنوافذ المنبثقة والمحاولة مجددًا.');}});
@@ -65,7 +65,7 @@ export function mountManagementHome({icons,getLanguage}){
       const scoped=await posterRequest('manage',{}, {bearer:next});
       if(!Array.isArray(scoped?.activities))throw Error('denied');
       if(current!==generation)return;
-      const other=await Promise.allSettled(['premium','rokhim-olam'].map(program=>centralScope(next,program)));
+      const other=await Promise.allSettled(['premium','rokhim-olam','biomimicry-elementary','biomimicry-middle'].map(program=>centralScope(next,program)));
       if(current!==generation)return;
       token=next;data={scopes:[{...scoped,program:'spacetech'},...other.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)],unavailable:other.filter(x=>x.status==='rejected')};student.hidden=true;panel.hidden=false;render();
     }catch{if(current!==generation)return;student.hidden=true;panel.hidden=false;status.textContent=L('לא ניתן להשלים את ההתחברות. יש לנסות שוב או לאפשר חלון קופץ.','تعذّر تسجيل الدخول. حاول مجددًا أو اسمح بالنوافذ المنبثقة.');}

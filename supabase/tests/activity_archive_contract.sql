@@ -76,7 +76,7 @@ select public.fixture_assert((select count(*) from poster_private.deleted_activi
   'activities without posters are deleted without creating archive records');
 
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000104', true);
+select public.fixture_auth('00000000-0000-0000-0000-000000000104');
 select public.fixture_assert(
   jsonb_array_length(public.poster_activity_archive('list', '{}'::jsonb)->'activities') = 1,
   'system administrator can list deleted activities');
@@ -100,14 +100,14 @@ select public.fixture_assert(
     'posterId', '30000000-0000-4000-8000-000000000001', 'hash', repeat('c', 64)
   ))->>'allowed' = 'false',
   'archive media rejects hashes absent from the saved poster');
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000101', true);
+select public.fixture_auth('00000000-0000-0000-0000-000000000101');
 select public.fixture_assert(public.poster_activity_archive('list', '{}'::jsonb)->>'error' = 'denied',
   'instructors cannot access the administrator archive');
 reset role;
 update public.users set is_active = false
 where auth_user_id = '00000000-0000-0000-0000-000000000104';
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000104', true);
+select public.fixture_auth('00000000-0000-0000-0000-000000000104');
 select public.fixture_assert(public.poster_activity_archive('list', '{}'::jsonb)->>'error' = 'denied',
   'administrator deactivation immediately revokes archive access with the same JWT');
 select public.fixture_assert(public.poster_activity_archive('load',

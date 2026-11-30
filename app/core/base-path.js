@@ -53,7 +53,7 @@ export function baseHrefBootstrap() {
 
 /** Course chrome is independent of poster artwork and saved draft design. */
 export async function applyCourseUiTheme(profile) {
-  const themes={'premium-light':'core/themes/premium-light.css'};
+  const themes={'premium-light':'core/themes/premium-light.css','rokhim-light':'core/themes/rokhim-light.css'};
   const name=profile?.uiTheme;
   if(!Object.hasOwn(themes,name))return;
   document.documentElement.dataset.uiTheme=name;

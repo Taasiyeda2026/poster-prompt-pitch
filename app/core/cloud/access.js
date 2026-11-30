@@ -1,8 +1,10 @@
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './language.js';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, endPosterSession } from './transport.js';
-import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession } from './group-session.js';
+import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext } from './group-session.js';
 
 import { dashboardLogin } from './dashboard-login.js';
+import { moduleUrl } from '../base-path.js';
+import { receiveManagement } from './management-handoff.js';
 
 const root = document.getElementById('poster-access-content');
 const status = document.getElementById('poster-access-status');
@@ -26,6 +28,7 @@ async function endCloudSession() {
   window.posterSubmit = null;
   window.refreshSchoolLogo = null;
   clearGroupSession(window.posterProfile.program);
+  clearStaffModuleContext(window.posterProfile.program);
   document.body.hidden = true;
   if (subject?.access.session) {
     await Promise.race([
@@ -290,12 +293,13 @@ function resumeEntry() {
 }
 
 function rememberGroupSession(poster, access) {
-  if (!access?.session && !access?.bearer) return;
+  // Staff tokens must not be persisted as student group sessions.
+  if (!access?.session || access.bearer) return;
   saveGroupSession({
     program: window.posterProfile.program,
     posterId: poster.id,
     session: access.session || null,
-    bearer: access.bearer || null,
+    bearer: null,
     code: poster.code || '',
     title: poster.title || poster.state?.values?.['poster-project'] || '',
     revision: poster.revision || 0,
@@ -304,7 +308,7 @@ function rememberGroupSession(poster, access) {
 
 function openGroupHub() {
   const language = arabic ? 'ar' : 'he';
-  const url = new URL('../hub/', location.href);
+  const url = new URL(moduleUrl(window.posterProfile.program, 'hub'), location.origin);
   if (language === 'ar') url.searchParams.set('lang', 'ar');
   url.searchParams.set('mode', 'cloud');
   location.assign(url.pathname + url.search);
@@ -320,7 +324,7 @@ function openStaffModule(poster, moduleId, readOnly) {
     readOnly,
   });
   const language = arabic ? 'ar' : 'he';
-  const url = new URL(`../${moduleId}/`, location.href);
+  const url = new URL(moduleUrl(window.posterProfile.program, moduleId), location.origin);
   if (language === 'ar') url.searchParams.set('lang', 'ar');
   url.searchParams.set('mode', 'cloud');
   location.assign(url.pathname + url.search);
@@ -682,8 +686,32 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
 }
 
 window.addEventListener('online', () => editor.save());
-if (new URLSearchParams(location.search).get('view') === 'management') instructorEntry();
-else home();
+async function enterRequestedView() {
+  const view = new URLSearchParams(location.search).get('view');
+  if (view === 'management') {
+    const token = await receiveManagement();
+    if (!token) { instructorEntry(); return; }
+    try {
+      await verifyPosterStaff(token);
+      staff = { bearer: token };
+      lastActivity = Date.now();
+      await manage();
+    } catch { staff = null; instructorEntry(); }
+    return;
+  }
+  if (view === 'create') { createEntry(); return; }
+  const group = loadGroupSession(window.posterProfile.program);
+  if (group?.session && !group.bearer) {
+    try {
+      const access = { session: group.session };
+      const poster = await posterRequest('load', { id: group.posterId }, access);
+      await openPoster(poster, access, home);
+      return;
+    } catch { clearGroupSession(window.posterProfile.program); }
+  }
+  home();
+}
+await enterRequestedView();
 
 
 

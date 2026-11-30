@@ -33,11 +33,11 @@ html[data-ui-theme="premium-light"] :is(#toolbar,.spacetech-group-header,.module
 }
 html[data-ui-theme="premium-light"] :is(.tb-brand,.spacetech-header-brand,.module-shell-brand) {color:var(--ui-navy)}
 html[data-ui-theme="premium-light"] :is(.tb-brand small,.module-shell-brand small) {color:var(--ui-muted)}
-html[data-ui-theme="premium-light"] :is(.spacetech-group-header a,.spacetech-group-header button,.module-shell-nav a,.module-shell-actions .shell-btn,.tbb.sec,.tbb.hm,.poster-language-toggle,#toolbar .poster-home-icon) {
+html[data-ui-theme="premium-light"] :is(.spacetech-group-header a,.spacetech-group-header button,.module-shell-nav a,.module-shell-actions .shell-btn,.tbb.sec,.tbb.hm,.poster-language-toggle,.poster-home-icon) {
   background:var(--ui-white);color:var(--ui-navy);border:1px solid var(--ui-line);box-shadow:none;text-shadow:none;filter:none;
 }
 html[data-ui-theme="premium-light"] :is(.spacetech-group-header a,.spacetech-group-header button,.module-shell-nav a,.module-shell-actions .shell-btn,.tbb.sec,.tbb.hm,.poster-language-toggle):hover {background:var(--ui-teal-soft);border-color:var(--ui-teal)}
-html[data-ui-theme="premium-light"] :is(.spacetech-group-header,.module-shell-nav) [aria-current="page"] {background:var(--ui-navy);color:white;border-color:var(--ui-navy)}
+html[data-ui-theme="premium-light"] :is(.spacetech-group-header,.module-shell-nav) a[aria-current="page"] {background:var(--ui-navy);color:white;border-color:var(--ui-navy)}
 html[data-ui-theme="premium-light"] .spacetech-header-error {background:#fce9e8;color:#923b38;border:1px solid #e4b9b6}
 html[data-ui-theme="premium-light"] :is(.tbb,.pb,.shell-btn,.poster-cloud-toolbar button) {
   background:var(--ui-navy);color:white;border:1px solid var(--ui-navy);box-shadow:none;
@@ -62,6 +62,7 @@ html[data-ui-theme="premium-light"] #sp :is(input:not([type=color]),textarea,sel
 html[data-ui-theme="premium-light"] #sp .poster-background-gallery button[aria-pressed=true] {border-color:var(--ui-teal);box-shadow:0 0 0 1px var(--ui-teal)}
 html[data-ui-theme="premium-light"] .poster-access,
 html[data-ui-theme="premium-light"] .poster-access.is-home {background:var(--ui-white);color:var(--ui-text);border-color:var(--ui-line);box-shadow:var(--ui-shadow)}
+html[data-ui-theme="premium-light"] #toolbar .poster-home-icon {background:white;color:var(--ui-navy);filter:none;box-shadow:none}
 html[data-ui-theme="premium-light"] .poster-access h1 {color:var(--ui-navy);text-shadow:none}
 html[data-ui-theme="premium-light"] .poster-access>a {color:var(--ui-teal);text-shadow:none}
 html[data-ui-theme="premium-light"] .poster-access button {background:white;color:var(--ui-navy);border-color:var(--ui-line);box-shadow:none}

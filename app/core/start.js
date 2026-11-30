@@ -155,6 +155,21 @@ async function start() {
     if (input) input.value = value;
   }
   mountBoxes(profile);
+  // Group metadata is edited in the participants tab, independent of course questions.
+  const students=document.getElementById('tab-students');
+  if(students){
+    const previous=students.querySelector('.st');
+    if(previous)previous.textContent='משתתפים';
+    students.querySelector('.pn')?.remove();
+    const section=document.createElement('section');
+    section.setAttribute('aria-labelledby','group-details-heading');
+    section.append(element('div',{className:'st',id:'group-details-heading',textContent:'פרטי הקבוצה'}));
+    for(const [id,label] of [['poster-school','שם בית הספר'],['poster-class','כיתה']]){
+      const box=element('div',{className:'fg'}),field=element('input',{id:'panel-'+id,type:'text'});
+      box.append(element('label',{htmlFor:field.id,textContent:label}),field);section.append(box);
+    }
+    students.prepend(section);
+  }
   mountModuleLinks(program, profile);
   await loadScript('core/drafts.js');
   await loadScript('core/editor.js');

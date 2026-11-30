@@ -1,3 +1,4 @@
+import { resolveStaffBearer } from './dashboard-login.js';
 let runtimePromise;
 
 async function cloudConfig() {
@@ -47,6 +48,7 @@ const programLabels = {
 };
 
 async function archiveRequest(action, params, bearer) {
+  if(bearer)bearer=await resolveStaffBearer(bearer);
   const cloud = await cloudConfig();
   const response = await fetch(cloud.url + '/rest/v1/rpc/poster_activity_archive', {
     method: 'POST',
@@ -99,6 +101,7 @@ export function createArchiveMedia(context, bearer) {
       image: hash,
       ...(schoolId ? { schoolId: String(schoolId) } : {}),
     });
+    if(bearer)bearer=await resolveStaffBearer(bearer);
     const response = await fetch(url, {
       headers: {
         apikey: cloud.publishableKey,

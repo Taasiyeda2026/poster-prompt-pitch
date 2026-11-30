@@ -156,6 +156,12 @@ async function start() {
     if (input) input.value = value;
   }
   mountBoxes(profile);
+  if(profile.headerMode==='compact-legacy'){
+    document.documentElement.dataset.posterLayout='compact-legacy';
+    for(const id of ['short-desc-box','process-surface','arrow-feedback-improvement','arrow-improvement-value']){const node=document.getElementById(id);if(node)node.hidden=true;}
+    for(const id of ['description-color','slogan-color','arrow-color','desc-glow-none','desc-glow-light','desc-glow-dark'])document.getElementById(id)?.closest('.fg,.fg-c,.br2')?.setAttribute('hidden','');
+    for(const [i,id] of ['img-main-label','img-1-label','img-2-label'].entries()){const node=document.getElementById(id);if(node&&profile.imageLabels?.[i])node.textContent=profile.imageLabels[i];}
+  }
   // Group metadata is edited in the participants tab, independent of course questions.
   const students=document.getElementById('tab-students');
   if(students){

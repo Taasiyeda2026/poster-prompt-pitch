@@ -1,8 +1,7 @@
 import {
   validateContent,
-  createDraftStore,
-  posterFieldValues,
-  readPosterDraft,
+  createModuleStore,
+  modulePosterValues,
   labelFor,
   element,
   normalizeResearchSections,
@@ -62,26 +61,13 @@ export async function mount(root, ctx) {
   const { program, language, content } = ctx;
   cloudApi = ctx.cloud || null;
   readOnly = Boolean(cloudApi?.readOnly);
-  draftStore = createDraftStore(program, 'research');
+  draftStore = createModuleStore(program, 'research', cloudApi);
 
-  let saved = null;
-  if (cloudApi?.readModule) {
-    try { saved = await cloudApi.readModule(); } catch { saved = null; }
-  }
-  if (!saved) {
-    const local = await draftStore.read();
-    saved = local?.state ?? null;
-  }
+  const saved = (await draftStore.read())?.state ?? null;
   localState = { answers: {}, ...(saved || {}) };
   if (!localState.answers) localState.answers = {};
 
-  const posterDraft = await readPosterDraft(program);
-  const posterValues = posterFieldValues(posterDraft);
-  if (cloudApi?.readPosterValues) {
-    try {
-      Object.assign(posterValues, await cloudApi.readPosterValues());
-    } catch { /* keep local poster values */ }
-  }
+  const posterValues = await modulePosterValues(program, cloudApi);
 
   const sections = normalizeResearchSections(content, language);
   if (!content || !sections?.length) {
@@ -156,8 +142,7 @@ export async function mount(root, ctx) {
     saveBtn.addEventListener('click', async () => {
       saveBtn.disabled = true;
       try {
-        await draftStore.write(localState);
-        if (cloudApi?.writeModule) await cloudApi.writeModule(serialize());
+        if (await draftStore.write(localState) === false) throw new Error('Draft save failed');
         status.textContent = cloudApi
           ? (language === 'ar' ? 'تم الحفظ في السحابة' : 'נשמר בענן')
           : (language === 'ar' ? 'تم الحفظ محليًا' : 'נשמר מקומית');

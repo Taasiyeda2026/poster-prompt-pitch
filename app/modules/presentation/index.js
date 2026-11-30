@@ -1,8 +1,7 @@
 import {
   validateContent,
-  createDraftStore,
-  posterFieldValues,
-  readPosterDraft,
+  createModuleStore,
+  modulePosterValues,
   labelFor,
   element,
 } from '../contract.js';
@@ -17,12 +16,11 @@ export async function validate(content) {
 
 export async function mount(root, ctx) {
   const { program, profile, language, content } = ctx;
-  draftStore = createDraftStore(program, 'presentation');
+  draftStore = createModuleStore(program, 'presentation', ctx.cloud);
   const saved = await draftStore.read();
-  if (saved?.state) localState = saved.state;
+  localState = { notes: {}, ...(saved?.state ?? {}) };
 
-  const posterDraft = await readPosterDraft(program);
-  const posterValues = posterFieldValues(posterDraft);
+  const posterValues = await modulePosterValues(program, ctx.cloud);
 
   const slides = content?.slides?.length ? content.slides : [{
     id: 'intro',
@@ -37,7 +35,7 @@ export async function mount(root, ctx) {
     const fromPoster = slide.bodyField ? posterValues[slide.bodyField] : '';
     const body = localState.notes[slide.id] ?? fromPoster ?? '';
   localState.notes[slide.id] = body;
-    const area = element('textarea', { rows: 4, value: body });
+    const area = element('textarea', { rows: 4, value: body, readOnly: Boolean(ctx.cloud?.readOnly) });
     area.addEventListener('input', () => { localState.notes[slide.id] = area.value; });
     card.append(area);
     grid.append(card);
@@ -54,13 +52,14 @@ export async function mount(root, ctx) {
   const saveBtn = element('button', {
     type: 'button',
     className: 'shell-btn',
-    textContent: language === 'ar' ? 'حفظ محلي' : 'שמירה מקומית',
+    textContent: ctx.cloud ? (language === 'ar' ? 'حفظ في السحابة' : 'שמירה בענן') : (language === 'ar' ? 'حفظ محلي' : 'שמירה מקומית'),
+    hidden: Boolean(ctx.cloud?.readOnly),
   });
   saveBtn.addEventListener('click', async () => {
-    const ok = await draftStore.write(localState);
-    status.textContent = ok !== false
-      ? (language === 'ar' ? 'تم الحفظ' : 'נשמר מקומית')
-      : (language === 'ar' ? 'فشل الحفظ' : 'השמירה נכשלה');
+    try {
+      if (await draftStore.write(localState) === false) throw new Error('Draft save failed');
+      status.textContent = ctx.cloud ? (language === 'ar' ? 'تم الحفظ في السحابة' : 'נשמר בענן') : (language === 'ar' ? 'تم الحفظ' : 'נשמר מקומית');
+    } catch { status.textContent = language === 'ar' ? 'فشل الحفظ' : 'השמירה נכשלה'; }
   });
   toolbar.append(printBtn, saveBtn);
 

@@ -684,7 +684,7 @@
       "legacyVersion": "v1",
       "image": "assets/rokhim-olam/white-v1.svg",
       "thumb": "assets/rokhim-olam/white-v1.svg",
-      "retired": false,
+      "retired": true,
       "versions": [
         {
           "version": "v1",
@@ -703,7 +703,7 @@
       "legacyVersion": "v1",
       "image": "assets/rokhim-olam/molecule-v1.svg",
       "thumb": "assets/rokhim-olam/molecule-v1.svg",
-      "retired": false,
+      "retired": true,
       "versions": [
         {
           "version": "v1",
@@ -722,7 +722,7 @@
       "legacyVersion": "v1",
       "image": "assets/rokhim-olam/medical-v1.svg",
       "thumb": "assets/rokhim-olam/medical-v1.svg",
-      "retired": false,
+      "retired": true,
       "versions": [
         {
           "version": "v1",
@@ -734,6 +734,36 @@
         "he": "מדע ופארמה",
         "ar": "علوم وصيدلة"
       }
+    },
+    {
+      "id": "shared-bg41",
+      "version": "b4091af94e76260ba156a5bab20f28914674f767",
+      "image": "assets/poster-background-uploads/bg41.webp",
+      "thumb": "assets/poster-background-uploads/bg41.webp",
+      "legacyVersion": "b4091af94e76260ba156a5bab20f28914674f767",
+      "retired": false,
+      "versions": [
+        {
+          "version": "b4091af94e76260ba156a5bab20f28914674f767",
+          "image": "assets/poster-background-uploads/bg41.webp",
+          "thumb": "assets/poster-background-uploads/bg41.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg42",
+      "version": "285316785b61ba4c72c4c4b9f900a411156b3244",
+      "image": "assets/poster-background-uploads/bg42.webp",
+      "thumb": "assets/poster-background-uploads/bg42.webp",
+      "legacyVersion": "285316785b61ba4c72c4c4b9f900a411156b3244",
+      "retired": false,
+      "versions": [
+        {
+          "version": "285316785b61ba4c72c4c4b9f900a411156b3244",
+          "image": "assets/poster-background-uploads/bg42.webp",
+          "thumb": "assets/poster-background-uploads/bg42.webp"
+        }
+      ]
     }
   ],
   "studentWorkspace": {

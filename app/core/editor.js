@@ -72,6 +72,69 @@ function applyEditorLanguage() {
   document.fonts?.ready.then(()=>{autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();});
 }
 
+function queueLocalWrite(operation) {
+  const pending = localWrite.then(operation);
+  localWrite = pending.catch(() => {});
+  return pending;
+}
+let identityDefaults=null;
+function localizeIdentityDefaults(){
+  for(const [id,labels] of Object.entries(identityDefaults??{})){
+    const field=G(id);if(!field)continue;
+    // Only authored automatic defaults follow the UI language. Student edits remain verbatim.
+    if([labels.original,labels.he,labels.ar].includes(field.value))field.value=(BG_ARABIC()?labels.ar:labels.he)??labels.original;
+  }
+}
+const BG_ARABIC = () => new URLSearchParams(location.search).get('lang') === 'ar';
+const EDITOR_AR = { 'פרטי הקבוצה':'تفاصيل المجموعة', 'משתתפים':'المشاركون', 'שמירה ושליחה':'حفظ وإرسال', 'הכנת הדמיות':'إعداد تصوّرات', ...posterProfile.translations };
+function editorText(text) {
+  if (!BG_ARABIC()) return text;
+  if(Object.hasOwn(EDITOR_AR,text))return EDITOR_AR[text];
+  const m=String(text).match(/^(\d+\.\s*)(.*)$/);
+  return m ? m[1]+(EDITOR_AR[m[2]]??m[2]) : (EDITOR_AR[text]??text);
+}
+// Capture only authored UI text and attributes, never live student answers.
+const editorTextNodes=[], editorAttrs=[];
+function captureEditorLanguage() {
+  for(const root of [G('toolbar'),G('sp'),G('poster')]){
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){
+      const node=walker.currentNode,key=node.nodeValue.trim();
+      if(node.parentElement.closest('textarea,.numbered-answer,#fill-list,#pcf,#poster-background-gallery,#solution-description-heading,#slogan-output'))continue;
+      if(Object.hasOwn(EDITOR_AR,key))editorTextNodes.push([node,node.nodeValue,key]);
+    }
+    for(const el of root.querySelectorAll('[placeholder],[aria-label],[title]')){
+      for(const attr of ['placeholder','aria-label','title']){
+        const key=el.getAttribute(attr);
+        if(Object.hasOwn(EDITOR_AR,key))editorAttrs.push([el,attr,key]);
+      }
+    }
+  }
+}
+function applyEditorLanguage() {
+  const project=G('poster-project'), projectMax=posterProfile.languageLimits[BG_ARABIC() ? 'ar' : 'he']['poster-project'];
+  project.dataset.max=String(projectMax);project.maxLength=projectMax;
+  const description=G('short-desc'), descriptionMax=posterProfile.languageLimits[BG_ARABIC() ? 'ar' : 'he']['short-desc'];
+  description.dataset.max=String(descriptionMax);description.maxLength=descriptionMax;
+  updateCounterFor(project);
+  updateCounterFor(description);
+  localizeIdentityDefaults();
+  const lang=BG_ARABIC()?'ar':'he';
+  for(const root of [G('toolbar'),G('sp'),G('poster')])root.lang=lang;
+  for(const [node,original,key] of editorTextNodes)node.nodeValue=original.replace(key,editorText(key));
+  for(const [el,attr,key] of editorAttrs)el.setAttribute(attr,editorText(key));
+  const scroll=G('sp').querySelector('.spb'),top=scroll.scrollTop;
+  const active=document.activeElement, focusId=active?.id, start=active?.selectionStart,end=active?.selectionEnd;
+  renderFillPanel();updateSolutionTypeHeading();updateAllCombinedFields();
+  qs('#pcf .prow').forEach((row,i)=>{row.querySelector('span').textContent=(BG_ARABIC()?'ط':'ת')+(i+1);row.querySelector('input').placeholder=editorText('שם')});
+  if(focusId?.startsWith('panel-')){
+    const next=G(focusId);next?.focus({preventScroll:true});if(next&&start!=null)next.setSelectionRange(start,end);
+  }
+  scroll.scrollTop=top;
+  autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();
+  document.fonts?.ready.then(()=>{autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();});
+}
+
 const approvedBackgrounds = posterProfile.backgrounds;
 let selectedBackgroundId = approvedBackgrounds.find(e=>!e.retired)?.id || '';
 let selectedBackgroundVersion = null;

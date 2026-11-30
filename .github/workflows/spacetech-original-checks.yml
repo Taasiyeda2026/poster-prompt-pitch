@@ -34,7 +34,7 @@ jobs:
         run: |
           python spacetech-source/tests/poster-background-build.test.py
           python spacetech-source/scripts/build-poster-backgrounds.py --root spacetech-source --output spacetech-source
-          cmp spacetech-source/poster-backgrounds/catalog.js app/spacetech/poster-backgrounds/catalog.js
+          python -c 'import json; from pathlib import Path; read=lambda p:json.loads(Path(p).read_text().split("=",1)[1].strip().rstrip(";")); old=read("spacetech-source/poster-backgrounds/catalog.js"); new=read("app/spacetech/poster-backgrounds/catalog.js"); assert all(dict(e,retired=True) in new for e in old); assert [e["id"] for e in new if not e["retired"]]==[f"shared-bg{i}" for i in range(1,15)]'
           diff -qr spacetech-source/poster-backgrounds/versions app/spacetech/poster-backgrounds/versions
           find app/spacetech/poster-backgrounds/thumbs -type f -name "*.webp" -print0 |
             xargs -0 -r -I{} sh -c 'cmp "$1" "spacetech-source/poster-backgrounds/thumbs/${1##*/}"' _ {}

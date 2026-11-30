@@ -1,3 +1,4 @@
+import { resolveStaffBearer } from './dashboard-login.js';
 const { url: project, publishableKey: publicKey } = window.posterCloudConfig;
 const program = window.posterProfile.program;
 
@@ -10,6 +11,7 @@ function hex(bytes) {
 }
 
 async function jsonRequest(path, body, bearer) {
+  if (bearer) bearer = await resolveStaffBearer(bearer);
   const response = await fetch(project + path, {
     method: 'POST',
     headers: {
@@ -32,6 +34,7 @@ async function jsonRequest(path, body, bearer) {
 // Staff credentials are handled exclusively by the dashboard bridge.
 export async function verifyPosterStaff(token) {
   if (typeof token !== 'string' || !token) throw new Error('login');
+  token = await resolveStaffBearer(token);
   const response = await fetch(project + '/auth/v1/user', {
     headers: { apikey: publicKey, Authorization: 'Bearer ' + token },
     cache: 'no-store', signal: AbortSignal.timeout(20000),
@@ -55,7 +58,8 @@ export function posterRequest(action, params = {}, access = {}) {
 export function createPosterMedia(id, access, schoolId = null) {
   const pending = new Map();
   const downloaded = new Map();
-  function request(image, body) {
+  async function request(image, body) {
+    if (access.bearer) access.bearer = await resolveStaffBearer(access.bearer);
     const url = new URL(project + '/functions/v1/central-poster-media');
     url.search = new URLSearchParams({ program, ...(id ? {id} : {}), image, ...(schoolId ? {schoolId:String(schoolId)} : {}) });
     return fetch(url, {

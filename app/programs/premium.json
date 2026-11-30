@@ -927,5 +927,6 @@
       "presentation"
     ],
     "sharedGroupCode": true
-  }
+  },
+  "uiTheme": "premium-light"
 }

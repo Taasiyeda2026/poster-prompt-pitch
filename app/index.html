@@ -256,9 +256,11 @@ a.module-action:hover{background:#dceefa;filter:none}
 #management-panel{text-align:center}
 .management-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}
 .management-actions button.secondary{background:white;color:#126579}
-.management-note{font-size:13px;color:#52677b;line-height:1.6}
 #management-status{min-height:1.5em;color:#52677b}
-#management-courses{max-width:100%;margin:16px auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+#management-courses{max-width:100%;margin:16px auto;display:grid;grid-template-columns:repeat(auto-fit, minmax(0, 210px));justify-content:center;gap:12px}
+#management-courses .program-card{width:100%;min-height:108px}
+.management-actions button{width:132px;max-width:100%;height:38px;padding:6px 8px}
+@media(max-width:340px){.management-actions button{width:115px}}
 </style>
 </head>
 <body>
@@ -271,11 +273,11 @@ a.module-action:hover{background:#dceefa;filter:none}
     <h2 id="module-panel-title" class="module-panel-title"></h2>
     <div id="module-row" class="module-row"></div>
   </section></div>
-  <section id="management-panel" hidden><h1 id="management-heading">ניהול הפוסטרים שלי</h1><p id="management-status" role="status"></p><div id="management-courses"></div><p class="management-note" id="management-note"></p><div class="management-actions"><button id="management-back" type="button" class="secondary">חזרה לקורסים</button><button id="management-exit" type="button" class="secondary">יציאה</button></div></section>
+  <section id="management-panel" hidden><h1 id="management-heading">ניהול הפוסטרים שלי</h1><p id="management-status" role="status"></p><div id="management-courses"></div><div class="management-actions"><button id="management-back" type="button" class="secondary">חזרה לקורסים</button><button id="management-exit" type="button" class="secondary">יציאה</button></div></section>
 </main>
 <script type="module">
   import { appBasePath } from './core/base-path.js';
-  import { mountManagementHome } from './core/cloud/management-home.js';
+  import { mountManagementHome } from './core/cloud/management-home.js?v=28';
 
   const PROGRAM_ORDER = [
     'spacetech',

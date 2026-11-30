@@ -13,7 +13,6 @@ export function mountManagementHome({icons,getLanguage}){
     G('management-heading').textContent=L('ניהול הפוסטרים שלי','إدارة ملصقاتي');
     G('management-back').textContent=L('חזרה לקורסים','العودة إلى البرامج');
     G('management-exit').textContent=L('יציאה','خروج');
-    G('management-note').textContent=L('ניהול קורסים נוספים ייפתח לאחר השלמת החיבור המאובטח שלהם.','ستتاح إدارة البرامج الأخرى بعد استكمال ربطها الآمن.');
     if(data) render();
   }
   function render(){

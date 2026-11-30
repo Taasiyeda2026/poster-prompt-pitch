@@ -51,8 +51,8 @@ def main():
                 failures.append(f'{path} -> {error}')
 
         sw = get('/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v26' not in sw:
-            failures.append('SW cache not v26')
+        if 'taasiyeda-poster-pilot-static-v27' not in sw:
+            failures.append('SW cache not v27')
         if "'/app/core/editor.js'" in sw or '"/app/core/editor.js"' in sw:
             failures.append('SW still hardcodes /app/ asset paths')
 
@@ -66,6 +66,12 @@ def main():
 
             page.goto(f'{BASE}/')
             expect(page.locator('#program-nav')).to_be_visible(timeout=15000)
+            expect(page.locator('#management-toggle')).to_be_visible()
+            expect(page.locator('#management-panel')).to_be_hidden()
+            page.locator('[data-lang=ar]').click()
+            expect(page.locator('#management-toggle')).to_have_text('الإدارة')
+            page.locator('[data-lang=he]').click()
+            expect(page.locator('#management-toggle')).to_have_text('ניהול')
             # Incomplete programs must not expose deep links.
             assert page.locator('a.deep-link[href*="biomimicry"]').count() == 0
             assert page.locator('a.deep-link[href*="portzot"]').count() == 0

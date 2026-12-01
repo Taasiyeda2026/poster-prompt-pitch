@@ -18,8 +18,8 @@ export function newSessionToken() {
 
 async function loadRuntime(program) {
   if (program === 'spacetech') {
-    const { posterRequest } = await import('../../spacetech/poster-cloud.js');
-    return { request: posterRequest };
+    const { posterRequest, endPosterSession } = await import('../../spacetech/poster-cloud.js');
+    return { request: posterRequest, revoke: endPosterSession };
   }
   const response = await fetch('cloud-runtime.json', { cache: 'no-store' });
   if (!response.ok) throw new Error('network');

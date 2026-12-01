@@ -1,5 +1,6 @@
+import {mountSharedLogoPanel} from './shared-logo-panel.js';
 import {dashboardLogin} from '../../spacetech/poster-dashboard-login.js';
-import {posterRequest, verifyPosterStaff} from '../../spacetech/poster-cloud.js';
+import {posterRequest, verifyPosterStaff, schoolLogoRequest} from '../../spacetech/poster-cloud.js';
 import {openManagement} from './management-handoff.js';
 import {mountActivityArchive} from './activity-archive.js?v=3';
 import {filterActiveSeasonActivities} from './active-season.js';
@@ -8,6 +9,7 @@ export function mountManagementHome({icons,getLanguage}){
   const G=id=>document.getElementById(id);
   const toggle=G('management-toggle'),panel=G('management-panel'),student=G('student-panel'),status=G('management-status'),courses=G('management-courses');
   const archiveToggle=G('activity-archive-toggle');
+  const logoToggle=G('management-logo-toggle'), logoPanel=G('management-logos');
   const L=(he,ar)=>getLanguage()==='ar'?ar:he;
   let token=null, data=null, pending=false, refreshing=false, generation=0;
   const children=new Set();
@@ -29,6 +31,7 @@ export function mountManagementHome({icons,getLanguage}){
       ?L('ארכיון שנמחקו','أرشيف المحذوف')
       :L('חזרה לקורסים','العودة إلى البرامج');
     archive.refreshLabels();
+    logoToggle.textContent=L('לוגואים','الشعارات');
     if(data) render();
   }
   async function centralConfiguration() {
@@ -79,7 +82,8 @@ export function mountManagementHome({icons,getLanguage}){
       b.addEventListener('click',()=>{try{children.add(openManagement(program,getLanguage(),token));}catch{status.textContent=L('יש לאפשר חלונות קופצים ולנסות שוב.','يرجى السماح بالنوافذ المنبثقة والمحاولة مجددًا.');}});
       courses.append(b);
     }
-    courses.hidden=!archive.section.hidden;
+    logoToggle.hidden=!data.logoSchools;
+    courses.hidden=!archive.section.hidden || !logoPanel.hidden;
   }
   async function loadScopes(bearer){
     const configuration = centralConfiguration();
@@ -95,12 +99,21 @@ export function mountManagementHome({icons,getLanguage}){
     if (!scopes.length) throw Error('network');
     return {scopes, unavailable:results.filter(result => result.status === 'rejected')};
   }
+  async function loadManagement(bearer) {
+    const [posters, logos] = await Promise.allSettled([
+      verifyPosterStaff(bearer).then(() => loadScopes(bearer)),
+      schoolLogoRequest('list', {}, {bearer}, true, 'all', 5000),
+    ]);
+    const logoSchools = logos.status === 'fulfilled' && Array.isArray(logos.value?.schools) ? logos.value.schools : null;
+    if (posters.status !== 'fulfilled' && !logoSchools) throw Error('denied');
+    return {...(posters.value ?? {scopes:[],unavailable:[]}),logoSchools};
+  }
   async function refreshManagement(){
     if(!token||refreshing||pending||panel.hidden)return;
     refreshing=true;
     const current=token;
     try{
-      const fresh=await loadScopes(current);
+      const fresh=await loadManagement(current);
       if(current!==token)return;
       data=fresh;render();
       if(!archive.section.hidden)await archive.refresh();
@@ -109,7 +122,7 @@ export function mountManagementHome({icons,getLanguage}){
     }finally{refreshing=false;}
   }
   function leave(closeChildren=false){
-    generation++;token=null;data=null;courses.replaceChildren();courses.hidden=false;archive.hide();status.textContent='';panel.hidden=true;student.hidden=false;toggle.disabled=false;pending=false;
+    generation++;token=null;data=null;courses.replaceChildren();courses.hidden=false;archive.hide();logoPanel.hidden=true;logoPanel.replaceChildren();status.textContent='';panel.hidden=true;student.hidden=false;toggle.disabled=false;pending=false;
     if(closeChildren){for(const child of children){try{child.close();}catch{}}}children.clear();
   }
   toggle.addEventListener('click',async()=>{
@@ -118,14 +131,27 @@ export function mountManagementHome({icons,getLanguage}){
     pending=true;toggle.disabled=true;const current=++generation;
     try{
       const next=await dashboardLogin();
-      await verifyPosterStaff(next);
-      const fresh=await loadScopes(next);
+      const fresh=await loadManagement(next);
       if(current!==generation)return;
       token=next;data=fresh;student.hidden=true;panel.hidden=false;render();
     }catch{if(current!==generation)return;student.hidden=true;panel.hidden=false;status.textContent=L('לא ניתן להשלים את ההתחברות. יש לנסות שוב או לאפשר חלון קופץ.','تعذّر تسجيل الدخول. حاول مجددًا أو اسمح بالنوافذ المنبثقة.');}
     finally{if(current===generation){pending=false;toggle.disabled=false;}}
   });
+  logoToggle.addEventListener('click', () => {
+    if (!data?.logoSchools || !token) return;
+    if (!logoPanel.hidden) {
+      logoPanel.hidden = true;
+      logoPanel.replaceChildren();
+      courses.hidden = false;
+      return;
+    }
+    archive.hide();
+    courses.hidden = true;
+    logoPanel.hidden = false;
+    mountSharedLogoPanel(logoPanel, data.logoSchools, {bearer:token}, getLanguage);
+  });
   archiveToggle.addEventListener('click',async()=>{
+    logoPanel.hidden=true;logoPanel.replaceChildren();
     if(!archive.section.hidden){archive.hide();courses.hidden=false;archiveToggle.textContent=L('ארכיון שנמחקו','أرشيف المحذوف');return;}
     courses.hidden=true;archiveToggle.textContent=L('חזרה לקורסים','العودة إلى البرامج');await archive.show();
   });

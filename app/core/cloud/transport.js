@@ -9,7 +9,7 @@ function hex(bytes) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function jsonRequest(path, body, bearer) {
+async function jsonRequest(path, body, bearer, timeout = 20000) {
   const response = await fetch(project + path, {
     method: 'POST',
     headers: {
@@ -19,7 +19,7 @@ async function jsonRequest(path, body, bearer) {
     },
     body: JSON.stringify(body),
     cache: 'no-store',
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(timeout),
   });
   if (!response.ok) {
     throw new Error([401, 403].includes(response.status) ? 'denied' : 'network');
@@ -53,12 +53,12 @@ export function posterRequest(action, params = {}, access = {}) {
   }, access.bearer);
 }
 
-export function createPosterMedia(id, access, schoolId = null) {
+export function createPosterMedia(id, access, schoolId = null, shared = false) {
   const pending = new Map();
   const downloaded = new Map();
   function request(image, body) {
     const url = new URL(project + '/functions/v1/central-poster-media');
-    url.search = new URLSearchParams({ program, ...(id ? {id} : {}), image, ...(schoolId ? {schoolId:String(schoolId)} : {}) });
+    url.search = new URLSearchParams({ program, ...(shared ? {shared:'1'} : {}), ...(id ? {id} : {}), image, ...(schoolId ? {schoolId:String(schoolId)} : {}) });
     return fetch(url, {
       method: body ? 'PUT' : 'GET',
       headers: {
@@ -128,11 +128,19 @@ export async function decodePosterState(state, media) {
   return draft;
 }
 
-export async function schoolLogoRequest(action, params, access) {
-  return jsonRequest('/rest/v1/rpc/central_poster_school_logo', {p_action:action,p:{...params, program}}, access?.bearer);
+export async function schoolLogoRequest(action, params, access, shared = true) {
+  return jsonRequest('/rest/v1/rpc/' + (shared ? 'poster_shared_school_logo' : 'central_poster_school_logo'),
+    {p_action:action,p:{...params, program:program}}, access?.bearer);
 }
-export function schoolLogoMedia(schoolId, access, posterId = null) {
-  return createPosterMedia(posterId, access, schoolId);
+
+export function sharedPosterLogo(id, access) {
+  return jsonRequest('/rest/v1/rpc/poster_shared_school_logo', {
+    p_action:'poster_logo', p:{program:program, id, session:access?.session},
+  }, access?.bearer, 4500);
+}
+
+export function schoolLogoMedia(schoolId, access, posterId = null, shared = false) {
+  return createPosterMedia(posterId, access, schoolId, shared);
 }
 
 export function endPosterSession(posterId, session) {

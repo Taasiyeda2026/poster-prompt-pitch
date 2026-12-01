@@ -248,7 +248,7 @@ async function start() {
     if (program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode) shellRoot.classList.add('spacetech-group-login');
     const fragment = new URLSearchParams(location.hash.slice(1));
     const id = fragment.get('group'), entryKey = fragment.get('key');
-    const entry = program !== 'spacetech' && /^[a-f0-9-]{36}$/i.test(id ?? '')
+    const entry = /^[a-f0-9-]{36}$/i.test(id ?? '')
       && /^[a-f0-9]{64}$/.test(entryKey ?? '') ? {id, entryKey} : null;
     renderLogin(main, {
       entry,

@@ -1,7 +1,8 @@
+import {groupEntryControls} from './group-entry-controls.js';
 import { schoolLogoSearch } from './school-logo-search.js';
 import { matchesPosterStatus, posterActions } from './poster-management-state.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './language.js';
-import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, endPosterSession } from './transport.js';
+import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, endPosterSession } from './transport.js';
 import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext, endGroupSession, GROUP_IDLE_MS } from './group-session.js';
 
 import { dashboardLogin } from './dashboard-login.js';
@@ -415,6 +416,11 @@ function renderManagement(data, previous = null) {
   for(const control of Array.from(root.querySelectorAll(':scope > button')))navigation.append(control);
   element('p', data.name);
   const L=(he,ar)=>arabic?ar:he;
+  const entry = groupEntryControls({
+    element, button, request: (action, params) => posterRequest(action, params, staff),
+    language: () => arabic ? 'ar' : 'he', onCreated:manage, onError:showError, newToken,
+    hubUrl:appBasePath() + profile.program + '/hub/',
+  });
   if(data.logoSchools?.length){const settings=element('details','');settings.className='pm-settings';element('summary',L('לוגואים','الشعارات'),settings);renderSchoolLogos(data.logoSchools,settings);}
   if (data.code) {
     element('p', t('קוד מדריך') + ': ' + data.code);
@@ -468,20 +474,7 @@ function renderManagement(data, previous = null) {
         }
       }, idLine);
       copy.setAttribute('aria-label', t('העתקת מזהה פעילות'));
-      if (data.code && state.value !== 'deleted') {
-        const request = {activityId:activity.id, requestId:crypto.randomUUID(), ticket:newToken(), session:newToken(), participants:[]};
-        button(L('יצירת קבוצה','إنشاء مجموعة'), async event => {
-          const control = event.currentTarget;
-          control.disabled = true;
-          try {
-            await posterRequest('staff_create', request, staff);
-            await manage();
-          } catch (error) {
-            showError(error);
-            control.disabled = false;
-          }
-        }, row);
-      }
+      if (data.code && state.value !== 'deleted') entry.create(row, activity.id);
       for (const poster of matching) {
         const card = element('article', '', row);
         card.className='pm-card';const top=element('div','',card);top.className='pm-card-top';element('h2',poster.title||t('פוסטר ללא שם'),top);const badge=element('span',t(poster.deleted?'נמחק':poster.archived?'בארכיון':poster.submittedAt?'הוגש':'טיוטה'),top);badge.className='pm-status '+(poster.archived?'archive':poster.submittedAt?'submitted':'draft');const code=button('העתקת קוד',()=>copyCode(poster.code),top);code.textContent=String(poster.code??'')+' ⧉';code.className='pm-code';code.setAttribute('aria-label',t('העתקת קוד'));const meta=element('p',[poster.participants,new Date(poster.updatedAt).toLocaleString(arabic?'ar':'he-IL')].filter(Boolean).join(' · '),card);meta.className='pm-meta';const bar=element('div','',card);bar.className='pm-actions';
@@ -489,26 +482,7 @@ function renderManagement(data, previous = null) {
           button('צפייה', () => openFromManagement(poster.id, 'view').catch(showError), bar,true);
           if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit').catch(showError), bar);
           button('PDF', () => openFromManagement(poster.id, 'pdf').catch(showError), bar);
-          if (!poster.archived) {
-            const share = element('output', '', card);
-            button(L('קישור וקוד לקבוצה','رابط ورمز المجموعة'), async event => {
-              const control = event.currentTarget;
-              control.disabled = true;
-              try {
-                const entry = await posterRequest('entry_link', {id:poster.id}, staff);
-                const url = new URL(appBasePath() + profile.program + '/hub/', location.origin);
-                url.searchParams.set('mode', 'cloud');
-                if (arabic) url.searchParams.set('lang', 'ar');
-                url.hash = new URLSearchParams({group:poster.id,key:entry.entryKey}).toString();
-                share.replaceChildren();
-                const link = element('a', L('קישור לקבוצה','رابط المجموعة'), share);
-                link.href = url.href;
-                element('span', ' · ' + entry.pin, share).dir = 'ltr';
-                await navigator.clipboard?.writeText(url.href + '\n' + entry.pin).catch(() => {});
-              } catch (error) { showError(error); }
-              finally { control.disabled = false; }
-            }, bar);
-          }
+          if (!poster.archived) entry.share(card, bar, poster.id);
 
           const progress = moduleProgressSummary(poster.modules || {});
           const moduleBar = element('div', '', card);
@@ -573,8 +547,11 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     : {};
   async function updateSchoolLogo(current=poster) {
     const generation=++logoGeneration;
-    const source=current.schoolLogo && current.schoolId
-      ? await schoolLogoMedia(current.schoolId,access,poster.id).download(current.schoolLogo) : null;
+    const shared = current.schoolId ? await sharedPosterLogo(poster.id, access).catch(() => null) : null;
+    const hash = shared?.shared ? shared.logo : current.schoolLogo;
+    const source = hash && current.schoolId
+      ? await schoolLogoMedia(current.schoolId, access, poster.id, Boolean(shared?.shared)).download(hash)
+      : null;
     if(generation===logoGeneration) await editor.schoolLogo(source);
   }
   window.refreshSchoolLogo=async()=>updateSchoolLogo(await posterRequest('load',{id:poster.id},access));
@@ -880,14 +857,18 @@ function renderSchoolLogos(schools,parent=root) {
   const info=element('p','',section);info.setAttribute('role','status');
   let pending=null,generation=0;
   const media=new Map();
-  const schoolMedia=id=>{if(!media.has(id))media.set(id,schoolLogoMedia(id,staff));return media.get(id)};
+  const schoolMedia = (id, shared) => {
+    const key = id + ':' + shared;
+    if (!media.has(key)) media.set(key,schoolLogoMedia(id,staff,null,shared));
+    return media.get(key);
+  };
   async function show(){
     const token=++generation;pending=null;input.value='';preview.hidden=true;preview.removeAttribute('src');info.textContent='';
     const school=schools.find(s=>s.id===select.value);saveButton.disabled=true;
     input.disabled = !school;
     removeButton.disabled=!school?.logo;
     if (school && !school.logo) info.textContent = arabic ? 'لا يوجد شعار لهذه المدرسة' : 'טרם הועלה לוגו לבית הספר';
-    try {if(school?.logo){const source=await schoolMedia(school.id).download(school.logo);if(token===generation){preview.src=source;preview.hidden=false;}}}
+    try {if(school?.logo){const source=await schoolMedia(school.id,Boolean(school.shared)).download(school.logo);if(token===generation){preview.src=source;preview.hidden=false;}}}
     catch(error){if(token===generation)info.textContent=t(messages[error.message]??messages.network);}
   }
   input.addEventListener('change',async()=>{
@@ -907,7 +888,7 @@ function renderSchoolLogos(schools,parent=root) {
     info.textContent=t('שומר...');
     try{
       if(remove){await schoolLogoRequest('remove',{schoolId:school.id},staff);school.logo=null;}
-      else {const hash=await schoolMedia(school.id).upload(source);await schoolLogoRequest('set',{schoolId:school.id,hash},staff);school.logo=hash;}
+      else {const hash=await schoolMedia(school.id,true).upload(source);await schoolLogoRequest('set',{schoolId:school.id,hash},staff);school.logo=hash;school.shared=true;}
       await show();info.textContent=t('הלוגו עודכן בכל הפוסטרים של בית הספר.');
     }catch(error){info.textContent=t(messages[error.message]??messages.network);saveButton.disabled=!pending;removeButton.disabled=!school.logo;}
     finally{select.disabled=false;input.disabled=!select.value;}

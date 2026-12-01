@@ -102,15 +102,27 @@ insert into poster_private.sessions values
 create function public.spacetech_poster(p_action text,p jsonb)
 returns jsonb language sql security definer set search_path=pg_catalog as $$
   select coalesce((
-    select jsonb_build_object('id', x.id,'state', x.state)
-    from poster_private.posters x join poster_private.sessions s on s.poster_id=x.id
-    where p_action='load' and x.id=(p->>'id')::uuid
-      and s.token_hash=central_poster_private.token_hash(p->>'session') and s.expires_at>now()
+    select jsonb_build_object('id', x.id,'state', x.state,'schoolId','1')
+    from poster_private.posters x
+    where (p_action='load' and x.id=(p->>'id')::uuid and
+      (auth.uid()='00000000-0000-0000-0000-000000000101'::uuid or exists(
+        select 1 from poster_private.sessions s where s.poster_id=x.id
+          and s.token_hash=central_poster_private.token_hash(p->>'session') and s.expires_at>now())))
+       or (p_action='resume' and x.code=p->>'code' and central_poster_private.token_hash(p->>'session') is not null)
   ), '{"error":"denied"}'::jsonb)
 $$;
 set local role anon;
 select public.fixture_assert(public.spacetech_poster_recovery(jsonb_build_object('id','00000000-0000-4000-8000-000000000301','session',repeat('5',64)))->>'recoveryKey' ~ '^[a-f0-9]{64}$','authorized legacy session receives a recovery key');
 select public.fixture_assert(not (public.spacetech_poster_recovery(jsonb_build_object('id','00000000-0000-4000-8000-000000000301','session',repeat('6',64))) ? 'recoveryKey'),'legacy recovery delegates to existing authorization');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000101',true);
+select public.spacetech_group_entry('entry_link','{"id":"00000000-0000-4000-8000-000000000301"}') as legacy_entry \gset
+select public.fixture_assert((:'legacy_entry'::jsonb)->>'pin'='0301','legacy group link keeps leading zeroes in the PIN');
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+select public.fixture_assert(public.spacetech_group_entry('resume_short',jsonb_build_object(
+ 'id','00000000-0000-4000-8000-000000000301','code','0301','entryKey',(:'legacy_entry'::jsonb)->>'entryKey',
+ 'session',repeat('6',64)))->>'id'='00000000-0000-4000-8000-000000000301','legacy linked PIN delegates to the existing resume contract');
 select public.central_poster_end_session('spacetech','00000000-0000-4000-8000-000000000301',repeat('5',64));
 select public.fixture_assert(not (public.spacetech_poster_recovery(jsonb_build_object('id','00000000-0000-4000-8000-000000000301','session',repeat('5',64))) ? 'recoveryKey'),'shared exit revokes the legacy session');
 reset role;

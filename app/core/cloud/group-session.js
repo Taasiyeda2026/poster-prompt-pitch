@@ -91,11 +91,11 @@ export function clearGroupSession(program) {
 }
 
 export function configureGroupRevocation(program, runtime) {
-  revokers.set(program, (posterId, session) => fetch(runtime.url + '/rest/v1/rpc/central_poster_end_session', {
+  revokers.set(program, runtime.revoke ?? ((posterId, session) => fetch(runtime.url + '/rest/v1/rpc/central_poster_end_session', {
     method:'POST', cache:'no-store',
     headers:{apikey:runtime.publishableKey, 'Content-Type':'application/json'},
     body:JSON.stringify({program_slug:program, poster_id:posterId, session_token:session}),
-  }));
+  })));
 }
 
 export async function endGroupSession(program, active, revoke = revokers.get(program)) {

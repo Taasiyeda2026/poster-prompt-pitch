@@ -25,6 +25,7 @@ async function jsonRequest(path, body, bearer) {
   if (!response.ok) {
     throw new Error(response.status === 401 ? 'denied' : 'network');
   }
+  if (response.status === 204) return null;
   const result = await response.json();
   if (result?.error) throw new Error(result.error);
   return result;
@@ -51,6 +52,19 @@ export function posterRequest(action, params = {}, access = {}) {
     p_action: action,
     p: { ...params, ...(access.session ? { session: access.session } : {}) },
   }, access.bearer);
+}
+
+export function endPosterSession(posterId, session) {
+  return jsonRequest('/rest/v1/rpc/central_poster_end_session', {
+    program_slug:'spacetech', poster_id:posterId, session_token:session,
+  });
+}
+
+export async function recoveryKey(id, access) {
+  const result = await jsonRequest('/rest/v1/rpc/spacetech_poster_recovery', {
+    p: {id, ...(access.session ? {session:access.session} : {})},
+  }, access.bearer);
+  return result.recoveryKey;
 }
 
 export function createPosterMedia(id, access, schoolId = null) {

@@ -24,6 +24,7 @@ async function jsonRequest(path, body, bearer) {
   if (!response.ok) {
     throw new Error([401, 403].includes(response.status) ? 'denied' : 'network');
   }
+  if (response.status === 204) return null;
   const result = await response.json();
   if (result?.error) throw new Error(result.error);
   return result;

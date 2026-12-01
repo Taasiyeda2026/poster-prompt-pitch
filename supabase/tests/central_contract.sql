@@ -57,6 +57,9 @@ select public.fixture_assert(public.central_poster('resume',jsonb_build_object('
 select public.fixture_assert(public.central_poster('load',jsonb_build_object('program','premium','id',:'poster_id','session',repeat('2',64)))->>'error'='denied','student session cannot cross programs');
 select public.fixture_assert(public.central_poster('load',jsonb_build_object('program','spacetech','id',:'poster_id','session',repeat('3',64)))->>'error'='denied','invalid student session rejected');
 select public.fixture_assert(public.central_poster('resume',jsonb_build_object('program','spacetech','code',:'group_code','session',repeat('3',64)))->>'id'=:'poster_id','valid code resumes student work');
+select public.fixture_assert((:'poster'::jsonb)->>'recoveryKey' ~ '^[a-f0-9]{64}$','authorized creation returns a recovery key');
+select public.fixture_assert(public.central_poster('load',jsonb_build_object('program','spacetech','id',:'poster_id','session',repeat('3',64)))->>'recoveryKey'=(:'poster'::jsonb)->>'recoveryKey','fresh authorized session can recover the same poster');
+select public.fixture_assert(not (public.central_poster('load',jsonb_build_object('program','spacetech','id',:'poster_id','session',repeat('4',64))) ? 'recoveryKey'),'invalid session does not receive a recovery key');
 select public.fixture_assert((public.central_poster('media',jsonb_build_object('program','spacetech','id',:'poster_id','session',repeat('2',64),'mode','write','hash',repeat('c',64)))->>'allowed')::boolean,'authorized media write');
 select public.fixture_assert(public.central_poster('logo_media',jsonb_build_object('program','spacetech','id',:'poster_id','session',repeat('2',64),'mode','read','hash',repeat('a',64)))->>'schoolId'='1','student can read linked logo');
 reset role;
@@ -77,4 +80,25 @@ select set_config('request.jwt.claim.sub','',true);
 select public.fixture_assert(public.central_poster('load',jsonb_build_object('program','spacetech','id',:'poster_id','session',repeat('2',64)))->>'error'='denied','restore does not revive revoked student sessions');
 reset role;
 select public.fixture_assert((select count(*) from central_poster_private.submissions where poster_id=:'poster_id'::uuid)=1,'submission is idempotent');
+-- Model only the legacy load contract, which is supplied by the dashboard project.
+insert into poster_private.posters (id, activity_id, code, creation_id, ticket_hash, state)
+values ('00000000-0000-4000-8000-000000000301','space','200301',
+        '00000000-0000-4000-8000-000000000302',sha256(convert_to('fixture-ticket','UTF8')),'{}');
+insert into poster_private.sessions values
+  (central_poster_private.token_hash(repeat('5',64)),'00000000-0000-4000-8000-000000000301',now()+interval '1 hour');
+create function public.spacetech_poster(p_action text,p jsonb)
+returns jsonb language sql security definer set search_path=pg_catalog as $$
+  select coalesce((
+    select jsonb_build_object('id', x.id,'state', x.state)
+    from poster_private.posters x join poster_private.sessions s on s.poster_id=x.id
+    where p_action='load' and x.id=(p->>'id')::uuid
+      and s.token_hash=central_poster_private.token_hash(p->>'session') and s.expires_at>now()
+  ), '{"error":"denied"}'::jsonb)
+$$;
+set local role anon;
+select public.fixture_assert(public.spacetech_poster_recovery(jsonb_build_object('id','00000000-0000-4000-8000-000000000301','session',repeat('5',64)))->>'recoveryKey' ~ '^[a-f0-9]{64}$','authorized legacy session receives a recovery key');
+select public.fixture_assert(not (public.spacetech_poster_recovery(jsonb_build_object('id','00000000-0000-4000-8000-000000000301','session',repeat('6',64))) ? 'recoveryKey'),'legacy recovery delegates to existing authorization');
+select public.central_poster_end_session('spacetech','00000000-0000-4000-8000-000000000301',repeat('5',64));
+select public.fixture_assert(not (public.spacetech_poster_recovery(jsonb_build_object('id','00000000-0000-4000-8000-000000000301','session',repeat('5',64))) ? 'recoveryKey'),'shared exit revokes the legacy session');
+reset role;
 rollback;

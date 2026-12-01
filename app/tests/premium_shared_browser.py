@@ -9,6 +9,7 @@ groups={code:{"id":f"00000000-0000-4000-8000-00000000000{i}","code":code,"revisi
   "state":{"language":"he","values":{"poster-project":name},"media":{},"design":{}}}
   for i,(code,name) in enumerate([("123456","מיזם ראשון"),("654321","מיזם שני")],1)}
 sessions={}
+failed_saves=set()
 def rpc(route):
     req=route.request.post_data_json
     action,p=req["p_action"],req["p"]
@@ -21,15 +22,19 @@ def rpc(route):
         if not group or sessions.get(token)!=group["id"]:
             route.fulfill(json={"error":"denied"});return
     if action=="save":
+        if group["id"] in failed_saves:
+            route.fulfill(status=503,json={});return
         if group["revision"]!=p["revision"]:
             route.fulfill(json={"error":"conflict"});return
         group["state"]=copy.deepcopy(p["state"]);group["revision"]+=1
-    route.fulfill(json=group)
+    route.fulfill(json={**group,"recoveryKey":("12" if group["code"]=="123456" else "34")*32})
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
-    page=browser.new_page(service_workers="block",viewport={"width":1440,"height":900})
-    page.route("**/rest/v1/rpc/central_poster",rpc)
-    page.route("**/rest/v1/rpc/central_poster_end_session",lambda r:r.fulfill(status=204))
+    context=browser.new_context(service_workers="block",viewport={"width":1440,"height":900})
+    page=context.new_page()
+    page.clock.install()
+    context.route("**/rest/v1/rpc/central_poster",rpc)
+    context.route("**/rest/v1/rpc/central_poster_end_session",lambda r:r.fulfill(status=204))
     for entry in ("","research/","prompt/","pitch/","presentation/"):
         page.goto(f"{BASE}/premium/{entry}?mode=cloud")
         expect(page.locator(".spacetech-group-login #group-code")).to_be_visible()
@@ -56,6 +61,32 @@ with sync_playwright() as pw:
     expect(page.locator(".poster-cloud-toolbar [role=status]")).to_have_text("נשמר")
     assert page.evaluate("window.dispatchEvent(new Event('beforeunload', {cancelable: true}))")
     expect(nav.nth(1)).to_have_attribute("aria-current","page")
+    # Recover an unsent edit after a new document and a fresh group handshake.
+    failed_saves.add(groups["123456"]["id"])
+    page.locator("#poster-project").fill("טיוטה לשחזור")
+    expect(page.locator(".poster-cloud-toolbar [role=status]")).to_contain_text("השמירה נכשלה")
+    page.close()
+    page=context.new_page()
+    page.clock.install()
+    header=page.locator(".spacetech-group-header")
+    nav=header.locator("nav a")
+    page.goto(f"{BASE}/premium/hub/?mode=cloud")
+    page.locator("#group-code").fill("654321")
+    page.get_by_role("button",name="כניסה",exact=True).click()
+    expect(page.get_by_text("קוד: 654321")).to_be_visible()
+    nav.nth(1).click()
+    expect(page.locator("#poster-project")).to_have_value("מיזם שני")
+    page.evaluate("sessionStorage.removeItem('central_group_session_v1')")
+    page.goto(f"{BASE}/premium/hub/?mode=cloud")
+    page.locator("#group-code").fill("123456")
+    page.get_by_role("button",name="כניסה",exact=True).click()
+    expect(page.get_by_text("קוד: 123456")).to_be_visible()
+    failed_saves.clear()
+    nav.nth(1).click()
+    expect(page.locator("#poster-project")).to_have_value("טיוטה לשחזור")
+    expect(page.locator(".poster-cloud-toolbar [role=status]")).to_have_text("נשמר")
+    page.locator("#poster-project").fill("מיזם ראשון")
+    expect(page.locator(".poster-cloud-toolbar [role=status]")).to_have_text("נשמר")
     page.locator("[data-tab=students]").click()
     expect(page.locator("#panel-poster-school")).to_be_visible()
     expect(page.locator("#sp")).to_have_css("background-color","rgb(255, 255, 255)")
@@ -99,6 +130,8 @@ with sync_playwright() as pw:
     expect(page.get_by_text("קוד: 654321")).to_be_visible()
     nav.nth(3).click()
     expect(role).to_have_value("")
+    page.clock.fast_forward(15 * 60 * 1000 + 500)
+    expect(page.locator("#group-code")).to_be_visible()
     page.goto(f"{BASE}/spacetech/hub/?mode=cloud")
     expect(page.locator("#group-code")).to_be_visible()
     assert page.locator("html").get_attribute("data-ui-theme") is None

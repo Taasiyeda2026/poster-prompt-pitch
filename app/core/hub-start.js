@@ -4,6 +4,7 @@ import { MODULE_LABELS, enabledModules, modulePath, element } from '../modules/c
 import { mountShell } from '../modules/shell.js';
 import {
   clearGroupSession,
+  endGroupSession,
   loadGroupSession,
   withSessionParams,
 } from './cloud/group-session.js';
@@ -233,11 +234,8 @@ async function start() {
       code: cloud.code || loadGroupSession(program)?.code || '',
       progress: cloud.progress(),
       async onLogout() {
-        const active=loadGroupSession(program);
-        clearGroupSession(program);
-        if(program!=='spacetech'&&active?.session&&binding.runtime.url){
-          await Promise.race([fetch(binding.runtime.url+'/rest/v1/rpc/central_poster_end_session',{method:'POST',headers:{apikey:binding.runtime.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({program_slug:program,poster_id:active.posterId,session_token:active.session}),cache:'no-store'}).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1500))]);
-        }
+        const active = loadGroupSession(program);
+        await endGroupSession(program, active);
         showLogin();
       },
     });

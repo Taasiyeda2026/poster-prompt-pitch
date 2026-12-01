@@ -43,6 +43,14 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
     page = browser.new_page(service_workers="block")
     page.route("**/rest/v1/rpc/spacetech_poster", rpc)
+    def recover(route):
+        params = route.request.post_data_json["p"]
+        if sessions.get(params["session"]) != params["id"]:
+            route.fulfill(json={"error":"denied"})
+        else:
+            route.fulfill(json={"recoveryKey":("12" if params["id"]==groups["123456"]["id"] else "34")*32})
+    page.route("**/rest/v1/rpc/spacetech_poster_recovery", recover)
+    page.route("**/rest/v1/rpc/central_poster_end_session", lambda route: route.fulfill(status=204))
     central_rpc = []
     page.route("**/rest/v1/rpc/central_poster", lambda route: (central_rpc.append(route.request.url), route.abort()))
     for entry in ("", "research/", "prompt/", "pitch/"):

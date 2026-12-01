@@ -1,6 +1,7 @@
+import { matchesPosterStatus, posterActions } from './poster-management-state.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './language.js';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, endPosterSession } from './transport.js';
-import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext } from './group-session.js';
+import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext, endGroupSession, GROUP_IDLE_MS } from './group-session.js';
 
 import { dashboardLogin } from './dashboard-login.js';
 import { moduleUrl, appBasePath } from '../base-path.js';
@@ -14,9 +15,8 @@ const status = document.getElementById('poster-access-status');
 const homeTitle = window.posterProfile.brand.title;
 const title = document.getElementById('poster-access-title');
 const editor = window.posterEditor;
-// Cloud recovery copies belong to an in-memory access object, never browser storage.
+// Keep a temporary copy when encrypted browser storage is unavailable.
 const recovery = new WeakMap();
-const IDLE_LIMIT_MS = 15 * 60 * 1000;
 let activePoster = null;
 let lastActivity = Date.now();
 let leaving = false;
@@ -35,15 +35,11 @@ async function endCloudSession() {
   if (subject) recovery.delete(subject.access);
   window.posterSubmit = null;
   window.refreshSchoolLogo = null;
-  clearGroupSession(window.posterProfile.program);
   clearStaffModuleContext(window.posterProfile.program);
   document.body.hidden = true;
-  if (subject?.access.session) {
-    await Promise.race([
-      endPosterSession(subject.id, subject.access.session).catch(() => {}),
-      new Promise(resolve => setTimeout(resolve, 1500)),
-    ]);
-  }
+  await endGroupSession(profile.program, subject && {
+    posterId:subject.id, session:subject.access.session,
+  }, endPosterSession);
   const destination = new URL(location.href);
   destination.searchParams.delete('view');
   destination.searchParams.delete('handoff');
@@ -53,6 +49,11 @@ async function endCloudSession() {
 for (const event of ['pointerdown', 'keydown', 'input']) {
   window.addEventListener(event, () => { lastActivity = Date.now(); }, { passive: true });
 }
+window.addEventListener('poster:session-idle', event => {
+  if (!activePoster?.access.session) return;
+  event.preventDefault();
+  void endCloudSession();
+});
 window.addEventListener('pagehide', () => { document.body.hidden = true; });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
@@ -60,7 +61,7 @@ async function recheckAccess(refreshManagement = false) {
   const subject = activePoster;
   const currentStaff = staff;
   if (!subject && !currentStaff) return;
-  if (Date.now() - lastActivity >= IDLE_LIMIT_MS) return endCloudSession();
+  if (Date.now() - lastActivity >= GROUP_IDLE_MS) return endCloudSession();
   try {
     if (subject) await posterRequest('load', { id: subject.id }, subject.access);
     else {
@@ -424,7 +425,7 @@ function renderManagement(data, previous = null) {
   const filters=element('div','',panel);filters.className='pm-filters';
   const school=element('select','',filters), group=element('select','',filters), state=element('select','',filters), sort=element('select','',filters);
   const options=(select,items)=>{const old=select.value;select.replaceChildren();for(const [value,label] of items)element('option',label,select).value=value;if(items.some(([v])=>v===old))select.value=old;};
-  const refreshFilters=()=>{options(school,[['',L('כל בתי הספר','جميع المدارس')],...Array.from(new Map(data.activities.map(a=>[String(a.schoolId??a.school),arabic?schoolNameArabic(a.schoolId,a.school):a.school])).entries())]);options(group,[['',L('כל הקבוצות','جميع المجموعات')],...Array.from(new Set(data.activities.map(a=>String(a.classGroup??'')).filter(Boolean))).map(v=>[v,arabic?classNameArabic(v):v])]);options(state,[['',L('כל הסטטוסים','جميع الحالات')],['draft',L('טיוטה','مسودة')],['submitted',L('הוגש','تم التسليم')],['archive',L('בארכיון','في الأرشيف')]]);options(sort,[['default',L('מיון לפי פעילות','الترتيب حسب النشاط')],['recent',L('עדכון אחרון','آخر تحديث')]]);for(const [el,he,ar] of [[school,'בית ספר','المدرسة'],[group,'קבוצה','المجموعة'],[state,'סטטוס','الحالة'],[sort,'מיון','الترتيب']])el.setAttribute('aria-label',L(he,ar));};refreshFilters();
+  const refreshFilters=()=>{options(school,[['',L('כל בתי הספר','جميع المدارس')],...Array.from(new Map(data.activities.map(a=>[String(a.schoolId??a.school),arabic?schoolNameArabic(a.schoolId,a.school):a.school])).entries())]);options(group,[['',L('כל הקבוצות','جميع المجموعات')],...Array.from(new Set(data.activities.map(a=>String(a.classGroup??'')).filter(Boolean))).map(v=>[v,arabic?classNameArabic(v):v])]);options(state,[['',L('כל הסטטוסים','جميع الحالات')],['draft',L('טיוטה','مسودة')],['submitted',L('הוגש','تم التسليم')],['archive',L('בארכיון','في الأرشيف')],...(data.admin?[['deleted',L('נמחק','محذوف')]]:[])]);options(sort,[['default',L('מיון לפי פעילות','الترتيب حسب النشاط')],['recent',L('עדכון אחרון','آخر تحديث')]]);for(const [el,he,ar] of [[school,'בית ספר','المدرسة'],[group,'קבוצה','المجموعة'],[state,'סטטוס','الحالة'],[sort,'מיון','الترتيب']])el.setAttribute('aria-label',L(he,ar));};refreshFilters();
   const results = element('div','',panel);results.className='pm-results';
   const expand=button('פתח הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=true),filters);const collapse=button('סגור הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=false),filters);
   const refreshLabels=()=>{expand.textContent=L('פתח הכל','فتح الكل');collapse.textContent=L('סגור הכל','إغلاق الكل');const settings=root.querySelector('.pm-settings summary');if(settings)settings.textContent=L('הגדרות פעילות · לוגו בית הספר','إعدادات النشاط · شعار المدرسة');};refreshLabels();
@@ -438,7 +439,7 @@ function renderManagement(data, previous = null) {
     const ordered = [...data.activities].sort((a,b)=>sort.value==='recent'?latest(b)-latest(a):Number(count(b)>0)-Number(count(a)>0));
     for (const activity of ordered) {
       if(school.value&&String(activity.schoolId??activity.school)!==school.value||group.value&&String(activity.classGroup??'')!==group.value)continue;
-      const matching = activity.posters.filter(p=>data.admin || !p.deleted).filter(p=>!state.value||(p.archived?'archive':p.submittedAt?'submitted':'draft')===state.value).filter((poster) =>
+      const matching = activity.posters.filter(p => matchesPosterStatus(p, state.value, data.admin)).filter((poster) =>
         [poster.title, poster.participants, poster.code].some((value) => String(value ?? '').toLocaleLowerCase().includes(query)));
       if ((query||state.value) && !matching.length) continue;
       if(sort.value==='recent')matching.sort((a,b)=>(Date.parse(b.updatedAt)||0)-(Date.parse(a.updatedAt)||0));
@@ -466,7 +467,7 @@ function renderManagement(data, previous = null) {
       copy.setAttribute('aria-label', t('העתקת מזהה פעילות'));
       for (const poster of matching) {
         const card = element('article', '', row);
-        card.className='pm-card';const top=element('div','',card);top.className='pm-card-top';element('h2',poster.title||t('פוסטר ללא שם'),top);const badge=element('span',t(poster.archived?'בארכיון':poster.submittedAt?'הוגש':'טיוטה'),top);badge.className='pm-status '+(poster.archived?'archive':poster.submittedAt?'submitted':'draft');const code=button('העתקת קוד',()=>copyCode(poster.code),top);code.textContent=String(poster.code??'')+' ⧉';code.className='pm-code';code.setAttribute('aria-label',t('העתקת קוד'));const meta=element('p',[poster.participants,new Date(poster.updatedAt).toLocaleString(arabic?'ar':'he-IL')].filter(Boolean).join(' · '),card);meta.className='pm-meta';const bar=element('div','',card);bar.className='pm-actions';
+        card.className='pm-card';const top=element('div','',card);top.className='pm-card-top';element('h2',poster.title||t('פוסטר ללא שם'),top);const badge=element('span',t(poster.deleted?'נמחק':poster.archived?'בארכיון':poster.submittedAt?'הוגש':'טיוטה'),top);badge.className='pm-status '+(poster.archived?'archive':poster.submittedAt?'submitted':'draft');const code=button('העתקת קוד',()=>copyCode(poster.code),top);code.textContent=String(poster.code??'')+' ⧉';code.className='pm-code';code.setAttribute('aria-label',t('העתקת קוד'));const meta=element('p',[poster.participants,new Date(poster.updatedAt).toLocaleString(arabic?'ar':'he-IL')].filter(Boolean).join(' · '),card);meta.className='pm-meta';const bar=element('div','',card);bar.className='pm-actions';
         if (!poster.deleted) {
           button('צפייה', () => openFromManagement(poster.id, 'view').catch(showError), bar,true);
           if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit').catch(showError), bar);
@@ -483,8 +484,7 @@ function renderManagement(data, previous = null) {
             moduleBtn.className = 'pm-module-btn';
           }
         }
-        const actions = poster.deleted ? [['restore', 'שחזור']] : [...(!poster.archived ? [['rotate', 'החלפת קוד']] : []),
-            ...(data.admin ? [poster.archived ? ['unarchive', 'הוצאה מהארכיון'] : ['archive', 'ארכוב']] : []), ['delete', 'מחיקה']];
+        const actions = posterActions(poster, data.admin);
         const menu=element('details','',bar);menu.className='pm-menu';const trigger=element('summary','⋯',menu);trigger.setAttribute('aria-label',L('פעולות נוספות','إجراءات إضافية'));const menuBody=element('div','',menu);menuBody.className='pm-menu-body';
         for (const [action, label] of actions) {
           button(label, async (event) => {
@@ -546,12 +546,15 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   };
   const media = createPosterMedia(poster.id, access);
   const cloudDraft = await decodePosterState(poster.state, media);
-  const backup = readOnly ? null : drafts.get(poster.id);
+  const durable = readOnly || poster.archived ? null
+    : await window.posterDrafts.recovery(profile.program, poster.id, poster.recoveryKey).catch(() => null);
+  const backup = readOnly ? null
+    : drafts.get(poster.id) ?? await durable?.read().catch(() => null);
   let draft = cloudDraft;
   let pendingBackup = false;
   if (!useCloud && backup?.pending) {
     if (backup.revision === poster.revision) {
-      pendingBackup = confirm(t('יש שינויים מקומיים שטרם נשמרו בענן. לשחזר אותם?'));
+      pendingBackup = true;
       if (pendingBackup) draft = backup.draft;
     } else {
       alert(t('גרסת הענן השתנתה. הטיוטה המקומית נשמרה בנפרד.'));
@@ -626,7 +629,11 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   let localQueue = Promise.resolve();
   let latest = 0;
   function writeLocal(record) {
-    const operation = localQueue.then(() => { if (!leaving) drafts.set(poster.id, record); });
+    const operation = localQueue.then(async () => {
+      drafts.set(poster.id, record);
+      if (record.pending) await durable?.write(record);
+      else await durable?.remove(record.id);
+    });
     localQueue = operation.catch(() => {});
     return operation;
   }
@@ -634,14 +641,14 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   function save(snapshot) {
     pendingSaves++;
     const sequence = ++latest;
-    const local = { revision, draft: snapshot, pending: true };
+    const local = { id: crypto.randomUUID(), revision, draft: snapshot, pending: true };
     // Keep the offline snapshot current while an older request is still in flight.
     const backup = writeLocal(local).then(() => true, () => false);
     const operation = saveQueue.then(async () => {
       if (leaving) return;
       if(!conflicted)setIndicator('שומר...');
       retry.hidden = true;
-      const backedUp = await backup;
+      const backedUp = await backup && Boolean(durable);
       if (sequence === latest && local.revision !== revision) {
         local.revision = revision;
         await writeLocal(local).catch(() => {});
@@ -653,7 +660,11 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
         revision = saved.revision;
         if (sequence === latest) {
-          await writeLocal({ revision, draft: { ...snapshot, modules: modulesBag }, pending: false }).catch(() => {});
+          await writeLocal({ id: local.id, revision, draft: { ...snapshot, modules: modulesBag }, pending: false }).catch(() => {});
+          if (pendingBackup && backup.storageId) {
+            await durable?.remove(backup.id, backup.storageId).catch(() => {});
+            pendingBackup = false;
+          }
           if (!editor.hasUnsavedChanges()) setIndicator('נשמר');
         }
       } catch (error) {
@@ -662,7 +673,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         reconcile.hidden = !conflicted;
         retry.hidden = conflicted;
         setIndicator(conflicted
-          ? (backedUp ? 'יש גרסה חדשה בענן. הטיוטה זמינה בחלון זה בלבד.' : 'יש גרסה חדשה בענן. הטיוטה המקומית לא נשמרה.')
+          ? (backedUp ? 'יש גרסה חדשה בענן. הטיוטה נשמרה בדפדפן.' : 'יש גרסה חדשה בענן. הטיוטה המקומית לא נשמרה.')
           : (messages[error.message] && ['denied', 'image'].includes(error.message)
             ? messages[error.message]
             : 'השמירה נכשלה – נסו שוב'));

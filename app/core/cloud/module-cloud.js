@@ -2,6 +2,7 @@
 
 import {
   loadGroupSession,
+  configureGroupRevocation,
   loadStaffModuleContext,
   saveGroupSession,
   moduleProgressSummary,
@@ -70,6 +71,7 @@ function normalizeState(state) {
 
 export async function resumeWithCode(program, code) {
   const runtime = await loadRuntime(program);
+  configureGroupRevocation(program, runtime);
   const session = newSessionToken();
   const poster = await rpc(runtime, 'resume', { code }, { program, session });
   const loaded = await rpc(runtime, 'load', { id: poster.id }, { program, session });
@@ -96,6 +98,7 @@ export async function bindExistingSession(program, { allowStaff = true } = {}) {
   const context = staff || group;
   if (!context) return null;
   const runtime = await loadRuntime(program);
+  configureGroupRevocation(program, runtime);
   const access = {
     program,
     session: context.session || null,

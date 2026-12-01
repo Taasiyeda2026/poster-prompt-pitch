@@ -396,11 +396,11 @@ async function openFromManagement(id, mode) {
   if (mode === 'pdf') await window.producePdf();
 }
 
-async function manage() {
+async function manage(previous = null) {
   showingArchive = false;
   const data = await posterRequest('manage', {}, staff);
   try {data.logoSchools=(await schoolLogoRequest('list',{},staff)).schools;} catch(error) {if(error.message!=='denied')throw error;data.logoSchools=[];}
-  renderManagement(data);
+  renderManagement(data, previous);
 }
 
 function renderManagement(data, previous = null) {
@@ -414,7 +414,8 @@ function renderManagement(data, previous = null) {
   const L=(he,ar)=>arabic?ar:he;
   const entry = groupEntryControls({
     element, button, request: (action, params) => posterRequest(action, params, staff),
-    language: () => arabic ? 'ar' : 'he', onCreated:manage, onError:showError, newToken,
+    language: () => arabic ? 'ar' : 'he',
+    onCreated: activityId => manage({expanded:new Set([activityId])}), onError:showError, newToken,
     hubUrl:new URL('./hub/', location.href).pathname,
   });
   if(data.logoSchools?.length){const settings=element('details','');settings.className='pm-settings';element('summary',L('לוגואים','الشعارات'),settings);renderSchoolLogos(data.logoSchools,settings);}

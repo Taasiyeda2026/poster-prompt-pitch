@@ -14,7 +14,7 @@ export function groupEntryControls({element, button, request, language, onCreate
       const input = {activityId, requestId:crypto.randomUUID(), ticket:newToken(), session:newToken(), participants:[]};
       action(L('יצירת קבוצה','إنشاء مجموعة'), row, async () => {
         await request('staff_create', input);
-        await onCreated();
+        await onCreated(activityId);
       });
     },
     share(card, bar, id) {

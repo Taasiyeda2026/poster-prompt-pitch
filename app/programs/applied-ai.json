@@ -11,7 +11,13 @@
       "values": [
         "school_2027"
       ],
-      "status": "prototype-fixture"
+      "status": "active-tashpaz-2027",
+      "notes": "Active poster interfaces expose only school_2027 (תשפ״ז 2027). Historical seasons remain in the database and are not listed.",
+      "byGefen": {
+        "53819": [
+          "school_2027"
+        ]
+      }
     }
   },
   "status": "awaiting-source-content",

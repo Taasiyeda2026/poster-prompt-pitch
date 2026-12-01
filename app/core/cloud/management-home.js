@@ -1,7 +1,8 @@
 import {dashboardLogin} from '../../spacetech/poster-dashboard-login.js';
 import {posterRequest, verifyPosterStaff} from '../../spacetech/poster-cloud.js';
 import {openManagement} from './management-handoff.js';
-import {mountActivityArchive} from './activity-archive.js?v=2';
+import {mountActivityArchive} from './activity-archive.js?v=3';
+import {filterActiveSeasonActivities} from './active-season.js';
 
 export function mountManagementHome({icons,getLanguage}){
   const G=id=>document.getElementById(id);
@@ -48,7 +49,7 @@ export function mountManagementHome({icons,getLanguage}){
     if (!result.ok) throw Error('network');
     const scoped = await result.json();
     if (scoped?.error || !Array.isArray(scoped?.activities)) throw Error('denied');
-    return {...scoped,program};
+    return {...scoped, program, activities: filterActiveSeasonActivities(scoped.activities)};
   }
   function render(){
     courses.replaceChildren();
@@ -74,7 +75,7 @@ export function mountManagementHome({icons,getLanguage}){
     const programs=['premium','rokhim-olam','biomimicry-elementary','biomimicry-middle'];
     const other=await Promise.allSettled(programs.map(program=>centralScope(bearer,program)));
     return {
-      scopes:[{...scoped,program:'spacetech'},...other.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)],
+      scopes:[{...scoped,program:'spacetech',activities:filterActiveSeasonActivities(scoped.activities)},...other.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)],
       unavailable:other.filter(x=>x.status==='rejected'),
     };
   }

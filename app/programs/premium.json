@@ -11,19 +11,18 @@
     "season": {
       "mode": "explicit-allowlist",
       "values": [
-        "regular",
         "school_2027"
       ],
       "byGefen": {
         "960": [
-          "regular"
+          "school_2027"
         ],
         "52279": [
           "school_2027"
         ]
       },
-      "status": "approved-live-aligned",
-      "notes": "Live Dashboard 2026-11-29: 960 only regular; 52279 only school_2027. Both gefen numbers approved for Premium."
+      "status": "active-tashpaz-2027",
+      "notes": "Active poster interfaces expose only school_2027 (תשפ״ז 2027). Historical seasons remain in the database and are not listed."
     }
   },
   "questions": [

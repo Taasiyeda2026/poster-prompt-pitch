@@ -23,7 +23,7 @@ select public.central_poster('manage','{"program":"spacetech"}')->>'code' as ins
 select public.fixture_assert(:'instructor_code' ~ '^[0-9]{4}$','instructor code allocated through Dashboard identity');
 select public.fixture_assert(
   (select array_agg(a->>'id' order by a->>'id') from jsonb_array_elements(public.central_poster('manage','{"program":"premium"}')->'activities') a)
-  = array['premium-52279','premium-960'],'both Premium numbers, correct season and instructor');
+  = array['premium-52279','premium-960'],'both Premium numbers stay on school_2027 / תשפ״ז');
 select public.fixture_assert((public.central_poster('manage','{"program":"spacetech"}')->'activities'->0->>'id')='space'
   and jsonb_array_length(public.central_poster('manage','{"program":"spacetech"}')->'activities')=1,'SpaceTech avoids unrelated activities');
 select public.fixture_assert(public.central_poster_school_logo('list','{"program":"spacetech"}')->>'error'='denied','instructor cannot administer logos');

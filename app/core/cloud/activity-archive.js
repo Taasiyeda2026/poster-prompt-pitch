@@ -1,3 +1,5 @@
+import { ACTIVE_ACTIVITY_SEASON, filterActiveSeasonActivities, isActiveSeason, seasonLabel } from './active-season.js';
+
 let runtimePromise;
 
 async function cloudConfig() {
@@ -138,6 +140,7 @@ export function mountActivityArchive({ container, getBearer, getLanguage, onOpen
   const school = document.createElement('select');
   const program = document.createElement('select');
   const season = document.createElement('select');
+  season.hidden = true;
   const results = document.createElement('div');
   results.className = 'activity-archive-results';
   filters.append(search, school, program, season);
@@ -148,9 +151,7 @@ export function mountActivityArchive({ container, getBearer, getLanguage, onOpen
   let loading = false;
   const tr = (he, ar) => getLanguage() === 'ar' ? ar : he;
   const programName = slug => programLabels[getLanguage()]?.[slug] ?? slug;
-  const seasonName = value => value === 'school_2027'
-    ? tr('שנת לימודים תשפ״ז', 'العام الدراسي 2026–2027')
-    : value === 'regular' ? tr('שנה רגילה', 'سنة عادية') : String(value ?? '');
+  const seasonName = value => seasonLabel(value, getLanguage()) || String(value ?? '');
 
   function setOptions(control, items, label, allLabel) {
     const previous = control.value;
@@ -184,10 +185,19 @@ export function mountActivityArchive({ container, getBearer, getLanguage, onOpen
       const value = String(group.program ?? '');
       return [value, programName(value)];
     }))), tr('תוכנית', 'البرنامج'), tr('כל התוכניות', 'كل البرامج'));
-    setOptions(season, unique(activities.map(item => {
+    const seasons = unique(activities.map(item => {
       const value = String(item.snapshot?.season ?? '');
       return [value, seasonName(value)];
-    })), tr('שנת לימודים', 'السنة الدراسية'), tr('כל השנים', 'كل השנים'));
+    }));
+    // Active policy is a single school year: hide the year picker unless more sneak in.
+    if (seasons.length <= 1) {
+      season.hidden = true;
+      season.value = seasons[0]?.[0] || ACTIVE_ACTIVITY_SEASON;
+    } else {
+      season.hidden = false;
+      setOptions(season, seasons, tr('שנת לימודים', 'السنة الدراسية'), tr('כל השנים', 'كل السنوات'));
+      if (!season.value) season.value = ACTIVE_ACTIVITY_SEASON;
+    }
   }
 
   function unique(entries) {
@@ -207,7 +217,9 @@ export function mountActivityArchive({ container, getBearer, getLanguage, onOpen
         .some(value => String(value ?? '').toLocaleLowerCase().includes(query));
       return (!school.value || schoolText === school.value) &&
         (!program.value || groups.some(group => group.program === program.value)) &&
-        (!season.value || String(snapshot.season ?? '') === season.value) && matchesQuery;
+        isActiveSeason(snapshot.season) &&
+        (!season.hidden ? (!season.value || String(snapshot.season ?? '') === season.value) : true) &&
+        matchesQuery;
     });
     if (!filtered.length) {
       note.textContent = tr('לא נמצאו פעילויות בארכיון לפי הסינון.', 'لم يتم العثور على أنشطة في الأرشيف حسب التصفية.');
@@ -283,7 +295,7 @@ export function mountActivityArchive({ container, getBearer, getLanguage, onOpen
     note.textContent = tr('טוען ארכיון…', 'جارٍ تحميل الأرشيف…');
     try {
       const result = await listDeletedActivities(getBearer());
-      activities = Array.isArray(result.activities) ? result.activities : [];
+      activities = filterActiveSeasonActivities(Array.isArray(result.activities) ? result.activities : []);
       refreshLabels();
       render();
     } catch {

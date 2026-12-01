@@ -6,7 +6,8 @@ import { dashboardLogin } from './dashboard-login.js';
 import { moduleUrl, appBasePath } from '../base-path.js';
 import { groupGateUrl, mountGroupHeader } from '../../spacetech/group-header.js';
 import { receiveManagement } from './management-handoff.js';
-import { prepareArchivedPoster } from './activity-archive.js?v=2';
+import { prepareArchivedPoster } from './activity-archive.js?v=3';
+import { filterActiveSeasonActivities, seasonLabel, ACTIVE_ACTIVITY_SEASON } from './active-season.js';
 
 const root = document.getElementById('poster-access-content');
 const status = document.getElementById('poster-access-status');
@@ -270,7 +271,7 @@ function createEntry() {
   codeForm('יצירת פוסטר חדש', 'קוד מדריך', '[0-9]{4}', 4, async (code) => {
     const ticket = newToken();
     const result = await posterRequest('activities', { code, ticket });
-    createDetails(ticket, result.activities);
+    createDetails(ticket, filterActiveSeasonActivities(result.activities));
   });
 }
 
@@ -279,8 +280,19 @@ function activityLabel(activity) {
 }
 
 function createDetails(ticket, activities) {
+  activities = filterActiveSeasonActivities(activities);
+  if (!activities.length) {
+    status.textContent = arabic
+      ? 'لا توجد أنشطة لسنة تسفاز 2027.'
+      : 'לא נמצאו פעילויות לשנת תשפ״ז 2027.';
+    return;
+  }
   screen('יצירת פוסטר חדש', createEntry);
   const form = element('form');
+  const seasonNote = element('p', arabic
+    ? `سنة النشاط: ${seasonLabel(ACTIVE_ACTIVITY_SEASON, 'ar')}`
+    : `שנת פעילות: ${seasonLabel(ACTIVE_ACTIVITY_SEASON, 'he')}`, form);
+  seasonNote.className = 'access-season-note';
   const label = element('label', t('בית הספר והכיתה'), form);
   const activity = element('select', '', label);
   activity.required = true;
@@ -381,6 +393,7 @@ async function openFromManagement(id, mode) {
 async function manage() {
   showingArchive = false;
   const data = await posterRequest('manage', {}, staff);
+  data.activities = filterActiveSeasonActivities(data.activities);
   try {data.logoSchools=(await schoolLogoRequest('list',{},staff)).schools;} catch(error) {if(error.message!=='denied')throw error;data.logoSchools=[];}
   renderManagement(data);
 }

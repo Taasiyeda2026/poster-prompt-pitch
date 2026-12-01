@@ -38,7 +38,7 @@ insert into public.schools values (1, 'Synthetic School');
 alter table public.activities add column school_id bigint references public.schools(id);
 update public.activities set school_id = 1;
 insert into public.activities(row_id, emp_id, school_id, school, gefen_number, activity_season) values
- ('premium-960', 101, 1, 'Synthetic School', '960', 'regular'),
+ ('premium-960', 101, 1, 'Synthetic School', '960', 'school_2027'),
  ('premium-52279', 101, 1, 'Synthetic School', '52279', 'school_2027');
 
 -- Synthetic legacy SpaceTech tables exercise deletion compatibility against

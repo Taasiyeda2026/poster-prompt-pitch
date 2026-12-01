@@ -9,17 +9,15 @@
     "season": {
       "mode": "explicit-allowlist",
       "values": [
-        "regular",
         "school_2027"
       ],
       "byGefen": {
         "57651": [
-          "regular",
           "school_2027"
         ]
       },
-      "status": "live-aligned",
-      "notes": "Live Dashboard: 57651 appears in both regular and school_2027. Seasons stay separated by program_activities PK."
+      "status": "active-tashpaz-2027",
+      "notes": "Active poster interfaces expose only school_2027 (תשפ״ז 2027). Historical seasons remain in the database and are not listed."
     }
   },
   "questions": [
@@ -536,7 +534,12 @@
     "pitch": "modules/content/spacetech/pitch.json"
   },
   "studentWorkspace": {
-    "modules": ["research", "poster", "prompt", "pitch"],
+    "modules": [
+      "research",
+      "poster",
+      "prompt",
+      "pitch"
+    ],
     "sharedGroupCode": true
   },
   "brand": {

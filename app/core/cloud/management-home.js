@@ -25,7 +25,7 @@ export function mountManagementHome({icons,getLanguage}){
     G('management-back').textContent=L('חזרה לקורסים','العودة إلى البرامج');
     G('management-exit').textContent=L('יציאה','خروج');
     archiveToggle.textContent=archive.section.hidden
-      ?L('ארכיון פעילויות שנמחקו','أرشيف الأنشطة المحذوفة')
+      ?L('ארכיון שנמחקו','أرشيف المحذوف')
       :L('חזרה לקורסים','العودة إلى البرامج');
     archive.refreshLabels();
     if(data) render();
@@ -109,7 +109,7 @@ export function mountManagementHome({icons,getLanguage}){
     finally{if(current===generation){pending=false;toggle.disabled=false;}}
   });
   archiveToggle.addEventListener('click',async()=>{
-    if(!archive.section.hidden){archive.hide();courses.hidden=false;archiveToggle.textContent=L('ארכיון פעילויות שנמחקו','أرشيف الأنشطة المحذوفة');return;}
+    if(!archive.section.hidden){archive.hide();courses.hidden=false;archiveToggle.textContent=L('ארכיון שנמחקו','أرشيف المحذوف');return;}
     courses.hidden=true;archiveToggle.textContent=L('חזרה לקורסים','العودة إلى البرامج');await archive.show();
   });
   G('management-back').addEventListener('click',()=>{panel.hidden=true;student.hidden=false;});

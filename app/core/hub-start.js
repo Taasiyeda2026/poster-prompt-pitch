@@ -102,7 +102,7 @@ function renderWorkspace(main, {
   main.append(actions);
 }
 
-function renderLogin(main, { language, onSubmit, errorText, compact, createUrl }) {
+function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, entry }) {
   main.replaceChildren();
   main.append(element('h1', {
     textContent: language === 'ar' ? 'دخول المجموعة' : 'כניסת קבוצה',
@@ -129,8 +129,8 @@ function renderLogin(main, { language, onSubmit, errorText, compact, createUrl }
   field.append(element('input', {
     id: 'group-code',
     inputMode: 'numeric',
-    pattern: '[1-9][0-9]{5}',
-    maxLength: 6,
+    pattern: entry ? '[0-9]{4}' : '[1-9][0-9]{5}',
+    maxLength: entry ? 4 : 6,
     required: true,
     dir: 'ltr',
     autocomplete: 'one-time-code',
@@ -246,7 +246,12 @@ async function start() {
     groupHeader = null;
     originalHeader.hidden = false;
     if (program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode) shellRoot.classList.add('spacetech-group-login');
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    const id = fragment.get('group'), entryKey = fragment.get('key');
+    const entry = program !== 'spacetech' && /^[a-f0-9-]{36}$/i.test(id ?? '')
+      && /^[a-f0-9]{64}$/.test(entryKey ?? '') ? {id, entryKey} : null;
     renderLogin(main, {
+      entry,
       language,
       compact: program === 'spacetech' || Boolean(profile.studentWorkspace?.sharedGroupCode),
       createUrl: profile.modules?.poster ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true), location.origin); url.searchParams.set('view', 'create'); return url.href; })() : null,
@@ -255,7 +260,12 @@ async function start() {
         try {
           status.hidden = false;
           status.textContent = language === 'ar' ? 'جارٍ الدخول…' : 'מתחברים…';
-          const binding = await resumeWithCode(program, code);
+          const binding = await resumeWithCode(program, code, entry);
+          if (entry) {
+            const current = new URL(location.href);
+            current.hash = '';
+            history.replaceState(null, '', current);
+          }
           status.hidden = true;
           await showWorkspace(binding);
         } catch (error) {
@@ -268,7 +278,8 @@ async function start() {
 
   try {
     // Student hub never reuses leftover instructor staff context.
-    const existing = await bindExistingSession(program, { allowStaff: false });
+    const linkedGroup = new URLSearchParams(location.hash.slice(1)).has('group');
+    const existing = linkedGroup ? null : await bindExistingSession(program, { allowStaff: false });
     if (existing) await showWorkspace(existing);
     else showLogin();
   } catch {

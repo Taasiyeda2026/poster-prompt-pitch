@@ -70,7 +70,11 @@ export function mountManagementHome({icons,getLanguage}){
       const b=document.createElement('button');b.type='button';b.className='program-card';b.dataset.program=program;
       const icon=document.createElement('span');icon.className='icon';icon.innerHTML=icons[program];
       const label=document.createElement('span');label.className='label';label.textContent=program==='premium'?L('פרימיום','ريادة الأعمال – بريميوم'):program==='rokhim-olam'?L('רוקחים עולם','صيادلة المستقبل'):program==='biomimicry-elementary'?L('ביומימיקרי יסודי','المحاكاة الحيوية (ابتدائي)'):program==='biomimicry-middle'?L('ביומימיקרי חטיבה','المحاكاة الحيوية (إعدادي)'):L('טכנולוגיות החלל','تكنولوجيا الفضاء');
-      const count=document.createElement('span');count.textContent=scope.activities.length+' '+L('פעילויות','أنشطة');
+      const count=document.createElement('span');
+      const posters = scope.activities.reduce((total, activity) =>
+        total + (activity.posters ?? []).filter(poster => !poster.deleted).length, 0);
+      count.textContent = scope.activities.length + ' ' + L('פעילויות','أنشطة')
+        + ' · ' + posters + ' ' + L('פוסטרים','ملصقات');
       b.append(icon,label,count);
       b.addEventListener('click',()=>{try{children.add(openManagement(program,getLanguage(),token));}catch{status.textContent=L('יש לאפשר חלונות קופצים ולנסות שוב.','يرجى السماح بالنوافذ المنبثقة والمحاولة مجددًا.');}});
       courses.append(b);

@@ -80,6 +80,19 @@ select set_config('request.jwt.claim.sub','',true);
 select public.fixture_assert(public.central_poster('load',jsonb_build_object('program','spacetech','id',:'poster_id','session',repeat('2',64)))->>'error'='denied','restore does not revive revoked student sessions');
 reset role;
 select public.fixture_assert((select count(*) from central_poster_private.submissions where poster_id=:'poster_id'::uuid)=1,'submission is idempotent');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000101',true);
+select public.central_poster('staff_create',jsonb_build_object('program','premium','activityId','premium-960',
+  'requestId','00000000-0000-4000-8000-000000000810','ticket',repeat('a',64),'session',repeat('b',64),'participants','[]'::jsonb))->>'id' as short_group_id \gset
+select public.fixture_assert(:'short_group_id' is not null,'authenticated assigned instructor creates a group directly');
+select public.central_poster('entry_link',jsonb_build_object('program','premium','id',:'short_group_id')) as short_entry \gset
+select public.fixture_assert((:'short_entry'::jsonb)->>'pin' ~ '^[0-9]{4}$','instructor receives a linked four-digit PIN');
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+select public.fixture_assert(public.central_poster('entry_link',jsonb_build_object('program','premium','id',:'short_group_id'))->>'error'='denied','anonymous users cannot issue a group link');
+select public.fixture_assert(public.central_poster('resume_short',jsonb_build_object('program','premium','id',:'short_group_id',
+ 'code',(:'short_entry'::jsonb)->>'pin','entryKey',(:'short_entry'::jsonb)->>'entryKey','session',repeat('c',64)))->>'id'=:'short_group_id','short PIN and group link resume the authorized poster');
+reset role;
 -- Model only the legacy load contract, which is supplied by the dashboard project.
 insert into poster_private.posters (id, activity_id, code, creation_id, ticket_hash, state)
 values ('00000000-0000-4000-8000-000000000301','space','200301',

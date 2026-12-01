@@ -1,3 +1,4 @@
+import { schoolLogoSearch } from './school-logo-search.js';
 import { matchesPosterStatus, posterActions } from './poster-management-state.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './language.js';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, endPosterSession } from './transport.js';
@@ -414,7 +415,7 @@ function renderManagement(data, previous = null) {
   for(const control of Array.from(root.querySelectorAll(':scope > button')))navigation.append(control);
   element('p', data.name);
   const L=(he,ar)=>arabic?ar:he;
-  if(data.logoSchools?.length){const settings=element('details','');settings.className='pm-settings';element('summary',L('הגדרות פעילות · לוגו בית הספר','إعدادات النشاط · شعار المدرسة'),settings);renderSchoolLogos(data.logoSchools,settings);}
+  if(data.logoSchools?.length){const settings=element('details','');settings.className='pm-settings';element('summary',L('לוגואים','الشعارات'),settings);renderSchoolLogos(data.logoSchools,settings);}
   if (data.code) {
     element('p', t('קוד מדריך') + ': ' + data.code);
     button('העתקת קוד מדריך', () => copyCode(data.code), navigation);
@@ -428,7 +429,7 @@ function renderManagement(data, previous = null) {
   const refreshFilters=()=>{options(school,[['',L('כל בתי הספר','جميع المدارس')],...Array.from(new Map(data.activities.map(a=>[String(a.schoolId??a.school),arabic?schoolNameArabic(a.schoolId,a.school):a.school])).entries())]);options(group,[['',L('כל הקבוצות','جميع المجموعات')],...Array.from(new Set(data.activities.map(a=>String(a.classGroup??'')).filter(Boolean))).map(v=>[v,arabic?classNameArabic(v):v])]);options(state,[['',L('כל הסטטוסים','جميع الحالات')],['draft',L('טיוטה','مسودة')],['submitted',L('הוגש','تم التسليم')],['archive',L('בארכיון','في الأرشيف')],...(data.admin?[['deleted',L('נמחק','محذوف')]]:[])]);options(sort,[['default',L('מיון לפי פעילות','الترتيب حسب النشاط')],['recent',L('עדכון אחרון','آخر تحديث')]]);for(const [el,he,ar] of [[school,'בית ספר','المدرسة'],[group,'קבוצה','المجموعة'],[state,'סטטוס','الحالة'],[sort,'מיון','الترتيب']])el.setAttribute('aria-label',L(he,ar));};refreshFilters();
   const results = element('div','',panel);results.className='pm-results';
   const expand=button('פתח הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=true),filters);const collapse=button('סגור הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=false),filters);
-  const refreshLabels=()=>{expand.textContent=L('פתח הכל','فتح الكل');collapse.textContent=L('סגור הכל','إغلاق الكل');const settings=root.querySelector('.pm-settings summary');if(settings)settings.textContent=L('הגדרות פעילות · לוגו בית הספר','إعدادات النشاط · شعار المدرسة');};refreshLabels();
+  const refreshLabels=()=>{expand.textContent=L('פתח הכל','فتح الكل');collapse.textContent=L('סגור הכל','إغلاق الكل');const settings=root.querySelector('.pm-settings summary');if(settings)settings.textContent=L('לוגואים','الشعارات');};refreshLabels();
   search.value = previous?.query ?? '';
   function render(expanded = null) {
     results.replaceChildren();
@@ -441,13 +442,15 @@ function renderManagement(data, previous = null) {
       if(school.value&&String(activity.schoolId??activity.school)!==school.value||group.value&&String(activity.classGroup??'')!==group.value)continue;
       const matching = activity.posters.filter(p => matchesPosterStatus(p, state.value, data.admin)).filter((poster) =>
         [poster.title, poster.participants, poster.code].some((value) => String(value ?? '').toLocaleLowerCase().includes(query)));
-      if ((query||state.value) && !matching.length) continue;
+      const activityMatches = !state.value && [activity.school, activity.classGroup, activity.instructors]
+        .some(value => String(value ?? '').toLocaleLowerCase().includes(query));
+      if ((query||state.value) && !matching.length && !activityMatches) continue;
       if(sort.value==='recent')matching.sort((a,b)=>(Date.parse(b.updatedAt)||0)-(Date.parse(a.updatedAt)||0));
       const row = element('details', '', results);
       row.className='pm-activity';row.dataset.activityId = activity.id;
       row.open = expanded ? expanded.has(activity.id) : data.activities.length === 1 || Boolean(query||state.value||school.value||group.value);
       row.classList.toggle('no-posters', count(activity)===0);
-      const summary=element('summary','',row);const heading=element('span','',summary);heading.className='pm-heading';element('strong',(arabic?schoolNameArabic(activity.schoolId,activity.school):activity.school)||activity.id,heading);element('small',[arabic?classNameArabic(activity.grade??''):activity.grade,arabic?classNameArabic(activity.classGroup??''):activity.classGroup,window.posterProfile.brand.title].filter(Boolean).join(' · '),heading);element('span',String(matching.length)+' '+t('פוסטרים'),summary).className='pm-count';
+      const summary=element('summary','',row);const heading=element('span','',summary);heading.className='pm-heading';element('strong',(arabic?schoolNameArabic(activity.schoolId,activity.school):activity.school)||activity.id,heading);element('small',[arabic?classNameArabic(activity.grade??''):activity.grade,arabic?classNameArabic(activity.classGroup??''):activity.classGroup,window.posterProfile.brand.title,activity.instructors].filter(Boolean).join(' · '),heading);element('span',String(matching.length)+' '+t('פוסטרים'),summary).className='pm-count';
       if(!count(activity))element('span',arabic?'لم يبدأ بعد':'טרם התחילו',summary).className='empty-poster-status';
       const idLine = element('div', '', row);
       idLine.className = 'poster-activity-id';
@@ -465,6 +468,20 @@ function renderManagement(data, previous = null) {
         }
       }, idLine);
       copy.setAttribute('aria-label', t('העתקת מזהה פעילות'));
+      if (data.code && state.value !== 'deleted') {
+        const request = {activityId:activity.id, requestId:crypto.randomUUID(), ticket:newToken(), session:newToken(), participants:[]};
+        button(L('יצירת קבוצה','إنشاء مجموعة'), async event => {
+          const control = event.currentTarget;
+          control.disabled = true;
+          try {
+            await posterRequest('staff_create', request, staff);
+            await manage();
+          } catch (error) {
+            showError(error);
+            control.disabled = false;
+          }
+        }, row);
+      }
       for (const poster of matching) {
         const card = element('article', '', row);
         card.className='pm-card';const top=element('div','',card);top.className='pm-card-top';element('h2',poster.title||t('פוסטר ללא שם'),top);const badge=element('span',t(poster.deleted?'נמחק':poster.archived?'בארכיון':poster.submittedAt?'הוגש':'טיוטה'),top);badge.className='pm-status '+(poster.archived?'archive':poster.submittedAt?'submitted':'draft');const code=button('העתקת קוד',()=>copyCode(poster.code),top);code.textContent=String(poster.code??'')+' ⧉';code.className='pm-code';code.setAttribute('aria-label',t('העתקת קוד'));const meta=element('p',[poster.participants,new Date(poster.updatedAt).toLocaleString(arabic?'ar':'he-IL')].filter(Boolean).join(' · '),card);meta.className='pm-meta';const bar=element('div','',card);bar.className='pm-actions';
@@ -472,6 +489,27 @@ function renderManagement(data, previous = null) {
           button('צפייה', () => openFromManagement(poster.id, 'view').catch(showError), bar,true);
           if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit').catch(showError), bar);
           button('PDF', () => openFromManagement(poster.id, 'pdf').catch(showError), bar);
+          if (!poster.archived) {
+            const share = element('output', '', card);
+            button(L('קישור וקוד לקבוצה','رابط ورمز المجموعة'), async event => {
+              const control = event.currentTarget;
+              control.disabled = true;
+              try {
+                const entry = await posterRequest('entry_link', {id:poster.id}, staff);
+                const url = new URL(appBasePath() + profile.program + '/hub/', location.origin);
+                url.searchParams.set('mode', 'cloud');
+                if (arabic) url.searchParams.set('lang', 'ar');
+                url.hash = new URLSearchParams({group:poster.id,key:entry.entryKey}).toString();
+                share.replaceChildren();
+                const link = element('a', L('קישור לקבוצה','رابط المجموعة'), share);
+                link.href = url.href;
+                element('span', ' · ' + entry.pin, share).dir = 'ltr';
+                await navigator.clipboard?.writeText(url.href + '\n' + entry.pin).catch(() => {});
+              } catch (error) { showError(error); }
+              finally { control.disabled = false; }
+            }, bar);
+          }
+
           const progress = moduleProgressSummary(poster.modules || {});
           const moduleBar = element('div', '', card);
           moduleBar.className = 'pm-module-progress';
@@ -832,8 +870,10 @@ function renderSchoolLogos(schools,parent=root) {
   element('h2',t('לוגו בית הספר'),section);
   const label=element('label',t('בחירת בית הספר'),section);
   const select=element('select','',label);
-  for(const school of schools)element('option',arabic?schoolNameArabic(school.id,school.name):school.name,select).value=school.id;
-  accessChoicesRefresh=()=>{for(const option of select.options){const school=schools.find(s=>s.id===option.value);option.textContent=arabic?schoolNameArabic(school.id,school.name):school.name}};
+  accessChoicesRefresh = schoolLogoSearch(section, label, select, schools, {
+    isArabic: () => arabic,
+    displayName: school => arabic ? schoolNameArabic(school.id, school.name) : school.name,
+  });
   const preview=element('img','',section);preview.alt=t('תצוגה מקדימה של הלוגו');preview.hidden=true;
   const fileLabel=element('label',t('העלאת לוגו'),section);
   const input=element('input','',fileLabel);input.type='file';input.accept='image/png,image/jpeg,image/webp,image/gif,image/avif';
@@ -844,7 +884,9 @@ function renderSchoolLogos(schools,parent=root) {
   async function show(){
     const token=++generation;pending=null;input.value='';preview.hidden=true;preview.removeAttribute('src');info.textContent='';
     const school=schools.find(s=>s.id===select.value);saveButton.disabled=true;
+    input.disabled = !school;
     removeButton.disabled=!school?.logo;
+    if (school && !school.logo) info.textContent = arabic ? 'لا يوجد شعار لهذه المدرسة' : 'טרם הועלה לוגו לבית הספר';
     try {if(school?.logo){const source=await schoolMedia(school.id).download(school.logo);if(token===generation){preview.src=source;preview.hidden=false;}}}
     catch(error){if(token===generation)info.textContent=t(messages[error.message]??messages.network);}
   }
@@ -868,7 +910,7 @@ function renderSchoolLogos(schools,parent=root) {
       else {const hash=await schoolMedia(school.id).upload(source);await schoolLogoRequest('set',{schoolId:school.id,hash},staff);school.logo=hash;}
       await show();info.textContent=t('הלוגו עודכן בכל הפוסטרים של בית הספר.');
     }catch(error){info.textContent=t(messages[error.message]??messages.network);saveButton.disabled=!pending;removeButton.disabled=!school.logo;}
-    finally{select.disabled=input.disabled=false;}
+    finally{select.disabled=false;input.disabled=!select.value;}
   }
   const saveButton=button('שמירת לוגו',()=>mutate(false),section,true);
   const removeButton=button('הסרת לוגו',()=>mutate(true),section);

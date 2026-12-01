@@ -31,16 +31,20 @@ export function mountManagementHome({icons,getLanguage}){
     archive.refreshLabels();
     if(data) render();
   }
-  async function centralScope(bearer,program) {
-    const response = await fetch('programs/registry.json', {cache:'no-store'});
-    if (!response.ok) throw Error('network');
-    const registry = await response.json();
-    if (registry[program]?.centralCloudEnabled !== true) return null;
-    const runtimeResponse = await fetch('cloud-runtime.json', {cache:'no-store'});
-    if (!runtimeResponse.ok) throw Error('network');
-    const runtime = await runtimeResponse.json();
+  async function centralConfiguration() {
+    const [registryResponse, runtimeResponse] = await Promise.all([
+      fetch('programs/registry.json', {cache:'no-store'}),
+      fetch('cloud-runtime.json', {cache:'no-store'}),
+    ]);
+    if (!registryResponse.ok || !runtimeResponse.ok) throw Error('network');
+    const [registry, runtime] = await Promise.all([registryResponse.json(), runtimeResponse.json()]);
     const project = new URL(runtime.url);
     if (project.protocol !== 'https:' && !(project.protocol === 'http:' && ['localhost','127.0.0.1'].includes(project.hostname))) throw Error('denied');
+    return {registry, runtime, project};
+  }
+  async function centralScope(bearer, program, configuration) {
+    const {registry, runtime, project} = await configuration;
+    if (registry[program]?.centralCloudEnabled !== true) return null;
     const result = await fetch(new URL('/rest/v1/rpc/central_poster', project), {
       method:'POST', cache:'no-store', signal:AbortSignal.timeout(20000),
       headers:{apikey:runtime.publishableKey, Authorization:'Bearer '+bearer,'Content-Type':'application/json'},
@@ -54,9 +58,13 @@ export function mountManagementHome({icons,getLanguage}){
   function render(){
     courses.replaceChildren();
     const allowed=data.scopes.filter(scope=>scope.admin===true||scope.activities.length>0);
+    const administrator = data.scopes.some(scope => scope.admin === true);
+    G('management-heading').textContent = administrator
+      ? L('ניהול פוסטרים', 'إدارة الملصقات')
+      : L('ניהול הפוסטרים שלי', 'إدارة ملصقاتي');
     status.textContent=allowed.length?String(data.scopes[0]?.name||''):L('אין פעילויות משויכות בקורסים הזמינים לניהול.','لا توجد أنشطة مرتبطة بك في البرامج المتاحة للإدارة.');
     if(data.unavailable?.length) status.textContent += L(' · חלק מהקורסים אינם זמינים כרגע.',' · بعض البرامج غير متاحة الآن.');
-    archiveToggle.hidden=!data.scopes.some(scope=>scope.admin===true);
+    archiveToggle.hidden=!administrator;
     for(const scope of allowed){
       const program=scope.program;
       const b=document.createElement('button');b.type='button';b.className='program-card';b.dataset.program=program;
@@ -70,14 +78,18 @@ export function mountManagementHome({icons,getLanguage}){
     courses.hidden=!archive.section.hidden;
   }
   async function loadScopes(bearer){
-    const scoped=await posterRequest('manage',{}, {bearer});
-    if(!Array.isArray(scoped?.activities))throw Error('denied');
-    const programs=['premium','rokhim-olam','biomimicry-elementary','biomimicry-middle'];
-    const other=await Promise.allSettled(programs.map(program=>centralScope(bearer,program)));
-    return {
-      scopes:[{...scoped,program:'spacetech',activities:filterActiveSeasonActivities(scoped.activities)},...other.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)],
-      unavailable:other.filter(x=>x.status==='rejected'),
-    };
+    const configuration = centralConfiguration();
+    const legacy = posterRequest('manage', {}, {bearer}).then(scoped => {
+      if (!Array.isArray(scoped?.activities)) throw Error('denied');
+      return {...scoped, program:'spacetech', activities:filterActiveSeasonActivities(scoped.activities)};
+    });
+    const programs = ['premium', 'rokhim-olam', 'biomimicry-elementary', 'biomimicry-middle'];
+    const results = await Promise.allSettled([
+      legacy, ...programs.map(program => centralScope(bearer, program, configuration)),
+    ]);
+    const scopes = results.filter(result => result.status === 'fulfilled' && result.value).map(result => result.value);
+    if (!scopes.length) throw Error('network');
+    return {scopes, unavailable:results.filter(result => result.status === 'rejected')};
   }
   async function refreshManagement(){
     if(!token||refreshing||pending||panel.hidden)return;
@@ -122,4 +134,5 @@ export function mountManagementHome({icons,getLanguage}){
   window.addEventListener('pagehide',()=>leave());
   document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',translate));
   translate();
+  if (new URLSearchParams(location.search).get('view') === 'management') toggle.focus();
 }

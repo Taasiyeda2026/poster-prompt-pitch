@@ -48,6 +48,13 @@ with sync_playwright() as pw:
     expect(header).to_have_css("background-color","rgb(255, 255, 255)")
     nav.nth(1).click()
     expect(page.locator("#poster-project")).to_have_value("מיזם ראשון")
+    # Pending edits protect a refresh. A confirmed save releases the guard.
+    assert page.evaluate("""() => {
+      posterEditor.markChanged();
+      return !window.dispatchEvent(new Event('beforeunload', {cancelable: true}));
+    }""")
+    expect(page.locator(".poster-cloud-toolbar [role=status]")).to_have_text("נשמר")
+    assert page.evaluate("window.dispatchEvent(new Event('beforeunload', {cancelable: true}))")
     expect(nav.nth(1)).to_have_attribute("aria-current","page")
     page.locator("[data-tab=students]").click()
     expect(page.locator("#panel-poster-school")).to_be_visible()

@@ -37,6 +37,12 @@ let showingArchive = false;
 let groupHeader;
 let researchObserver;
 let waitForPosterSave = () => Promise.resolve();
+let pendingSaves = 0;
+window.addEventListener('beforeunload', event => {
+  if (!editor.hasUnsavedChanges() && pendingSaves === 0) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
 window.addEventListener('poster:dirty',()=>{const el=toolbar.querySelector('[role=status]');if(el&&el.dataset.conflicted!=='true'){el.dataset.statusKey='שומר...';el.textContent=t('שומר...');}});
 const editorHome = document.getElementById('poster-editor-home');
 let managementLanguageRefresh = null;
@@ -423,7 +429,7 @@ function renderManagement(data, previous = null) {
       if(sort.value==='recent')matching.sort((a,b)=>(Date.parse(b.updatedAt)||0)-(Date.parse(a.updatedAt)||0));
       const row = element('details', '', results);
       row.className='pm-activity';row.dataset.activityId = activity.id;
-      row.open = expanded ? expanded.has(activity.id) : Boolean(query||state.value||school.value||group.value);
+      row.open = expanded ? expanded.has(activity.id) : data.activities.length === 1 || Boolean(query||state.value||school.value||group.value);
       row.classList.toggle('no-posters', count(activity)===0);
       const summary=element('summary','',row);const heading=element('span','',summary);heading.className='pm-heading';element('strong',(arabic?schoolNameArabic(activity.schoolId,activity.school):activity.school)||activity.id,heading);element('small',[arabic?classNameArabic(activity.grade??''):activity.grade,arabic?classNameArabic(activity.classGroup??''):activity.classGroup,t('טכנולוגיות החלל')].filter(Boolean).join(' · '),heading);element('span',String(matching.length)+' '+t('פוסטרים'),summary).className='pm-count';
       if(!count(activity))element('span',arabic?'لم يبدأ بعد':'טרם התחילו',summary).className='empty-poster-status';
@@ -591,6 +597,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   }
   let revision = poster.revision;
   function save(snapshot) {
+    pendingSaves++;
     const sequence = ++latest;
     const local = { revision, draft: snapshot, pending: true };
     // Keep the offline snapshot current while an older request is still in flight.
@@ -625,8 +632,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         throw error;
       }
     });
-    saveQueue = operation.catch(() => {});
-    return operation;
+    const tracked = operation.finally(() => { pendingSaves--; });
+    saveQueue = tracked.catch(() => {});
+    return tracked;
   }
 
   button('חזרה', async (event) => {
@@ -664,7 +672,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       message.textContent=t('הפוסטר נשמר ונשלח בהצלחה למערכת הניהול.');
       setIndicator('נשמר ונשלח');
     } catch(error) {
-      message.textContent=t(error.message==='unsaved'?'לא ניתן לשלוח לפני השלמת השמירה. הנתונים נשמרו בטיוטה.':(messages[error.message]??'השליחה נכשלה. הנתונים נשמרו, נסו שוב.'));
+      message.textContent = error.message === 'unsaved'
+        ? t('השמירה נכשלה – נסו שוב')
+        : t(messages[error.message] ?? messages.network);
     } finally {submitting=false;panel.inert=art.inert=false;document.getElementById('toolbar').inert=false;languageControl.disabled=false;submit.disabled=false;}
   };
   await editor.open({ id: poster.id, draft, save, defaults:access.bearer?null:defaults, readOnly: readOnly || poster.archived });

@@ -91,6 +91,7 @@ body.module-shell-body {
 }
 
 .module-shell-main {
+  box-sizing: border-box;
   flex: 1;
   padding: 1rem 1.25rem 2rem;
   max-width: 52rem;

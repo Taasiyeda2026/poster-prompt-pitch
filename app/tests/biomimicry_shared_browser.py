@@ -56,8 +56,7 @@ with sync_playwright() as pw:
         expect(page.locator("[data-background-id=shared-bg43]")).to_have_attribute("aria-pressed","true")
         # Save through the same guarded cloud editor used by other programs.
         page.locator("[data-tab=content]").click()
-        page.wait_for_function("document.querySelector('#poster-cloud-toolbar [data-status-key]')?.dataset.statusKey !== 'שומר…'")
-        page.wait_for_timeout(1600)
+        expect(page.locator(".poster-cloud-toolbar [role=status]")).to_have_text("נשמר")
         assert group["state"]["values"]["mechanism"]=="מבנה זעיר מאפשר אחיזה במשטח."
         page.reload()
         expect(page.locator("#mechanism")).to_have_value("מבנה זעיר מאפשר אחיזה במשטח.")

@@ -1,5 +1,7 @@
 -- Disposable SQL fixture. The transaction rolls back all test writes.
 begin;
+-- Exercise the candidate programs inside this rolled-back fixture.
+update central_poster_private.program_rollout set cloud_enabled = true where program in ('spacetech', 'premium');
 create function public.fixture_assert(ok boolean, description text) returns void
 language plpgsql as $$ begin
   if ok is distinct from true then raise exception '%', description; end if;

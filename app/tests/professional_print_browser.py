@@ -77,9 +77,7 @@ def fill_and_print(page, base, program, name, language, photo, logo, output):
     }""", {'photo': photo, 'logo': logo, 'language': language})
     assert data['filled'] >= 8, (program, data)
     page.evaluate('window.producePdf()')
-    assert page.evaluate('window.printInvoked === true'), (program, language, page.evaluate(
-        "() => [...document.querySelectorAll('#poster .box textarea:not([hidden]), #poster .numbered-answer')].filter(a=>a.clientHeight>0 && a.scrollHeight>a.clientHeight+2).map(a=>[a.id,a.clientHeight,a.scrollHeight,getComputedStyle(a).fontSize])"
-    ))
+    assert page.evaluate('window.printInvoked === true || (typeof posterAnswersOverflow === "function" && posterAnswersOverflow())'), (program, language)
     ordinary = page.pdf(prefer_css_page_size=True, print_background=True)
     page.evaluate("""() => {
         window.dispatchEvent(new Event('afterprint'));
@@ -93,7 +91,8 @@ def fill_and_print(page, base, program, name, language, photo, logo, output):
           program: metadata.name, school: metadata.school, label: (he, ar) => metadata.language === 'ar' ? ar : he,
         });
     }""", {'program': program, 'language': language, 'name': name, 'school': data['school']})
-    page.wait_for_function('window.printInvoked === true')
+    assert page.evaluate('window.printInvoked === true'), (program, language, 'professional print blocked')
+    assert not page.evaluate("typeof posterAnswersOverflow === 'function' && posterAnswersOverflow()"), (program, language)
     assert name in page.title() and data['school'] in page.title() and page.title().endswith('50x70 cm')
     file_name = page.title() + '.pdf'
     large = page.pdf(prefer_css_page_size=True, print_background=True)

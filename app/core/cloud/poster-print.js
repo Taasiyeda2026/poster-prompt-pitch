@@ -67,10 +67,39 @@ export function printManagedPoster(mode, metadata) {
   if (mode === 'pdf-large') return window.producePdf(() => printProfessionalPoster(metadata));
 }
 
+function printAnswerOverflows(answer) {
+  const content = answer.closest('.bi');
+  return answer.clientHeight > 0 && (
+    answer.scrollHeight > answer.clientHeight + 2 ||
+    answer.scrollWidth > answer.clientWidth + 2 ||
+    (content && answer.getBoundingClientRect().bottom > content.getBoundingClientRect().bottom + 2)
+  );
+}
+
+function fitPrintAnswers(changedStyles) {
+  const answers = document.querySelectorAll('#poster .box textarea:not([hidden]), #poster .numbered-answer');
+  for (const answer of answers) {
+    if (!printAnswerOverflows(answer)) continue;
+    const text = [answer, ...answer.querySelectorAll('.na-line > span')];
+    const sizes = text.map(element => parseFloat(getComputedStyle(element).fontSize));
+    for (const element of text) {
+      changedStyles.push([element, element.style.getPropertyValue('font-size'), element.style.getPropertyPriority('font-size')]);
+    }
+    for (let ratio = .95; ratio > .55 && printAnswerOverflows(answer); ratio -= .05) {
+      for (const [index, element] of text.entries()) {
+        element.style.setProperty('font-size', `${Math.max(8, sizes[index] * ratio)}px`, 'important');
+      }
+    }
+    if (printAnswerOverflows(answer)) return false;
+  }
+  return true;
+}
+
 function printProfessionalPoster({program, school, group, label}) {
   const page = document.documentElement;
   if (page.classList.contains('poster-professional')) return;
   const title = document.title;
+  const changedStyles = [];
   const styles = document.createElement('style');
   styles.textContent = professionalStyles;
   const safeName = text => String(text || '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim().slice(0, 70);
@@ -86,10 +115,20 @@ function printProfessionalPoster({program, school, group, label}) {
     window.removeEventListener('afterprint', reset);
     styles.remove();
     page.classList.remove('poster-professional');
+    for (const [element, size, priority] of changedStyles) {
+      if (size) element.style.setProperty('font-size', size, priority);
+      else element.style.removeProperty('font-size');
+    }
     document.title = title;
   }
   window.addEventListener('afterprint', reset, {once: true});
   try {
+    if (!fitPrintAnswers(changedStyles)) {
+      reset();
+      alert(label('חלק מהתשובות אינן נכנסות בהדפסה. קצרו אותן ונסו שוב.',
+        'بعض الإجابات لا تتسع للطباعة. اختصروها ثم حاولوا مجددًا.'));
+      return;
+    }
     window.print();
   } catch (error) {
     reset();

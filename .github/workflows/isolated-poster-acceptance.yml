@@ -80,4 +80,11 @@ jobs:
         if: always()
         with:
           name: isolated-poster-acceptance
-          path: acceptance-results/
+          path: |
+            acceptance-results/
+            !acceptance-results/print-pdfs/**
+      - uses: actions/upload-artifact@v4
+        with:
+          name: professional-poster-pdf-samples
+          path: acceptance-results/print-pdfs/
+          if-no-files-found: error

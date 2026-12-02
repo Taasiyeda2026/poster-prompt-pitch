@@ -224,7 +224,7 @@ async function producePdf(print) {
   }
   fitSolutionDescription();
   fitSlogan();
-  if (posterAnswersOverflow()) {
+  if (typeof print !== 'function' && posterAnswersOverflow()) {
     G('poster-submit-status').textContent = BG_ARABIC()
       ? 'بعض الإجابات لا تتسع للطباعة. اختصروا النص ثم حاولوا مجددًا.'
       : 'חלק מהתשובות אינן נכנסות בהדפסה. קצרו את הטקסט ונסו שוב.';

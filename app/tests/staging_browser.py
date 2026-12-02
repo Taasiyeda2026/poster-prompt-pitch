@@ -168,6 +168,7 @@ def main():
             page.route('**/poster-dashboard-login.js', lambda route: route.fulfill(
                 content_type='text/javascript',
                 body='export async function dashboardLogin(){return ' + json.dumps(identities[role]) + ';}'))
+            page.context.add_init_script("window.print = () => { window.printInvoked = true; };")
             registry_requests = []
             page.on('request', lambda request: registry_requests.append(request.url)
                     if request.url.endswith('/programs/registry.json') else None)
@@ -201,6 +202,27 @@ def main():
                 expect(page.locator('#activity-archive-toggle')).to_be_visible()
             else:
                 expect(page.locator('#activity-archive-toggle')).to_be_hidden()
+            overview.locator('[data-overview-filter="program"]').select_option('יישומי AI')
+            overview.locator('[data-overview-filter="status"]').select_option('submitted')
+            pdf_button = overview.get_by_role('button', name='PDF', exact=True).first
+            if role == 'instructor':
+                with page.expect_popup() as printing:
+                    pdf_button.click()
+                expect(page.locator('.poster-print-dialog')).to_have_count(0)
+            else:
+                pdf_button.click()
+                dialog = page.get_by_role('dialog', name='הפקת PDF')
+                expect(dialog.get_by_role('button', name='PDF רגיל – A4')).to_be_visible()
+                with page.expect_popup() as printing:
+                    dialog.get_by_role('button', name='PDF להדפסה מקצועית – 50×70 ס״מ').click()
+            print_page = printing.value
+            print_page.wait_for_function('window.printInvoked === true')
+            assert print_page.locator('html').evaluate(
+                "node => node.classList.contains('poster-professional')") == (role != 'instructor')
+            with fitz.open(stream=print_page.pdf(prefer_css_page_size=True), filetype='pdf') as pdf:
+                expected_mm = 210 if role == 'instructor' else 500
+                assert len(pdf) == 1 and abs(pdf[0].rect.width * 25.4 / 72 - expected_mm) < .35
+            print_page.close()
             print(f'PASS connected management browser: {role}', flush=True)
             page.close()
         browser.close()

@@ -1,5 +1,5 @@
 const posterIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const posterModes = new Set(['view','edit','pdf']);
+const posterModes = new Set(['view','edit','pdf','pdf-large']);
 
 export function readManagementSelection(win = window) {
   const url = new URL(win.location.href);
@@ -31,7 +31,7 @@ export function openManagement(program, language, token, win = window, archive =
     if (!/^[a-z0-9._:-]{1,128}$/i.test(archive.activityId ?? '') ||
         !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(archive.posterId ?? '') ||
         !['spacetech','central'].includes(archive.sourceSystem) ||
-        archive.program !== program || !['view','pdf'].includes(archive.mode)) throw new Error('invalid');
+        archive.program !== program || !['view','pdf','pdf-large'].includes(archive.mode)) throw new Error('invalid');
     params.set('archiveActivity', archive.activityId);
     params.set('archivePoster', archive.posterId);
     params.set('archiveSource', archive.sourceSystem);

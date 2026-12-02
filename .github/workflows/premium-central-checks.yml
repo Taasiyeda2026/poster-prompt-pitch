@@ -87,7 +87,7 @@ jobs:
           live=https://taasiyeda2026.github.io
           out=$(mktemp -d)
           trap 'rm -rf "$out"' EXIT
-          for file in app/index.html app/sw.js app/core/cloud/shared-logo-panel.js app/artificial-intelligence/index.html app/programs/artificial-intelligence.json app/applied-ai/index.html app/programs/applied-ai.json app/programs/registry.json app/core/program-profile.js app/core/cloud/management-home.js app/core/cloud/management-overview.js app/assets/backgrounds/artificial-intelligence-bg.webp; do
+          for file in app/index.html app/sw.js app/core/cloud/shared-logo-panel.js app/artificial-intelligence/index.html app/programs/artificial-intelligence.json app/applied-ai/index.html app/programs/applied-ai.json app/programs/registry.json app/core/program-profile.js app/core/cloud/management-home.js app/core/cloud/management-overview.js app/core/cloud/poster-print.js app/assets/backgrounds/artificial-intelligence-bg.webp; do
             curl -fsS --max-time 20 "$live/poster-prompt-pitch/$file" -o "$out/published"
             cmp "$file" "$out/published"
           done

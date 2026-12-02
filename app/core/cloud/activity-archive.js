@@ -279,7 +279,7 @@ export function mountActivityArchive({ container, getBearer, getLanguage, onOpen
           const button = document.createElement('button');
           button.type = 'button';
           button.textContent = label;
-          button.addEventListener('click', () => onOpen(context, mode));
+          button.addEventListener('click', () => onOpen(context, mode, button));
           actions.append(button);
         }
         card.append(title, detail, actions);

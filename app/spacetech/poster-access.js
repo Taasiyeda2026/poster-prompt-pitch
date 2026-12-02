@@ -1,3 +1,4 @@
+import { canPrintProfessional, choosePosterPdf, printManagedPoster } from '../core/cloud/poster-print.js';
 import {groupEntryControls} from '../core/cloud/group-entry-controls.js';
 import { schoolLogoSearch } from '../core/cloud/school-logo-search.js';
 import { matchesPosterStatus, posterActions } from '../core/cloud/poster-management-state.js';
@@ -329,9 +330,10 @@ async function openArchivedPosterFromUrl(token) {
   if (!/^[a-z0-9._:-]{1,128}$/i.test(context.activityId || '') ||
       !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(context.posterId || '') ||
       !['spacetech', 'central'].includes(context.sourceSystem) ||
-      context.program !== 'spacetech' || !['view', 'pdf'].includes(context.mode)) {
+      context.program !== 'spacetech' || !['view', 'pdf', 'pdf-large'].includes(context.mode)) {
     throw new Error('invalid');
   }
+  if (context.mode === 'pdf-large' && !canPrintProfessional(staff?.role)) throw new Error('denied');
   const result = await prepareArchivedPoster(context, token);
   if (!result.poster?.archived) throw new Error('denied');
   showingArchive = true;
@@ -346,10 +348,15 @@ async function openArchivedPosterFromUrl(token) {
     try { if (window.opener && !window.opener.closed) { window.opener.focus(); window.close(); return; } } catch {}
     location.assign(groupGateUrl('poster', arabic ? 'ar' : 'he').href);
   }, toolbar);
-  button('PDF', async () => window.producePdf(), toolbar);
+  managementPdfButton(toolbar, async mode => {
+    try {
+      if (mode === 'pdf-large' && !canPrintProfessional(await verifyPosterStaff(token))) throw new Error('denied');
+      await printPosterFromManagement(mode, result.poster);
+    } catch (error) { showError(error); }
+  });
   await editor.open({ id: result.poster.id, draft: result.draft, readOnly: true });
   await editor.schoolLogo(result.schoolLogo);
-  if (context.mode === 'pdf') await window.producePdf();
+  await printPosterFromManagement(context.mode, result.poster);
   return true;
 }
 
@@ -360,8 +367,8 @@ async function instructorEntry() {
     try {
       const token = await receiveManagement();
       if (token) {
-        await verifyPosterStaff(token);
-        staff = { bearer: token };
+        const role = await verifyPosterStaff(token);
+        staff = { bearer: token, role };
         if (await openArchivedPosterFromUrl(token)) return;
         const selection = readManagementSelection();
         if (selection) { await openFromManagement(selection.posterId, selection.mode); return; }
@@ -375,8 +382,8 @@ async function instructorEntry() {
   submit(form, 'התחברות דרך הדשבורד', async () => {
     try {
       const token = await dashboardLogin();
-      await verifyPosterStaff(token);
-      staff = { bearer: token };
+      const role = await verifyPosterStaff(token);
+      staff = { bearer: token, role };
       if (await openArchivedPosterFromUrl(token)) return;
       const selection = readManagementSelection();
       if (selection) { await openFromManagement(selection.posterId, selection.mode); return; }
@@ -392,12 +399,29 @@ function copyCode(code) {
   return navigator.clipboard.writeText(code).then(() => { status.textContent = t('הקוד הועתק'); }).catch(showError);
 }
 
+const printLabel = (he, ar) => arabic ? ar : he;
+function printPosterFromManagement(mode, poster) {
+  return printManagedPoster(mode, {
+    program: t('טכנולוגיות החלל'),
+    school: poster.schoolDefault,
+    label: printLabel,
+  });
+}
+
+function managementPdfButton(parent, action) {
+  return button('PDF', event => {
+    if (canPrintProfessional(staff?.role)) choosePosterPdf(event.currentTarget, printLabel, action);
+    else action('pdf');
+  }, parent);
+}
+
 async function openFromManagement(id, mode) {
+  if (mode === 'pdf-large' && !canPrintProfessional(await verifyPosterStaff(staff?.bearer))) throw new Error('denied');
   const managementArabic=arabic;
   const poster = await posterRequest('load', { id }, staff);
   const back=async()=>{setPosterLanguage(managementArabic);await manage();};
   await openPoster(poster, staff, back, mode !== 'edit');
-  if (mode === 'pdf') await window.producePdf();
+  await printPosterFromManagement(mode, poster);
 }
 
 async function manage(previous = null) {
@@ -483,7 +507,7 @@ function renderManagement(data, previous = null) {
         if (!poster.deleted) {
           button('צפייה', () => openFromManagement(poster.id, 'view').catch(showError), bar,true);
           if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit').catch(showError), bar);
-          button('PDF', () => openFromManagement(poster.id, 'pdf').catch(showError), bar);
+          managementPdfButton(bar, mode => openFromManagement(poster.id, mode).catch(showError));
           if (!poster.archived) entry.share(card, bar, poster.id);
 
 

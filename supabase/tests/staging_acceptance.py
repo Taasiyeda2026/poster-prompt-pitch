@@ -76,7 +76,10 @@ def main():
     manager = accounts['activities_manager'][1]
     unassigned = accounts['unassigned'][1]
     global_manager = accounts['business_development_manager'][1]
-    assert len(rpc('manage','premium',admin)['activities']) == 2
+    # These programs are enabled in production. Reproduce their rollout in the disposable database.
+    exec_sql("update central_poster_private.program_rollout set cloud_enabled=true where program in ('premium','spacetech');")
+    admin_scope = rpc('manage','premium',admin)
+    assert len(admin_scope.get('activities', [])) == 2, admin_scope
     assert [a['id'] for a in rpc('manage','premium',manager)['activities']] == ['premium-960']
     assert len(rpc('manage','premium',instructor)['activities']) == 2
     assert not rpc('manage','premium',global_manager)['activities']

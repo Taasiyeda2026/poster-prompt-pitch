@@ -31,13 +31,22 @@ jobs:
       - run: python -m pip install Pillow==11.3.0 playwright==1.56.0 PyMuPDF==1.26.6
       - name: Start local Supabase and seed isolated activities
         run: |
+          mkdir -p acceptance-results
+          phase="launching services"
+          trap 'echo "::error::Poster fixture failed while $phase"' ERR
           python supabase/staging/start_services.py
           for url in http://127.0.0.1:18551/health http://127.0.0.1:18553/status; do
+            phase="waiting for $url"
             curl -fsS --retry 20 --retry-all-errors --retry-delay 1 "$url" -o /dev/null
           done
+          phase="launching gateway and Edge Runtime"
           python supabase/staging/start_gateway.py
           for file in supabase/tests/staging_dashboard_fixture.sql spacetech-source/supabase/migrations/*.sql supabase/migrations/*.sql; do
-            docker exec -i poster3-db psql -U postgres -v ON_ERROR_STOP=1 < "$file"
+            phase="applying $file"
+            docker exec -i poster3-db psql -U postgres -v ON_ERROR_STOP=1 < "$file"               > acceptance-results/setup-sql.txt 2>&1 || {
+                grep '^ERROR:' acceptance-results/setup-sql.txt | while read -r error; do echo "::error::$error"; done
+                exit 1
+              }
           done
           docker exec poster3-db psql -U postgres -c "notify pgrst, 'reload schema'"
       - name: Run acceptance through Supabase and Chromium

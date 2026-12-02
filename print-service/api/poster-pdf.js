@@ -18,7 +18,8 @@ function validItem(item) {
     typeof item.posterId === 'string' && idPattern.test(item.posterId) &&
     (item.activityId === undefined ||
       (typeof item.activityId === 'string' && /^[a-z0-9._:-]{1,128}$/i.test(item.activityId) &&
-      item.sourceSystem === (item.program === 'spacetech' ? 'spacetech' : 'central')));
+      (item.sourceSystem === 'central' ||
+        (item.sourceSystem === 'spacetech' && item.program === 'spacetech'))));
 }
 
 async function authorize(base, apikey, authorization) {

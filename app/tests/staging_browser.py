@@ -203,6 +203,7 @@ def main():
             else:
                 expect(page.locator('#activity-archive-toggle')).to_be_hidden()
             overview.locator('[data-overview-filter="program"]').select_option('יישומי AI')
+            overview.locator('[data-overview-filter="status"]').select_option('submitted')
             pdf_button = overview.get_by_role('button', name='PDF', exact=True).first
             if role == 'instructor':
                 with page.expect_popup() as printing:

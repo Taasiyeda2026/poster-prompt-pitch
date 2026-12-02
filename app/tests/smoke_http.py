@@ -63,7 +63,7 @@ def main():
                 failures.append(f'{slug} program mismatch')
 
         sw = get('/app/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v45' not in sw:
+        if 'taasiyeda-poster-pilot-static-v46' not in sw:
             failures.append('service worker not v41')
     finally:
         proc.terminate()

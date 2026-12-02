@@ -118,8 +118,8 @@ def main():
                 assert len(pdf) == 1
                 assert abs(pdf[0].rect.width - 595) < 3 and abs(pdf[0].rect.height - 842) < 3
             if program in ('artificial-intelligence', 'applied-ai'):
-                page.goto(f'http://127.0.0.1:8056/app/{program}/?mode=cloud&lang=ar')
-                expect(page.locator('html')).to_have_attribute('lang', 'ar')
+                page.locator('.spacetech-group-header').get_by_role('button', name='العربية').click()
+                expect(page.locator('#poster')).to_have_attribute('lang', 'ar')
                 title_ar = 'تطبيقات الذكاء الاصطناعي' if program == 'applied-ai' else 'الذكاء الاصطناعي'
                 expect(page.locator('.spacetech-group-header strong')).to_have_text(title_ar)
                 page.locator('[data-tab="content"]').click()
@@ -129,7 +129,8 @@ def main():
                 page.wait_for_function('window.acceptancePrinted === true')
                 with fitz.open(stream=page.pdf(prefer_css_page_size=True, print_background=True), filetype='pdf') as pdf:
                     assert len(pdf) == 1
-                page.goto(f'http://127.0.0.1:8056/app/{program}/?mode=cloud&lang=he')
+                page.locator('.spacetech-group-header').get_by_role('button', name='עברית').click()
+                expect(page.locator('#poster')).to_have_attribute('lang', 'he')
                 page.locator('[data-tab="content"]').click()
             page.locator('#poster-submit').click()
             expect(page.locator('#poster-submit-status')).to_contain_text('נשלח בהצלחה')

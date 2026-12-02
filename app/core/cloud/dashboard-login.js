@@ -1,14 +1,19 @@
 // Dashboard owns login, recovery and refresh. Only a short-lived access token
 // crosses the window boundary; no passwords or refresh tokens are handled here.
-const bridge = new URL(window.posterCloudConfig.dashboardBridge);
-const ORIGIN = bridge.origin;
-export function dashboardLogin({ win = window, random = crypto, timeoutMs = 180000 } = {}) {
+export function dashboardLogin(options) {
+  return openDashboardSession(window.posterCloudConfig.dashboardBridge, {
+    name:'central-poster-dashboard-login', messageType:'central-poster:session', includeReturnPath:true,
+  }, options);
+}
+
+export function openDashboardSession(bridge, {name, messageType, includeReturnPath},
+  {win = window, random = crypto, timeoutMs = 180000} = {}) {
   const nonce = Array.from(random.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2,'0')).join('');
   const url = new URL(bridge);
   url.searchParams.set('origin', win.location.origin);
-  url.searchParams.set('return', win.location.pathname);
+  if (includeReturnPath) url.searchParams.set('return', win.location.pathname);
   url.searchParams.set('state', nonce);
-  const popup = win.open(url.href, 'central-poster-dashboard-login', 'popup,width=580,height=760');
+  const popup = win.open(url.href, name, 'popup,width=580,height=760');
   if (!popup) return Promise.reject(new Error('popup_blocked'));
   return new Promise((resolve, reject) => {
     let timer, poll, settled = false;
@@ -21,8 +26,8 @@ export function dashboardLogin({ win = window, random = crypto, timeoutMs = 1800
       if (error) reject(new Error(error)); else resolve(token);
     };
     const receive = event => {
-      if (event.origin !== ORIGIN || event.source !== popup ||
-          event.data?.type !== 'central-poster:session' || event.data?.state !== nonce) return;
+      if (event.origin !== url.origin || event.source !== popup ||
+          event.data?.type !== messageType || event.data?.state !== nonce) return;
       const token = event.data.access_token;
       if (typeof token !== 'string' || !token) return finish('login');
       finish(null, token);

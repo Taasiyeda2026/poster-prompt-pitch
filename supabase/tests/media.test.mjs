@@ -83,3 +83,23 @@ test('school logo key includes approved program and school scope', async () => {
   assert.equal(result.headers.get('cache-control'), 'no-store');
   assert.equal(result.headers.get('x-content-type-options'), 'nosniff');
 });
+
+test('an authorized shared school logo uses the same object for two programs', async () => {
+  const paths = [];
+  globalThis.fetch = async (url, { body }) => {
+    if (url.includes('/rpc/')) {
+      assert.match(url, /rpc\/poster_shared_school_logo$/);
+      const request = JSON.parse(body);
+      assert.equal(request.p_action, 'poster_media');
+      assert.equal(request.p.schoolId, '1');
+      return Response.json({ allowed: true, schoolId: '1' });
+    }
+    paths.push(url);
+    return new Response(bytes, { headers: { 'content-type': 'image/png' } });
+  };
+  for (const program of ['premium','spacetech']) {
+    assert.equal((await handler(request({ program,id,schoolId:'1',shared:'1',image:digest }))).status,200);
+  }
+  const path = 'https://supabase.example.test/storage/v1/object/authenticated/central-posters/schools/shared/1/' + digest;
+  assert.deepEqual(paths,[path,path]);
+});

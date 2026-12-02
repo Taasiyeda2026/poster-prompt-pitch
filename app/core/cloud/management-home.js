@@ -1,5 +1,6 @@
+import {mountSharedLogoPanel} from './shared-logo-panel.js';
 import {dashboardLogin} from '../../spacetech/poster-dashboard-login.js';
-import {posterRequest, verifyPosterStaff} from '../../spacetech/poster-cloud.js';
+import {posterRequest, verifyPosterStaff, schoolLogoRequest} from '../../spacetech/poster-cloud.js';
 import {openManagement} from './management-handoff.js';
 import {mountActivityArchive} from './activity-archive.js?v=3';
 import {filterActiveSeasonActivities} from './active-season.js';
@@ -8,6 +9,7 @@ export function mountManagementHome({icons,getLanguage}){
   const G=id=>document.getElementById(id);
   const toggle=G('management-toggle'),panel=G('management-panel'),student=G('student-panel'),status=G('management-status'),courses=G('management-courses');
   const archiveToggle=G('activity-archive-toggle');
+  const logoToggle=G('management-logo-toggle'), logoPanel=G('management-logos');
   const L=(he,ar)=>getLanguage()==='ar'?ar:he;
   let token=null, data=null, pending=false, refreshing=false, generation=0;
   const children=new Set();
@@ -29,18 +31,23 @@ export function mountManagementHome({icons,getLanguage}){
       ?L('ארכיון שנמחקו','أرشيف المحذوف')
       :L('חזרה לקורסים','العودة إلى البرامج');
     archive.refreshLabels();
+    logoToggle.textContent=L('לוגואים','الشعارات');
     if(data) render();
   }
-  async function centralScope(bearer,program) {
-    const response = await fetch('programs/registry.json', {cache:'no-store'});
-    if (!response.ok) throw Error('network');
-    const registry = await response.json();
-    if (registry[program]?.centralCloudEnabled !== true) return null;
-    const runtimeResponse = await fetch('cloud-runtime.json', {cache:'no-store'});
-    if (!runtimeResponse.ok) throw Error('network');
-    const runtime = await runtimeResponse.json();
+  async function centralConfiguration() {
+    const [registryResponse, runtimeResponse] = await Promise.all([
+      fetch('programs/registry.json', {cache:'no-store'}),
+      fetch('cloud-runtime.json', {cache:'no-store'}),
+    ]);
+    if (!registryResponse.ok || !runtimeResponse.ok) throw Error('network');
+    const [registry, runtime] = await Promise.all([registryResponse.json(), runtimeResponse.json()]);
     const project = new URL(runtime.url);
     if (project.protocol !== 'https:' && !(project.protocol === 'http:' && ['localhost','127.0.0.1'].includes(project.hostname))) throw Error('denied');
+    return {registry, runtime, project};
+  }
+  async function centralScope(bearer, program, configuration) {
+    const {registry, runtime, project} = await configuration;
+    if (registry[program]?.centralCloudEnabled !== true) return null;
     const result = await fetch(new URL('/rest/v1/rpc/central_poster', project), {
       method:'POST', cache:'no-store', signal:AbortSignal.timeout(20000),
       headers:{apikey:runtime.publishableKey, Authorization:'Bearer '+bearer,'Content-Type':'application/json'},
@@ -54,37 +61,59 @@ export function mountManagementHome({icons,getLanguage}){
   function render(){
     courses.replaceChildren();
     const allowed=data.scopes.filter(scope=>scope.admin===true||scope.activities.length>0);
+    const administrator = data.scopes.some(scope => scope.admin === true);
+    G('management-heading').textContent = administrator
+      ? L('ניהול פוסטרים', 'إدارة الملصقات')
+      : L('ניהול הפוסטרים שלי', 'إدارة ملصقاتي');
     status.textContent=allowed.length?String(data.scopes[0]?.name||''):L('אין פעילויות משויכות בקורסים הזמינים לניהול.','لا توجد أنشطة مرتبطة بك في البرامج المتاحة للإدارة.');
     if(data.unavailable?.length) status.textContent += L(' · חלק מהקורסים אינם זמינים כרגע.',' · بعض البرامج غير متاحة الآن.');
-    archiveToggle.hidden=!data.scopes.some(scope=>scope.admin===true);
+    archiveToggle.hidden=!administrator;
     for(const scope of allowed){
       const program=scope.program;
       const b=document.createElement('button');b.type='button';b.className='program-card';b.dataset.program=program;
       const icon=document.createElement('span');icon.className='icon';icon.innerHTML=icons[program];
       const label=document.createElement('span');label.className='label';label.textContent=program==='premium'?L('פרימיום','ريادة الأعمال – بريميوم'):program==='rokhim-olam'?L('רוקחים עולם','صيادلة المستقبل'):program==='biomimicry-elementary'?L('ביומימיקרי יסודי','المحاكاة الحيوية (ابتدائي)'):program==='biomimicry-middle'?L('ביומימיקרי חטיבה','المحاكاة الحيوية (إعدادي)'):L('טכנולוגיות החלל','تكنولوجيا الفضاء');
-      const count=document.createElement('span');count.textContent=scope.activities.length+' '+L('פעילויות','أنشطة');
+      const count=document.createElement('span');
+      const posters = scope.activities.reduce((total, activity) =>
+        total + (activity.posters ?? []).filter(poster => !poster.deleted).length, 0);
+      count.textContent = scope.activities.length + ' ' + L('פעילויות','أنشطة')
+        + ' · ' + posters + ' ' + L('פוסטרים','ملصقات');
       b.append(icon,label,count);
       b.addEventListener('click',()=>{try{children.add(openManagement(program,getLanguage(),token));}catch{status.textContent=L('יש לאפשר חלונות קופצים ולנסות שוב.','يرجى السماح بالنوافذ المنبثقة والمحاولة مجددًا.');}});
       courses.append(b);
     }
-    courses.hidden=!archive.section.hidden;
+    logoToggle.hidden=!data.logoSchools;
+    courses.hidden=!archive.section.hidden || !logoPanel.hidden;
   }
   async function loadScopes(bearer){
-    const scoped=await posterRequest('manage',{}, {bearer});
-    if(!Array.isArray(scoped?.activities))throw Error('denied');
-    const programs=['premium','rokhim-olam','biomimicry-elementary','biomimicry-middle'];
-    const other=await Promise.allSettled(programs.map(program=>centralScope(bearer,program)));
-    return {
-      scopes:[{...scoped,program:'spacetech',activities:filterActiveSeasonActivities(scoped.activities)},...other.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)],
-      unavailable:other.filter(x=>x.status==='rejected'),
-    };
+    const configuration = centralConfiguration();
+    const legacy = posterRequest('manage', {}, {bearer}).then(scoped => {
+      if (!Array.isArray(scoped?.activities)) throw Error('denied');
+      return {...scoped, program:'spacetech', activities:filterActiveSeasonActivities(scoped.activities)};
+    });
+    const programs = ['premium', 'rokhim-olam', 'biomimicry-elementary', 'biomimicry-middle'];
+    const results = await Promise.allSettled([
+      legacy, ...programs.map(program => centralScope(bearer, program, configuration)),
+    ]);
+    const scopes = results.filter(result => result.status === 'fulfilled' && result.value).map(result => result.value);
+    if (!scopes.length) throw Error('network');
+    return {scopes, unavailable:results.filter(result => result.status === 'rejected')};
+  }
+  async function loadManagement(bearer) {
+    const [posters, logos] = await Promise.allSettled([
+      verifyPosterStaff(bearer).then(() => loadScopes(bearer)),
+      schoolLogoRequest('list', {}, {bearer}, true, 'all', 5000),
+    ]);
+    const logoSchools = logos.status === 'fulfilled' && Array.isArray(logos.value?.schools) ? logos.value.schools : null;
+    if (posters.status !== 'fulfilled' && !logoSchools) throw Error('denied');
+    return {...(posters.value ?? {scopes:[],unavailable:[]}),logoSchools};
   }
   async function refreshManagement(){
     if(!token||refreshing||pending||panel.hidden)return;
     refreshing=true;
     const current=token;
     try{
-      const fresh=await loadScopes(current);
+      const fresh=await loadManagement(current);
       if(current!==token)return;
       data=fresh;render();
       if(!archive.section.hidden)await archive.refresh();
@@ -93,7 +122,7 @@ export function mountManagementHome({icons,getLanguage}){
     }finally{refreshing=false;}
   }
   function leave(closeChildren=false){
-    generation++;token=null;data=null;courses.replaceChildren();courses.hidden=false;archive.hide();status.textContent='';panel.hidden=true;student.hidden=false;toggle.disabled=false;pending=false;
+    generation++;token=null;data=null;courses.replaceChildren();courses.hidden=false;archive.hide();logoPanel.hidden=true;logoPanel.replaceChildren();status.textContent='';panel.hidden=true;student.hidden=false;toggle.disabled=false;pending=false;
     if(closeChildren){for(const child of children){try{child.close();}catch{}}}children.clear();
   }
   toggle.addEventListener('click',async()=>{
@@ -102,14 +131,27 @@ export function mountManagementHome({icons,getLanguage}){
     pending=true;toggle.disabled=true;const current=++generation;
     try{
       const next=await dashboardLogin();
-      await verifyPosterStaff(next);
-      const fresh=await loadScopes(next);
+      const fresh=await loadManagement(next);
       if(current!==generation)return;
       token=next;data=fresh;student.hidden=true;panel.hidden=false;render();
     }catch{if(current!==generation)return;student.hidden=true;panel.hidden=false;status.textContent=L('לא ניתן להשלים את ההתחברות. יש לנסות שוב או לאפשר חלון קופץ.','تعذّر تسجيل الدخول. حاول مجددًا أو اسمح بالنوافذ المنبثقة.');}
     finally{if(current===generation){pending=false;toggle.disabled=false;}}
   });
+  logoToggle.addEventListener('click', () => {
+    if (!data?.logoSchools || !token) return;
+    if (!logoPanel.hidden) {
+      logoPanel.hidden = true;
+      logoPanel.replaceChildren();
+      courses.hidden = false;
+      return;
+    }
+    archive.hide();
+    courses.hidden = true;
+    logoPanel.hidden = false;
+    mountSharedLogoPanel(logoPanel, data.logoSchools, {bearer:token}, getLanguage);
+  });
   archiveToggle.addEventListener('click',async()=>{
+    logoPanel.hidden=true;logoPanel.replaceChildren();
     if(!archive.section.hidden){archive.hide();courses.hidden=false;archiveToggle.textContent=L('ארכיון שנמחקו','أرشيف المحذوف');return;}
     courses.hidden=true;archiveToggle.textContent=L('חזרה לקורסים','العودة إلى البرامج');await archive.show();
   });
@@ -122,4 +164,5 @@ export function mountManagementHome({icons,getLanguage}){
   window.addEventListener('pagehide',()=>leave());
   document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',translate));
   translate();
+  if (new URLSearchParams(location.search).get('view') === 'management') toggle.focus();
 }

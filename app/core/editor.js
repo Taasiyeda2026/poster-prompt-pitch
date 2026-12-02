@@ -9,11 +9,6 @@ let draftDirty = false;
 let printTitleBackup = '';
 let localWrite = Promise.resolve();
 
-function queueLocalWrite(operation) {
-  const pending = localWrite.then(operation);
-  localWrite = pending.catch(() => {});
-  return pending;
-}
 let identityDefaults=null;
 function localizeIdentityDefaults(){
   for(const [id,labels] of Object.entries(identityDefaults??{})){
@@ -208,13 +203,25 @@ function posterAnswersOverflow() {
 }
 
 async function producePdf() {
+  if (restoringDraft) return;
   if (!(await backgroundReady)) {
     alert(BG_ARABIC() ? 'تعذّر تحميل الخلفية للطباعة.' : 'הרקע לא נטען. נסו שוב לפני ההדפסה.');
     return;
   }
   try { await window.refreshSchoolLogo?.(); } catch { alert(BG_ARABIC()?'تعذّر تحميل شعار المدرسة. حاولوا مجددًا.':'לא ניתן לטעון את לוגו בית הספר. נסו שוב.');return; }
-  if(await window.posterEditor.flush()===false){alert(BG_ARABIC()?'تعذّر حفظ التغييرات.':'השינויים טרם נשמרו. נסו שוב.');return;}
+  try {
+    if (!await window.posterEditor.flush()) throw new Error('unsaved');
+  } catch {
+    alert(BG_ARABIC() ? 'تعذّر حفظ التغييرات.' : 'השינויים טרם נשמרו. נסו שוב.');
+    return;
+  }
   await document.fonts.ready;
+  try {
+    await Promise.all(qs('#poster img[src]').map(image => image.decode()));
+  } catch {
+    alert(BG_ARABIC() ? 'تعذّر تحميل صورة للطباعة.' : 'לא ניתן לטעון תמונה להדפסה.');
+    return;
+  }
   fitSolutionDescription();
   fitSlogan();
   if (posterAnswersOverflow()) {
@@ -663,7 +670,7 @@ window.posterEditor = {
     layoutLogoHeader();applyGlow('logo');layoutPosterHeader();
   },
   markChanged: scheduleAutosave,
-  hasUnsavedChanges: () => draftDirty,
+  hasUnsavedChanges: () => draftDirty || pendingImageReads.size > 0,
 };
 
 (() => {

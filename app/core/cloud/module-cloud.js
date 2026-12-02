@@ -2,6 +2,7 @@
 
 import {
   loadGroupSession,
+  configureGroupRevocation,
   loadStaffModuleContext,
   saveGroupSession,
   moduleProgressSummary,
@@ -17,8 +18,8 @@ export function newSessionToken() {
 
 async function loadRuntime(program) {
   if (program === 'spacetech') {
-    const { posterRequest } = await import('../../spacetech/poster-cloud.js');
-    return { request: posterRequest };
+    const { posterRequest, endPosterSession } = await import('../../spacetech/poster-cloud.js');
+    return { request: posterRequest, revoke: endPosterSession };
   }
   const response = await fetch('cloud-runtime.json', { cache: 'no-store' });
   if (!response.ok) throw new Error('network');
@@ -68,10 +69,11 @@ function normalizeState(state) {
   return base;
 }
 
-export async function resumeWithCode(program, code) {
+export async function resumeWithCode(program, code, entry = null) {
   const runtime = await loadRuntime(program);
+  configureGroupRevocation(program, runtime);
   const session = newSessionToken();
-  const poster = await rpc(runtime, 'resume', { code }, { program, session });
+  const poster = await rpc(runtime, entry ? 'resume_short' : 'resume', { ...entry, code }, { program, session });
   const loaded = await rpc(runtime, 'load', { id: poster.id }, { program, session });
   const state = normalizeState(loaded.state);
   const title = state.values?.['poster-project'] || poster.title || '';
@@ -96,6 +98,7 @@ export async function bindExistingSession(program, { allowStaff = true } = {}) {
   const context = staff || group;
   if (!context) return null;
   const runtime = await loadRuntime(program);
+  configureGroupRevocation(program, runtime);
   const access = {
     program,
     session: context.session || null,

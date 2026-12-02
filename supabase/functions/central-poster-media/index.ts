@@ -66,6 +66,7 @@ Deno.serve(async (request) => {
   const hash = url.searchParams.get('image') ?? '';
   const schoolId=url.searchParams.get('schoolId');
   const schoolMode=schoolId!==null;
+  const shared=schoolMode && url.searchParams.get('shared')==='1';
   if(schoolMode&&!/^[1-9][0-9]{0,18}$/.test(schoolId!))return reply(400);
   if ((!schoolMode||id)&&!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ||
       !/^[0-9a-f]{64}$/.test(hash)) return reply(400);
@@ -76,12 +77,12 @@ Deno.serve(async (request) => {
     const authHeaders = new Headers({ apikey: publicKey, 'content-type': 'application/json' });
     const bearer = request.headers.get('authorization');
     if (bearer) authHeaders.set('authorization', bearer);
-    const endpoint=schoolMode&&!id?'central_poster_school_logo':'central_poster';
+    const endpoint=shared?'poster_shared_school_logo':schoolMode&&!id?'central_poster_school_logo':'central_poster';
     const check = await fetch(project + '/rest/v1/rpc/'+endpoint, {
       method: 'POST',
       headers: authHeaders,
       body: JSON.stringify({
-        p_action: schoolMode&&id?'logo_media':'media',
+        p_action: shared&&id?'poster_media':schoolMode&&id?'logo_media':'media',
         p: { program, id, schoolId, hash, mode: write ? 'write' : 'read', session: request.headers.get('x-poster-session') },
       }),
     });
@@ -89,7 +90,12 @@ Deno.serve(async (request) => {
     const permission=await check.json();
     if(permission.allowed!==true||(schoolMode&&id&&permission.schoolId!==schoolId))return reply(403);
 
-    const path = '/' + bucket + '/' + (schoolMode?'schools/'+program+'/'+schoolId:id) + '/' + hash;
+    const legacy = shared && !write && permission.legacy === true;
+    const fallbackProgram = shared && !write && /^[a-z][a-z0-9-]{0,63}$/.test(permission.sourceProgram ?? '')
+      ? permission.sourceProgram : null;
+    const schoolPath = legacy ? 'schools/' + schoolId
+      : 'schools/' + (fallbackProgram ?? (shared ? 'shared' : program)) + '/' + schoolId;
+    const path = '/' + (legacy ? 'spacetech-posters' : bucket) + '/' + (schoolMode ? schoolPath : id) + '/' + hash;
     const storageHeaders = new Headers({ apikey: serviceKey, authorization: 'Bearer ' + serviceKey });
     const privateRead = () => fetch(bucketUrl + '/authenticated' + path, { headers: storageHeaders });
 

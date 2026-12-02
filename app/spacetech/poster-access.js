@@ -1,9 +1,12 @@
+import {groupEntryControls} from '../core/cloud/group-entry-controls.js';
+import { schoolLogoSearch } from '../core/cloud/school-logo-search.js';
+import { matchesPosterStatus, posterActions } from '../core/cloud/poster-management-state.js';
 import { receiveManagement } from '../core/cloud/management-handoff.js';
 import { prepareArchivedPoster } from '../core/cloud/activity-archive.js?v=2';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
-import { clearGroupSession, loadGroupSession, saveGroupSession } from '../core/cloud/group-session.js';
+import { clearGroupSession, loadGroupSession, saveGroupSession, endGroupSession } from '../core/cloud/group-session.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=20261128-taasi-v1';
-import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia } from './poster-cloud.js?v=20261128-taasi-v1';
+import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, recoveryKey, endPosterSession } from './poster-cloud.js?v=20261202-v3';
 
 import { dashboardLogin } from './poster-dashboard-login.js?v=20261128-taasi-v1';
 
@@ -13,6 +16,7 @@ const homeTitle = 'SpaceTech | פוסטר חקר';
 const title = document.getElementById('poster-access-title');
 const editor = window.posterEditor;
 const drafts = window.posterDrafts;
+const temporaryDrafts = new WeakMap();
 const toolbar = document.createElement('div');
 toolbar.className = 'poster-cloud-toolbar';
 document.querySelector('#toolbar .poster-nav').append(toolbar);
@@ -35,8 +39,22 @@ const messages = {
 let staff = null;
 let showingArchive = false;
 let groupHeader;
+let idleGroup;
+window.addEventListener('poster:session-idle', event => {
+  if (!idleGroup) return;
+  event.preventDefault();
+  document.body.hidden = true;
+  void endGroupSession('spacetech', idleGroup, endPosterSession)
+    .finally(() => location.reload());
+});
 let researchObserver;
 let waitForPosterSave = () => Promise.resolve();
+let pendingSaves = 0;
+window.addEventListener('beforeunload', event => {
+  if (document.body.hidden || (!editor.hasUnsavedChanges() && pendingSaves === 0)) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
 window.addEventListener('poster:dirty',()=>{const el=toolbar.querySelector('[role=status]');if(el&&el.dataset.conflicted!=='true'){el.dataset.statusKey='שומר...';el.textContent=t('שומר...');}});
 const editorHome = document.getElementById('poster-editor-home');
 let managementLanguageRefresh = null;
@@ -244,9 +262,11 @@ async function openGroupPoster(poster, access, research) {
     groupHeader?.remove();
     researchObserver?.disconnect();
     groupHeader = null;
-    clearGroupSession('spacetech');
+    idleGroup = undefined;
+    void endGroupSession('spacetech', {posterId:poster.id, session:access.session}, endPosterSession);
     home();
   });
+  idleGroup = {posterId:poster.id, session:access.session};
   saveGroupSession({ program: 'spacetech', posterId: poster.id, session: access.session,
     code: poster.code, title: poster.state?.values?.['poster-project'], revision: poster.revision });
   const workspace = new URL('hub/?mode=cloud', location.href);
@@ -376,11 +396,11 @@ async function openFromManagement(id, mode) {
   if (mode === 'pdf') await window.producePdf();
 }
 
-async function manage() {
+async function manage(previous = null) {
   showingArchive = false;
   const data = await posterRequest('manage', {}, staff);
   try {data.logoSchools=(await schoolLogoRequest('list',{},staff)).schools;} catch(error) {if(error.message!=='denied')throw error;data.logoSchools=[];}
-  renderManagement(data);
+  renderManagement(data, previous);
 }
 
 function renderManagement(data, previous = null) {
@@ -392,7 +412,13 @@ function renderManagement(data, previous = null) {
   navigation.append(root.querySelector('[data-back]'));
   element('p', data.name);
   const L=(he,ar)=>arabic?ar:he;
-  if(data.logoSchools?.length){const settings=element('details','');settings.className='pm-settings';element('summary',L('הגדרות פעילות · לוגו בית הספר','إعدادات النشاط · شعار المدرسة'),settings);renderSchoolLogos(data.logoSchools,settings);}
+  const entry = groupEntryControls({
+    element, button, request: (action, params) => posterRequest(action, params, staff),
+    language: () => arabic ? 'ar' : 'he',
+    onCreated: activityId => manage({expanded:new Set([activityId])}), onError:showError, newToken,
+    hubUrl:new URL('./hub/', location.href).pathname,
+  });
+  if(data.logoSchools?.length){const settings=element('details','');settings.className='pm-settings';element('summary',L('לוגואים','الشعارات'),settings);renderSchoolLogos(data.logoSchools,settings);}
   if (data.code) {
     element('p', t('קוד מדריך') + ': ' + data.code);
     button('העתקת קוד מדריך', () => copyCode(data.code), navigation);
@@ -403,10 +429,10 @@ function renderManagement(data, previous = null) {
   const filters=element('div','',panel);filters.className='pm-filters';
   const school=element('select','',filters), group=element('select','',filters), state=element('select','',filters), sort=element('select','',filters);
   const options=(select,items)=>{const old=select.value;select.replaceChildren();for(const [value,label] of items)element('option',label,select).value=value;if(items.some(([v])=>v===old))select.value=old;};
-  const refreshFilters=()=>{options(school,[['',L('כל בתי הספר','جميع المدارس')],...Array.from(new Map(data.activities.map(a=>[String(a.schoolId??a.school),arabic?schoolNameArabic(a.schoolId,a.school):a.school])).entries())]);options(group,[['',L('כל הקבוצות','جميع المجموعات')],...Array.from(new Set(data.activities.map(a=>String(a.classGroup??'')).filter(Boolean))).map(v=>[v,arabic?classNameArabic(v):v])]);options(state,[['',L('כל הסטטוסים','جميع الحالات')],['draft',L('טיוטה','مسودة')],['submitted',L('הוגש','تم التسليم')],['archive',L('בארכיון','في الأرشيف')]]);options(sort,[['default',L('מיון לפי פעילות','الترتيب حسب النشاط')],['recent',L('עדכון אחרון','آخر تحديث')]]);for(const [el,he,ar] of [[school,'בית ספר','المدرسة'],[group,'קבוצה','المجموعة'],[state,'סטטוס','الحالة'],[sort,'מיון','الترتيب']])el.setAttribute('aria-label',L(he,ar));};refreshFilters();
+  const refreshFilters=()=>{options(school,[['',L('כל בתי הספר','جميع المدارس')],...Array.from(new Map(data.activities.map(a=>[String(a.schoolId??a.school),arabic?schoolNameArabic(a.schoolId,a.school):a.school])).entries())]);options(group,[['',L('כל הקבוצות','جميع المجموعات')],...Array.from(new Set(data.activities.map(a=>String(a.classGroup??'')).filter(Boolean))).map(v=>[v,arabic?classNameArabic(v):v])]);options(state,[['',L('כל הסטטוסים','جميع الحالات')],['draft',L('טיוטה','مسودة')],['submitted',L('הוגש','تم التسليم')],['archive',L('בארכיון','في الأرشيف')],...(data.admin?[['deleted',L('נמחק','محذوف')]]:[])]);options(sort,[['default',L('מיון לפי פעילות','الترتيب حسب النشاط')],['recent',L('עדכון אחרון','آخر تحديث')]]);for(const [el,he,ar] of [[school,'בית ספר','المدرسة'],[group,'קבוצה','المجموعة'],[state,'סטטוס','الحالة'],[sort,'מיון','الترتيب']])el.setAttribute('aria-label',L(he,ar));};refreshFilters();
   const results = element('div','',panel);results.className='pm-results';
   const expand=button('פתח הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=true),filters);const collapse=button('סגור הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=false),filters);
-  const refreshLabels=()=>{expand.textContent=L('פתח הכל','فتح الكل');collapse.textContent=L('סגור הכל','إغلاق الكل');const settings=root.querySelector('.pm-settings summary');if(settings)settings.textContent=L('הגדרות פעילות · לוגו בית הספר','إعدادات النشاط · شعار المدرسة');};refreshLabels();
+  const refreshLabels=()=>{expand.textContent=L('פתח הכל','فتح الكل');collapse.textContent=L('סגור הכל','إغلاق الكل');const settings=root.querySelector('.pm-settings summary');if(settings)settings.textContent=L('לוגואים','الشعارات');};refreshLabels();
   search.value = previous?.query ?? '';
   function render(expanded = null) {
     results.replaceChildren();
@@ -417,13 +443,13 @@ function renderManagement(data, previous = null) {
     const ordered = [...data.activities].sort((a,b)=>sort.value==='recent'?latest(b)-latest(a):Number(count(b)>0)-Number(count(a)>0));
     for (const activity of ordered) {
       if(school.value&&String(activity.schoolId??activity.school)!==school.value||group.value&&String(activity.classGroup??'')!==group.value)continue;
-      const matching = activity.posters.filter(p=>!p.deleted).filter(p=>!state.value||(p.archived?'archive':p.submittedAt?'submitted':'draft')===state.value).filter((poster) =>
+      const matching = activity.posters.filter(p => matchesPosterStatus(p, state.value, data.admin)).filter((poster) =>
         [poster.title, poster.participants, poster.code].some((value) => String(value ?? '').toLocaleLowerCase().includes(query)));
       if ((query||state.value) && !matching.length) continue;
       if(sort.value==='recent')matching.sort((a,b)=>(Date.parse(b.updatedAt)||0)-(Date.parse(a.updatedAt)||0));
       const row = element('details', '', results);
       row.className='pm-activity';row.dataset.activityId = activity.id;
-      row.open = expanded ? expanded.has(activity.id) : Boolean(query||state.value||school.value||group.value);
+      row.open = expanded ? expanded.has(activity.id) : data.activities.length === 1 || Boolean(query||state.value||school.value||group.value);
       row.classList.toggle('no-posters', count(activity)===0);
       const summary=element('summary','',row);const heading=element('span','',summary);heading.className='pm-heading';element('strong',(arabic?schoolNameArabic(activity.schoolId,activity.school):activity.school)||activity.id,heading);element('small',[arabic?classNameArabic(activity.grade??''):activity.grade,arabic?classNameArabic(activity.classGroup??''):activity.classGroup,t('טכנולוגיות החלל')].filter(Boolean).join(' · '),heading);element('span',String(matching.length)+' '+t('פוסטרים'),summary).className='pm-count';
       if(!count(activity))element('span',arabic?'لم يبدأ بعد':'טרם התחילו',summary).className='empty-poster-status';
@@ -443,16 +469,19 @@ function renderManagement(data, previous = null) {
         }
       }, idLine);
       copy.setAttribute('aria-label', t('העתקת מזהה פעילות'));
+      if (data.code && state.value !== 'deleted') entry.create(row, activity.id);
       for (const poster of matching) {
         const card = element('article', '', row);
-        card.className='pm-card';const top=element('div','',card);top.className='pm-card-top';element('h2',poster.title||t('פוסטר ללא שם'),top);const badge=element('span',t(poster.archived?'בארכיון':poster.submittedAt?'הוגש':'טיוטה'),top);badge.className='pm-status '+(poster.archived?'archive':poster.submittedAt?'submitted':'draft');const code=button('העתקת קוד',()=>copyCode(poster.code),top);code.textContent=String(poster.code??'')+' ⧉';code.className='pm-code';code.setAttribute('aria-label',t('העתקת קוד'));const meta=element('p',[poster.participants,new Date(poster.updatedAt).toLocaleString(arabic?'ar':'he-IL')].filter(Boolean).join(' · '),card);meta.className='pm-meta';const bar=element('div','',card);bar.className='pm-button-row';
+        card.className='pm-card';const top=element('div','',card);top.className='pm-card-top';element('h2',poster.title||t('פוסטר ללא שם'),top);const badge=element('span',t(poster.deleted?'נמחק':poster.archived?'בארכיון':poster.submittedAt?'הוגש':'טיוטה'),top);badge.className='pm-status '+(poster.archived?'archive':poster.submittedAt?'submitted':'draft');const code=button('העתקת קוד',()=>copyCode(poster.code),top);code.textContent=String(poster.code??'')+' ⧉';code.className='pm-code';code.setAttribute('aria-label',t('העתקת קוד'));const meta=element('p',[poster.participants,new Date(poster.updatedAt).toLocaleString(arabic?'ar':'he-IL')].filter(Boolean).join(' · '),card);meta.className='pm-meta';const bar=element('div','',card);bar.className='pm-button-row';
         if (!poster.deleted) {
           button('צפייה', () => openFromManagement(poster.id, 'view').catch(showError), bar,true);
           if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit').catch(showError), bar);
           button('PDF', () => openFromManagement(poster.id, 'pdf').catch(showError), bar);
+          if (!poster.archived) entry.share(card, bar, poster.id);
+
+
         }
-        const actions = [...(!poster.archived ? [['rotate', 'החלפת קוד']] : []),
-            ...(data.admin ? [poster.archived ? ['unarchive', 'הוצאה מהארכיון'] : ['archive', 'ארכוב']] : []), ['delete', 'מחיקה']];
+        const actions = posterActions(poster, data.admin);
         const menu=element('details','',bar);menu.className='pm-menu';const trigger=element('summary','⋯',menu);trigger.setAttribute('aria-label',L('פעולות נוספות','إجراءات إضافية'));const menuBody=element('div','',menu);menuBody.className='pm-menu-body';
         for (const [action, label] of actions) {
           button(label, async (event) => {
@@ -465,7 +494,7 @@ function renderManagement(data, previous = null) {
               // screen, filters, open activities and scroll position intact.
               const index = activity.posters.findIndex(item => item.id === poster.id);
               if (index !== -1) {
-                if (action==='delete' || updated.deleted) activity.posters.splice(index, 1);
+                if (!data.admin && (action==='delete' || updated.deleted)) activity.posters.splice(index, 1);
                 else activity.posters[index] = { ...activity.posters[index], ...updated };
               }
               const expanded = new Set(Array.from(results.querySelectorAll('.pm-activity[open]'), item => item.dataset.activityId));
@@ -494,8 +523,11 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   let logoGeneration=0;
   async function updateSchoolLogo(current=poster) {
     const generation=++logoGeneration;
-    const source=current.schoolLogo && current.schoolId
-      ? await schoolLogoMedia(current.schoolId,access,poster.id).download(current.schoolLogo) : null;
+    const shared = current.schoolId ? await sharedPosterLogo(poster.id, access).catch(() => null) : null;
+    const hash = shared?.shared ? shared.logo : current.schoolLogo;
+    const source = hash && current.schoolId
+      ? await schoolLogoMedia(current.schoolId, access, poster.id, Boolean(shared?.shared)).download(hash)
+      : null;
     if(generation===logoGeneration) await editor.schoolLogo(source);
   }
   window.refreshSchoolLogo=async()=>updateSchoolLogo(await posterRequest('load',{id:poster.id},access));
@@ -505,16 +537,23 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   };
   const media = createPosterMedia(poster.id, access);
   const cloudDraft = await decodePosterState(poster.state, media);
-  const backup = readOnly ? null : await drafts.read(poster.id).catch(() => null);
+  if (!temporaryDrafts.has(access)) temporaryDrafts.set(access, new Map());
+  const localDrafts = temporaryDrafts.get(access);
+  const durable = readOnly || poster.archived ? null
+    : await recoveryKey(poster.id, access)
+      .then(key => drafts.recovery('spacetech', poster.id, key)).catch(() => null);
+  const backup = readOnly || poster.archived ? null : localDrafts.get(poster.id)
+    ?? await durable?.read().catch(() => null)
+    ?? await drafts.read(poster.id).catch(() => null);
   let draft = cloudDraft;
   let pendingBackup = false;
   if (!useCloud && backup?.pending) {
     if (backup.revision === poster.revision) {
-      pendingBackup = confirm(t('יש שינויים מקומיים שטרם נשמרו בענן. לשחזר אותם?'));
+      pendingBackup = true;
       if (pendingBackup) draft = backup.draft;
     } else {
       alert(t('גרסת הענן השתנתה. הטיוטה המקומית נשמרה בנפרד.'));
-      await drafts.write(poster.id + ':conflict', backup);
+      localDrafts.set(poster.id + ':conflict', backup);
     }
   }
   const savedLanguage=draft.language;
@@ -545,8 +584,8 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       await editor.flush();
       await saveQueue;
       await localQueue;
-      const local = await drafts.read(poster.id);
-      if (local?.pending) await drafts.write(poster.id + ':conflict', local);
+      const local = localDrafts.get(poster.id);
+      if (local?.pending) localDrafts.set(poster.id + ':conflict', local);
       const current = await posterRequest('load', { id: poster.id }, access);
       await openPoster(current, access, back, readOnly, true);
     } catch (error) {
@@ -558,13 +597,13 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     }
   }, toolbar);
   reconcile.hidden = true;
-  const preserved = readOnly ? null : await drafts.read(poster.id + ':conflict').catch(() => null);
+  const preserved = readOnly || poster.archived ? null : localDrafts.get(poster.id + ':conflict') ?? await drafts.read(poster.id + ':conflict').catch(() => null);
   if (preserved?.draft) {
     button('צפייה בטיוטה המקומית', async () => {
       await editor.flush();
       await saveQueue;
       if (editor.hasUnsavedChanges() && !confirm(t('לעבור לתצוגת הטיוטה המקומית?'))) return;
-      const current = await drafts.read(poster.id + ':conflict').catch(() => null);
+      const current = localDrafts.get(poster.id + ':conflict') ?? await drafts.read(poster.id + ':conflict').catch(() => null);
       if (!current?.draft) return;
       toolbar.replaceChildren();
       element('strong', t('טיוטה מקומית – תצוגה בלבד'), toolbar);
@@ -585,20 +624,25 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   let localQueue = Promise.resolve();
   let latest = 0;
   function writeLocal(record) {
-    const operation = localQueue.then(() => drafts.write(poster.id, record));
+    const operation = localQueue.then(async () => {
+      localDrafts.set(poster.id, record);
+      if (record.pending) await durable?.write(record);
+      else await durable?.remove(record.id);
+    });
     localQueue = operation.catch(() => {});
     return operation;
   }
   let revision = poster.revision;
   function save(snapshot) {
+    pendingSaves++;
     const sequence = ++latest;
-    const local = { revision, draft: snapshot, pending: true };
+    const local = { id: crypto.randomUUID(), revision, draft: snapshot, pending: true };
     // Keep the offline snapshot current while an older request is still in flight.
     const backup = writeLocal(local).then(() => true, () => false);
     const operation = saveQueue.then(async () => {
       if(!conflicted)setIndicator('שומר...');
       retry.hidden = true;
-      const backedUp = await backup;
+      const backedUp = await backup && Boolean(durable);
       if (sequence === latest && local.revision !== revision) {
         local.revision = revision;
         await writeLocal(local).catch(() => {});
@@ -610,7 +654,12 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
         revision = saved.revision;
         if (sequence === latest) {
-          await writeLocal({ revision, draft: snapshot, pending: false }).catch(() => {});
+          await writeLocal({ id:local.id, revision, draft:snapshot, pending:false }).catch(() => {});
+          if (pendingBackup) {
+            if (backup.storageId) await durable?.remove(backup.id, backup.storageId).catch(() => {});
+            else await drafts.remove(poster.id).catch(() => {});
+            pendingBackup = false;
+          }
           if (!editor.hasUnsavedChanges()) setIndicator('נשמר');
         }
       } catch (error) {
@@ -625,8 +674,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         throw error;
       }
     });
-    saveQueue = operation.catch(() => {});
-    return operation;
+    const tracked = operation.finally(() => { pendingSaves--; });
+    saveQueue = tracked.catch(() => {});
+    return tracked;
   }
 
   button('חזרה', async (event) => {
@@ -664,7 +714,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       message.textContent=t('הפוסטר נשמר ונשלח בהצלחה למערכת הניהול.');
       setIndicator('נשמר ונשלח');
     } catch(error) {
-      message.textContent=t(error.message==='unsaved'?'לא ניתן לשלוח לפני השלמת השמירה. הנתונים נשמרו בטיוטה.':(messages[error.message]??'השליחה נכשלה. הנתונים נשמרו, נסו שוב.'));
+      message.textContent = error.message === 'unsaved'
+        ? t('השמירה נכשלה – נסו שוב')
+        : t(messages[error.message] ?? messages.network);
     } finally {submitting=false;panel.inert=art.inert=false;document.getElementById('toolbar').inert=false;languageControl.disabled=false;submit.disabled=false;}
   };
   await editor.open({ id: poster.id, draft, save, defaults:access.bearer?null:defaults, readOnly: readOnly || poster.archived });
@@ -718,20 +770,28 @@ function renderSchoolLogos(schools,parent=root) {
   element('h2',t('לוגו בית הספר'),section);
   const label=element('label',t('בחירת בית הספר'),section);
   const select=element('select','',label);
-  for(const school of schools)element('option',arabic?schoolNameArabic(school.id,school.name):school.name,select).value=school.id;
-  accessChoicesRefresh=()=>{for(const option of select.options){const school=schools.find(s=>s.id===option.value);option.textContent=arabic?schoolNameArabic(school.id,school.name):school.name}};
+  accessChoicesRefresh = schoolLogoSearch(section, label, select, schools, {
+    isArabic: () => arabic,
+    displayName: school => arabic ? schoolNameArabic(school.id, school.name) : school.name,
+  });
   const preview=element('img','',section);preview.alt=t('תצוגה מקדימה של הלוגו');preview.hidden=true;
   const fileLabel=element('label',t('העלאת לוגו'),section);
   const input=element('input','',fileLabel);input.type='file';input.accept='image/png,image/jpeg,image/webp,image/gif,image/avif';
   const info=element('p','',section);info.setAttribute('role','status');
   let pending=null,generation=0;
   const media=new Map();
-  const schoolMedia=id=>{if(!media.has(id))media.set(id,schoolLogoMedia(id,staff));return media.get(id)};
+  const schoolMedia = (id, shared) => {
+    const key = id + ':' + shared;
+    if (!media.has(key)) media.set(key,schoolLogoMedia(id,staff,null,shared));
+    return media.get(key);
+  };
   async function show(){
     const token=++generation;pending=null;input.value='';preview.hidden=true;preview.removeAttribute('src');info.textContent='';
     const school=schools.find(s=>s.id===select.value);saveButton.disabled=true;
+    input.disabled = !school;
     removeButton.disabled=!school?.logo;
-    try {if(school?.logo){const source=await schoolMedia(school.id).download(school.logo);if(token===generation){preview.src=source;preview.hidden=false;}}}
+    if (school && !school.logo) info.textContent = arabic ? 'لا يوجد شعار لهذه المدرسة' : 'טרם הועלה לוגו לבית הספר';
+    try {if(school?.logo){const source=await schoolMedia(school.id,Boolean(school.shared)).download(school.logo);if(token===generation){preview.src=source;preview.hidden=false;}}}
     catch(error){if(token===generation)info.textContent=t(messages[error.message]??messages.network);}
   }
   input.addEventListener('change',async()=>{
@@ -751,10 +811,10 @@ function renderSchoolLogos(schools,parent=root) {
     info.textContent=t('שומר...');
     try{
       if(remove){await schoolLogoRequest('remove',{schoolId:school.id},staff);school.logo=null;}
-      else {const hash=await schoolMedia(school.id).upload(source);await schoolLogoRequest('set',{schoolId:school.id,hash},staff);school.logo=hash;}
+      else {const hash=await schoolMedia(school.id,true).upload(source);await schoolLogoRequest('set',{schoolId:school.id,hash},staff);school.logo=hash;school.shared=true;}
       await show();info.textContent=t('הלוגו עודכן בכל הפוסטרים של בית הספר.');
     }catch(error){info.textContent=t(messages[error.message]??messages.network);saveButton.disabled=!pending;removeButton.disabled=!school.logo;}
-    finally{select.disabled=input.disabled=false;}
+    finally{select.disabled=false;input.disabled=!select.value;}
   }
   const actions = element('div', '', section);
   actions.className = 'pm-button-row';

@@ -286,11 +286,11 @@ a.module-action:hover{background:#dceefa;filter:none}
     <h2 id="module-panel-title" class="module-panel-title"></h2>
     <div id="module-row" class="module-row"></div>
   </section></div>
-  <section id="management-panel" hidden><h1 id="management-heading">ניהול הפוסטרים שלי</h1><p id="management-status" role="status"></p><div id="management-courses"></div><div id="management-archive"></div><div class="management-actions"><button id="activity-archive-toggle" type="button" class="secondary" hidden>ארכיון שנמחקו</button><button id="management-back" type="button" class="secondary">חזרה לקורסים</button><button id="management-exit" type="button" class="secondary">יציאה</button></div></section>
+  <section id="management-panel" hidden><h1 id="management-heading">ניהול הפוסטרים שלי</h1><p id="management-status" role="status"></p><div id="management-courses"></div><div id="management-archive"></div><div id="management-logos" hidden></div><div class="management-actions"><button id="management-logo-toggle" type="button" class="secondary" hidden>לוגואים</button><button id="activity-archive-toggle" type="button" class="secondary" hidden>ארכיון שנמחקו</button><button id="management-back" type="button" class="secondary">חזרה לקורסים</button><button id="management-exit" type="button" class="secondary">יציאה</button></div></section>
 </main>
 <script type="module">
   import { appBasePath } from './core/base-path.js';
-  import { mountManagementHome } from './core/cloud/management-home.js?v=33';
+  import { mountManagementHome } from './core/cloud/management-home.js?v=36';
 
   const PROGRAM_ORDER = [
     'spacetech',

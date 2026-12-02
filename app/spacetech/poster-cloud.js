@@ -10,7 +10,7 @@ function hex(bytes) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function jsonRequest(path, body, bearer) {
+async function jsonRequest(path, body, bearer, timeout = 20000) {
   const response = await fetch(project + path, {
     method: 'POST',
     headers: {
@@ -20,11 +20,12 @@ async function jsonRequest(path, body, bearer) {
     },
     body: JSON.stringify(body),
     cache: 'no-store',
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(timeout),
   });
   if (!response.ok) {
     throw new Error(response.status === 401 ? 'denied' : 'network');
   }
+  if (response.status === 204) return null;
   const result = await response.json();
   if (result?.error) throw new Error(result.error);
   return result;
@@ -47,18 +48,33 @@ export async function verifyPosterStaff(token) {
 }
 
 export function posterRequest(action, params = {}, access = {}) {
-  return jsonRequest('/rest/v1/rpc/spacetech_poster', {
+  const endpoint = ['staff_create','entry_link','resume_short'].includes(action)
+    ? 'spacetech_group_entry' : 'spacetech_poster';
+  return jsonRequest('/rest/v1/rpc/' + endpoint, {
     p_action: action,
     p: { ...params, ...(access.session ? { session: access.session } : {}) },
   }, access.bearer);
 }
 
-export function createPosterMedia(id, access, schoolId = null) {
+export function endPosterSession(posterId, session) {
+  return jsonRequest('/rest/v1/rpc/central_poster_end_session', {
+    program_slug:'spacetech', poster_id:posterId, session_token:session,
+  });
+}
+
+export async function recoveryKey(id, access) {
+  const result = await jsonRequest('/rest/v1/rpc/spacetech_poster_recovery', {
+    p: {id, ...(access.session ? {session:access.session} : {})},
+  }, access.bearer);
+  return result.recoveryKey;
+}
+
+export function createPosterMedia(id, access, schoolId = null, shared = false, scope = 'spacetech') {
   const pending = new Map();
   const downloaded = new Map();
   function request(image, body) {
-    const url = new URL(project + '/functions/v1/poster-media');
-    url.search = new URLSearchParams({ ...(id ? {id} : {}), image, ...(schoolId ? {schoolId:String(schoolId)} : {}) });
+    const url = new URL(project + (shared ? '/functions/v1/central-poster-media' : '/functions/v1/poster-media'));
+    url.search = new URLSearchParams({ ...(shared ? {program:scope,shared:'1'} : {}), ...(id ? {id} : {}), image, ...(schoolId ? {schoolId:String(schoolId)} : {}) });
     return fetch(url, {
       method: body ? 'PUT' : 'GET',
       headers: {
@@ -123,9 +139,17 @@ export async function decodePosterState(state, media) {
   return { ...state, images, design };
 }
 
-export async function schoolLogoRequest(action, params, access) {
-  return jsonRequest('/rest/v1/rpc/spacetech_school_logo', {p_action:action,p:params}, access?.bearer);
+export async function schoolLogoRequest(action, params, access, shared = true, scope = 'spacetech', timeout) {
+  return jsonRequest('/rest/v1/rpc/' + (shared ? 'poster_shared_school_logo' : 'spacetech_school_logo'),
+    {p_action:action,p:{...params, program:scope}}, access?.bearer, timeout);
 }
-export function schoolLogoMedia(schoolId, access, posterId = null) {
-  return createPosterMedia(posterId, access, schoolId);
+
+export function sharedPosterLogo(id, access) {
+  return jsonRequest('/rest/v1/rpc/poster_shared_school_logo', {
+    p_action:'poster_logo', p:{program:'spacetech', id, session:access?.session},
+  }, access?.bearer, 4500);
+}
+
+export function schoolLogoMedia(schoolId, access, posterId = null, shared = false, scope = 'spacetech') {
+  return createPosterMedia(posterId, access, schoolId, shared, scope);
 }

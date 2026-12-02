@@ -95,7 +95,7 @@ function fitPrintAnswers(changedStyles) {
   return true;
 }
 
-function printProfessionalPoster({program, school, group, label}) {
+function printProfessionalPoster({program, school, label}) {
   const page = document.documentElement;
   if (page.classList.contains('poster-professional')) return;
   const title = document.title;
@@ -104,7 +104,7 @@ function printProfessionalPoster({program, school, group, label}) {
   styles.textContent = professionalStyles;
   const safeName = text => String(text || '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim().slice(0, 70);
   const schoolName = school || document.getElementById('poster-school')?.value;
-  const groupName = group || document.getElementById('poster-project')?.value;
+  const groupName = document.getElementById('poster-project')?.value;
   document.title = [
     program, schoolName || label('בית ספר ללא שם', 'مدرسة بلا اسم'),
     groupName || label('קבוצה ללא שם', 'مجموعة بلا اسم'), '50x70 cm',

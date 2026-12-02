@@ -68,6 +68,8 @@ def fill_and_print(page, base, program, name, language, photo, logo, output):
         }
         await posterEditor.open({id:'print-fixture', readOnly:true, save:()=>true,
           draft:{values, images:{main:photo, one:photo, two:photo},
+            design: {bgId: window.posterProfile?.posterTemplate === 'artificial-intelligence' ||
+              window.posterProfile?.program === 'artificial-intelligence' ? 'ai-course' : undefined},
             participants:[ar ? 'ليان' : 'יעל', ar ? 'آدم' : 'אדם']}});
         await posterEditor.schoolLogo(logo);
         await document.getElementById('img-main').decode();

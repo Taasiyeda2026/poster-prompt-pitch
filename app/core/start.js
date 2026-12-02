@@ -201,7 +201,7 @@ async function start() {
   }
   mountModuleLinks(program, profile);
   await loadScript('core/drafts.js');
-  await loadScript('core/editor.js');
+  await loadScript('core/editor.js?v=20261202-save-queue-v1');
 
   const params = new URLSearchParams(location.search);
   if (params.get('mode') === 'cloud') {
@@ -227,7 +227,7 @@ async function start() {
       element('p', { id: 'poster-access-status', role: 'status' }),
     );
     document.head.append(element('link', { rel: 'stylesheet', href: 'core/cloud/access.css' }));
-    await import('./cloud/access.js');
+    await import('./cloud/access.js?v=20261202-save-queue-v1');
   } else {
     await startLocal(program);
   }

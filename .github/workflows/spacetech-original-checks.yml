@@ -54,6 +54,7 @@ jobs:
           python app/tests/pages_static_smoke.py
           python app/tests/spacetech_original_browser.py
           python app/tests/spacetech_group_browser.py
+          python app/tests/spacetech_save_queue_browser.py
           python app/tests/premium_shared_browser.py
           python app/tests/rokhim_shared_browser.py
           python app/tests/biomimicry_shared_browser.py

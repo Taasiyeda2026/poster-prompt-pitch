@@ -6,6 +6,7 @@ let cloudEditor = null;
 let autosaveTimer = null;
 let restoringDraft = true;
 let draftDirty = false;
+let saveGeneration = 0;
 let printTitleBackup = '';
 let localWrite = Promise.resolve();
 
@@ -143,22 +144,24 @@ function queueLocalWrite(operation) {
 function collectDraft(){const values={};if(typeof FILL_FIELDS!=='undefined')FILL_FIELDS.forEach(f=>{const el=G(f.id);if(el)values[f.id]=el.value||''});if(G('poster-students'))values['poster-students']=G('poster-students').value||'';const logoHeader=logoHeaderSettings();return{version:1,savedAt:Date.now(),language:BG_ARABIC()?'ar':'he',values,participants:qs('.prow input').map(input=>input.value),design:{bgColor:G('bg-color')?.value||'#071325',borderColor:G('border-color')?.value||'#58e7ff',projectColor:G('project-color')?.value||'#eefbff',descriptionColor:G('description-color')?.value||'#d7ebff',qColor:G('q-color')?.value||'#eefbff',tColor:G('t-color')?.value||'#e6f6ff',sloganColor:G('slogan-color')?.value||'#ffffff',arrowColor:G('arrow-color')?.value||'#58e7ff',opacity:String(boxOpacityActual()),sizes:{...SZ},glow:{...glowState},logoHeader:{show:logoHeader.show,ornament:logoHeader.ornament,fill:logoHeader.fill,stroke:logoHeader.stroke,opacity:logoHeader.opacity,strokeManual:logoHeaderStrokeManual},bgId:selectedBackgroundId,bgVersion:selectedBackgroundVersion},images:{main:G('img-main')?.getAttribute('src')||'',one:G('img-1')?.getAttribute('src')||'',two:G('img-2')?.getAttribute('src')||'',}}}
 async function saveDraft() {
   clearTimeout(autosaveTimer);
-  if (restoringDraft || !draftDirty) return;
-  if (cloudEditor?.readOnly) return;
-  const draft = collectDraft();
   const active = cloudEditor;
+  if (restoringDraft || active?.readOnly) return;
+  if (!draftDirty) return active?.pendingSave;
+
+  const draft = collectDraft();
+  const generation = ++saveGeneration;
+  const id = localPosterId;
   draftDirty = false;
-  try {
-    if (active) {
-      await active.save(draft);
-    } else {
-      const id = localPosterId;
-      await queueLocalWrite(() => posterDrafts.write(id, draft));
-    }
-  } catch (error) {
-    if (cloudEditor === active) draftDirty = true;
-    if (!cloudEditor) console.warn('Poster autosave failed', error);
-  }
+  const pending = Promise.resolve().then(() => active
+    ? active.save(draft)
+    : queueLocalWrite(() => posterDrafts.write(id, draft))
+  ).catch((error) => {
+    // Only the current save can make the current editor dirty again.
+    if (cloudEditor === active && id === localPosterId && generation === saveGeneration) draftDirty = true;
+    if (!active) console.warn('Poster autosave failed', error);
+  });
+  if (active) active.pendingSave = pending;
+  return pending;
 }
 
 function scheduleAutosave() {
@@ -616,6 +619,7 @@ window.posterEditor = {
     identityDefaults=defaults;
     clearTimeout(autosaveTimer);
     draftDirty = false;
+    saveGeneration++;
     localPosterId = id;
     cloudEditor = save ? { save, readOnly } : null;
     const elements = [G('toolbar'), G('sp'), G('wrap')];

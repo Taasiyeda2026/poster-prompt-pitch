@@ -659,12 +659,14 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     const sequence = ++latest;
     const local = { id: crypto.randomUUID(), revision, draft: snapshot, pending: true };
     // Keep the offline snapshot current while an older request is still in flight.
-    const backup = writeLocal(local).then(() => true, () => false);
+    const localWriteSucceeded = writeLocal(local).then(() => true, () => false);
     const operation = saveQueue.then(async () => {
+      // Keep the local snapshot, but send only the newest queued edit.
+      if (sequence !== latest) return;
       if (leaving) return;
       if(!conflicted)setIndicator('שומר...');
       retry.hidden = true;
-      const backedUp = await backup && Boolean(durable);
+      const backedUp = await localWriteSucceeded && Boolean(durable);
       if (sequence === latest && local.revision !== revision) {
         local.revision = revision;
         await writeLocal(local).catch(() => {});
@@ -672,7 +674,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       try {
         if (conflicted) throw new Error('conflict');
         const state = await encodePosterState({ ...snapshot, modules: modulesBag }, media);
-        if (leaving) return;
+        if (leaving || sequence !== latest) return;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
         revision = saved.revision;
         if (sequence === latest) {

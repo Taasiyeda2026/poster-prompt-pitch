@@ -76,8 +76,8 @@ def main():
             expect(page.locator('#management-toggle')).to_have_text('الإدارة')
             page.locator('[data-lang=he]').click()
             expect(page.locator('#management-toggle')).to_have_text('ניהול')
-            # Incomplete programs must not expose deep links.
-            for program in ['biomimicry-elementary','biomimicry-middle']:
+            # Poster-only programs expose just one cloud entry.
+            for program in ['biomimicry-elementary','biomimicry-middle','artificial-intelligence']:
                 page.locator(f'.program-card[data-program="{program}"]').click()
                 links = page.locator('#module-row a.deep-link')
                 expect(links).to_have_count(1)

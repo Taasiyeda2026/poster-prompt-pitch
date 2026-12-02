@@ -93,15 +93,33 @@ def main():
                        data=png if method=='PUT' else None, expected=expected,
                        headers={'x-poster-session':session} if session else None)
     exec_sql("""insert into public.activities(row_id,emp_id,school,grade,class_group,gefen_number,activity_season,school_id)
-      values ('qa-ro','101','Fixture','4','R','46091','school_2027',1),('qa-be','101','Fixture','4','E','6089','school_2027',1),('qa-bm','101','Fixture','7','M','53828','school_2027',1)
+      values ('qa-ro','101','Fixture','4','R','46091','school_2027',1),('qa-be','101','Fixture','4','E','6089','school_2027',1),('qa-bm','101','Fixture','7','M','53828','school_2027',1),
+             ('qa-ai','101','Fixture','7','AI','9545','school_2027',1),
+             ('qa-ai-previous','101','Fixture','7','Old','9545','school_2026',1)
       on conflict(row_id) do nothing;
+      update public.activities set activity_manager=(select activity_manager from public.activities where row_id='premium-960')
+      where row_id='qa-ai';
       update central_poster_private.program_rollout set cloud_enabled=true, modules=jsonb_set(modules,'{poster}','true') where program in ('rokhim-olam','biomimicry-elementary','biomimicry-middle');""")
-    for program, activity in (('spacetech','space'),('premium','premium-960'),('rokhim-olam','qa-ro'),('biomimicry-elementary','qa-be'),('biomimicry-middle','qa-bm')):
+    for program, activity in (('spacetech','space'),('premium','premium-960'),('rokhim-olam','qa-ro'),('biomimicry-elementary','qa-be'),('biomimicry-middle','qa-bm'),('artificial-intelligence','qa-ai')):
         code = rpc('manage',program,instructor)['code']
         ticket, session = secrets.token_hex(32), secrets.token_hex(32)
-        assert activity in [a['id'] for a in rpc('activities',program,code=code,ticket=ticket)['activities']]
+        listed = [a['id'] for a in rpc('activities',program,code=code,ticket=ticket)['activities']]
+        assert activity in listed
+        if program == 'artificial-intelligence':
+            assert listed == ['qa-ai']
+            assert [a['id'] for a in rpc('manage', program, manager)['activities']] == ['qa-ai']
+            assert [a['id'] for a in rpc('manage', program, admin)['activities']] == ['qa-ai']
         poster = rpc('create',program,activityId=activity,ticket=ticket,session=session,requestId=str(uuid.uuid4()),participants=[])
         pid = poster['id']
+        if program == 'artificial-intelligence':
+            fresh_ticket = secrets.token_hex(32)
+            staff_created = rpc('staff_create', program, instructor, activityId=activity, ticket=fresh_ticket,
+                                session=secrets.token_hex(32), requestId=str(uuid.uuid4()), participants=[])
+            assert staff_created.get('id'), staff_created.get('error')
+            entry = rpc('entry_link', program, instructor, id=pid)
+            assert len(entry['pin']) == 4 and entry['pin'].isdecimal()
+            assert rpc('resume_short', program, id=pid, code=entry['pin'], entryKey=entry['entryKey'],
+                       session=secrets.token_hex(32))['id'] == pid
         other = 'premium' if program=='spacetech' else 'spacetech'
         assert rpc('load',other,id=pid,session=session)['error']=='denied'
         media(program,'PUT',poster=pid,session=session,expected=204)

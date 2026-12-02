@@ -20,17 +20,407 @@
       }
     }
   },
-  "status": "awaiting-source-content",
-  "questions": [],
+  "status": "approved-poster-content",
+  "questions": [
+    {
+      "id": "poster-project",
+      "label": {
+        "he": "מה שם המיזם שלנו?",
+        "ar": "ما اسم مشروعنا؟"
+      },
+      "kind": "text",
+      "maxLength": 40,
+      "bindTo": "poster-project",
+      "accessibleLabel": "מה שם המיזם שלנו?",
+      "placeholder": ""
+    },
+    {
+      "id": "short-desc",
+      "label": {
+        "he": "מה המיזם שלנו עושה?",
+        "ar": "ماذا يفعل مشروعنا؟"
+      },
+      "kind": "text",
+      "maxLength": 65,
+      "bindTo": "short-desc",
+      "accessibleLabel": "מה המיזם שלנו עושה?",
+      "placeholder": ""
+    },
+    {
+      "id": "problem",
+      "label": {
+        "he": "איזו בעיה בחרנו לפתור?",
+        "ar": "ما المشكلة التي اخترنا حلها؟"
+      },
+      "kind": "multiline",
+      "maxLength": 150,
+      "bindTo": "c-problem",
+      "accessibleLabel": "איזו בעיה בחרנו לפתור?",
+      "placeholder": ""
+    },
+    {
+      "id": "solution",
+      "label": {
+        "he": "מהו הפתרון שפיתחנו באמצעות AI?",
+        "ar": "ما الحل الذي طورناه باستخدام الذكاء الاصطناعي؟"
+      },
+      "kind": "multiline",
+      "maxLength": 150,
+      "bindTo": "c-solution",
+      "accessibleLabel": "מהו הפתרון שפיתחנו באמצעות AI?",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-1",
+      "label": {
+        "he": "באילו כלי AI השתמשנו? – כלי 1",
+        "ar": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 1"
+      },
+      "kind": "text",
+      "maxLength": 20,
+      "bindTo": "c-tools",
+      "accessibleLabel": "באילו כלי AI השתמשנו? – כלי 1",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-2",
+      "label": {
+        "he": "באילו כלי AI השתמשנו? – כלי 2",
+        "ar": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 2"
+      },
+      "kind": "text",
+      "maxLength": 20,
+      "bindTo": "c-tools",
+      "accessibleLabel": "באילו כלי AI השתמשנו? – כלי 2",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-3",
+      "label": {
+        "he": "באילו כלי AI השתמשנו? – כלי 3",
+        "ar": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 3"
+      },
+      "kind": "text",
+      "maxLength": 20,
+      "bindTo": "c-tools",
+      "accessibleLabel": "באילו כלי AI השתמשנו? – כלי 3",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-4",
+      "label": {
+        "he": "באילו כלי AI השתמשנו? – כלי 4",
+        "ar": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 4"
+      },
+      "kind": "text",
+      "maxLength": 20,
+      "bindTo": "c-tools",
+      "accessibleLabel": "באילו כלי AI השתמשנו? – כלי 4",
+      "placeholder": ""
+    },
+    {
+      "id": "research-question",
+      "label": {
+        "he": "מהי שאלת החקר שלנו?",
+        "ar": "ما سؤال البحث لدينا؟"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-research",
+      "accessibleLabel": "מהי שאלת החקר שלנו?",
+      "placeholder": "כיצד ניתן להשתמש בבינה מלאכותית כדי...",
+      "hint": "כיצד ניתן להשתמש בבינה מלאכותית כדי..."
+    },
+    {
+      "id": "prototype",
+      "label": {
+        "he": "מהו האב-טיפוס או התוצר שפיתחנו?",
+        "ar": "ما النموذج الأولي أو المنتج الذي طورناه؟"
+      },
+      "kind": "multiline",
+      "maxLength": 75,
+      "bindTo": "c-prototype",
+      "accessibleLabel": "מהו האב-טיפוס או התוצר שפיתחנו?",
+      "placeholder": ""
+    },
+    {
+      "id": "ethical-dilemma",
+      "label": {
+        "he": "מהי הדילמה האתית שזיהינו?",
+        "ar": "ما المعضلة الأخلاقية التي حددناها؟"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-ethics",
+      "accessibleLabel": "מהי הדילמה האתית שזיהינו?",
+      "placeholder": ""
+    },
+    {
+      "id": "ethical-response",
+      "label": {
+        "he": "כיצד התמודדנו עם הדילמה האתית?",
+        "ar": "كيف تعاملنا مع المعضلة الأخلاقية؟"
+      },
+      "kind": "multiline",
+      "maxLength": 60,
+      "bindTo": "c-ethics",
+      "accessibleLabel": "כיצד התמודדנו עם הדילמה האתית?",
+      "placeholder": ""
+    },
+    {
+      "id": "learning",
+      "label": {
+        "he": "מה למדנו במהלך הפרויקט?",
+        "ar": "ماذا تعلمنا خلال المشروع؟"
+      },
+      "kind": "multiline",
+      "maxLength": 90,
+      "bindTo": "c-learning",
+      "accessibleLabel": "מה למדנו במהלך הפרויקט?",
+      "placeholder": ""
+    },
+    {
+      "id": "slogan",
+      "label": {
+        "he": "כיצד נציג את המיזם במשפט אחד?",
+        "ar": "كيف نقدم المشروع في جملة واحدة؟"
+      },
+      "kind": "multiline",
+      "maxLength": 90,
+      "bindTo": "c-slogan",
+      "accessibleLabel": "כיצד נציג את המיזם במשפט אחד?",
+      "placeholder": ""
+    }
+  ],
   "modules": {
-    "poster": false,
+    "poster": true,
     "research": false,
     "prompt": false,
     "presentation": false,
     "pitch": false
   },
-  "gaps": [
-    "No dedicated poster/editor site or question bank for gefen 9545 (יסודות בינה מלאכותית)",
-    "No modules (research/prompt/pitch) located in audited repos"
-  ]
+  "layoutMode": "fixed",
+  "headerMode": "compact-legacy",
+  "exhibitionLayout": true,
+  "independentImages": true,
+  "uiTheme": "rokhim-light",
+  "brand": {
+    "title": "בינה מלאכותית | פוסטר חקר",
+    "subtitle": "פוסטר מיזם בבינה מלאכותית",
+    "panelTitle": "פוסטר בינה מלאכותית",
+    "logo": "spacetech/TAASIYEDA.png"
+  },
+  "studentWorkspace": {
+    "modules": [
+      "poster"
+    ],
+    "sharedGroupCode": true
+  },
+  "languageLimits": {
+    "he": {
+      "poster-project": 40,
+      "short-desc": 65
+    },
+    "ar": {
+      "poster-project": 40,
+      "short-desc": 65
+    }
+  },
+  "productTypes": [],
+  "fillGroups": {},
+  "theme": {
+    "bg-color": "#ffffff",
+    "border-color": "#a9b9dc",
+    "project-color": "#193b75",
+    "description-color": "#193b75",
+    "q-color": "#254583",
+    "t-color": "#142742",
+    "arrow-color": "#254583",
+    "secondaryBorder": "#4565a4",
+    "logo-frame-color": "#ffffff",
+    "logo-frame-stroke": "#b5c3e4",
+    "boxRgb": "255,255,255",
+    "slogan-color": "#193b75"
+  },
+  "imageLabels": [
+    "תמונת האב־טיפוס או התוצר"
+  ],
+  "answerGroups": [
+    {
+      "boxId": "c-tools",
+      "fields": [
+        "ai-tool-1",
+        "ai-tool-2",
+        "ai-tool-3",
+        "ai-tool-4"
+      ],
+      "placeholders": [
+        "כלי 1",
+        "כלי 2",
+        "כלי 3",
+        "כלי 4"
+      ],
+      "maxLength": 80
+    },
+    {
+      "boxId": "c-ethics",
+      "fields": [
+        "ethical-dilemma",
+        "ethical-response"
+      ],
+      "placeholders": [
+        "הדילמה האתית",
+        "כיצד התמודדנו"
+      ],
+      "maxLength": 120
+    }
+  ],
+  "boxes": [
+    {
+      "id": "c-problem",
+      "left": 407,
+      "top": 278,
+      "width": 357,
+      "height": 145,
+      "heading": "הבעיה"
+    },
+    {
+      "id": "c-research",
+      "left": 407,
+      "top": 435,
+      "width": 357,
+      "height": 137,
+      "heading": "שאלת החקר"
+    },
+    {
+      "id": "c-tools",
+      "left": 407,
+      "top": 584,
+      "width": 357,
+      "height": 190,
+      "heading": "כלי ה-AI שלנו"
+    },
+    {
+      "id": "c-learning",
+      "left": 407,
+      "top": 786,
+      "width": 357,
+      "height": 142,
+      "heading": "מה למדנו?"
+    },
+    {
+      "id": "c-solution",
+      "left": 30,
+      "top": 278,
+      "width": 357,
+      "height": 145,
+      "heading": "פתרון ה-AI שלנו"
+    },
+    {
+      "id": "main-image-box",
+      "left": 30,
+      "top": 435,
+      "width": 164,
+      "height": 225
+    },
+    {
+      "id": "c-prototype",
+      "left": 204,
+      "top": 435,
+      "width": 183,
+      "height": 225,
+      "heading": "האב־טיפוס או התוצר"
+    },
+    {
+      "id": "c-ethics",
+      "left": 30,
+      "top": 672,
+      "width": 357,
+      "height": 256,
+      "heading": "אתיקה ואחריות"
+    },
+    {
+      "id": "c-slogan",
+      "left": 30,
+      "top": 946,
+      "width": 734,
+      "height": 128,
+      "heading": "משפט הפיץ׳ שלנו"
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "white",
+      "version": "v1",
+      "legacyVersion": "v1",
+      "image": "assets/biomimicry/white-v1.svg",
+      "thumb": "assets/biomimicry/white-v1.svg",
+      "retired": false,
+      "versions": [
+        {
+          "version": "v1",
+          "image": "assets/biomimicry/white-v1.svg",
+          "thumb": "assets/biomimicry/white-v1.svg"
+        }
+      ],
+      "label": {
+        "he": "לבן",
+        "ar": "أبيض"
+      }
+    },
+    {
+      "id": "ai-course",
+      "version": "v1",
+      "legacyVersion": "v1",
+      "image": "assets/backgrounds/artificial-intelligence-bg.webp",
+      "thumb": "assets/backgrounds/artificial-intelligence-bg.webp",
+      "retired": false,
+      "versions": [
+        {
+          "version": "v1",
+          "image": "assets/backgrounds/artificial-intelligence-bg.webp",
+          "thumb": "assets/backgrounds/artificial-intelligence-bg.webp"
+        }
+      ],
+      "label": {
+        "he": "רקע בינה מלאכותית",
+        "ar": "خلفية الذكاء الاصطناعي"
+      }
+    }
+  ],
+  "translations": {
+    "מה שם המיזם שלנו?": "ما اسم مشروعنا؟",
+    "מה המיזם שלנו עושה?": "ماذا يفعل مشروعنا؟",
+    "איזו בעיה בחרנו לפתור?": "ما المشكلة التي اخترنا حلها؟",
+    "מהו הפתרון שפיתחנו באמצעות AI?": "ما الحل الذي طورناه باستخدام الذكاء الاصطناعي؟",
+    "באילו כלי AI השתמשנו? – כלי 1": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 1",
+    "באילו כלי AI השתמשנו? – כלי 2": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 2",
+    "באילו כלי AI השתמשנו? – כלי 3": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 3",
+    "באילו כלי AI השתמשנו? – כלי 4": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 4",
+    "מהי שאלת החקר שלנו?": "ما سؤال البحث لدينا؟",
+    "מהו האב-טיפוס או התוצר שפיתחנו?": "ما النموذج الأولي أو المنتج الذي طورناه؟",
+    "מהי הדילמה האתית שזיהינו?": "ما المعضلة الأخلاقية التي حددناها؟",
+    "כיצד התמודדנו עם הדילמה האתית?": "كيف تعاملنا مع المعضلة الأخلاقية؟",
+    "מה למדנו במהלך הפרויקט?": "ماذا تعلمنا خلال المشروع؟",
+    "כיצד נציג את המיזם במשפט אחד?": "كيف نقدم المشروع في جملة واحدة؟",
+    "כיצד ניתן להשתמש בבינה מלאכותית כדי...": "كيف يمكن استخدام الذكاء الاصطناعي من أجل...",
+    "הבעיה": "المشكلة",
+    "שאלת החקר": "سؤال البحث",
+    "כלי ה-AI שלנו": "أدوات الذكاء الاصطناعي لدينا",
+    "מה למדנו?": "ماذا تعلمنا؟",
+    "פתרון ה-AI שלנו": "حلنا بالذكاء الاصطناعي",
+    "האב־טיפוס או התוצר": "النموذج الأولي أو المنتج",
+    "אתיקה ואחריות": "الأخلاقيات والمسؤولية",
+    "משפט הפיץ׳ שלנו": "جملة عرض المشروع",
+    "תמונת האב־טיפוס או התוצר": "صورة النموذج الأولي أو المنتج",
+    "הדילמה האתית": "المعضلة الأخلاقية",
+    "כיצד התמודדנו": "كيف تعاملنا معها",
+    "בינה מלאכותית | פוסטר חקר": "الذكاء الاصطناعي | ملصق البحث",
+    "פוסטר מיזם בבינה מלאכותית": "ملصق مشروع في الذكاء الاصطناعي",
+    "פוסטר בינה מלאכותית": "ملصق الذكاء الاصطناعي",
+    "כלי 1": "الأداة 1",
+    "כלי 2": "الأداة 2",
+    "כלי 3": "الأداة 3",
+    "כלי 4": "الأداة 4"
+  }
 }

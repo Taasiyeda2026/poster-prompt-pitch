@@ -34,7 +34,9 @@
   "artificial-intelligence": {
     "name": "בינה מלאכותית",
     "profile": "artificial-intelligence.json",
-    "publicEntry": false
+    "publicEntry": true,
+    "centralCloudEnabled": true,
+    "returnPath": "/app/"
   },
   "applied-ai": {
     "name": "יישומי AI",

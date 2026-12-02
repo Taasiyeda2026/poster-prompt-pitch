@@ -59,3 +59,9 @@ python3 app/tests/staging_browser.py
 ```
 
 להגדיר בדשבורד סטייג׳ינג את כתובת ה־gateway ומפתח anon מהמעטפת המקומית, ואת origin ‏`http://127.0.0.1:8056` עם הנתיבים `/app/spacetech/,/app/premium/`. תצורת הפוסטרים הציבורית מכילה מפתח anon בלבד. קובצי מפתחות הבדיקה נמצאים מחוץ למאגר. אפשר לנקות את הקונטיינרים המקומיים אחרי הבדיקות תוך שמירת יומני הבדיקות; יש להימנע משימוש בשמות האלה עבור שירותים אחרים.
+
+## בדיקות קבלה חוזרות
+
+ההרצה [Isolated Supabase poster acceptance](https://github.com/Taasiyeda2026/poster-prompt-pitch/actions/workflows/isolated-poster-acceptance.yml) זמינה ב-GitHub Actions ומופעלת גם בבקשות מיזוג רלוונטיות. היא יוצרת פעילות סינתטית וחשבונות GoTrue ייעודיים למדריך, מנהל פעילות, אדמין ומשתמשים לבדיקת גבולות הרשאה. היא טוענת את סכמת SpaceTech מהגרסה הנעולה ואת המיגרציות של חמש התוכניות לתוך מסד מקומי טרי. הדוחות מכילים תוצאות בדפדפן, תוצאות מול Supabase וספירות שגיאות שירות. פרטי ההתחברות נוצרים בכל ריצה, נשארים במכונת הבדיקה ומסתיימים יחד איתה.
+
+בדיקת הנוכחות זמינה במאגר הדשבורד תחת [Attendance travel isolated Supabase Auth and RPC](https://github.com/Taasiyeda2026/dashboard_system/actions/workflows/attendance-travel-local-supabase-e2e.yml).

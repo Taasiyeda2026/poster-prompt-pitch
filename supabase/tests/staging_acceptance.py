@@ -1,5 +1,6 @@
 """Exercise the real local Auth, PostgREST, PostgreSQL, Storage and Edge Runtime."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import secrets
@@ -7,7 +8,7 @@ import subprocess
 import uuid
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
@@ -17,7 +18,12 @@ def main():
     parser.add_argument('--keys', type=Path, required=True)
     parser.add_argument('--database-container', required=True)
     args = parser.parse_args()
-    assert urlsplit(args.gateway).hostname in ('127.0.0.1', 'localhost')
+    if args.gateway != 'http://127.0.0.1:18556' or args.database_container != 'poster3-db':
+        parser.error('This suite requires the dedicated local poster staging gateway and database')
+    database_network = subprocess.check_output(
+        ['docker', 'inspect', '--format', '{{.HostConfig.NetworkMode}}', args.database_container], text=True)
+    if database_network.strip() != 'poster3-stage':
+        parser.error('The database is outside the dedicated poster staging network')
     keys = json.loads(args.keys.read_text())
     origin = 'http://127.0.0.1:8056'
 
@@ -86,7 +92,11 @@ def main():
         return request('/functions/v1/central-poster-media?'+urlencode(query), method=method, token=token,
                        data=png if method=='PUT' else None, expected=expected,
                        headers={'x-poster-session':session} if session else None)
-    for program, activity in (('spacetech','space'),('premium','premium-960')):
+    exec_sql("""insert into public.activities(row_id,emp_id,school,grade,class_group,gefen_number,activity_season,school_id)
+      values ('qa-ro','101','Fixture','4','R','46091','school_2027',1),('qa-be','101','Fixture','4','E','6089','school_2027',1),('qa-bm','101','Fixture','7','M','53828','school_2027',1)
+      on conflict(row_id) do nothing;
+      update central_poster_private.program_rollout set cloud_enabled=true, modules=jsonb_set(modules,'{poster}','true') where program in ('rokhim-olam','biomimicry-elementary','biomimicry-middle');""")
+    for program, activity in (('spacetech','space'),('premium','premium-960'),('rokhim-olam','qa-ro'),('biomimicry-elementary','qa-be'),('biomimicry-middle','qa-bm')):
         code = rpc('manage',program,instructor)['code']
         ticket, session = secrets.token_hex(32), secrets.token_hex(32)
         assert activity in [a['id'] for a in rpc('activities',program,code=code,ticket=ticket)['activities']]
@@ -98,7 +108,16 @@ def main():
         media(program,'PUT',school='1',token=admin,expected=204)
         assert logo('set',admin,program,schoolId='1',hash=digest)['saved']
         state={'values':{'poster-project':'Synthetic'},'media':{'main':digest}}
-        assert rpc('save',program,id=pid,session=session,revision=0,state=state)['revision']==1
+        second_session = secrets.token_hex(32)
+        assert rpc('resume',program,code=poster['code'],session=second_session)['id']==pid
+        def save(args):
+            session_token, title = args
+            return rpc('save',program,id=pid,session=session_token,revision=0,state={**state,'values':{'poster-project':title}})
+        with ThreadPoolExecutor(2) as pool:
+            results = list(pool.map(save, [(session,'First'),(second_session,'Second')]))
+        assert sorted(result.get('error','saved') for result in results)==['conflict','saved'], results
+        winner = 'First' if results[0].get('revision')==1 else 'Second'
+        assert rpc('load',program,id=pid,session=second_session)['state']['values']['poster-project']==winner
         assert media(program,'GET',poster=pid,session=session) == png
         assert media(program,'GET',poster=pid,school='1',session=session) == png
         media(other,'GET',poster=pid,session=session,expected=403)
@@ -115,10 +134,44 @@ def main():
         assert rpc('load',program,id=pid,session=fresh)['error']=='denied'
         assert rpc('rotate',program,instructor,id=pid)['code']!=poster['code']
         assert rpc('resume',program,code=poster['code'],session=secrets.token_hex(32))['error']=='code'
+        assert rpc('delete',program,unassigned,id=pid)['error']=='denied'
+        assert rpc('delete',program,admin,id=pid)['deleted']
+        assert rpc('load',program,instructor,id=pid)['error']=='denied'
+        assert not rpc('restore',program,admin,id=pid)['deleted']
+        assert rpc('load',program,instructor,id=pid)['state']['values']['poster-project']==winner
         print(f'PASS {program}: real media and logo round trips, save, conflict, submission, archive, logout, rotation and program isolation',flush=True)
     exec_sql(f"update public.users set is_active=false where auth_user_id='{accounts['instructor'][0]}';")
     assert rpc('manage','premium',instructor)['error']=='denied'
     print('PASS active Auth JWT cannot bypass revoked Dashboard account',flush=True)
+    exec_sql(f"update public.users set is_active=true where auth_user_id='{accounts['instructor'][0]}';")
+    def legacy(action, token=None, **payload):
+        return request('/rest/v1/rpc/spacetech_poster', token=token,
+                       data={'p_action': action, 'p': payload})
+
+    for token in (instructor, manager, admin):
+        assert 'space' in [activity['id'] for activity in legacy('manage', token)['activities']]
+    assert not legacy('manage', unassigned)['activities']
+    legacy_code = legacy('manage', instructor)['code']
+    ticket, session = secrets.token_hex(32), secrets.token_hex(32)
+    assert 'space' in [activity['id'] for activity in legacy('activities', code=legacy_code, ticket=ticket)['activities']]
+    legacy_poster = legacy('create', activityId='space', ticket=ticket, session=session,
+                           requestId=str(uuid.uuid4()), participants=[])
+    assert legacy_poster.get('code'), legacy_poster.get('error')
+    legacy_id = legacy_poster['id']
+    assert legacy('save', id=legacy_id, session=session, revision=0,
+                  state={'values': {'poster-project': 'Legacy fixture'}, 'media': {}})['revision'] == 1
+    assert legacy('submit', id=legacy_id, session=session, revision=1).get('error') is None
+    assert legacy('delete', unassigned, id=legacy_id)['error'] == 'denied'
+    assert legacy('delete', admin, id=legacy_id)['deleted']
+    assert not legacy('restore', admin, id=legacy_id)['deleted']
+    assert legacy('load', instructor, id=legacy_id)['state']['values']['poster-project'] == 'Legacy fixture'
+    print('PASS legacy SpaceTech: save, approval receipt, role scope, delete and restore', flush=True)
+    role_file = args.keys.with_name('fixture-roles.json')
+    role_file.touch(mode=0o600, exist_ok=True)
+    role_file.chmod(0o600)
+    role_file.write_text(json.dumps({**{role: credentials[1] for role, credentials in accounts.items()},
+                                     'instructor_code': rpc('manage', 'premium', instructor)['code'],
+                                     'legacy_group_code': legacy_poster['code']}))
 
 
 if __name__ == '__main__':

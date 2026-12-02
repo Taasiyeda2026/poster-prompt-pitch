@@ -1,0 +1,72 @@
+name: Isolated Supabase poster acceptance
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'supabase/**'
+      - '.github/workflows/isolated-poster-acceptance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CHROMIUM_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Taasiyeda2026/spin-off
+          ref: d20e5ffc8863a6609814e90f2f3e255c6670f435
+          path: spacetech-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0 playwright==1.56.0 PyMuPDF==1.26.6
+      - name: Start local Supabase and seed isolated activities
+        run: |
+          python supabase/staging/start_services.py
+          for url in http://127.0.0.1:18551/health http://127.0.0.1:18553/status; do
+            curl -fsS --retry 20 --retry-all-errors --retry-delay 1 "$url" -o /dev/null
+          done
+          python supabase/staging/start_gateway.py
+          for file in supabase/tests/staging_dashboard_fixture.sql spacetech-source/supabase/migrations/*.sql supabase/migrations/*.sql; do
+            docker exec -i poster3-db psql -U postgres -v ON_ERROR_STOP=1 < "$file"
+          done
+          docker exec poster3-db psql -U postgres -c "notify pgrst, 'reload schema'"
+      - name: Run acceptance through Supabase and Chromium
+        run: |
+          mkdir -p acceptance-results
+          date -u +%FT%TZ > acceptance-results/started
+          python app/serve.py --port 8056 --cloud-runtime /tmp/poster-phase3-stack/public-runtime.json > /tmp/poster-qa-http.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8056/app/ -o /dev/null
+          python supabase/tests/staging_acceptance.py --keys /tmp/poster-phase3-stack/test.json --database-container poster3-db | tee acceptance-results/supabase.txt
+          python app/tests/staging_browser.py | tee acceptance-results/browser.txt
+      - name: Check database and gateway error counts
+        if: always()
+        run: |
+          if [[ ! -f acceptance-results/started ]]; then exit 0; fi
+          since=$(cat acceptance-results/started)
+          docker logs --since "$since" poster3-db > /tmp/poster-qa-db.log 2>&1
+          docker logs --since "$since" poster3-gateway > /tmp/poster-qa-gateway.log 2>&1
+          {
+            printf 'Postgres fatal or panic errors: '
+            grep -Ec ' (FATAL|PANIC):' /tmp/poster-qa-db.log || true
+            printf 'Gateway HTTP 5xx responses: '
+            grep -Ec '" 5[0-9][0-9] ' /tmp/poster-qa-gateway.log || true
+          } | tee acceptance-results/service-errors.txt
+          ! grep -Eq ' (FATAL|PANIC):' /tmp/poster-qa-db.log
+          ! grep -Eq '" 5[0-9][0-9] ' /tmp/poster-qa-gateway.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-poster-acceptance
+          path: acceptance-results/

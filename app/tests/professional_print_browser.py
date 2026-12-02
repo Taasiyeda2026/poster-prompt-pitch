@@ -101,15 +101,16 @@ def fill_and_print(page, base, program, name, language, photo, logo, output):
     assert name in page.title() and data['school'] in page.title() and page.title().endswith('50x70 cm')
     file_name = page.title() + '.pdf'
     proof = page.pdf(prefer_css_page_size=True, print_background=True, display_header_footer=False)
-    dialog = page.locator('dialog[open]')
-    if not dialog.count():
-        page.evaluate("window.dispatchEvent(new Event('afterprint'))")
-    dialog.locator('input[type=file]').set_input_files({
-        'name': file_name, 'mimeType': 'application/pdf', 'buffer': proof,
-    })
-    with page.expect_download() as downloaded:
-        dialog.get_by_role('link').click(timeout=15000)
-    large = Path(downloaded.value.path()).read_bytes()
+    large = base64.b64decode(page.evaluate("""async ({proof, program}) => {
+        const path = program === 'spacetech' ? '../core/cloud/professional-pdf.mjs' : 'core/cloud/professional-pdf.mjs';
+        const {finalizeProfessionalPdf} = await import(new URL(path, document.baseURI));
+        const bytes = await finalizeProfessionalPdf(Uint8Array.from(atob(proof), char => char.charCodeAt(0)));
+        const chunks = [];
+        for (let offset = 0; offset < bytes.length; offset += 16384) {
+            chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 16384)));
+        }
+        return btoa(chunks.join(''));
+    }""", {'proof': base64.b64encode(proof).decode(), 'program': program}))
     result = preflight(large)
     with fitz.open(stream=proof, filetype='pdf') as before, fitz.open(stream=large, filetype='pdf') as after:
         def artwork(doc):
@@ -120,7 +121,6 @@ def fill_and_print(page, base, program, name, language, photo, logo, output):
             images = {xref for image in doc[0].get_images(full=True) for xref in image[:2] if xref}
             return sorted(doc.xref_stream_raw(xref) for xref in images)
         assert image_streams(before) == image_streams(after), 'Image or stencil streams were rewritten'
-    dialog.locator('button').click()
     elapsed = time.perf_counter() - started
     with fitz.open(stream=ordinary, filetype='pdf') as a4, fitz.open(stream=large, filetype='pdf') as pdf:
         assert_page(a4, 210, 297)

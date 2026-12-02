@@ -9,6 +9,7 @@ import fitz
 
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
+from print_preflight import preflight
 
 
 def main():
@@ -16,12 +17,14 @@ def main():
     identities = json.loads((directory / 'fixture-roles.json').read_text())
     runtime = json.loads((directory / 'public-runtime.json').read_text())
     assert runtime['url'] == 'http://127.0.0.1:18556'
+    runtime['posterPrintUrl'] = 'http://127.0.0.1:8057/api/poster-pdf'
 
     def new_page(browser):
         page = browser.new_page(service_workers='block')
         page.add_init_script('window.posterCloudConfig = ' + json.dumps(runtime))
         page.route('**/*', lambda route: route.continue_()
                    if urlsplit(route.request.url).hostname == '127.0.0.1' else route.abort())
+        page.route('**/app/cloud-runtime.json', lambda route: route.fulfill(json=runtime))
         return page
     screenshots = os.getenv('POSTER_ACCEPTANCE_SCREENSHOTS')
     def capture(page, name):
@@ -205,24 +208,37 @@ def main():
             overview.locator('[data-overview-filter="program"]').select_option('יישומי AI')
             overview.locator('[data-overview-filter="status"]').select_option('submitted')
             pdf_button = overview.get_by_role('button', name='PDF', exact=True).first
-            if role == 'instructor':
-                with page.expect_popup() as printing:
-                    pdf_button.click()
-                expect(page.locator('.poster-print-dialog')).to_have_count(0)
-            else:
+            with page.expect_popup() as printing:
                 pdf_button.click()
-                dialog = page.get_by_role('dialog', name='הפקת PDF')
-                expect(dialog.get_by_role('button', name='PDF רגיל – A4')).to_be_visible()
-                with page.expect_popup() as printing:
-                    dialog.get_by_role('button', name='PDF להדפסה מקצועית – 50×70 ס״מ').click()
             print_page = printing.value
             print_page.wait_for_function('window.printInvoked === true')
-            assert print_page.locator('html').evaluate(
-                "node => node.classList.contains('poster-professional')") == (role != 'instructor')
+            assert not print_page.locator('html').evaluate(
+                "node => node.classList.contains('poster-professional')")
             with fitz.open(stream=print_page.pdf(prefer_css_page_size=True), filetype='pdf') as pdf:
-                expected_mm = 210 if role == 'instructor' else 500
-                assert len(pdf) == 1 and abs(pdf[0].rect.width * 25.4 / 72 - expected_mm) < .35
+                assert len(pdf) == 1 and abs(pdf[0].rect.width * 25.4 / 72 - 210) < .35
             print_page.close()
+
+            press = overview.get_by_role('button', name='PDF לבית דפוס – 50×70 ס״מ', exact=True)
+            if role == 'instructor':
+                expect(press).to_have_count(0)
+            else:
+                programs = ['יישומי AI'] if role != 'admin' else [
+                    'טכנולוגיות החלל', 'פרימיום', 'רוקחים עולם', 'ביומימיקרי יסודי',
+                    'ביומימיקרי חטיבה', 'בינה מלאכותית', 'יישומי AI',
+                ]
+                for program in programs:
+                    overview.locator('[data-overview-filter="program"]').select_option(label=program)
+                    overview.locator('[data-overview-filter="status"]').select_option('')
+                    summary = overview.locator('.overview-activity summary').filter(has_text='פוסטרים').first
+                    if not summary.evaluate('node => node.parentElement.open'):
+                        summary.click()
+                    open_pages = len(page.context.pages)
+                    with page.expect_download(timeout=65000) as downloaded:
+                        press.first.click()
+                    assert len(page.context.pages) == open_pages
+                    expect(page.locator('dialog[open]')).to_have_count(0)
+                    assert preflight(Path(downloaded.value.path()).read_bytes())['trim_mm'] == [500, 700]
+                    print(f'PASS one-click press PDF: {role} / {program}', flush=True)
             print(f'PASS connected management browser: {role}', flush=True)
             page.close()
         browser.close()

@@ -78,6 +78,18 @@ jobs:
           print('PASS production CORS, media denial and anonymous management denial')
           PY
 
+      - name: Verify public PDF gateway rejects anonymous printing
+        run: |
+          set -euo pipefail
+          url=$(python3 -c "import json; print(json.load(open('app/cloud-runtime.json'))['posterPrintUrl'])")
+          origin=https://taasiyeda2026.github.io
+          headers=$(mktemp)
+          trap 'rm -f "$headers"' EXIT
+          result=$(curl -sS --max-time 20 -X OPTIONS -H "Origin: $origin" -D "$headers" -o /dev/null -w '%{http_code}' "$url")
+          test "$result" = 204
+          grep -iq "^access-control-allow-origin: $origin" "$headers"
+          result=$(curl -sS --max-time 20 -X POST -H "Origin: $origin" -o /dev/null -w '%{http_code}' "$url")
+          test "$result" = 401
       - name: Verify published GitHub Pages assets
         if: ${{ inputs.production_target == 'posters' || inputs.production_target == 'both' }}
         env:
@@ -87,7 +99,7 @@ jobs:
           live=https://taasiyeda2026.github.io
           out=$(mktemp -d)
           trap 'rm -rf "$out"' EXIT
-          for file in app/index.html app/sw.js app/core/cloud/shared-logo-panel.js app/artificial-intelligence/index.html app/programs/artificial-intelligence.json app/applied-ai/index.html app/programs/applied-ai.json app/programs/registry.json app/core/program-profile.js app/core/cloud/management-home.js app/core/cloud/management-overview.js app/core/cloud/poster-print.js app/core/cloud/professional-pdf.mjs app/vendor/pdf-lib/pdf-lib-1.17.1.min.mjs app/assets/backgrounds/artificial-intelligence-bg.webp; do
+          for file in app/index.html app/sw.js app/cloud-runtime.json app/core/cloud/direct-poster-pdf.js app/core/cloud/shared-logo-panel.js app/artificial-intelligence/index.html app/programs/artificial-intelligence.json app/applied-ai/index.html app/programs/applied-ai.json app/programs/registry.json app/core/program-profile.js app/core/cloud/management-home.js app/core/cloud/management-overview.js app/core/cloud/poster-print.js app/core/cloud/professional-pdf.mjs app/vendor/pdf-lib/pdf-lib-1.17.1.min.mjs app/assets/backgrounds/artificial-intelligence-bg.webp; do
             curl -fsS --max-time 20 "$live/poster-prompt-pitch/$file" -o "$out/published"
             cmp "$file" "$out/published"
           done

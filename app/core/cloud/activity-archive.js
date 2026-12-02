@@ -1,3 +1,4 @@
+import {professionalPdfLabel} from './direct-poster-pdf.js';
 import { ACTIVE_ACTIVITY_SEASON, filterActiveSeasonActivities, isActiveSeason, seasonLabel } from './active-season.js';
 
 let runtimePromise;
@@ -126,7 +127,7 @@ export function createArchiveMedia(context, bearer) {
   };
 }
 
-export function mountActivityArchive({ container, getBearer, getLanguage, onOpen }) {
+export function mountActivityArchive({ container, getBearer, getLanguage, onOpen, canPrint, onPrint }) {
   const section = document.createElement('section');
   section.className = 'activity-archive';
   section.hidden = true;
@@ -281,6 +282,13 @@ export function mountActivityArchive({ container, getBearer, getLanguage, onOpen
           button.textContent = label;
           button.addEventListener('click', () => onOpen(context, mode, button));
           actions.append(button);
+        }
+        if (canPrint?.()) {
+          const press = document.createElement('button');
+          press.type = 'button';
+          press.textContent = professionalPdfLabel(tr);
+          press.addEventListener('click', () => onPrint(press, context));
+          actions.append(press);
         }
         card.append(title, detail, actions);
         row.append(card);

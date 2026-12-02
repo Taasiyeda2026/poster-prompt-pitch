@@ -187,10 +187,13 @@ def main():
             page.set_viewport_size({'width':1440,'height':900})
             if role == 'admin':
                 expect(overview.locator('.overview-totals')).to_contain_text('7 תוכניות')
+                rpc_requests = []
+                page.on('request', lambda request: rpc_requests.append(request.url) if '/rest/v1/rpc/' in request.url else None)
                 overview.locator('[data-overview-filter="program"]').select_option('יישומי AI')
                 expect(overview.locator('.overview-activity')).to_have_count(1)
                 overview.locator('[data-overview-filter="status"]').select_option('submitted')
                 expect(overview.locator('.overview-activity')).to_have_count(1)
+                assert not rpc_requests, 'Local filters must not reload from Supabase'
                 with page.expect_popup() as opened:
                     overview.get_by_role('button', name='צפייה', exact=True).first.click()
                 expect(opened.value.locator('#poster')).to_be_visible(timeout=15000)

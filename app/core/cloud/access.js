@@ -422,7 +422,10 @@ function renderManagement(data, previous = null) {
   const entry = groupEntryControls({
     element, button, request: (action, params) => posterRequest(action, params, staff),
     language: () => arabic ? 'ar' : 'he',
-    onCreated: activityId => manage({expanded:new Set([activityId])}), onError:showError, newToken,
+    onCreated: activityId => {
+      notifyManagementChanged();
+      return manage({expanded:new Set([activityId])});
+    }, onError:showError, newToken,
     hubUrl:appBasePath() + profile.program + '/hub/',
   });
   if(data.logoSchools?.length){const settings=element('details','');settings.className='pm-settings';element('summary',L('לוגואים','الشعارات'),settings);renderSchoolLogos(data.logoSchools,settings);}

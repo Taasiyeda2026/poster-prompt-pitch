@@ -1,3 +1,4 @@
+import { canPrintProfessional, choosePosterPdf } from './poster-print.js';
 import { mountManagementOverview } from './management-overview.js';
 import {mountSharedLogoPanel} from './shared-logo-panel.js';
 import {dashboardLogin} from '../../spacetech/poster-dashboard-login.js';
@@ -19,15 +20,19 @@ export function mountManagementHome({icons,getLanguage,loadRegistry,getProgramNa
     try { children.add(openManagement(program,getLanguage(),token,window,null,poster)); }
     catch { status.textContent=L('יש לאפשר חלונות קופצים ולנסות שוב.','يرجى السماح بالنوافذ المنبثقة والمحاولة مجددًا.'); }
   }
-  const renderOverview=mountManagementOverview(overview,{label:L,onOpen:openCourse,onRefresh:refreshManagement});
+  const renderOverview=mountManagementOverview(overview,{label:L,onOpen:openCourse,onRefresh:refreshManagement,allowProfessionalPrint:()=>data?.professionalPrint===true});
   let refreshedAt=0, refreshNeeded=false;
   const archive=mountActivityArchive({
     container:G('management-archive'),
     getBearer:()=>token,
     getLanguage,
-    onOpen:(context,mode)=>{
-      try{children.add(openManagement(context.program,getLanguage(),token,window,{...context,mode}));}
-      catch{status.textContent=L('לא ניתן לפתוח את הפוסטר מהארכיון.','تعذّر فتح الملصق من الأرشيف.');}
+    onOpen:(context,mode,source)=>{
+      const open = nextMode => {
+        try{children.add(openManagement(context.program,getLanguage(),token,window,{...context,mode:nextMode}));}
+        catch{status.textContent=L('לא ניתן לפתוח את הפוסטר מהארכיון.','تعذّر فتح الملصق من الأرشيف.');}
+      };
+      if (mode === 'pdf' && data?.professionalPrint) choosePosterPdf(source, L, open);
+      else open(mode);
     },
   });
   function translate(){
@@ -109,7 +114,7 @@ export function mountManagementHome({icons,getLanguage,loadRegistry,getProgramNa
   }
   async function loadManagement(bearer) {
     const [posters, logos] = await Promise.allSettled([
-      verifyPosterStaff(bearer).then(() => loadScopes(bearer)),
+      verifyPosterStaff(bearer).then(async role => ({...await loadScopes(bearer), professionalPrint:canPrintProfessional(role)})),
       schoolLogoRequest('list', {}, {bearer}, true, 'all', 5000),
     ]);
     const logoSchools = logos.status === 'fulfilled' && Array.isArray(logos.value?.schools) ? logos.value.schools : null;

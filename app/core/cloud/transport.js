@@ -43,7 +43,7 @@ export async function verifyPosterStaff(token) {
   const row = Array.isArray(result) ? result.length === 1 ? result[0] : null : result;
   if (!identity?.id || row?.is_active !== true || String(row.auth_user_id || '') !== String(identity.id) ||
       (!['instructor', 'activities_manager', 'admin'].includes(row.role) && !['yes', 'true', '1'].includes(String(row.permissions?.manage_all_posters ?? '').trim().toLowerCase()))) throw new Error('denied');
-  return true;
+  return row.role;
 }
 
 export function posterRequest(action, params = {}, access = {}) {

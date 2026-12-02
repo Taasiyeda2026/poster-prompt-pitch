@@ -202,7 +202,7 @@ function posterAnswersOverflow() {
     .some(answer => answer.clientHeight > 0 && answer.scrollHeight > answer.clientHeight + 2);
 }
 
-async function producePdf() {
+async function producePdf(print) {
   if (restoringDraft) return;
   if (!(await backgroundReady)) {
     alert(BG_ARABIC() ? 'تعذّر تحميل الخلفية للطباعة.' : 'הרקע לא נטען. נסו שוב לפני ההדפסה.');
@@ -231,6 +231,7 @@ async function producePdf() {
     return;
   }
   refreshContentGlows();
+  if (typeof print === 'function') return print();
   printTitleBackup = document.title;
   const project = G('poster-project').value.trim();
   document.title = project ? project + ' – ' + posterProfile.brand.title : posterProfile.brand.title;

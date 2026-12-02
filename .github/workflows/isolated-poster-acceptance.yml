@@ -58,7 +58,7 @@ jobs:
           trap 'kill "$app_pid" 2>/dev/null || true' EXIT
           curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8056/app/ -o /dev/null
           python supabase/tests/staging_acceptance.py --keys /tmp/poster-phase3-stack/test.json --database-container poster3-db | tee acceptance-results/supabase.txt
-          python app/tests/staging_browser.py | tee acceptance-results/browser.txt
+          POSTER_ACCEPTANCE_SCREENSHOTS=acceptance-results/screenshots python app/tests/staging_browser.py | tee acceptance-results/browser.txt
       - name: Check database and gateway error counts
         if: always()
         run: |

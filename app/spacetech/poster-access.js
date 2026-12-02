@@ -1,7 +1,7 @@
 import {groupEntryControls} from '../core/cloud/group-entry-controls.js';
 import { schoolLogoSearch } from '../core/cloud/school-logo-search.js';
 import { matchesPosterStatus, posterActions } from '../core/cloud/poster-management-state.js';
-import { receiveManagement } from '../core/cloud/management-handoff.js';
+import { receiveManagement, readManagementSelection, notifyManagementChanged } from '../core/cloud/management-handoff.js';
 import { prepareArchivedPoster } from '../core/cloud/activity-archive.js?v=2';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
 import { clearGroupSession, loadGroupSession, saveGroupSession, endGroupSession } from '../core/cloud/group-session.js';
@@ -363,6 +363,8 @@ async function instructorEntry() {
         await verifyPosterStaff(token);
         staff = { bearer: token };
         if (await openArchivedPosterFromUrl(token)) return;
+        const selection = readManagementSelection();
+        if (selection) { await openFromManagement(selection.posterId, selection.mode); return; }
         await manage();
         return;
       }
@@ -376,6 +378,8 @@ async function instructorEntry() {
       await verifyPosterStaff(token);
       staff = { bearer: token };
       if (await openArchivedPosterFromUrl(token)) return;
+      const selection = readManagementSelection();
+      if (selection) { await openFromManagement(selection.posterId, selection.mode); return; }
       await manage();
     } catch (error) {
       staff = null;
@@ -415,7 +419,10 @@ function renderManagement(data, previous = null) {
   const entry = groupEntryControls({
     element, button, request: (action, params) => posterRequest(action, params, staff),
     language: () => arabic ? 'ar' : 'he',
-    onCreated: activityId => manage({expanded:new Set([activityId])}), onError:showError, newToken,
+    onCreated: activityId => {
+      notifyManagementChanged();
+      return manage({expanded:new Set([activityId])});
+    }, onError:showError, newToken,
     hubUrl:new URL('./hub/', location.href).pathname,
   });
   if(data.logoSchools?.length){const settings=element('details','');settings.className='pm-settings';element('summary',L('לוגואים','الشعارات'),settings);renderSchoolLogos(data.logoSchools,settings);}
@@ -490,6 +497,7 @@ function renderManagement(data, previous = null) {
             control.disabled = true;
             try {
               const updated = await posterRequest(action, { id: poster.id }, staff);
+              notifyManagementChanged();
               // The RPC returns the authoritative status. Keep the management
               // screen, filters, open activities and scroll position intact.
               const index = activity.posters.findIndex(item => item.id === poster.id);
@@ -652,6 +660,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         const state = await encodePosterState(snapshot, media);
         if (poster.state?.modules) state.modules = poster.state.modules;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
+        if (access.bearer) notifyManagementChanged();
         revision = saved.revision;
         if (sequence === latest) {
           await writeLocal({ id:local.id, revision, draft:snapshot, pending:false }).catch(() => {});

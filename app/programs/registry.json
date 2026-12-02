@@ -2,6 +2,7 @@
   "spacetech": {
     "name": "טכנולוגיות החלל",
     "profile": "spacetech.json",
+    "managementBackend": "legacy",
     "returnPath": "/app/",
     "publicEntry": true
   },

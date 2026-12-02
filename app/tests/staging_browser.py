@@ -23,6 +23,12 @@ def main():
         page.route('**/*', lambda route: route.continue_()
                    if urlsplit(route.request.url).hostname == '127.0.0.1' else route.abort())
         return page
+    screenshots = os.getenv('POSTER_ACCEPTANCE_SCREENSHOTS')
+    def capture(page, name):
+        if screenshots:
+            directory = Path(screenshots)
+            directory.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=directory / (name + '.png'))
     code = identities['instructor_code']
     assert len(code) == 4 and code.isdecimal()
     image = io.BytesIO()
@@ -132,6 +138,7 @@ def main():
                 page.locator('.spacetech-group-header').get_by_role('button', name='עברית').click()
                 expect(page.locator('#poster')).to_have_attribute('lang', 'he')
                 page.locator('[data-tab="content"]').click()
+            capture(page, program + '-student')
             page.locator('#poster-submit').click()
             expect(page.locator('#poster-submit-status')).to_contain_text('נשלח בהצלחה')
             with page.expect_response('**/rpc/central_poster_end_session') as logout:
@@ -151,6 +158,7 @@ def main():
         expect(page.get_by_text('נשמר', exact=True)).to_be_visible()
         page.reload()
         expect(page.locator('#poster-project')).to_have_value('SpaceTech browser acceptance')
+        capture(page, 'spacetech-student')
         print('PASS SpaceTech browser: legacy RPC, update and reload', flush=True)
         page.close()
         for role in ('instructor', 'activities_manager', 'admin'):
@@ -160,13 +168,36 @@ def main():
             page.route('**/poster-dashboard-login.js', lambda route: route.fulfill(
                 content_type='text/javascript',
                 body='export async function dashboardLogin(){return ' + json.dumps(identities[role]) + ';}'))
+            registry_requests = []
+            page.on('request', lambda request: registry_requests.append(request.url)
+                    if request.url.endswith('/programs/registry.json') else None)
             page.goto('http://127.0.0.1:8056/app/?view=management')
             page.locator('#management-toggle').click()
             expect(page.locator('#management-courses [data-program=premium]')).to_contain_text(
                 '1 פעילויות' if role == 'activities_manager' else '2 פעילויות')
             expect(page.locator('#management-courses [data-program=artificial-intelligence]')).to_contain_text('1 פעילויות')
             expect(page.locator('#management-courses [data-program=applied-ai]')).to_contain_text('1 פעילויות')
+            overview = page.locator('#management-overview')
+            expect(overview.get_by_role('heading', name='תמונת מצב')).to_be_visible()
+            assert len(registry_requests) == 1
+            for width, size in ((1440,'desktop'), (820,'tablet'), (390,'phone')):
+                page.set_viewport_size({'width':width,'height':900})
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                capture(page,role+'-'+size)
+            page.set_viewport_size({'width':1440,'height':900})
             if role == 'admin':
+                expect(overview.locator('.overview-totals')).to_contain_text('7 תוכניות')
+                rpc_requests = []
+                page.on('request', lambda request: rpc_requests.append(request.url) if '/rest/v1/rpc/' in request.url else None)
+                overview.locator('[data-overview-filter="program"]').select_option('יישומי AI')
+                expect(overview.locator('.overview-activity')).to_have_count(1)
+                overview.locator('[data-overview-filter="status"]').select_option('submitted')
+                expect(overview.locator('.overview-activity')).to_have_count(1)
+                assert not rpc_requests, 'Local filters must not reload from Supabase'
+                with page.expect_popup() as opened:
+                    overview.get_by_role('button', name='צפייה', exact=True).first.click()
+                expect(opened.value.locator('#poster')).to_be_visible(timeout=15000)
+                opened.value.close()
                 expect(page.locator('#activity-archive-toggle')).to_be_visible()
             else:
                 expect(page.locator('#activity-archive-toggle')).to_be_hidden()

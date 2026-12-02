@@ -32,6 +32,7 @@ def main():
         for program, activity in [
             ('premium', 'premium-52279'), ('rokhim-olam', 'qa-ro'),
             ('biomimicry-elementary', 'qa-be'), ('biomimicry-middle', 'qa-bm'),
+            ('artificial-intelligence', 'qa-ai'),
         ]:
             print(f'Testing browser profile: {program}', flush=True)
             page = new_page(browser)
@@ -47,13 +48,66 @@ def main():
             page.get_by_role('button', name='יצירת פוסטר', exact=True).click()
             expect(page.locator('#tab-students')).to_be_visible()
             page.locator('[data-tab="content"]').click()
-            page.locator('#panel-poster-project').fill('דפדפן מול סביבת בדיקות מבודדת')
+            title = 'דפדפן מול סביבת בדיקות מבודדת'
+            page.locator('#panel-poster-project').fill(title)
+            if program == 'artificial-intelligence':
+                profile = json.loads(Path('app/programs/artificial-intelligence.json').read_text())
+                assert [name for name, enabled in profile['modules'].items() if enabled] == ['poster']
+                for question in profile['questions']:
+                    field = page.locator('#panel-' + question['id'])
+                    limit = question['maxLength']
+                    expect(field).to_have_attribute('maxlength', str(limit))
+                    sample = ('תשובה ארוכה עם מילים לבדיקה ודיוק הפריסה ' * 8)[:limit]
+                    if question['id'] == 'slogan':
+                        sample = 'W' * limit
+                    field.fill(sample)
+                    if question['id'] == 'poster-project':
+                        title = sample
+                    expect(page.locator('#panel-counter-' + question['id'])).to_have_text(f'{limit}/{limit}')
+                expect(page.locator('#panel-hint-research-question')).to_have_text(
+                    'כיצד ניתן להשתמש בבינה מלאכותית כדי...')
+                page.set_viewport_size({'width': 390, 'height': 800})
+                for tab in ('students', 'content', 'design'):
+                    page.locator(f'[data-tab="{tab}"]').click()
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                background = page.locator('[data-background-id="ai-course"]')
+                background.click()
+                expect(background).to_have_attribute('aria-pressed', 'true')
+                page.locator('[data-tab="content"]').click()
+                page.set_viewport_size({'width': 1440, 'height': 900})
             page.locator('#img-main-file').set_input_files(
                 {'name': 'test.png', 'mimeType': 'image/png', 'buffer': image.getvalue()})
             expect(page.locator('.poster-cloud-toolbar [role=status]')).to_have_text('נשמר', timeout=10000)
             page.reload()
             page.locator('[data-tab="content"]').click()
-            expect(page.locator('#panel-poster-project')).to_have_value('דפדפן מול סביבת בדיקות מבודדת')
+            expect(page.locator('#panel-poster-project')).to_have_value(title)
+            if program == 'artificial-intelligence':
+                expect(page.locator('#poster-solution-description')).to_contain_text('תשובה ארוכה')
+                expect(page.locator('#school-logo-img')).to_be_visible()
+                assert page.locator('#school-logo-img').evaluate('(image) => image.complete && image.naturalWidth > 0')
+                expect(page.locator('#c-ethics .na-line')).to_have_count(2)
+                expect(page.locator('#c-tools .na-line')).to_have_count(4)
+                expect(page.locator('#slogan-output')).to_have_text('W' * 90)
+                assert page.evaluate('!posterAnswersOverflow()')
+                # Fail a save in the browser only, leaving the isolated server untouched.
+                def lose_save(route):
+                    if route.request.method == 'POST' and route.request.post_data_json.get('p_action') == 'save':
+                        route.abort()
+                    else:
+                        route.fallback()
+                endpoint = '**/rest/v1/rpc/central_poster'
+                page.route(endpoint, lose_save)
+                page.locator('#panel-poster-project').fill('טיוטת קבלה ששוחזרה')
+                expect(page.locator('.poster-cloud-toolbar [role=status]')).to_contain_text('השמירה נכשלה')
+                page.unroute(endpoint, lose_save)
+                page.reload()
+                page.locator('[data-tab="content"]').click()
+                expect(page.locator('#panel-poster-project')).to_have_value('טיוטת קבלה ששוחזרה')
+                expect(page.locator('.poster-cloud-toolbar [role=status]')).to_have_text('נשמר', timeout=10000)
+                assert page.evaluate('''() => {
+                    const footer = document.querySelector('#slogan-output');
+                    return footer.scrollHeight <= footer.clientHeight && footer.scrollWidth <= footer.clientWidth;
+                }''')
             page.evaluate("window.print=()=>window.acceptancePrinted=true")
             page.locator('#poster-pdf').click()
             page.wait_for_function('window.acceptancePrinted === true')
@@ -92,6 +146,7 @@ def main():
             page.locator('#management-toggle').click()
             expect(page.locator('#management-courses [data-program=premium]')).to_contain_text(
                 '1 פעילויות' if role == 'activities_manager' else '2 פעילויות')
+            expect(page.locator('#management-courses [data-program=artificial-intelligence]')).to_contain_text('1 פעילויות')
             if role == 'admin':
                 expect(page.locator('#activity-archive-toggle')).to_be_visible()
             else:

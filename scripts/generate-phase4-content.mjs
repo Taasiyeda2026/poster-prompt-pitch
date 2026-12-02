@@ -434,13 +434,7 @@ writeJson(
     'activity-program-display-name only; no audited question source'
   ])
 );
-writeJson(
-  'app/programs/artificial-intelligence.json',
-  scaffold('artificial-intelligence', 9545, [
-    'No dedicated poster/editor site or question bank for gefen 9545 (יסודות בינה מלאכותית)',
-    'No modules (research/prompt/pitch) located in audited repos'
-  ])
-);
+// The approved 9545 profile is maintained directly in app/programs.
 writeJson(
   'app/programs/applied-ai.json',
   scaffold('applied-ai', 53819, [
@@ -696,6 +690,7 @@ Generated from audited source repos. No invented pedagogical text.
 |---------|-------|--------|----------|--------|--------------|-------|---------|
 | spacetech | 57651 | yes | yes | yes | yes | no (disabled in source menu) | \`app/programs/spacetech.json\` |
 | premium | 960, 52279 | yes | yes* | yes* | yes* | yes* | \`app/programs/premium.json\` |
+| artificial-intelligence | 9545 | yes | — | — | — | — | \`app/programs/artificial-intelligence.json\` |
 | rokhim-olam | 46091 | yes (free-form DEFS) | — | — | yes | yes | \`app/programs/rokhim-olam.json\` |
 | portzot-derech | 67861 | yes (product-flow) | — | yes | — | yes | \`app/programs/portzot-derech.json\` |
 
@@ -707,7 +702,6 @@ Generated from audited source repos. No invented pedagogical text.
 |---------|-------|-------------|
 | biomimicry-elementary | 6089 | No dedicated editor; only cloud DEFAULT_DEFS variant |
 | biomimicry-middle | 53828 | No audited question source |
-| artificial-intelligence | 9545 | No poster/module repo |
 | applied-ai | 53819 | No poster/module repo |
 
 ## Module content files

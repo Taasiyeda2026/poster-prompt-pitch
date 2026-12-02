@@ -71,7 +71,7 @@ jobs:
               assert r.status==204 and r.headers.get('Access-Control-Allow-Origin')==headers['Origin'],r.status
           with request('/functions/v1/central-poster-media?program=premium&id=00000000-0000-4000-8000-000000000000&image='+'a'*64,'GET') as r:
               assert r.status==403,r.status
-          for program in ('premium','spacetech','portzot-derech','rokhim-olam'):
+          for program in ('premium','spacetech','portzot-derech','rokhim-olam','artificial-intelligence'):
               body=json.dumps({'p_action':'manage','p':{'program':program}}).encode()
               with request('/rest/v1/rpc/central_poster','POST',body,{'Content-Type':'application/json'}) as r:
                   assert r.status==200 and json.load(r).get('error')=='denied',r.status
@@ -87,7 +87,7 @@ jobs:
           live=https://taasiyeda2026.github.io
           out=$(mktemp -d)
           trap 'rm -rf "$out"' EXIT
-          for file in app/index.html app/sw.js app/core/cloud/shared-logo-panel.js; do
+          for file in app/index.html app/sw.js app/core/cloud/shared-logo-panel.js app/artificial-intelligence/index.html app/programs/artificial-intelligence.json app/assets/backgrounds/artificial-intelligence-bg.webp; do
             curl -fsS --max-time 20 "$live/poster-prompt-pitch/$file" -o "$out/published"
             cmp "$file" "$out/published"
           done

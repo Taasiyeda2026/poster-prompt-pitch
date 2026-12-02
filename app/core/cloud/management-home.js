@@ -72,7 +72,7 @@ export function mountManagementHome({icons,getLanguage}){
       const program=scope.program;
       const b=document.createElement('button');b.type='button';b.className='program-card';b.dataset.program=program;
       const icon=document.createElement('span');icon.className='icon';icon.innerHTML=icons[program];
-      const label=document.createElement('span');label.className='label';label.textContent=program==='premium'?L('פרימיום','ريادة الأعمال – بريميوم'):program==='rokhim-olam'?L('רוקחים עולם','صيادلة المستقبل'):program==='biomimicry-elementary'?L('ביומימיקרי יסודי','المحاكاة الحيوية (ابتدائي)'):program==='biomimicry-middle'?L('ביומימיקרי חטיבה','المحاكاة الحيوية (إعدادي)'):L('טכנולוגיות החלל','تكنولوجيا الفضاء');
+      const label=document.createElement('span');label.className='label';label.textContent=program==='premium'?L('פרימיום','ريادة الأعمال – بريميوم'):program==='rokhim-olam'?L('רוקחים עולם','صيادلة المستقبل'):program==='biomimicry-elementary'?L('ביומימיקרי יסודי','المحاكاة الحيوية (ابتدائي)'):program==='biomimicry-middle'?L('ביומימיקרי חטיבה','المحاكاة الحيوية (إعدادي)'):program==='artificial-intelligence'?L('בינה מלאכותית','الذكاء الاصطناعي'):L('טכנולוגיות החלל','تكنولوجيا الفضاء');
       const count=document.createElement('span');
       const posters = scope.activities.reduce((total, activity) =>
         total + (activity.posters ?? []).filter(poster => !poster.deleted).length, 0);
@@ -91,7 +91,7 @@ export function mountManagementHome({icons,getLanguage}){
       if (!Array.isArray(scoped?.activities)) throw Error('denied');
       return {...scoped, program:'spacetech', activities:filterActiveSeasonActivities(scoped.activities)};
     });
-    const programs = ['premium', 'rokhim-olam', 'biomimicry-elementary', 'biomimicry-middle'];
+    const programs = ['premium', 'rokhim-olam', 'biomimicry-elementary', 'biomimicry-middle', 'artificial-intelligence'];
     const results = await Promise.allSettled([
       legacy, ...programs.map(program => centralScope(bearer, program, configuration)),
     ]);

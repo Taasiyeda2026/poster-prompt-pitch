@@ -23,8 +23,10 @@ if subprocess.run(['docker','network','inspect','poster3-stage'],stdout=subproce
 create('db','postgres:17-alpine',{
  'POSTGRES_PASSWORD':password,'JWT_SECRET':secret,'JWT_EXP':'3600',
 })
+# The image's temporary bootstrap server listens only on its Unix socket.
+# Wait for the permanent server before applying the fixture's roles.
 for _ in range(60):
-    if subprocess.run(['docker','exec','poster3-db','pg_isready','-U','postgres'], stdout=subprocess.DEVNULL).returncode==0:break
+    if subprocess.run(['docker','exec','poster3-db','pg_isready','-h','127.0.0.1','-U','postgres'], stdout=subprocess.DEVNULL).returncode==0:break
     time.sleep(1)
 else: raise RuntimeError('PostgreSQL startup timeout')
 def uri(role):

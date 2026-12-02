@@ -185,10 +185,10 @@ async function start() {
       document.getElementById('short-desc').value=profile.fixedSubtitle;
     }
     if(profile.independentImages){
-      for(const id of ['image-box-1','image-box-2'])poster.append(document.getElementById(id));
+      for(const id of ['image-box-1','image-box-2'].slice(0, profile.imageLabels.length - 1))poster.append(document.getElementById(id));
       document.getElementById('img-pair').hidden=true;
     }
-    for(const [i,id] of ['main-image-box','image-box-1','image-box-2'].entries()){
+    for(const [i,id] of ['main-image-box','image-box-1','image-box-2'].slice(0, profile.imageLabels.length).entries()){
       const item=document.getElementById(id),caption=element('div',{className:'exhibition-image-caption',textContent:profile.imageLabels[i]});
       item.append(caption);
       const note=item.querySelector('.iph small');if(note)note.hidden=true;

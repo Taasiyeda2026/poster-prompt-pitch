@@ -53,6 +53,13 @@ def main() -> int:
             fail(f'{slug} missing profile', failures)
             continue
         profile = json.loads((REPO / 'app' / 'programs' / profile_name).read_text(encoding='utf-8'))
+        if entry.get('identity'):
+            identity = json.loads((REPO / 'app' / 'programs' / entry['identity']).read_text(encoding='utf-8'))
+            if set(identity) != {'schemaVersion', 'program', 'activityMappingExample', 'brand', 'translations'}:
+                fail(f'{slug} identity must only override program metadata', failures)
+            if entry['profile'] != registry['artificial-intelligence']['profile']:
+                fail(f'{slug} must share the AI poster template', failures)
+            profile = {**profile, **identity}
         if profile.get('program') != slug:
             fail(f'{slug} program field mismatch', failures)
         gefen = set(profile.get('activityMappingExample', {}).get('gefenNumbers') or [])
@@ -104,7 +111,7 @@ def main() -> int:
     log('PASS course-entry allowlist covers eight programs')
 
     sw = (REPO / 'app' / 'sw.js').read_text(encoding='utf-8')
-    if 'taasiyeda-poster-pilot-static-v46' not in sw:
+    if 'taasiyeda-poster-pilot-static-v47' not in sw:
         fail('service worker cache name not v41', failures)
     if 'Authorization' not in sw:
         fail('service worker does not skip Authorization requests', failures)

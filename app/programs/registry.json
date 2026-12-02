@@ -40,8 +40,11 @@
   },
   "applied-ai": {
     "name": "יישומי AI",
-    "profile": "applied-ai.json",
-    "publicEntry": false
+    "profile": "artificial-intelligence.json",
+    "identity": "applied-ai.json",
+    "publicEntry": true,
+    "centralCloudEnabled": true,
+    "returnPath": "/app/"
   },
   "rokhim-olam": {
     "name": "רוקחים עולם",

@@ -102,23 +102,31 @@ def main():
     exec_sql("""insert into public.activities(row_id,emp_id,school,grade,class_group,gefen_number,activity_season,school_id)
       values ('qa-ro','101','Fixture','4','R','46091','school_2027',1),('qa-be','101','Fixture','4','E','6089','school_2027',1),('qa-bm','101','Fixture','7','M','53828','school_2027',1),
              ('qa-ai','101','Fixture','7','AI','9545','school_2027',1),
-             ('qa-ai-previous','101','Fixture','7','Old','9545','school_2026',1)
+             ('qa-ai-previous','101','Fixture','7','Old','9545','school_2026',1),
+             ('qa-applied','101','Fixture','7','Applied','53819','school_2027',1),
+             ('qa-applied-previous','101','Fixture','7','Old','53819','school_2026',1)
       on conflict(row_id) do nothing;
       update public.activities set activity_manager=(select activity_manager from public.activities where row_id='premium-960')
-      where row_id='qa-ai';
+      where row_id in ('qa-ai','qa-applied');
       update central_poster_private.program_rollout set cloud_enabled=true, modules=jsonb_set(modules,'{poster}','true') where program in ('rokhim-olam','biomimicry-elementary','biomimicry-middle');""")
-    for program, activity in (('spacetech','space'),('premium','premium-960'),('rokhim-olam','qa-ro'),('biomimicry-elementary','qa-be'),('biomimicry-middle','qa-bm'),('artificial-intelligence','qa-ai')):
+    for program, activity in (('spacetech','space'),('premium','premium-960'),('rokhim-olam','qa-ro'),('biomimicry-elementary','qa-be'),('biomimicry-middle','qa-bm'),('artificial-intelligence','qa-ai'),('applied-ai','qa-applied')):
         code = rpc('manage',program,instructor)['code']
         ticket, session = secrets.token_hex(32), secrets.token_hex(32)
         listed = [a['id'] for a in rpc('activities',program,code=code,ticket=ticket)['activities']]
         assert activity in listed
-        if program == 'artificial-intelligence':
-            assert listed == ['qa-ai']
-            assert [a['id'] for a in rpc('manage', program, manager)['activities']] == ['qa-ai']
-            assert [a['id'] for a in rpc('manage', program, admin)['activities']] == ['qa-ai']
+        if program in ('artificial-intelligence', 'applied-ai'):
+            assert listed == [activity]
+            assert [a['id'] for a in rpc('manage', program, manager)['activities']] == [activity]
+            assert [a['id'] for a in rpc('manage', program, admin)['activities']] == [activity]
         poster = rpc('create',program,activityId=activity,ticket=ticket,session=session,requestId=str(uuid.uuid4()),participants=[])
         pid = poster['id']
-        if program == 'artificial-intelligence':
+        if program in ('artificial-intelligence', 'applied-ai'):
+            other_ai = 'applied-ai' if program == 'artificial-intelligence' else 'artificial-intelligence'
+            other_activity = 'qa-applied' if program == 'artificial-intelligence' else 'qa-ai'
+            assert rpc('load', other_ai, id=pid, session=session)['error'] == 'denied'
+            assert rpc('resume', other_ai, code=poster['code'], session=secrets.token_hex(32))['error'] == 'code'
+            assert rpc('staff_create', program, instructor, activityId=other_activity, ticket=secrets.token_hex(32),
+                       session=secrets.token_hex(32), requestId=str(uuid.uuid4()), participants=[])['error'] == 'denied'
             fresh_ticket = secrets.token_hex(32)
             staff_created = rpc('staff_create', program, instructor, activityId=activity, ticket=fresh_ticket,
                                 session=secrets.token_hex(32), requestId=str(uuid.uuid4()), participants=[])
@@ -146,6 +154,8 @@ def main():
         assert media(program,'GET',poster=pid,session=session) == png
         assert media(program,'GET',poster=pid,school='1',session=session) == png
         media(other,'GET',poster=pid,session=session,expected=403)
+        if program in ('artificial-intelligence', 'applied-ai'):
+            media(other_ai,'GET',poster=pid,session=session,expected=403)
         assert rpc('load',program,unassigned,id=pid)['error']=='denied'
         assert rpc('save',program,id=pid,session=session,revision=0,state={'values':{},'media':{}})['error']=='conflict'
         assert rpc('submit',program,id=pid,session=session,revision=1)['submittedAt']

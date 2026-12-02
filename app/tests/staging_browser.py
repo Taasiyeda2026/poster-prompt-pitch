@@ -32,7 +32,7 @@ def main():
         for program, activity in [
             ('premium', 'premium-52279'), ('rokhim-olam', 'qa-ro'),
             ('biomimicry-elementary', 'qa-be'), ('biomimicry-middle', 'qa-bm'),
-            ('artificial-intelligence', 'qa-ai'),
+            ('artificial-intelligence', 'qa-ai'), ('applied-ai', 'qa-applied'),
         ]:
             print(f'Testing browser profile: {program}', flush=True)
             page = new_page(browser)
@@ -50,7 +50,10 @@ def main():
             page.locator('[data-tab="content"]').click()
             title = 'דפדפן מול סביבת בדיקות מבודדת'
             page.locator('#panel-poster-project').fill(title)
-            if program == 'artificial-intelligence':
+            if program in ('artificial-intelligence', 'applied-ai'):
+                title_he = 'יישומי AI' if program == 'applied-ai' else 'בינה מלאכותית'
+                expect(page.locator('.spacetech-group-header strong')).to_have_text(title_he)
+                expect(page.locator('html')).to_have_attribute('data-poster-template','artificial-intelligence')
                 profile = json.loads(Path('app/programs/artificial-intelligence.json').read_text())
                 assert [name for name, enabled in profile['modules'].items() if enabled] == ['poster']
                 for question in profile['questions']:
@@ -81,7 +84,7 @@ def main():
             page.reload()
             page.locator('[data-tab="content"]').click()
             expect(page.locator('#panel-poster-project')).to_have_value(title)
-            if program == 'artificial-intelligence':
+            if program in ('artificial-intelligence', 'applied-ai'):
                 expect(page.locator('#poster-solution-description')).to_contain_text('תשובה ארוכה')
                 expect(page.locator('#school-logo-img')).to_be_visible()
                 assert page.locator('#school-logo-img').evaluate('(image) => image.complete && image.naturalWidth > 0')
@@ -114,6 +117,20 @@ def main():
             with fitz.open(stream=page.pdf(prefer_css_page_size=True, print_background=True), filetype='pdf') as pdf:
                 assert len(pdf) == 1
                 assert abs(pdf[0].rect.width - 595) < 3 and abs(pdf[0].rect.height - 842) < 3
+            if program in ('artificial-intelligence', 'applied-ai'):
+                page.goto(f'http://127.0.0.1:8056/app/{program}/?mode=cloud&lang=ar')
+                expect(page.locator('html')).to_have_attribute('lang', 'ar')
+                title_ar = 'تطبيقات الذكاء الاصطناعي' if program == 'applied-ai' else 'الذكاء الاصطناعي'
+                expect(page.locator('.spacetech-group-header strong')).to_have_text(title_ar)
+                page.locator('[data-tab="content"]').click()
+                expect(page.locator('label[for="panel-poster-project"]')).to_have_text('ما اسم مشروعنا؟')
+                page.evaluate("window.print=()=>window.acceptancePrinted=true")
+                page.locator('#poster-pdf').click()
+                page.wait_for_function('window.acceptancePrinted === true')
+                with fitz.open(stream=page.pdf(prefer_css_page_size=True, print_background=True), filetype='pdf') as pdf:
+                    assert len(pdf) == 1
+                page.goto(f'http://127.0.0.1:8056/app/{program}/?mode=cloud&lang=he')
+                page.locator('[data-tab="content"]').click()
             page.locator('#poster-submit').click()
             expect(page.locator('#poster-submit-status')).to_contain_text('נשלח בהצלחה')
             with page.expect_response('**/rpc/central_poster_end_session') as logout:
@@ -147,6 +164,7 @@ def main():
             expect(page.locator('#management-courses [data-program=premium]')).to_contain_text(
                 '1 פעילויות' if role == 'activities_manager' else '2 פעילויות')
             expect(page.locator('#management-courses [data-program=artificial-intelligence]')).to_contain_text('1 פעילויות')
+            expect(page.locator('#management-courses [data-program=applied-ai]')).to_contain_text('1 פעילויות')
             if role == 'admin':
                 expect(page.locator('#activity-archive-toggle')).to_be_visible()
             else:

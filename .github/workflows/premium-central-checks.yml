@@ -7,6 +7,12 @@ on:
       - 'supabase/**'
       - '.github/workflows/premium-central-checks.yml'
   workflow_dispatch:
+    inputs:
+      production_target:
+        description: Read-only verification of the published site
+        type: choice
+        default: none
+        options: [none, preflight, posters, both]
 
 permissions:
   contents: read
@@ -50,7 +56,7 @@ jobs:
         run: node --experimental-default-type=module app/tests/activity_archive_handoff.test.mjs
 
       - name: Live Premium media preflight and anonymous denial (no data writes)
-        if: ${{ github.event_name == 'workflow_dispatch' && vars.RUN_READONLY_PRODUCTION_PREFLIGHT == 'true' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.production_target != 'none' || vars.RUN_READONLY_PRODUCTION_PREFLIGHT == 'true') }}
         run: |
           python3 - <<'PY'
           import json, urllib.request, urllib.error
@@ -71,3 +77,26 @@ jobs:
                   assert r.status==200 and json.load(r).get('error')=='denied',r.status
           print('PASS production CORS, media denial and anonymous management denial')
           PY
+
+      - name: Verify published GitHub Pages assets
+        if: ${{ inputs.production_target == 'posters' || inputs.production_target == 'both' }}
+        env:
+          TARGET: ${{ inputs.production_target }}
+        run: |
+          set -euo pipefail
+          live=https://taasiyeda2026.github.io
+          out=$(mktemp -d)
+          trap 'rm -rf "$out"' EXIT
+          for file in app/index.html app/sw.js app/core/cloud/shared-logo-panel.js; do
+            curl -fsS --max-time 20 "$live/poster-prompt-pitch/$file" -o "$out/published"
+            cmp "$file" "$out/published"
+          done
+          echo "PASS published poster routes, shared logo panel and exact Service Worker"
+          if [ "$TARGET" = both ]; then
+            curl -fsS --max-time 20 "$live/dashboard_system/" -o "$out/dashboard"
+            curl -fsS --max-time 20 "$live/dashboard_system/frontend/sw.js" -o "$out/sw"
+            curl -fsS --max-time 20 https://raw.githubusercontent.com/Taasiyeda2026/dashboard_system/main/frontend/sw.js -o "$out/source-sw"
+            version=$(grep -E '^const CACHE_VERSION = [0-9]+;' "$out/source-sw")
+            grep -Fq "$version" "$out/sw"
+            echo "PASS published Dashboard and current Service Worker"
+          fi

@@ -3,7 +3,7 @@ index e76823f..a082f33 100644
 --- a/tests/poster-cloud.browser.py
 +++ b/tests/poster-cloud.browser.py
 @@ -10,6 +10,7 @@ from playwright.sync_api import expect, sync_playwright
- 
+
  url = os.environ.get("POSTER_TEST_URL", "http://127.0.0.1:8000/poster.html")
  origin = f"{urlsplit(url).scheme}://{urlsplit(url).netloc}"
 +recovery_key = "ab" * 32

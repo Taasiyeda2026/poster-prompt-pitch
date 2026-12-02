@@ -8,7 +8,7 @@ import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearG
 import { dashboardLogin } from './dashboard-login.js';
 import { moduleUrl, appBasePath } from '../base-path.js';
 import { groupGateUrl, mountGroupHeader } from '../../spacetech/group-header.js';
-import { receiveManagement } from './management-handoff.js';
+import { receiveManagement, readManagementSelection, notifyManagementChanged } from './management-handoff.js';
 import { prepareArchivedPoster } from './activity-archive.js?v=3';
 import { filterActiveSeasonActivities, seasonLabel, ACTIVE_ACTIVITY_SEASON } from './active-season.js';
 
@@ -380,6 +380,8 @@ function instructorEntry() {
       staff = { bearer: token };
       lastActivity = Date.now();
       if (await openArchivedPosterFromUrl(token)) return;
+      const selection = readManagementSelection();
+      if (selection) { await openFromManagement(selection.posterId, selection.mode); return; }
       await manage();
     } catch (error) {
       staff = null;
@@ -507,6 +509,7 @@ function renderManagement(data, previous = null) {
             control.disabled = true;
             try {
               const updated = await posterRequest(action, { id: poster.id }, staff);
+              notifyManagementChanged();
               // The RPC returns the authoritative status. Keep the management
               // screen, filters, open activities and scroll position intact.
               const index = activity.posters.findIndex(item => item.id === poster.id);
@@ -675,6 +678,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         const state = await encodePosterState({ ...snapshot, modules: modulesBag }, media);
         if (leaving) return;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
+        if (access.bearer) notifyManagementChanged();
         revision = saved.revision;
         if (sequence === latest) {
           await writeLocal({ id: local.id, revision, draft: { ...snapshot, modules: modulesBag }, pending: false }).catch(() => {});
@@ -822,6 +826,8 @@ async function enterRequestedView() {
       staff = { bearer: token };
       lastActivity = Date.now();
       if (await openArchivedPosterFromUrl(token)) return;
+      const selection = readManagementSelection();
+      if (selection) { await openFromManagement(selection.posterId, selection.mode); return; }
       await manage();
     } catch { staff = null; instructorEntry(); }
     return;

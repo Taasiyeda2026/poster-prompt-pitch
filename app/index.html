@@ -246,6 +246,20 @@ a.module-action:hover{background:#dceefa;filter:none}
 .module-action.is-disabled,.module-action:disabled{background:#f0f2f4;border-color:#e1e5e9;color:#677482;opacity:1;filter:none}
 .module-action.is-disabled .icon,.module-action:disabled .icon{color:#8c98a4}
 .program-card .icon{width:52px;height:52px}.program-card .icon svg{width:48px;height:48px}
+#management-overview{margin:24px auto;max-width:1100px;text-align:start}
+#management-overview h2{font-size:1.2rem;margin:0 0 8px}
+.overview-totals{margin:0 0 12px;font-weight:650}
+.overview-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:0 0 12px}
+.overview-filters label{display:grid;gap:4px;min-width:0;font-size:.86rem}
+#management-overview :is(input,select,button){box-sizing:border-box;min-height:38px;max-width:100%;font:inherit;border:1px solid #96b6c7;border-radius:7px;background:white;color:#163849;padding:4px 8px}
+.overview-activity{padding:8px 10px;border-block-end:1px solid #dce8ed;overflow-wrap:anywhere}
+.overview-activity summary{cursor:pointer}
+.overview-activity summary span,.overview-activity summary small{display:block;margin-inline-start:16px}
+.overview-activity small{color:#874719}
+.overview-activity>button{margin-block:8px}
+.overview-poster{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
+.overview-poster>span{flex:1 1 210px;min-width:0}
+@media(max-width:520px){.overview-filters label{flex:1 1 130px}.overview-filters input,.overview-filters select{width:100%;min-width:0}}
 </style>
 <style>
 .language-bar{align-items:center;gap:8px}
@@ -286,11 +300,11 @@ a.module-action:hover{background:#dceefa;filter:none}
     <h2 id="module-panel-title" class="module-panel-title"></h2>
     <div id="module-row" class="module-row"></div>
   </section></div>
-  <section id="management-panel" hidden><h1 id="management-heading">ניהול הפוסטרים שלי</h1><p id="management-status" role="status"></p><div id="management-courses"></div><div id="management-archive"></div><div id="management-logos" hidden></div><div class="management-actions"><button id="management-logo-toggle" type="button" class="secondary" hidden>לוגואים</button><button id="activity-archive-toggle" type="button" class="secondary" hidden>ארכיון שנמחקו</button><button id="management-back" type="button" class="secondary">חזרה לקורסים</button><button id="management-exit" type="button" class="secondary">יציאה</button></div></section>
+  <section id="management-panel" hidden><h1 id="management-heading">ניהול הפוסטרים שלי</h1><p id="management-status" role="status"></p><section id="management-overview"></section><div id="management-courses"></div><div id="management-archive"></div><div id="management-logos" hidden></div><div class="management-actions"><button id="management-logo-toggle" type="button" class="secondary" hidden>לוגואים</button><button id="activity-archive-toggle" type="button" class="secondary" hidden>ארכיון שנמחקו</button><button id="management-back" type="button" class="secondary">חזרה לקורסים</button><button id="management-exit" type="button" class="secondary">יציאה</button></div></section>
 </main>
 <script type="module">
   import { appBasePath } from './core/base-path.js';
-  import { mountManagementHome } from './core/cloud/management-home.js?v=38';
+  import { mountManagementHome } from './core/cloud/management-home.js?v=39';
 
   const PROGRAM_ORDER = [
     'spacetech',
@@ -413,12 +427,18 @@ a.module-action:hover{background:#dceefa;filter:none}
     renderModulePanel(item, base);
   }
 
+  let registryRequest;
+  const loadRegistry = () => registryRequest ??= fetch('programs/registry.json').then(response => {
+    if (!response.ok) throw new Error('registry');
+    return response.json();
+  }).catch(error => { registryRequest = null; throw error; });
+
   async function start() {
     const status = document.getElementById('picker-status');
     const nav = document.getElementById('program-nav');
     const base = appBasePath();
     try {
-      const registry = await fetch('programs/registry.json').then(r => r.json());
+      const registry = await loadRegistry();
       const loaded = await Promise.all(
         Object.entries(registry).map(([program, entry]) => loadProgram(program, entry)),
       );
@@ -456,7 +476,7 @@ a.module-action:hover{background:#dceefa;filter:none}
     }
   }
 
-  mountManagementHome({icons:PROGRAM_ICONS, getLanguage:()=>language});
+  mountManagementHome({icons:PROGRAM_ICONS, getLanguage:()=>language, loadRegistry, getProgramName:(program,registry)=>programName({program,name:registry?.[program]?.name||program})});
   start();
 </script>
 </body>

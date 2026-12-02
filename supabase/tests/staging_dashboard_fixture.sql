@@ -22,3 +22,7 @@ language sql stable security definer set search_path = pg_catalog as $$
 $$;
 revoke all on function public.get_current_app_user() from public;
 grant execute on function public.get_current_app_user() to authenticated;
+
+alter table public.activities add column authority text default 'רשות בדיקה';
+alter table public.activities add column instructor_name text default 'מדריך בדיקה';
+alter table public.activities add column instructor_name_2 text;

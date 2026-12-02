@@ -1,9 +1,32 @@
+const posterIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const posterModes = new Set(['view','edit','pdf']);
+
+export function readManagementSelection(win = window) {
+  const url = new URL(win.location.href);
+  const posterId = url.searchParams.get('managePoster');
+  const mode = url.searchParams.get('manageMode');
+  if (!posterIdPattern.test(posterId ?? '') || !posterModes.has(mode)) return null;
+  url.searchParams.delete('managePoster');
+  url.searchParams.delete('manageMode');
+  win.history.replaceState(null,'',url);
+  return {posterId,mode};
+}
+
+export function notifyManagementChanged(win = window) {
+  win.opener?.postMessage({type:'poster-management:changed'},win.location.origin);
+}
+
 // In-memory, single-use handoff. No JWT in URL or storage.
-export function openManagement(program, language, token, win = window, archive = null) {
+export function openManagement(program, language, token, win = window, archive = null, selection = null) {
   if (!['spacetech', 'premium', 'portzot-derech', 'rokhim-olam', 'biomimicry-elementary', 'biomimicry-middle', 'artificial-intelligence', 'applied-ai'].includes(program)) throw new Error('denied');
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), x=>x.toString(16).padStart(2,'0')).join('');
   const url = new URL('./'+program+'/', document.baseURI);
   const params = new URLSearchParams({mode:'cloud',view:'management',lang:language,handoff:nonce});
+  if (selection) {
+    if (archive || !posterIdPattern.test(selection.posterId ?? '') || !posterModes.has(selection.mode)) throw new Error('invalid');
+    params.set('managePoster', selection.posterId);
+    params.set('manageMode', selection.mode);
+  }
   if (archive) {
     if (!/^[a-z0-9._:-]{1,128}$/i.test(archive.activityId ?? '') ||
         !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(archive.posterId ?? '') ||

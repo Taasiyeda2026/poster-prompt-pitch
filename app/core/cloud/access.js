@@ -1,4 +1,5 @@
-import { canPrintProfessional, choosePosterPdf, printManagedPoster } from './poster-print.js';
+import {downloadProfessionalPoster, professionalPdfLabel} from './direct-poster-pdf.js';
+import { canPrintProfessional, printManagedPoster } from './poster-print.js';
 import {groupEntryControls} from './group-entry-controls.js';
 import { schoolLogoSearch } from './school-logo-search.js';
 import { matchesPosterStatus, posterActions } from './poster-management-state.js';
@@ -404,11 +405,13 @@ function printPosterFromManagement(mode, poster) {
   });
 }
 
-function managementPdfButton(parent, action) {
-  return button('PDF', event => {
-    if (canPrintProfessional(staff?.role)) choosePosterPdf(event.currentTarget, printLabel, action);
-    else action('pdf');
-  }, parent);
+function managementPdfButton(parent, action, item) {
+  button('PDF', action, parent);
+  if (canPrintProfessional(staff?.role)) {
+    button(professionalPdfLabel(printLabel), event => downloadProfessionalPoster(
+      event.currentTarget, staff?.bearer, {program: profile.program, language: arabic ? 'ar' : 'he', ...item}, printLabel
+    ), parent);
+  }
 }
 
 async function openFromManagement(id, mode) {
@@ -506,7 +509,7 @@ function renderManagement(data, previous = null) {
         if (!poster.deleted) {
           button('צפייה', () => openFromManagement(poster.id, 'view').catch(showError), bar,true);
           if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit').catch(showError), bar);
-          managementPdfButton(bar, mode => openFromManagement(poster.id, mode).catch(showError));
+          managementPdfButton(bar, () => openFromManagement(poster.id, 'pdf').catch(showError), {posterId: poster.id});
           if (!poster.archived) entry.share(card, bar, poster.id);
 
           const progress = moduleProgressSummary(poster.modules || {});
@@ -831,12 +834,7 @@ async function openArchivedPosterFromUrl(token) {
     try { if (window.opener && !window.opener.closed) { window.opener.focus(); window.close(); return; } } catch {}
     location.assign(appBasePath());
   }, toolbar);
-  managementPdfButton(toolbar, async mode => {
-    try {
-      if (mode === 'pdf-large' && !canPrintProfessional(await verifyPosterStaff(token))) throw new Error('denied');
-      await printPosterFromManagement(mode, result.poster);
-    } catch (error) { showError(error); }
-  });
+  managementPdfButton(toolbar, () => printPosterFromManagement('pdf', result.poster).catch(showError), context);
   await editor.open({ id: result.poster.id, draft: result.draft, readOnly: true });
   await editor.schoolLogo(result.schoolLogo);
   await printPosterFromManagement(context.mode, result.poster);

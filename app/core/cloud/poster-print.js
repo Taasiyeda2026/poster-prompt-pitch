@@ -8,35 +8,6 @@ export function canPrintProfessional(role) {
   return managementRoles.has(role);
 }
 
-export function choosePosterPdf(source, label, onChoose) {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'poster-print-dialog';
-  dialog.setAttribute('aria-label', label('הפקת PDF', 'إنشاء PDF'));
-  dialog.dir = 'rtl';
-  for (const [mode, title] of [
-    ['pdf', label('PDF רגיל – A4', 'PDF عادي – A4')],
-    ['pdf-large', label('PDF להדפסה מקצועית – 50×70 ס״מ', 'PDF للطباعة الاحترافية – 50×70 سم')],
-    [null, label('ביטול', 'إلغاء')],
-  ]) {
-    const option = document.createElement('button');
-    option.type = 'button';
-    option.textContent = title;
-    option.style.display = 'block';
-    option.style.marginBlock = '.4em';
-    option.addEventListener('click', () => {
-      dialog.close();
-      if (mode) onChoose(mode);
-    });
-    dialog.append(option);
-  }
-  dialog.addEventListener('close', () => {
-    dialog.remove();
-    source.focus();
-  }, {once: true});
-  document.body.append(dialog);
-  dialog.showModal();
-}
-
 // Leave a half-millimeter at each end for browsers that round the PDF MediaBox.
 const scale = 699 / 297;
 const horizontalMargin = (500 - 210 * scale) / 2;
@@ -95,54 +66,6 @@ function fitPrintAnswers(changedStyles) {
   return true;
 }
 
-function offerFinalPdf(title, label) {
-  const dialog = document.createElement('dialog');
-  dialog.dir = 'rtl';
-  const explanation = document.createElement('p');
-  explanation.textContent = label(
-    'בחרו את קובץ ה־PDF שנשמר מחלון ההדפסה כדי להוריד קובץ סופי במידת חיתוך 500×700 מ״מ.',
-    'اختاروا ملف PDF المحفوظ من نافذة الطباعة لتنزيل الملف النهائي بمقاس قص 500×700 مم.');
-  dialog.setAttribute('aria-label', label('השלמת קובץ לבית הדפוס', 'إعداد الملف النهائي للمطبعة'));
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.pdf,application/pdf';
-  input.setAttribute('aria-label', label('קובץ ה־PDF שנשמר', 'ملف PDF المحفوظ'));
-  const status = document.createElement('p');
-  status.setAttribute('role', 'status');
-  const close = document.createElement('button');
-  close.textContent = label('סגירה', 'إغلاق');
-  close.onclick = () => dialog.close();
-  dialog.addEventListener('close', () => dialog.remove(), {once: true});
-  input.addEventListener('change', async () => {
-    const [file] = input.files;
-    if (!file) return;
-    input.disabled = true;
-    try {
-      if (file.size > 100 * 1024 * 1024) throw Error('file too large');
-      const {finalizeProfessionalPdf} = await import('./professional-pdf.mjs');
-      const result = await finalizeProfessionalPdf(await file.arrayBuffer(), title);
-      if (!dialog.open) return;
-      const href = URL.createObjectURL(new Blob([result], {type: 'application/pdf'}));
-      const download = document.createElement('a');
-      download.href = href;
-      download.download = title + ' – print.pdf';
-      download.textContent = label('הורדת הקובץ הסופי', 'تنزيل الملف النهائي');
-      status.replaceChildren(download);
-      status.prepend(label('מידת החיתוך והטמעת הגופנים אומתו. ', 'تم التحقق من مقاس القص وتضمين الخطوط. '));
-      dialog.addEventListener('close', () => URL.revokeObjectURL(href), {once: true});
-    } catch {
-      status.textContent = label('הקובץ לא עבר בדיקה. שמרו שוב כ־PDF בעמוד אחד, ללא כותרות עליונות ותחתונות.',
-        'لم يجتز الملف الفحص. احفظوه مجددًا بصيغة PDF في صفحة واحدة وبدون رؤوس أو تذييلات.');
-    } finally {
-      input.disabled = false;
-      input.value = '';
-    }
-  });
-  dialog.append(explanation, input, status, close);
-  document.body.append(dialog);
-  dialog.showModal();
-}
-
 function printProfessionalPoster({program, school, label}) {
   const page = document.documentElement;
   if (page.classList.contains('poster-professional')) return;
@@ -160,7 +83,7 @@ function printProfessionalPoster({program, school, label}) {
   document.head.append(styles);
   page.classList.add('poster-professional');
   function reset() {
-    window.removeEventListener('afterprint', finish);
+    window.removeEventListener('afterprint', reset);
     styles.remove();
     page.classList.remove('poster-professional');
     for (const [element, size, priority] of changedStyles) {
@@ -169,12 +92,7 @@ function printProfessionalPoster({program, school, label}) {
     }
     document.title = title;
   }
-  const printTitle = document.title;
-  function finish() {
-    reset();
-    offerFinalPdf(printTitle, label);
-  }
-  window.addEventListener('afterprint', finish, {once: true});
+  window.addEventListener('afterprint', reset, {once: true});
   try {
     if (!fitPrintAnswers(changedStyles)) {
       reset();

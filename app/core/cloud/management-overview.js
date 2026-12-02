@@ -1,4 +1,4 @@
-import { choosePosterPdf } from './poster-print.js';
+import { professionalPdfLabel } from './direct-poster-pdf.js';
 import { matchesPosterStatus, posterStatus } from './poster-management-state.js';
 
 const text = value => String(value ?? '');
@@ -13,7 +13,7 @@ const fields = {
 
 const fieldValues = (row, key) => key === 'instructors' ? text(row.instructors).split(' · ') : [text(fields[key](row))];
 
-export function mountManagementOverview(root, { label, onOpen, onRefresh, allowProfessionalPrint }) {
+export function mountManagementOverview(root, { label, onOpen, onRefresh, allowProfessionalPrint, onPrint }) {
   const selected = {};
   function element(tag, value, parent) {
     const node = document.createElement(tag);
@@ -118,11 +118,12 @@ export function mountManagementOverview(root, { label, onOpen, onRefresh, allowP
               if (mode === 'edit' && poster.archived) continue;
               const action = element('button', title, item);
               action.type = 'button';
-              const open = nextMode => onOpen(row.program, { posterId: poster.id, mode: nextMode });
-              action.addEventListener('click', () => {
-                if (mode === 'pdf' && allowProfessionalPrint()) choosePosterPdf(action, label, open);
-                else open(mode);
-              });
+              action.addEventListener('click', () => onOpen(row.program, {posterId: poster.id, mode}));
+            }
+            if (allowProfessionalPrint()) {
+              const press = element('button', professionalPdfLabel(label), item);
+              press.type = 'button';
+              press.addEventListener('click', () => onPrint(press, {program: row.program, posterId: poster.id}));
             }
           }
         }

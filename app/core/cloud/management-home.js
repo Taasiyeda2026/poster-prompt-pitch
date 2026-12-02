@@ -1,4 +1,5 @@
-import { canPrintProfessional, choosePosterPdf } from './poster-print.js';
+import { canPrintProfessional } from './poster-print.js';
+import {downloadProfessionalPoster} from './direct-poster-pdf.js';
 import { mountManagementOverview } from './management-overview.js';
 import {mountSharedLogoPanel} from './shared-logo-panel.js';
 import {dashboardLogin} from '../../spacetech/poster-dashboard-login.js';
@@ -20,19 +21,18 @@ export function mountManagementHome({icons,getLanguage,loadRegistry,getProgramNa
     try { children.add(openManagement(program,getLanguage(),token,window,null,poster)); }
     catch { status.textContent=L('יש לאפשר חלונות קופצים ולנסות שוב.','يرجى السماح بالنوافذ المنبثقة والمحاولة مجددًا.'); }
   }
-  const renderOverview=mountManagementOverview(overview,{label:L,onOpen:openCourse,onRefresh:refreshManagement,allowProfessionalPrint:()=>data?.professionalPrint===true});
+  const print = (button, item) => downloadProfessionalPoster(button, token, {...item, language: getLanguage()}, L);
+  const renderOverview=mountManagementOverview(overview,{label:L,onOpen:openCourse,onRefresh:refreshManagement,allowProfessionalPrint:()=>data?.professionalPrint===true,onPrint:print});
   let refreshedAt=0, refreshNeeded=false;
   const archive=mountActivityArchive({
     container:G('management-archive'),
     getBearer:()=>token,
     getLanguage,
-    onOpen:(context,mode,source)=>{
-      const open = nextMode => {
-        try{children.add(openManagement(context.program,getLanguage(),token,window,{...context,mode:nextMode}));}
-        catch{status.textContent=L('לא ניתן לפתוח את הפוסטר מהארכיון.','تعذّر فتح الملصق من الأرشيف.');}
-      };
-      if (mode === 'pdf' && data?.professionalPrint) choosePosterPdf(source, L, open);
-      else open(mode);
+    canPrint:()=>data?.professionalPrint===true,
+    onPrint:print,
+    onOpen:(context,mode)=>{
+      try{children.add(openManagement(context.program,getLanguage(),token,window,{...context,mode}));}
+      catch{status.textContent=L('לא ניתן לפתוח את הפוסטר מהארכיון.','تعذّر فتح الملصق من الأرشيف.');}
     },
   });
   function translate(){

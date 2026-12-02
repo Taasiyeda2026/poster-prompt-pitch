@@ -1,9 +1,9 @@
 # Professional poster PDF
 
-In poster management, choose the professional PDF option, then use Chromium's **Save as PDF** with **Headers and footers** disabled. Select that saved PDF in the poster window to download the final file. The finalization runs locally in the browser under the existing management workflow.
+In poster management, click **PDF לבית דפוס – 50×70 ס״מ**. The final file downloads directly. The standard **PDF** button opens the existing A4 print flow.
 
-The finalizer sets MediaBox, CropBox and TrimBox to 500 × 700 mm in PDF points. It checks the source is a one-page portrait proof with embedded fonts and no page annotations. It leaves the content and compressed image streams intact. The acceptance suite measures final page boxes, checks the fonts and visual layout, and records effective DPI for placed raster assets. Smaller source backgrounds or photos retain their original limitations.
+The print service is a dedicated Vercel project. It checks the Supabase staff account and role, then opens the existing staff-only poster handoff in a fresh headless Chromium context. Existing poster and archive RPCs authorize the specific poster. PDF generation keeps the original rendering and corrects MediaBox, CropBox and TrimBox to 500 × 700 mm after checking for embedded fonts. The server streams the PDF, holds no persistent copy, and uses the same Supabase user session for media. The API accepts poster identifiers and never accepts arbitrary URLs or HTML.
 
-The output retains the original colors and has no printer-specific output intent or PDF/X-4 certification. To deliver certified PDF/X-4, obtain the print shop's approved output condition and run a PDF/X-4-capable preflight with that profile. Do not assume that changing the page boxes alone creates a PDF/X file.
+The acceptance suite uses the production handler over loopback and checks direct browser downloads, dimensions, embedded fonts, A4 and role visibility. The PDF preserves source colors. PDF/X-4 certification still depends on a print-shop-approved output condition and separate conformance validation.
 
-The browser PDF parser is the published pdf-lib 1.17.1 distribution from npm, vendored with its MIT license. The browser downloads the parser only when a professional proof is selected for finalization.
+For source deployment, run `node print-service/deployment-source.mjs` and send the generated files array to the dedicated Vercel project's deployment API using Node.js 22. The package uses the same pdf-lib release as the browser fixtures. The public Supabase key comes from the application's existing configuration.

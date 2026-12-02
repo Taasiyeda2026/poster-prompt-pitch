@@ -56,7 +56,10 @@ jobs:
           date -u +%FT%TZ > acceptance-results/started
           python app/serve.py --port 8056 --cloud-runtime /tmp/poster-phase3-stack/public-runtime.json > /tmp/poster-qa-http.log 2>&1 &
           app_pid=$!
-          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          npm ci --prefix print-service
+          POSTER_USE_BUNDLED_CHROMIUM=1 node print-service/local.mjs /tmp/poster-phase3-stack/public-runtime.json > /tmp/poster-print-service.log 2>&1 &
+          print_pid=$!
+          trap 'kill "$app_pid" "$print_pid" 2>/dev/null || true' EXIT
           curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8056/app/ -o /dev/null
           python supabase/tests/staging_acceptance.py --keys /tmp/poster-phase3-stack/test.json --database-container poster3-db | tee acceptance-results/supabase.txt
           POSTER_PRINT_OUTPUT=acceptance-results/print-pdfs python app/tests/professional_print_browser.py | tee acceptance-results/print.txt

@@ -335,38 +335,38 @@ body.panel-open #wrap{padding-inline-end:344px}
 .poster-module-links .tbb { font-size: 10px; padding: 6px 10px; }
 
 /* Fixed A4 artwork for the AI course, using the shared editor and print rules. */
-html[data-program="artificial-intelligence"] #p-hdr { top: 82px; height: 56px; }
-html[data-program="artificial-intelligence"] #poster-project { width: 680px; text-decoration: none; }
-html[data-program="artificial-intelligence"] #short-desc-box { top: 145px; left: 50px; right: 50px; height: 39px; }
-html[data-program="artificial-intelligence"] #solution-description-heading { color: var(--description-color); }
-html[data-program="artificial-intelligence"] #p-bar { top: 191px; left: 55px; right: 55px; height: 33px; }
-html[data-program="artificial-intelligence"] #p-names { top: 232px; left: 55px; right: 55px; height: 31px; }
-html[data-program="artificial-intelligence"] #poster :is(.box,.image-box,#p-bar,#p-names) {
+html[data-poster-template="artificial-intelligence"] #p-hdr { top: 82px; height: 56px; }
+html[data-poster-template="artificial-intelligence"] #poster-project { width: 680px; text-decoration: none; }
+html[data-poster-template="artificial-intelligence"] #short-desc-box { top: 145px; left: 50px; right: 50px; height: 39px; }
+html[data-poster-template="artificial-intelligence"] #solution-description-heading { color: var(--description-color); }
+html[data-poster-template="artificial-intelligence"] #p-bar { top: 191px; left: 55px; right: 55px; height: 33px; }
+html[data-poster-template="artificial-intelligence"] #p-names { top: 232px; left: 55px; right: 55px; height: 31px; }
+html[data-poster-template="artificial-intelligence"] #poster :is(.box,.image-box,#p-bar,#p-names) {
   border: 1px solid var(--border) !important;
   background: var(--box-bg);
   box-shadow: none;
   backdrop-filter: none;
 }
-html[data-program="artificial-intelligence"] #poster :is(#p-bar input,#p-bar label,#poster-students) { color: var(--text) !important; }
-html[data-program="artificial-intelligence"] #poster .box .bi { gap: 8px; padding: 12px; }
-html[data-program="artificial-intelligence"] #poster .box textarea,
-html[data-program="artificial-intelligence"] #poster .na-line span {
+html[data-poster-template="artificial-intelligence"] #poster :is(#p-bar input,#p-bar label,#poster-students) { color: var(--text) !important; }
+html[data-poster-template="artificial-intelligence"] #poster .box .bi { gap: 8px; padding: 12px; }
+html[data-poster-template="artificial-intelligence"] #poster .box textarea,
+html[data-poster-template="artificial-intelligence"] #poster .na-line span {
   color: var(--text) !important;
   font-size: 16px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-html[data-program="artificial-intelligence"] #poster #img-main { object-fit: contain; }
-html[data-program="artificial-intelligence"] #poster #c-slogan { border-top: 3px solid var(--title) !important; }
-html[data-program="artificial-intelligence"] #poster { background: var(--poster-bg); }
-html[data-program="artificial-intelligence"] #poster .box .bi { background: none; }
-html[data-program="artificial-intelligence"] #poster .bq {
+html[data-poster-template="artificial-intelligence"] #poster #img-main { object-fit: contain; }
+html[data-poster-template="artificial-intelligence"] #poster #c-slogan { border-top: 3px solid var(--title) !important; }
+html[data-poster-template="artificial-intelligence"] #poster { background: var(--poster-bg); }
+html[data-poster-template="artificial-intelligence"] #poster .box .bi { background: none; }
+html[data-poster-template="artificial-intelligence"] #poster .bq {
   color: var(--title);
   border-color: var(--border);
   text-shadow: none;
 }
-html[data-program="artificial-intelligence"] #poster :is(textarea,.na-line span,#slogan-output) { text-shadow: none; }
-html[data-program="artificial-intelligence"] #poster #slogan-output {
+html[data-poster-template="artificial-intelligence"] #poster :is(textarea,.na-line span,#slogan-output) { text-shadow: none; }
+html[data-poster-template="artificial-intelligence"] #poster #slogan-output {
   overflow-wrap: anywhere;
   text-align: center;
 }

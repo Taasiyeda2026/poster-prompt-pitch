@@ -51,8 +51,8 @@ def main():
                 failures.append(f'{path} -> {error}')
 
         sw = get('/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v46' not in sw:
-            failures.append('SW cache not v46')
+        if 'taasiyeda-poster-pilot-static-v47' not in sw:
+            failures.append('SW cache not v47')
         if "'/app/core/editor.js'" in sw or '"/app/core/editor.js"' in sw:
             failures.append('SW still hardcodes /app/ asset paths')
 
@@ -77,7 +77,7 @@ def main():
             page.locator('[data-lang=he]').click()
             expect(page.locator('#management-toggle')).to_have_text('ניהול')
             # Poster-only programs expose just one cloud entry.
-            for program in ['biomimicry-elementary','biomimicry-middle','artificial-intelligence']:
+            for program in ['biomimicry-elementary','biomimicry-middle','artificial-intelligence','applied-ai']:
                 page.locator(f'.program-card[data-program="{program}"]').click()
                 links = page.locator('#module-row a.deep-link')
                 expect(links).to_have_count(1)

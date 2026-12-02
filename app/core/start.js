@@ -1,3 +1,4 @@
+import { loadProgramProfile } from './program-profile.js';
 import { applyCourseUiTheme, parseAppRoute, serviceWorkerScope, serviceWorkerUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath } from '../modules/contract.js';
 
@@ -136,12 +137,13 @@ async function start() {
     status.textContent = 'אין תצורת פיילוט לנתיב הזה.';
     return;
   }
-  const profile = await readJson('programs/' + registry[program].profile);
+  const profile = await loadProgramProfile(program, registry[program], readJson);
   if (profile.schemaVersion !== 1 || profile.program !== program || !profile.modules.poster) {
     throw new Error('Unsupported poster profile');
   }
   window.posterProfile = profile;
   document.documentElement.dataset.program = program;
+  document.documentElement.dataset.posterTemplate = profile.posterTemplate ?? program;
   await applyCourseUiTheme(profile);
   const { brand, theme } = profile;
   document.title = brand.title;

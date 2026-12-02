@@ -1,3 +1,4 @@
+import { loadProgramProfile } from './program-profile.js';
 import {
   applyCourseUiTheme,
   moduleUrl,
@@ -56,7 +57,7 @@ async function start() {
     status.textContent = 'אין תצורה לתוכנית.';
     return;
   }
-  const profile = await readJson('programs/' + entry.profile);
+  const profile = await loadProgramProfile(program, entry, readJson);
   await applyCourseUiTheme(profile);
   if (!profile.modules?.[moduleId]) {
     status.textContent = 'המודול אינו מופעל בתוכנית.';

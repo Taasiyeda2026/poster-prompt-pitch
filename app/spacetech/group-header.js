@@ -22,7 +22,7 @@ export function groupGateUrl(moduleId, language, program = 'spacetech') {
   return url;
 }
 
-export function mountGroupHeader({ before, active, language, flush, switchLanguage, program = 'spacetech', brandName = 'SpaceTech', modules = groupModules }) {
+export function mountGroupHeader({ before, active, language, flush, switchLanguage, program = 'spacetech', brandName = 'SpaceTech', brandNameArabic, modules = groupModules }) {
   if (!document.querySelector('link[data-spacetech-header]')) {
     const link = element('link', { rel: 'stylesheet', href: stylesheet });
     link.dataset.spacetechHeader = '';
@@ -64,14 +64,15 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
 
   function render() {
     header.lang = language;
-    const copy = { ...labels[language], presentation: language === 'ar' ? 'عرض الشرائح' : 'פרזנטציה', nav: labels[language].nav.replace('SpaceTech', brandName) };
+    const courseName = language === 'ar' ? brandNameArabic ?? brandName : brandName;
+    const copy = { ...labels[language], presentation: language === 'ar' ? 'عرض الشرائح' : 'פרזנטציה', nav: labels[language].nav.replace('SpaceTech', courseName) };
     const logo = element('img', {
       src: new URL('./TAASIYEDA.png', import.meta.url).href,
       alt: language === 'ar' ? 'تاعسيداع' : 'תעשיידע',
       width: 32,
       height: 32,
     });
-    const brand = element('div', { className: 'spacetech-header-brand' }, [logo, element('strong', { textContent: brandName })]);
+    const brand = element('div', { className: 'spacetech-header-brand' }, [logo, element('strong', { textContent: courseName })]);
     const nav = element('nav', { className: 'spacetech-header-nav', ariaLabel: copy.nav });
     nav.dataset.moduleCount=String(modules.length);
     for (const id of modules) {

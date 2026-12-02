@@ -27,6 +27,7 @@ let groupHeader = null;
 const profile = window.posterProfile;
 const sharedModules = profile.studentWorkspace?.modules ?? ['research','poster','prompt','pitch','presentation'].filter(id=>profile.modules?.[id]);
 const brandName = profile.brand.title.split('|')[0].trim();
+const brandNameArabic = profile.translations?.[profile.brand.title]?.split('|')[0].trim();
 
 async function endCloudSession() {
   if (leaving) return;
@@ -764,7 +765,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   await editor.open({ id: poster.id, draft, save, defaults:access.bearer?null:defaults, readOnly: readOnly || poster.archived });
   if (access.session && !access.bearer) {
     groupHeader?.remove();
-    groupHeader=mountGroupHeader({before:document.getElementById('toolbar'),active:'poster',language:arabic?'ar':'he',program:profile.program,brandName,modules:sharedModules,flush:async()=>{const ok=await editor.flush();await saveQueue;return ok&&!editor.hasUnsavedChanges()&&!conflicted;},switchLanguage:next=>{if((next==='ar')!==arabic)switchEditorLanguage();groupHeader.update('poster',next);}});
+    groupHeader=mountGroupHeader({before:document.getElementById('toolbar'),active:'poster',language:arabic?'ar':'he',program:profile.program,brandName,brandNameArabic,modules:sharedModules,flush:async()=>{const ok=await editor.flush();await saveQueue;return ok&&!editor.hasUnsavedChanges()&&!conflicted;},switchLanguage:next=>{if((next==='ar')!==arabic)switchEditorLanguage();groupHeader.update('poster',next);}});
     window.posterOpenPrompt=()=>groupHeader.navigate(new URL(moduleUrl(profile.program,'prompt')+'?mode=cloud&lang='+(arabic?'ar':'he'),location.origin).href);
   }
   await updateSchoolLogo();

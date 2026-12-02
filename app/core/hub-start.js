@@ -1,3 +1,4 @@
+import { loadProgramProfile } from './program-profile.js';
 import { groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
 import { applyCourseUiTheme, parseAppRoute, moduleUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath, element } from '../modules/contract.js';
@@ -168,7 +169,7 @@ async function start() {
     status.textContent = 'אין תצורה לתוכנית.';
     return;
   }
-  const profile = await readJson('programs/' + entry.profile);
+  const profile = await loadProgramProfile(program, entry, readJson);
   await applyCourseUiTheme(profile);
   const params = new URLSearchParams(location.search);
   const language = params.get('lang') === 'ar' ? 'ar' : 'he';
@@ -217,7 +218,7 @@ async function start() {
     }
     if (program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode) {
       originalHeader.hidden = true;
-      groupHeader = mountGroupHeader({ before: main, active: 'hub', language,program,brandName:profile.brand.title.split('|')[0].trim(),modules:studentModules(profile) });
+      groupHeader = mountGroupHeader({ before: main, active: 'hub', language,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),modules:studentModules(profile) });
     }
     const cloud = createModuleCloudApi({
       runtime: binding.runtime,

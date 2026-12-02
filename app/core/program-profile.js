@@ -1,0 +1,18 @@
+// A shared template supplies the editor configuration. Each program keeps its
+// own identity for routing, access checks, storage, and recovery.
+export async function loadProgramProfile(program, entry, readJson) {
+  const template = await readJson('programs/' + entry.profile);
+  if (!entry.identity) return template;
+  const identity = await readJson('programs/' + entry.identity);
+  if (template.schemaVersion !== 1 || identity.program !== program) {
+    throw new Error('Unsupported program identity');
+  }
+  return {
+    ...template,
+    program,
+    posterTemplate: template.program,
+    activityMappingExample: identity.activityMappingExample,
+    brand: { ...template.brand, ...identity.brand },
+    translations: { ...template.translations, ...identity.translations },
+  };
+}

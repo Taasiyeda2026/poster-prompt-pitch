@@ -435,14 +435,6 @@ writeJson(
   ])
 );
 // The approved 9545 profile is maintained directly in app/programs.
-writeJson(
-  'app/programs/applied-ai.json',
-  scaffold('applied-ai', 53819, [
-    'No dedicated poster/editor site or question bank for gefen 53819 (יישומי AI ברפואה ובחקלאות)',
-    'No modules (research/prompt/pitch) located in audited repos'
-  ])
-);
-
 // --- module content ---
 const spinResearch = loadResearchSource('C:\\Users\\idan\\spin-off\\research-data.js');
 
@@ -671,7 +663,7 @@ const profiles = {
   'biomimicry-middle': 'biomimicry-middle.json',
   'portzot-derech': 'portzot-derech.json',
   'artificial-intelligence': 'artificial-intelligence.json',
-  'applied-ai': 'applied-ai.json',
+  'applied-ai': 'artificial-intelligence.json',
   'rokhim-olam': 'rokhim-olam.json'
 };
 for (const [slug, file] of Object.entries(profiles)) {
@@ -702,7 +694,6 @@ Generated from audited source repos. No invented pedagogical text.
 |---------|-------|-------------|
 | biomimicry-elementary | 6089 | No dedicated editor; only cloud DEFAULT_DEFS variant |
 | biomimicry-middle | 53828 | No audited question source |
-| applied-ai | 53819 | No poster/module repo |
 
 ## Module content files
 

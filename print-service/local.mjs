@@ -7,7 +7,8 @@ const runtime = JSON.parse(await readFile(process.argv[2], 'utf8'));
 process.env.POSTER_SUPABASE_URL = runtime.url;
 process.env.POSTER_SUPABASE_KEY = runtime.publishableKey;
 process.env.POSTER_APP_URL = 'http://127.0.0.1:8056/app/';
-process.env.CHROMIUM_PATH ||= '/usr/bin/chromium';
+if (process.env.POSTER_USE_BUNDLED_CHROMIUM === '1') delete process.env.CHROMIUM_PATH;
+else process.env.CHROMIUM_PATH ||= '/usr/bin/chromium';
 createServer(async (req, res) => {
   res.status = status => { res.statusCode = status; return res; };
   try {

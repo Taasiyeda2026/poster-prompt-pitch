@@ -60,7 +60,8 @@ export default async function handler(req, res) {
       appUrl, supabaseUrl, token,
       item: req.body,
       executablePath: process.env.CHROMIUM_PATH || await chrome.executablePath(),
-      args: process.env.CHROMIUM_PATH ? [] : chrome.args,
+      // Keep CORS active so storage requests carry their validated Origin.
+      args: process.env.CHROMIUM_PATH ? [] : chrome.args.filter(arg => arg !== '--disable-web-security'),
       runtime: process.env.POSTER_SUPABASE_URL ? {url: supabaseUrl, publishableKey: apikey} : null,
     });
     res.setHeader('Content-Type', 'application/pdf');

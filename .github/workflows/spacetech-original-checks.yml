@@ -67,6 +67,7 @@ jobs:
             POSTER_TEST_URL="$SPACETECH_SOURCE_URL/poster.html" python tests/poster-drafts.browser.py
             git apply ../app/tests/fixtures/spacetech-encrypted-recovery.patch
             python tests/poster-cloud.browser.py
+            git apply ../app/tests/fixtures/spacetech-shared-school-logo.patch
             # Keep the cloud regression on the central editor with its updated tab and numbering.
             sed -i -e '/^    \(edited\|reopened\)=resume/s/data-tab=content/data-tab=students/' \
               -e "/^    edited.locator.*poster-submit.*click/i\    edited.locator('[data-tab=content]').click()" \

@@ -1,0 +1,52 @@
+diff --git a/tests/poster-submit-logo.browser.py b/tests/poster-submit-logo.browser.py
+index 18822fa..2ed191e 100644
+--- a/tests/poster-submit-logo.browser.py
++++ b/tests/poster-submit-logo.browser.py
+@@ -25,15 +25,26 @@ def handle(route):
+         route.fulfill(json={'id':'fixture'});return
+     if path=='/rest/v1/rpc/get_current_app_user':
+         route.fulfill(json=[{'auth_user_id':'fixture','is_active':True,'role':'activities_manager'}]);return
+-    if path=='/functions/v1/poster-media':
++    if path in ('/functions/v1/poster-media','/functions/v1/central-poster-media'):
+         q=parse_qs(u.query);key=(q.get('schoolId',['poster'])[0],q['image'][0])
+         if req.method=='PUT':stored[key]=req.post_data_buffer;route.fulfill(status=204)
+         else:route.fulfill(body=stored[key],content_type='image/png')
+         return
+-    if path=='/rest/v1/rpc/spacetech_school_logo':
++    if path=='/rest/v1/rpc/spacetech_poster_recovery':
++        params=req.post_data_json['p']
++        if params['id'] in posters and (len(params.get('session',''))==64
++                or req.headers.get('authorization')=='Bearer fixture-manager'):
++            route.fulfill(json={'recoveryKey':'ab'*32})
++        else:route.fulfill(json={'error':'denied'})
++        return
++    if path=='/rest/v1/rpc/poster_shared_school_logo':
+         c=req.post_data_json;a,p=c['p_action'],c['p'];calls.append(('logo',a))
++        if a=='poster_logo':
++            school=posters[p['id']]['schoolId']
++            route.fulfill(json={'shared':True,'schoolId':school,'logo':logos[school]})
++            return
+         if req.headers.get('authorization')!='Bearer fixture-manager':route.fulfill(json={'error':'denied'});return
+-        if a=='list':result={'schools':[{'id':i,'name':'School '+i,'logo':logos[i]} for i in logos]}
++        if a=='list':result={'schools':[{'id':i,'name':'School '+i,'logo':logos[i],'shared':True} for i in logos]}
+         elif a=='set':logos[p['schoolId']]=p['hash'];result={'saved':True}
+         elif a=='remove':logos[p['schoolId']]=None;result={'saved':True}
+         else:raise AssertionError(a)
+@@ -147,7 +158,7 @@ with sync_playwright() as pw:
+     fail_save=True
+     student.locator('#panel-problem').fill('Offline answer')
+     student.locator('#poster-submit').click()
+-    expect(student.locator('#poster-submit-status')).to_contain_text('לא ניתן לשלוח')
++    expect(student.locator('#poster-submit-status')).to_contain_text('השמירה נכשלה')
+     expect(student.locator('#panel-problem')).to_have_value('Offline answer')
+     fail_save=False;fail_submit=True
+     student.locator('#poster-submit').click();expect(student.locator('#poster-submit-status')).to_contain_text('לא ניתן להתחבר')
+@@ -178,7 +189,7 @@ with sync_playwright() as pw:
+         with fitz.open(pdf) as document:
+             assert document.page_count==1
+             assert len(document[0].get_images())>=3
+-    with manager.expect_response(lambda response:urlsplit(response.url).path=='/rest/v1/rpc/spacetech_school_logo' and response.request.post_data_json['p_action']=='remove'):
++    with manager.expect_response(lambda response:urlsplit(response.url).path=='/rest/v1/rpc/poster_shared_school_logo' and response.request.post_data_json['p_action']=='remove'):
+         manager.get_by_role('button',name='הסרת לוגו',exact=True).click()
+     expect(manager.get_by_text('הלוגו עודכן בכל הפוסטרים של בית הספר.',exact=True)).to_be_visible()
+     no_logo=resume(context(browser),'222223');expect(no_logo.locator('#school-logo-box')).to_be_hidden()

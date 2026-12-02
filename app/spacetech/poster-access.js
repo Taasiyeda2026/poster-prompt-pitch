@@ -1,6 +1,7 @@
 import {downloadProfessionalPoster, professionalPdfLabel} from '../core/cloud/direct-poster-pdf.js';
 import { canPrintProfessional, printManagedPoster } from '../core/cloud/poster-print.js';
 import {groupEntryControls} from '../core/cloud/group-entry-controls.js';
+import { createToolbarKit } from '../core/cloud/toolbar-kit.js';
 import { schoolLogoSearch } from '../core/cloud/school-logo-search.js';
 import { matchesPosterStatus, posterActions } from '../core/cloud/poster-management-state.js';
 import { receiveManagement, readManagementSelection, notifyManagementChanged } from '../core/cloud/management-handoff.js';
@@ -58,7 +59,7 @@ window.addEventListener('beforeunload', event => {
   event.preventDefault();
   event.returnValue = '';
 });
-window.addEventListener('poster:dirty',()=>{const el=toolbar.querySelector('[role=status]');if(el&&el.dataset.conflicted!=='true'){el.dataset.statusKey='שומר...';el.textContent=t('שומר...');}});
+window.addEventListener('poster:dirty',()=>{const el=toolbar.querySelector('[role=status]');if(el&&el.dataset.conflicted!=='true'){el.dataset.statusKey='שומר...';el.dataset.tone='saving';el.textContent=t('שומר...');}});
 const editorHome = document.getElementById('poster-editor-home');
 let managementLanguageRefresh = null;
 let accessChoicesRefresh = null;
@@ -124,7 +125,7 @@ function switchEditorLanguage() {
   history.replaceState(history.state,'',destination.href);
   setArabic(!arabic);
   syncLanguageControls();
-  for(const control of toolbar.querySelectorAll('[data-translation-key]'))control.textContent=t(control.dataset.translationKey);
+  for(const control of toolbar.querySelectorAll('[data-translation-key]'))setControlLabel(control);
   for(const control of toolbar.querySelectorAll('[data-poster-code]'))control.textContent=t('קוד הפוסטר')+': '+control.dataset.posterCode;
   for(const control of toolbar.querySelectorAll('[data-status-key]'))control.textContent=t(control.dataset.statusKey);
   window.dispatchEvent(new Event('poster:language-changed'));
@@ -150,6 +151,10 @@ function element(tag, text, parent = root) {
   parent.append(node);
   return node;
 }
+
+const toolbarKit = createToolbarKit(t);
+const setControlLabel = toolbarKit.setControlLabel;
+const iconButton = (text, icon, action, parent = root) => toolbarKit.iconButton(text, icon, action, parent);
 
 function button(text, action, parent = root, primary = false) {
   const control = element('button', t(text), parent);
@@ -598,10 +603,8 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   }
   language.disabled=Boolean(readOnly||poster.archived);
   toolbar.replaceChildren();
-  element('strong', t('קוד הפוסטר') + ': ' + poster.code, toolbar).dataset.posterCode=poster.code;
-  const indicator = element('span', '', toolbar);
-  function setIndicator(key){indicator.dataset.conflicted=String(conflicted);indicator.dataset.statusKey=key;indicator.textContent=t(key)}
-  indicator.setAttribute('role', 'status');
+  const indicator = toolbarKit.posterIdBox(toolbar, poster.code);
+  function setIndicator(key){indicator.dataset.conflicted=String(conflicted);indicator.dataset.statusKey=key;indicator.dataset.tone=toolbarKit.statusTone(key);indicator.textContent=t(key)}
   const retry = button('ניסיון שמירה מחדש', () => editor.save(), toolbar);
   retry.hidden = true;
   let conflicted = false;
@@ -711,7 +714,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     return tracked;
   }
 
-  button('חזרה', async (event) => {
+  iconButton('חזרה', 'back', async (event) => {
     const control = event.currentTarget;
     control.disabled = true;
     try {

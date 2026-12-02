@@ -129,7 +129,7 @@
     for (const setting of Object.values(typography || {})) add(setting?.font, setting?.weight);
     const poster = typography?.poster?.font;
     if (poster) for (const area of ['title', 'questions', 'answers']) if (!typography[area]?.font) add(poster, typography[area]?.weight);
-    return Promise.all([...used].map(([id, set]) => ensure(id, [...set]))).then(() => document.fonts.ready).then(() => true);
+    return Promise.all([...used].map(([id, set]) => ensure(id, [...set]))).then(results => document.fonts.ready.then(() => results.every(Boolean)));
   }
 
   const api = { FONTS, get, list, supports, weights, nearestWeight, displayName, sample, weightLabel, categoryLabel, cssFamily, ensure, ensureForTypography, normalizeLang };

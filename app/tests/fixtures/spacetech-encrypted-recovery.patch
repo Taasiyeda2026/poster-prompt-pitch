@@ -1,0 +1,53 @@
+diff --git a/tests/poster-cloud.browser.py b/tests/poster-cloud.browser.py
+index e76823f..a082f33 100644
+--- a/tests/poster-cloud.browser.py
++++ b/tests/poster-cloud.browser.py
+@@ -10,6 +10,7 @@ from playwright.sync_api import expect, sync_playwright
+ 
+ url = os.environ.get("POSTER_TEST_URL", "http://127.0.0.1:8000/poster.html")
+ origin = f"{urlsplit(url).scheme}://{urlsplit(url).netloc}"
++recovery_key = "ab" * 32
+ poster_id = "230a7470-7352-467a-94e9-57f1ef0cec50"
+ activity = {"id": "activity-a", "school": "Fixture School", "grade": "4", "classGroup": "4A"}
+ poster = {
+@@ -44,6 +45,18 @@ def handle(route):
+         route.fulfill(json=[{"auth_user_id":"fixture","is_active":True,"role":role}])
+     elif path == "/rest/v1/rpc/spacetech_school_logo":
+         route.fulfill(json={"schools":[]})
++    elif path == "/rest/v1/rpc/spacetech_poster_recovery":
++        params = request.post_data_json["p"]
++        if params["id"] == poster_id and (len(params.get("session", "")) == 64
++                or request.headers.get("authorization") in ("Bearer fixture-token", "Bearer manager-token")):
++            route.fulfill(json={"recoveryKey": recovery_key})
++        else:
++            route.fulfill(json={"error": "denied"})
++    elif path == "/rest/v1/rpc/poster_shared_school_logo":
++        if request.post_data_json["p_action"] == "list":
++            route.fulfill(json={"schools": []})
++        else:
++            route.fulfill(json={})
+     elif path == "/functions/v1/poster-media":
+         image_key = urlsplit(request.url).query
+         if request.method == "PUT":
+@@ -194,7 +207,20 @@ with sync_playwright() as playwright:
+     fail_save = True
+     student.locator("#poster-project").fill("Fixture Project")
+     expect(student.get_by_role("button", name="ניסיון שמירה מחדש")).to_be_visible()
+-    assert student.evaluate(f"async () => (await posterDrafts.read({json.dumps(poster_id)})).pending")
++    backup = student.evaluate("""async ({id, key}) => {
++        const storage = await posterDrafts.recovery('spacetech', id, key);
++        return {recovered: await storage.read(), plaintext: await posterDrafts.read(id)};
++    }""", {"id": poster_id, "key": recovery_key})
++    assert backup["plaintext"] is None
++    assert backup["recovered"]["pending"]
++    assert backup["recovered"]["draft"]["values"]["poster-project"] == "Fixture Project"
++    reopened = open_page(student.context)
++    click(reopened, "המשך עבודה על פוסטר")
++    reopened.get_by_label("קוד הפוסטר").fill("222222")
++    click(reopened, "המשך")
++    expect(reopened.locator("#poster-project")).to_have_value("Fixture Project")
++    expect(reopened.get_by_role("button", name="ניסיון שמירה מחדש")).to_be_visible()
++    reopened.close()
+     fail_save = False
+     click(student, "ניסיון שמירה מחדש")
+     expect(student.get_by_text("נשמר", exact=True)).to_be_visible()

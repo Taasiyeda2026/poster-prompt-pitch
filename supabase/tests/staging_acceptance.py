@@ -85,6 +85,13 @@ def main():
     print('PASS Auth and live PostgREST authorization for four roles and unassigned instructor', flush=True)
     png = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c63606060f80f0001040100b51c0c020000000049454e44ae426082')
     digest=hashlib.sha256(png).hexdigest()
+    shared_logo_query = urlencode({'program':'all', 'schoolId':'1', 'image':digest, 'shared':'1'})
+    request('/functions/v1/central-poster-media?' + shared_logo_query,
+            method='PUT', data=png, token=admin, expected=204)
+    assert request('/rest/v1/rpc/poster_shared_school_logo', token=admin, data={
+        'p_action':'set', 'p':{'program':'all', 'schoolId':'1', 'hash':digest}
+    })['saved']
+
     def media(program, method, *, poster=None, school=None, session=None, token=None, expected=200):
         query={'program':program,'image':digest}
         if poster: query['id']=poster

@@ -112,13 +112,18 @@ def main():
       update public.activities set activity_manager=(select activity_manager from public.activities where row_id='premium-960')
       where row_id in ('qa-ai','qa-applied');
       update central_poster_private.program_rollout set cloud_enabled=true, modules=jsonb_set(modules,'{poster}','true') where program in ('rokhim-olam','biomimicry-elementary','biomimicry-middle');""")
+    instructor_codes = set()
     for program, activity in (('spacetech','space'),('premium','premium-960'),('rokhim-olam','qa-ro'),('biomimicry-elementary','qa-be'),('biomimicry-middle','qa-bm'),('artificial-intelligence','qa-ai'),('applied-ai','qa-applied')):
         code = rpc('manage',program,instructor)['code']
+        instructor_codes.add(code)
         ticket, session = secrets.token_hex(32), secrets.token_hex(32)
-        listed = [a['id'] for a in rpc('activities',program,code=code,ticket=ticket)['activities']]
+        listed_items = rpc('activities',program,code=code,ticket=ticket)['activities']
+        listed = [a['id'] for a in listed_items]
         assert activity in listed
         if program in ('artificial-intelligence', 'applied-ai'):
-            assert listed == [activity]
+            assert set(listed) == {'qa-ai', 'qa-applied'}
+            by_id = {a['id']: a['program'] for a in listed_items}
+            assert by_id == {'qa-ai': 'artificial-intelligence', 'qa-applied': 'applied-ai'}
             assert [a['id'] for a in rpc('manage', program, manager)['activities']] == [activity]
             assert [a['id'] for a in rpc('manage', program, admin)['activities']] == [activity]
         poster = rpc('create',program,activityId=activity,ticket=ticket,session=session,requestId=str(uuid.uuid4()),participants=[])
@@ -127,7 +132,9 @@ def main():
             other_ai = 'applied-ai' if program == 'artificial-intelligence' else 'artificial-intelligence'
             other_activity = 'qa-applied' if program == 'artificial-intelligence' else 'qa-ai'
             assert rpc('load', other_ai, id=pid, session=session)['error'] == 'denied'
-            assert rpc('resume', other_ai, code=poster['code'], session=secrets.token_hex(32))['error'] == 'code'
+            cross_resumed = rpc('resume', other_ai, code=poster['code'], session=secrets.token_hex(32))
+            assert cross_resumed['id'] == pid and cross_resumed['program'] == program
+            assert rpc('resume', 'premium', code=poster['code'], session=secrets.token_hex(32))['error'] == 'code'
             assert rpc('staff_create', program, instructor, activityId=other_activity, ticket=secrets.token_hex(32),
                        session=secrets.token_hex(32), requestId=str(uuid.uuid4()), participants=[])['error'] == 'denied'
             fresh_ticket = secrets.token_hex(32)
@@ -178,6 +185,17 @@ def main():
         assert not rpc('restore',program,admin,id=pid)['deleted']
         assert rpc('load',program,instructor,id=pid)['state']['values']['poster-project']==winner
         print(f'PASS {program}: real media and logo round trips, save, conflict, submission, archive, logout, rotation and program isolation',flush=True)
+    assert len(instructor_codes) == 1, f'Expected single unified instructor code, got {instructor_codes}'
+    unassigned_code = rpc('manage', 'premium', unassigned)['code']
+    assert rpc('activities', 'premium', code=unassigned_code, ticket=secrets.token_hex(32))['error'] == 'no_activities'
+    assert rpc('activities', 'premium', code='0000', ticket=secrets.token_hex(32))['error'] == 'code'
+    assert request('/rest/v1/rpc/poster_instructor_codes', token=instructor, data={'p_action': 'list', 'p': {}})['error'] == 'denied'
+    admin_codes = request('/rest/v1/rpc/poster_instructor_codes', token=admin, data={'p_action': 'list', 'p': {}})['instructors']
+    manager_codes = request('/rest/v1/rpc/poster_instructor_codes', token=manager, data={'p_action': 'list', 'p': {}})['instructors']
+    assert any(item['code'] in instructor_codes for item in admin_codes)
+    assert any(item['code'] in instructor_codes for item in manager_codes)
+    assert len(manager_codes) <= len(admin_codes)
+    print('PASS unified instructor codes, no_activities distinction, and scoped instructor codes directory', flush=True)
     exec_sql(f"update public.users set is_active=false where auth_user_id='{accounts['instructor'][0]}';")
     assert rpc('manage','premium',instructor)['error']=='denied'
     print('PASS active Auth JWT cannot bypass revoked Dashboard account',flush=True)

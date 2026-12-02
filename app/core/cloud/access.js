@@ -91,6 +91,7 @@ document.querySelector('#toolbar .poster-nav').append(toolbar);
 
 const messages = {
   code: 'הקוד לא נמצא או שאינו זמין. בדקו אותו ונסו שוב.',
+  no_activities: 'קוד המדריך תקין, אך אין פעילויות משויכות אליך בקורס זה לשנת תשפ״ז.',
   denied: 'אין גישה לפוסטר. נסו להיכנס מחדש.',
   rate_limit: 'בוצעו ניסיונות רבים. המתינו ונסו שוב.',
   login: 'ההתחברות לא הושלמה. יש להתחבר דרך הדשבורד ולנסות שוב.',
@@ -287,8 +288,30 @@ function createEntry() {
   });
 }
 
-function activityLabel(activity) {
-  return [arabic?schoolNameArabic(activity.schoolId,activity.school):activity.school, arabic?classNameArabic(activity.grade??''):activity.grade, arabic?classNameArabic(activity.classGroup??''):activity.classGroup].filter(Boolean).join(' · ') || activity.id;
+const sharedEntryProgramLabels = {
+  'artificial-intelligence': { he: 'בינה מלאכותית', ar: 'الذكاء الاصطناعي' },
+  'applied-ai': { he: 'יישומי AI', ar: 'تطبيقات الذكاء الاصطناعي' },
+};
+
+function activityLabel(activity, showProgram = false) {
+  const programName = showProgram && activity.program && sharedEntryProgramLabels[activity.program]
+    ? sharedEntryProgramLabels[activity.program][arabic ? 'ar' : 'he']
+    : '';
+  return [
+    programName,
+    arabic ? schoolNameArabic(activity.schoolId, activity.school) : activity.school,
+    arabic ? classNameArabic(activity.grade ?? '') : activity.grade,
+    arabic ? classNameArabic(activity.classGroup ?? '') : activity.classGroup,
+  ].filter(Boolean).join(' · ') || activity.id;
+}
+
+function redirectToPosterProgram(poster) {
+  if (!poster?.program || poster.program === profile.program) return false;
+  const destination = new URL(moduleUrl(poster.program, 'poster'), location.origin);
+  destination.searchParams.set('mode', 'cloud');
+  if (arabic) destination.searchParams.set('lang', 'ar');
+  location.replace(destination.href);
+  return true;
 }
 
 function createDetails(ticket, activities) {
@@ -299,6 +322,8 @@ function createDetails(ticket, activities) {
       : 'לא נמצאו פעילויות לשנת תשפ״ז 2027.';
     return;
   }
+  const programs = new Set(activities.map(item => item.program).filter(Boolean));
+  const showProgram = programs.size > 1 || activities.some(item => item.program && item.program !== profile.program);
   screen('יצירת פוסטר חדש', createEntry);
   const form = element('form');
   const seasonNote = element('p', arabic
@@ -309,14 +334,15 @@ function createDetails(ticket, activities) {
   const activity = element('select', '', label);
   activity.required = true;
   if (activities.length > 1) element('option', t('בחרו פעילות'), activity).value = '';
-  for (const item of activities) element('option', activityLabel(item), activity).value = item.id;
-  accessChoicesRefresh=()=>{for(const option of activity.options){const item=activities.find(item=>item.id===option.value);option.textContent=item?activityLabel(item):t('בחרו פעילות')}};
+  for (const item of activities) element('option', activityLabel(item, showProgram), activity).value = item.id;
+  accessChoicesRefresh=()=>{for(const option of activity.options){const item=activities.find(item=>item.id===option.value);option.textContent=item?activityLabel(item, showProgram):t('בחרו פעילות')}};
   const access = { session: newToken() };
   const requestId = crypto.randomUUID();
   let created;
   submit(form, 'יצירת פוסטר', async () => {
     created ??= await posterRequest('create', { requestId, ticket, activityId: activity.value, participants: [] }, access);
     rememberGroupSession(created, access);
+    if (redirectToPosterProgram(created)) return;
     await openPoster(created, access, home);
     document.querySelector('[data-tab="students"]').click();
     document.querySelector('#pcf input')?.focus();
@@ -328,6 +354,7 @@ function resumeEntry() {
     const access = { session: newToken() };
     const poster = await posterRequest('resume', { code }, access);
     rememberGroupSession(poster, access);
+    if (redirectToPosterProgram(poster)) return;
     await openPoster(poster, access, home);
   });
 }
@@ -336,7 +363,7 @@ function rememberGroupSession(poster, access) {
   // Staff tokens must not be persisted as student group sessions.
   if (!access?.session || access.bearer) return;
   saveGroupSession({
-    program: window.posterProfile.program,
+    program: poster.program || window.posterProfile.program,
     posterId: poster.id,
     session: access.session || null,
     bearer: null,

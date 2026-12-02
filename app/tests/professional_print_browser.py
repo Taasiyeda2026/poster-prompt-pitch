@@ -2,6 +2,7 @@
 
 import base64
 import io
+import json
 import os
 import time
 from pathlib import Path
@@ -10,6 +11,8 @@ from urllib.parse import urlsplit
 import fitz
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 from playwright.sync_api import sync_playwright
+
+from print_preflight import preflight
 
 PROGRAMS = {
     'spacetech': 'טכנולוגיות החלל',
@@ -97,7 +100,27 @@ def fill_and_print(page, base, program, name, language, photo, logo, output):
     assert not page.evaluate("typeof posterAnswersOverflow === 'function' && posterAnswersOverflow()"), (program, language)
     assert name in page.title() and data['school'] in page.title() and page.title().endswith('50x70 cm')
     file_name = page.title() + '.pdf'
-    large = page.pdf(prefer_css_page_size=True, print_background=True)
+    proof = page.pdf(prefer_css_page_size=True, print_background=True, display_header_footer=False)
+    dialog = page.locator('dialog[open]')
+    if not dialog.count():
+        page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    dialog.locator('input[type=file]').set_input_files({
+        'name': file_name, 'mimeType': 'application/pdf', 'buffer': proof,
+    })
+    with page.expect_download() as downloaded:
+        dialog.get_by_role('link').click(timeout=15000)
+    large = Path(downloaded.value.path()).read_bytes()
+    result = preflight(large)
+    with fitz.open(stream=proof, filetype='pdf') as before, fitz.open(stream=large, filetype='pdf') as after:
+        def artwork(doc):
+            return [doc.xref_stream_raw(xref) for xref in doc[0].get_contents()]
+        assert artwork(before) == artwork(after), 'Creative content streams were rewritten'
+        assert before[0].get_text() == after[0].get_text()
+        def image_streams(doc):
+            images = {xref for image in doc[0].get_images(full=True) for xref in image[:2] if xref}
+            return sorted(doc.xref_stream_raw(xref) for xref in images)
+        assert image_streams(before) == image_streams(after), 'Image or stencil streams were rewritten'
+    dialog.locator('button').click()
     elapsed = time.perf_counter() - started
     with fitz.open(stream=ordinary, filetype='pdf') as a4, fitz.open(stream=large, filetype='pdf') as pdf:
         assert_page(a4, 210, 297)
@@ -125,6 +148,10 @@ def fill_and_print(page, base, program, name, language, photo, logo, output):
         if output and program != 'applied-ai' and language == ('ar' if program in (
                 'spacetech', 'biomimicry-middle', 'artificial-intelligence') else 'he'):
             (output / file_name).write_bytes(large)
+            report = output / 'preflight.json'
+            results = json.loads(report.read_text()) if report.exists() else {}
+            results[file_name] = result
+            report.write_text(json.dumps(results, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     page.evaluate("window.dispatchEvent(new Event('afterprint'))")
     assert not page.locator('html').evaluate("node => node.classList.contains('poster-professional')")
 

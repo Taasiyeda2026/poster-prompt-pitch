@@ -58,6 +58,8 @@ def main():
                     limit = question['maxLength']
                     expect(field).to_have_attribute('maxlength', str(limit))
                     sample = ('תשובה ארוכה עם מילים לבדיקה ודיוק הפריסה ' * 8)[:limit]
+                    if question['id'] == 'slogan':
+                        sample = 'W' * limit
                     field.fill(sample)
                     if question['id'] == 'poster-project':
                         title = sample
@@ -85,7 +87,7 @@ def main():
                 assert page.locator('#school-logo-img').evaluate('(image) => image.complete && image.naturalWidth > 0')
                 expect(page.locator('#c-ethics .na-line')).to_have_count(2)
                 expect(page.locator('#c-tools .na-line')).to_have_count(4)
-                expect(page.locator('#slogan-output')).to_contain_text('תשובה ארוכה')
+                expect(page.locator('#slogan-output')).to_have_text('W' * 90)
                 assert page.evaluate('!posterAnswersOverflow()')
                 # Fail a save in the browser only, leaving the isolated server untouched.
                 def lose_save(route):
@@ -104,7 +106,7 @@ def main():
                 expect(page.locator('.poster-cloud-toolbar [role=status]')).to_have_text('נשמר', timeout=10000)
                 assert page.evaluate('''() => {
                     const footer = document.querySelector('#slogan-output');
-                    return footer.scrollHeight <= footer.clientHeight;
+                    return footer.scrollHeight <= footer.clientHeight && footer.scrollWidth <= footer.clientWidth;
                 }''')
             page.evaluate("window.print=()=>window.acceptancePrinted=true")
             page.locator('#poster-pdf').click()

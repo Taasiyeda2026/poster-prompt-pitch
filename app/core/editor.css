@@ -366,3 +366,7 @@ html[data-program="artificial-intelligence"] #poster .bq {
   text-shadow: none;
 }
 html[data-program="artificial-intelligence"] #poster :is(textarea,.na-line span,#slogan-output) { text-shadow: none; }
+html[data-program="artificial-intelligence"] #poster #slogan-output {
+  overflow-wrap: anywhere;
+  text-align: center;
+}

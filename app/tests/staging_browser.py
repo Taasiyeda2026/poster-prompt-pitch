@@ -177,37 +177,55 @@ def main():
                     if request.url.endswith('/programs/registry.json') else None)
             page.goto('http://127.0.0.1:8056/app/?view=management')
             page.locator('#management-toggle').click()
-            expect(page.locator('#management-courses [data-program=premium]')).to_contain_text(
-                '1 פעילויות' if role == 'activities_manager' else '2 פעילויות')
-            expect(page.locator('#management-courses [data-program=artificial-intelligence]')).to_contain_text('1 פעילויות')
-            expect(page.locator('#management-courses [data-program=applied-ai]')).to_contain_text('1 פעילויות')
             overview = page.locator('#management-overview')
-            expect(overview.get_by_role('heading', name='תמונת מצב')).to_be_visible()
+            expect(overview.locator('.mgmt-course[data-program="premium"]')).to_contain_text(
+                '1 קבוצות' if role == 'activities_manager' else '2 קבוצות')
+            expect(overview.locator('.mgmt-course[data-program="artificial-intelligence"]')).to_contain_text('1 קבוצות')
+            expect(overview.locator('.mgmt-course[data-program="applied-ai"]')).to_contain_text('1 קבוצות')
+            # All courses and groups start closed by default.
+            expect(overview.locator('.mgmt-course.is-open')).to_have_count(0)
+            expect(overview.locator('.mgmt-group')).to_have_count(0)
             assert len(registry_requests) == 1
             for width, size in ((1440,'desktop'), (820,'tablet'), (390,'phone')):
                 page.set_viewport_size({'width':width,'height':900})
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 capture(page,role+'-'+size)
             page.set_viewport_size({'width':1440,'height':900})
+            if role == 'instructor':
+                expect(overview.locator('.mgmt-course-code-bar')).to_have_count(7)
+                expect(page.locator('#management-codes-toggle')).to_be_hidden()
+                expect(page.locator('#activity-archive-toggle')).to_be_hidden()
+            else:
+                expect(page.locator('#management-codes-toggle')).to_be_visible()
+                page.locator('#management-codes-toggle').click()
+                expect(page.locator('#management-codes .codes-table tbody tr').first).to_be_visible()
+                page.locator('#management-codes-toggle').click()
+                expect(overview).to_be_visible()
             if role == 'admin':
-                expect(overview.locator('.overview-totals')).to_contain_text('7 תוכניות')
+                expect(overview.locator('.mgmt-course')).to_have_count(7)
                 rpc_requests = []
                 page.on('request', lambda request: rpc_requests.append(request.url) if '/rest/v1/rpc/' in request.url else None)
-                overview.locator('[data-overview-filter="program"]').select_option('יישומי AI')
-                expect(overview.locator('.overview-activity')).to_have_count(1)
                 overview.locator('[data-overview-filter="status"]').select_option('submitted')
-                expect(overview.locator('.overview-activity')).to_have_count(1)
+                expect(overview.locator('.mgmt-course[data-program="applied-ai"]')).to_be_visible()
                 assert not rpc_requests, 'Local filters must not reload from Supabase'
+                overview.locator('.mgmt-course[data-program="applied-ai"] .mgmt-course-toggle').click()
+                expect(overview.locator('.mgmt-course[data-program="applied-ai"] .mgmt-group.is-open')).to_have_count(0)
+                overview.locator('.mgmt-course[data-program="applied-ai"] .mgmt-group-toggle').first.click()
                 with page.expect_popup() as opened:
-                    overview.get_by_role('button', name='צפייה', exact=True).first.click()
+                    overview.locator('.mgmt-course[data-program="applied-ai"]').get_by_role('button', name='צפייה', exact=True).first.click()
                 expect(opened.value.locator('#poster')).to_be_visible(timeout=15000)
                 opened.value.close()
                 expect(page.locator('#activity-archive-toggle')).to_be_visible()
+                overview.locator('[data-overview-filter="status"]').select_option('')
             else:
                 expect(page.locator('#activity-archive-toggle')).to_be_hidden()
-            overview.locator('[data-overview-filter="program"]').select_option('יישומי AI')
-            overview.locator('[data-overview-filter="status"]').select_option('submitted')
-            pdf_button = overview.get_by_role('button', name='PDF', exact=True).first
+            applied_course = overview.locator('.mgmt-course[data-program="applied-ai"]')
+            if not applied_course.evaluate('node => node.classList.contains("is-open")'):
+                applied_course.locator('.mgmt-course-toggle').click()
+            applied_group = applied_course.locator('.mgmt-group').first
+            if not applied_group.evaluate('node => node.classList.contains("is-open")'):
+                applied_group.locator('.mgmt-group-toggle').click()
+            pdf_button = applied_course.get_by_role('button', name='PDF', exact=True).first
             with page.expect_popup() as printing:
                 pdf_button.click()
             print_page = printing.value
@@ -218,23 +236,24 @@ def main():
                 assert len(pdf) == 1 and abs(pdf[0].rect.width * 25.4 / 72 - 210) < .35
             print_page.close()
 
-            press = overview.get_by_role('button', name='PDF לבית דפוס – 50×70 ס״מ', exact=True)
+            press = applied_course.get_by_role('button', name='PDF לבית דפוס – 50×70 ס״מ', exact=True)
             if role == 'instructor':
                 expect(press).to_have_count(0)
             else:
-                programs = ['יישומי AI'] if role != 'admin' else [
-                    'טכנולוגיות החלל', 'פרימיום', 'רוקחים עולם', 'ביומימיקרי יסודי',
-                    'ביומימיקרי חטיבה', 'בינה מלאכותית', 'יישומי AI',
+                programs = ['applied-ai'] if role != 'admin' else [
+                    'spacetech', 'premium', 'rokhim-olam', 'biomimicry-elementary',
+                    'biomimicry-middle', 'artificial-intelligence', 'applied-ai',
                 ]
                 for program in programs:
-                    overview.locator('[data-overview-filter="program"]').select_option(label=program)
-                    overview.locator('[data-overview-filter="status"]').select_option('')
-                    summary = overview.locator('.overview-activity summary').filter(has_text='פוסטרים').first
-                    if not summary.evaluate('node => node.parentElement.open'):
-                        summary.click()
+                    course_node = overview.locator(f'.mgmt-course[data-program="{program}"]')
+                    if not course_node.evaluate('node => node.classList.contains("is-open")'):
+                        course_node.locator('.mgmt-course-toggle').click()
+                    group_node = course_node.locator('.mgmt-group').filter(has_text='פוסטרים').first
+                    if not group_node.evaluate('node => node.classList.contains("is-open")'):
+                        group_node.locator('.mgmt-group-toggle').click()
                     open_pages = len(page.context.pages)
                     with page.expect_download(timeout=65000) as downloaded:
-                        press.first.click()
+                        course_node.get_by_role('button', name='PDF לבית דפוס – 50×70 ס״מ', exact=True).first.click()
                     assert len(page.context.pages) == open_pages
                     expect(page.locator('dialog[open]')).to_have_count(0)
                     assert preflight(Path(downloaded.value.path()).read_bytes())['trim_mm'] == [500, 700]

@@ -39,6 +39,10 @@ body{
   border-radius:22px;
   box-shadow:0 18px 48px rgba(16,47,84,.08);
   backdrop-filter:blur(8px);
+  transition:width .25s var(--ease);
+}
+.shell.is-management{
+  width:min(1140px,calc(100% - 28px));
 }
 .brand{
   margin:0 0 clamp(18px,3vw,28px);
@@ -246,20 +250,135 @@ a.module-action:hover{background:#dceefa;filter:none}
 .module-action.is-disabled,.module-action:disabled{background:#f0f2f4;border-color:#e1e5e9;color:#677482;opacity:1;filter:none}
 .module-action.is-disabled .icon,.module-action:disabled .icon{color:#8c98a4}
 .program-card .icon{width:52px;height:52px}.program-card .icon svg{width:48px;height:48px}
-#management-overview{margin:24px auto;max-width:1100px;text-align:start}
-#management-overview h2{font-size:1.2rem;margin:0 0 8px}
-.overview-totals{margin:0 0 12px;font-weight:650}
-.overview-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:0 0 12px}
-.overview-filters label{display:grid;gap:4px;min-width:0;font-size:.86rem}
-#management-overview :is(input,select,button){box-sizing:border-box;min-height:38px;max-width:100%;font:inherit;border:1px solid #96b6c7;border-radius:7px;background:white;color:#163849;padding:4px 8px}
-.overview-activity{padding:8px 10px;border-block-end:1px solid #dce8ed;overflow-wrap:anywhere}
-.overview-activity summary{cursor:pointer}
-.overview-activity summary span,.overview-activity summary small{display:block;margin-inline-start:16px}
-.overview-activity small{color:#874719}
-.overview-activity>button{margin-block:8px}
-.overview-poster{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
-.overview-poster>span{flex:1 1 210px;min-width:0}
-@media(max-width:520px){.overview-filters label{flex:1 1 130px}.overview-filters input,.overview-filters select{width:100%;min-width:0}}
+#management-overview{margin:16px auto 0;max-width:100%;text-align:start}
+.mgmt-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:10px;padding:12px 14px;margin:0 0 16px;background:#f4f8fc;border:1px solid #d7e4ef;border-radius:14px}
+.mgmt-search-wrap{flex:1 1 240px;min-width:0}
+.mgmt-search{width:100%;min-height:38px;padding:7px 12px;font:inherit;font-size:.9rem;color:var(--ink);background:#fff;border:1px solid #b8cede;border-radius:10px}
+.mgmt-search:focus-visible,.mgmt-filter select:focus-visible,.mgmt-btn:focus-visible,.mgmt-copy-btn:focus-visible,.mgmt-course-toggle:focus-visible,.mgmt-group-toggle:focus-visible{outline:2.5px solid #008d99;outline-offset:2px}
+.mgmt-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:end;flex:2 1 360px}
+.mgmt-filter{display:grid;gap:3px;min-width:128px;flex:1 1 130px}
+.mgmt-filter span{font-size:.76rem;font-weight:700;color:#4a637a}
+.mgmt-filter select{width:100%;min-height:38px;padding:6px 10px;font:inherit;font-size:.86rem;color:var(--ink);background:#fff;border:1px solid #b8cede;border-radius:10px}
+.mgmt-toolbar-actions{display:flex;gap:6px;align-items:center}
+.mgmt-courses-list{display:grid;gap:12px}
+.mgmt-course{--accent:#2876a5;--tint:#f2f8fd;--edge:#c5deef;background:#fff;border:1px solid var(--edge);border-radius:16px;box-shadow:0 4px 14px rgba(16,47,84,.06);overflow:hidden;transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
+.mgmt-course[data-program="spacetech"]{--accent:#2674b2;--tint:#edf5fe;--edge:#bfd9f2}
+.mgmt-course[data-program="premium"]{--accent:#b07820;--tint:#fff8eb;--edge:#ebd9b4}
+.mgmt-course[data-program="portzot-derech"]{--accent:#a04f91;--tint:#fcf2fa;--edge:#e7cce0}
+.mgmt-course[data-program="rokhim-olam"]{--accent:#bd4e60;--tint:#fff2f4;--edge:#eec9cf}
+.mgmt-course[data-program="biomimicry-elementary"]{--accent:#37834d;--tint:#f1faee;--edge:#cbe2c5}
+.mgmt-course[data-program="biomimicry-middle"]{--accent:#148274;--tint:#ebf8f4;--edge:#bde1d8}
+.mgmt-course[data-program="artificial-intelligence"]{--accent:#3867b9;--tint:#eff3ff;--edge:#ced8f4}
+.mgmt-course[data-program="applied-ai"]{--accent:#117e98;--tint:#ecf9fc;--edge:#bde1eb}
+.mgmt-course:hover,.mgmt-course.is-open{border-color:var(--accent);box-shadow:0 6px 20px rgba(16,47,84,.09)}
+.mgmt-course-header{background:linear-gradient(160deg,#fff 0%,var(--tint) 100%)}
+.mgmt-course-toggle{appearance:none;width:100%;display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.mgmt-course-icon{flex:0 0 42px;width:42px;height:42px;border-radius:11px;background:#fff;border:1px solid var(--edge);color:var(--accent);display:grid;place-items:center;box-shadow:0 2px 6px rgba(16,47,84,.06)}
+.mgmt-course-icon svg{width:28px;height:28px;display:block}
+.mgmt-course-title-col{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mgmt-course-name{font-size:1.05rem;font-weight:800;line-height:1.25;color:var(--ink)}
+.mgmt-course-code-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0 16px 12px 16px;margin-top:-4px;padding-inline-start:72px}
+.mgmt-course-code-label{font-size:.82rem;font-weight:600;color:#4a637a}
+.mgmt-code-value{display:inline-flex;align-items:center;padding:2px 10px;border-radius:8px;background:#fff;border:1px solid #b9d2e4;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.96rem;font-weight:800;letter-spacing:.12em;color:#0f3a5c}
+.mgmt-code-value.is-poster{font-size:.88rem;padding:2px 8px;letter-spacing:.08em}
+.mgmt-course-stats,.mgmt-group-stats{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex-shrink:0}
+.mgmt-chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:.78rem;font-weight:700;line-height:1.2;white-space:nowrap}
+.mgmt-chip-neutral{background:#e9f1f8;color:#1b4160}
+.mgmt-chip-info{background:#e2f2fb;color:#0e5778}
+.mgmt-chip-success{background:#e3f6eb;color:#15653b}
+.mgmt-chip-muted{background:#eef2f6;color:#627588}
+.mgmt-chevron{flex:0 0 24px;width:24px;height:24px;color:#4c677f;display:grid;place-items:center;transition:transform .2s var(--ease)}
+.mgmt-chevron svg{width:18px;height:18px;display:block}
+[aria-expanded="true"] .mgmt-chevron{transform:rotate(180deg)}
+.mgmt-course-body{border-top:1px solid var(--edge);background:#fafcfe;padding:12px 14px}
+.mgmt-course-body[hidden],.mgmt-group-body[hidden]{display:none!important}
+.mgmt-groups-list{display:grid;gap:8px}
+.mgmt-group{background:#fff;border:1px solid #d5e3ee;border-radius:12px;overflow:hidden;transition:border-color .18s var(--ease)}
+.mgmt-group.is-open{border-color:#7caed0;box-shadow:0 3px 10px rgba(16,47,84,.06)}
+.mgmt-group-toggle{appearance:none;width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;border:0;background:#fff;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.mgmt-group-toggle:hover{background:#f5f9fd}
+.mgmt-group-main{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mgmt-group-school{font-size:.94rem;font-weight:750;color:var(--ink);line-height:1.25}
+.mgmt-group-meta{font-size:.81rem;color:#546b82;line-height:1.35;overflow-wrap:anywhere}
+.mgmt-group-body{border-top:1px solid #e1ebf3;background:#f8fbfe;padding:12px 14px}
+.mgmt-group-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.mgmt-poster-list{display:grid;gap:8px}
+.mgmt-poster-card{background:#fff;border:1px solid #d8e5ef;border-radius:11px;padding:11px 13px;display:grid;gap:7px}
+.mgmt-poster-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.mgmt-poster-title-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.mgmt-poster-title{font-size:.94rem;font-weight:750;color:var(--ink);overflow-wrap:anywhere}
+.mgmt-status-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700}
+.mgmt-status-badge.is-draft{background:#eef4fa;color:#2c567a}
+.mgmt-status-badge.is-submitted{background:#dff5e8;color:#15653b}
+.mgmt-status-badge.is-archive{background:#f4efe2;color:#7a5617}
+.mgmt-status-badge.is-deleted{background:#fbe8e8;color:#992525}
+.mgmt-poster-code{display:inline-flex;align-items:center;gap:6px}
+.mgmt-poster-meta{margin:0;font-size:.8rem;color:#576e84;overflow-wrap:anywhere}
+.mgmt-poster-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mgmt-share-output{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 10px;border-radius:8px;background:#eef7fb;border:1px solid #c6e2ef;font-size:.82rem;color:#124563}
+.mgmt-share-output a{color:#0d5f78;font-weight:700}
+.mgmt-share-copied{color:#15653b;font-weight:700}
+.mgmt-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:5px 11px;border-radius:9px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;transition:background .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease)}
+.mgmt-btn:disabled{opacity:.55;cursor:wait}
+.mgmt-btn-primary{background:#126579;border:1px solid #126579;color:#fff}
+.mgmt-btn-primary:hover{background:#0e5263}
+.mgmt-btn-outline{background:#fff;border:1px solid #9dc0d4;color:#144663}
+.mgmt-btn-outline:hover{background:#eef6fb;border-color:#126579}
+.mgmt-btn-ghost{background:#fff;border:1px solid #c2d4e2;color:#304c66}
+.mgmt-btn-ghost:hover{background:#edf4f9}
+.mgmt-btn-subtle{background:#f2f7fb;border:1px solid #d2e1ed;color:#274a66}
+.mgmt-btn-subtle:hover{background:#e4eff7}
+.mgmt-btn-danger{background:#fff5f5;border:1px solid #e7baba;color:#a02626}
+.mgmt-btn-danger:hover{background:#fde9e9;border-color:#c96c6c}
+.mgmt-copy-btn{appearance:none;display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:4px 9px;border-radius:8px;border:1px solid #b9d2e4;background:#fff;color:#164a6c;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;transition:background .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease)}
+.mgmt-copy-btn svg{width:14px;height:14px;display:block;flex:0 0 14px}
+.mgmt-copy-btn:hover{background:#edf6fc;border-color:#126579}
+.mgmt-copy-btn.is-copied{background:#e3f6eb;border-color:#72be94;color:#15653b}
+.mgmt-empty,.mgmt-empty-group{margin:8px 0;padding:14px;border-radius:10px;background:#f4f8fc;color:#546b82;font-size:.88rem;text-align:center}
+
+/* Instructor codes directory panel (admin & activities_manager only) */
+.codes-panel{margin:16px auto 0;text-align:start;background:#fff;border:1px solid #cfe0ed;border-radius:16px;padding:16px;box-shadow:0 4px 16px rgba(16,47,84,.06)}
+.codes-panel[hidden]{display:none!important}
+.codes-panel-header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.codes-panel-title-wrap h2{margin:0 0 4px;font-size:1.15rem;font-weight:800;color:var(--ink)}
+.codes-panel-note{margin:0;font-size:.82rem;color:#546b82}
+.codes-panel-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.codes-panel-search{margin-bottom:12px;max-width:420px}
+.codes-panel-state{margin:10px 0;padding:12px;border-radius:10px;background:#f4f8fc;color:#4a637a;font-size:.9rem;text-align:center}
+.codes-panel-state.is-error{background:#fff3f3;color:#992525}
+.codes-table-wrap{overflow-x:auto;border:1px solid #d7e4ef;border-radius:12px}
+.codes-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.codes-table th{background:#f3f8fc;color:#35536e;font-size:.8rem;font-weight:800;text-align:start;padding:10px 12px;border-bottom:1px solid #d7e4ef;white-space:nowrap}
+.codes-table td{padding:10px 12px;border-bottom:1px solid #e7eff6;vertical-align:middle}
+.codes-table tbody tr:last-child td{border-bottom:0}
+.codes-table tbody tr:hover{background:#f9fcff}
+.codes-col-name{font-weight:700;color:var(--ink)}
+.codes-col-num{font-weight:700;color:#2e4f6b;text-align:center;width:96px}
+.codes-table th:nth-child(3),.codes-table th:nth-child(4){text-align:center}
+.codes-col-action{width:130px}
+
+@media(max-width:760px){
+  .mgmt-course-toggle{flex-wrap:wrap;gap:10px;padding:12px}
+  .mgmt-course-stats{width:100%;padding-inline-start:56px}
+  .mgmt-course-code-bar{padding-inline-start:12px;padding-top:2px}
+  .mgmt-group-toggle{flex-wrap:wrap;gap:8px;padding:10px 12px}
+  .mgmt-group-stats{width:100%}
+}
+@media(max-width:560px){
+  .shell.is-management{width:min(100% - 16px,1140px)}
+  .mgmt-toolbar{padding:10px}
+  .mgmt-filter{flex:1 1 120px}
+  .codes-panel{padding:12px}
+  .codes-table thead{display:none}
+  .codes-table,.codes-table tbody,.codes-table tr,.codes-table td{display:block;width:100%}
+  .codes-table tr{padding:10px 12px;border-bottom:1px solid #dce8f2;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+  .codes-table td{padding:0;border:0}
+  .codes-col-name{grid-column:1 / 2}
+  .codes-col-code{grid-column:2 / 3;justify-self:end}
+  .codes-col-num{text-align:start;width:auto;font-size:.82rem;color:#546b82}
+  .codes-col-num::before{content:attr(data-label) ': ';font-weight:600}
+  .codes-col-action{grid-column:1 / -1;width:auto;padding-top:4px}
+}
 </style>
 <style>
 .language-bar{align-items:center;gap:8px}
@@ -267,11 +386,15 @@ a.module-action:hover{background:#dceefa;filter:none}
 #management-toggle:focus-visible,.management-actions button:focus-visible{outline:3px solid #7ad7ff;outline-offset:2px}
 #management-toggle:disabled{opacity:.65;cursor:wait}
 #management-panel[hidden],#student-panel[hidden]{display:none!important}
-#management-panel{text-align:center}
-.management-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+#management-panel{text-align:start}
+.management-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid #dbe7f1}
+.management-top-title h1{margin:0 0 4px;font-size:clamp(1.35rem,2.6vw,1.7rem);font-weight:800;color:var(--ink);line-height:1.2}
+.management-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0}
 .management-actions button.secondary{background:white;color:#126579}
-#management-status{min-height:1.5em;color:#52677b}
+.management-actions button.secondary.is-active{background:#126579;color:#fff}
+#management-status{margin:0;min-height:1.4em;font-size:.9rem;font-weight:600;color:#4f667c}
 #management-courses{max-width:100%;margin:16px auto;display:grid;grid-template-columns:repeat(auto-fit, minmax(0, 210px));justify-content:center;gap:12px}
+#management-courses:empty{margin:0}
 #management-courses .program-card{width:100%;min-height:108px}
 .management-actions button{width:132px;max-width:100%;height:38px;padding:6px 8px;white-space:nowrap;line-height:1.2;overflow:hidden;text-overflow:ellipsis;flex:0 0 132px}
 .activity-archive{max-width:900px;margin:16px auto;text-align:start}
@@ -300,11 +423,30 @@ a.module-action:hover{background:#dceefa;filter:none}
     <h2 id="module-panel-title" class="module-panel-title"></h2>
     <div id="module-row" class="module-row"></div>
   </section></div>
-  <section id="management-panel" hidden><h1 id="management-heading">ניהול הפוסטרים שלי</h1><p id="management-status" role="status"></p><section id="management-overview"></section><div id="management-courses"></div><div id="management-archive"></div><div id="management-logos" hidden></div><div class="management-actions"><button id="management-logo-toggle" type="button" class="secondary" hidden>לוגואים</button><button id="activity-archive-toggle" type="button" class="secondary" hidden>ארכיון שנמחקו</button><button id="management-back" type="button" class="secondary">חזרה לקורסים</button><button id="management-exit" type="button" class="secondary">יציאה</button></div></section>
+  <section id="management-panel" hidden>
+    <header class="management-top">
+      <div class="management-top-title">
+        <h1 id="management-heading">ניהול הפוסטרים שלי</h1>
+        <p id="management-status" role="status"></p>
+      </div>
+      <div class="management-actions">
+        <button id="management-codes-toggle" type="button" class="secondary" hidden>קודי מדריכים</button>
+        <button id="management-logo-toggle" type="button" class="secondary" hidden>לוגואים</button>
+        <button id="activity-archive-toggle" type="button" class="secondary" hidden>ארכיון שנמחקו</button>
+        <button id="management-back" type="button" class="secondary">חזרה לקורסים</button>
+        <button id="management-exit" type="button" class="secondary">יציאה</button>
+      </div>
+    </header>
+    <section id="management-overview"></section>
+    <section id="management-codes" hidden></section>
+    <div id="management-courses"></div>
+    <div id="management-archive"></div>
+    <div id="management-logos" hidden></div>
+  </section>
 </main>
 <script type="module">
   import { appBasePath } from './core/base-path.js';
-  import { mountManagementHome } from './core/cloud/management-home.js?v=39';
+  import { mountManagementHome } from './core/cloud/management-home.js?v=40';
 
   const PROGRAM_ORDER = [
     'spacetech',

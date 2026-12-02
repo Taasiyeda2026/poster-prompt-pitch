@@ -4,3 +4,8 @@
 *.tmp
 
 print-service/node_modules/
+
+# Fonts that are not licensed for redistribution (see app/assets/fonts/README.md)
+app/assets/fonts/*Choco*
+app/assets/fonts/*[Pp]il[Kk]ahol*
+app/assets/fonts/*FtPilKahol*

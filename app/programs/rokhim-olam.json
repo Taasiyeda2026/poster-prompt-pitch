@@ -740,6 +740,36 @@
         "he": "מדע ופארמה",
         "ar": "علوم وصيدلة"
       }
+    },
+    {
+      "id": "shared-bg41",
+      "version": "b4091af94e76260ba156a5bab20f28914674f767",
+      "legacyVersion": "b4091af94e76260ba156a5bab20f28914674f767",
+      "image": "assets/poster-background-uploads/bg41.webp",
+      "thumb": "assets/poster-background-uploads/thumbs/bg41.webp",
+      "retired": false,
+      "versions": [
+        {
+          "version": "b4091af94e76260ba156a5bab20f28914674f767",
+          "image": "assets/poster-background-uploads/bg41.webp",
+          "thumb": "assets/poster-background-uploads/thumbs/bg41.webp"
+        }
+      ]
+    },
+    {
+      "id": "shared-bg42",
+      "version": "285316785b61ba4c72c4c4b9f900a411156b3244",
+      "legacyVersion": "285316785b61ba4c72c4c4b9f900a411156b3244",
+      "image": "assets/poster-background-uploads/bg42.webp",
+      "thumb": "assets/poster-background-uploads/thumbs/bg42.webp",
+      "retired": false,
+      "versions": [
+        {
+          "version": "285316785b61ba4c72c4c4b9f900a411156b3244",
+          "image": "assets/poster-background-uploads/bg42.webp",
+          "thumb": "assets/poster-background-uploads/thumbs/bg42.webp"
+        }
+      ]
     }
   ],
   "studentWorkspace": {

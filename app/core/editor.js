@@ -104,11 +104,12 @@ function renderBackgroundGallery() {
   const gallery = G('poster-background-gallery');
   gallery.replaceChildren();
   G('poster-background-label').textContent = BG_ARABIC() ? 'اختيار خلفية الملصق' : 'בחירת רקע לפוסטר';
+  let backgroundNumber=0;
   approvedBackgrounds.filter(entry=>!entry.retired).forEach((entry, i) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.backgroundId = entry.id;
-    const label = entry.label?.[BG_ARABIC()?'ar':'he'] ?? ((BG_ARABIC() ? 'خلفية ' : 'רקע ') + entry.id.replace(/^bg(?=\d+$)/,''));
+    const label = entry.label?.[BG_ARABIC()?'ar':'he'] ?? ((BG_ARABIC() ? 'خلفية ' : 'רקע ') + (/^bg\d+$/.test(entry.id) ? entry.id.slice(2) : ++backgroundNumber));
     btn.title = label;
     btn.setAttribute('aria-label', label);
     const thumb = document.createElement('img');

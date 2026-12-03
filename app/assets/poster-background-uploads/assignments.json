@@ -1,0 +1,14 @@
+{
+  "$comment": "Single source of truth for which shared uploads (bgN.webp) each course gallery offers. Source: the approved split in PR #24 (premium, portzot-derech (not a public poster interface yet), artificial-intelligence/applied-ai, rokhim-olam) plus the biomimicry assignments already on main. Uploads not listed here are intentionally unassigned until the owner decides. Regenerate program profiles and thumbnails with: python3 app/scripts/sync_shared_backgrounds.py",
+  "courses": {
+    "premium": [1, 18, 19, 22, 27, 29, 34],
+    "biomimicry-elementary": [43, 44, 45, 46, 47, 48, 49],
+    "biomimicry-middle": [19, 30, 37, 43, 44, 45, 46, 48],
+    "portzot-derech": [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38],
+    "rokhim-olam": [41, 42],
+    "artificial-intelligence": [38, 39, 40],
+    "applied-ai": [38, 39, 40]
+  },
+  "retireLegacy": ["premium"],
+  "seedFrom": {"applied-ai": "artificial-intelligence"}
+}

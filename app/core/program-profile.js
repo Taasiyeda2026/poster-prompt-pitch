@@ -14,5 +14,7 @@ export async function loadProgramProfile(program, entry, readJson) {
     activityMappingExample: identity.activityMappingExample,
     brand: { ...template.brand, ...identity.brand },
     translations: { ...template.translations, ...identity.translations },
+    // A program may own its background gallery instead of inheriting the template's.
+    backgrounds: identity.backgrounds ?? template.backgrounds,
   };
 }

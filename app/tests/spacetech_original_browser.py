@@ -34,6 +34,8 @@ def capture(browser, area, language, width, side):
             fitPreview();
         }"""
         page.evaluate(await_assets)
+        # The fixed toolbars overlap the screenshot; the poster itself is what must match.
+        page.add_style_tag(content="#poster-background-gallery button::after{display:none!important}#toolbar,.spacetech-group-header,#design-typography-mount,#design-glow-mount{visibility:hidden!important}")
         element = page.locator("#poster")
     else:
         if language == "ar":
@@ -88,7 +90,7 @@ with sync_playwright() as playwright:
                     histogram = difference.getcolors(original.width * original.height)
                     changed = sum(count for count, color in histogram if color != (0, 0, 0))
                     max_delta = max(channel_max for _, channel_max in difference.getextrema())
-                    if (area, language, width) == ("poster", "ar", 390):
+                    if (area, language, width) in (("poster", "ar", 390), ("poster", "he", 390)):
                         # Chromium can round the antialiased edge of the narrow mobile poster differently.
                         assert changed <= 50 and max_delta <= 2, (changed, max_delta, difference.getbbox())
                     else:

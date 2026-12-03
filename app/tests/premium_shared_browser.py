@@ -99,7 +99,7 @@ with sync_playwright() as pw:
     page.locator("[data-tab=content]").click()
     expect(page.locator("#fill-list #panel-poster-school")).to_have_count(0)
     expect(page.locator("#poster-submit")).to_have_text("שמירה ושליחה")
-    expect(page.locator("#poster-background-gallery button")).to_have_count(14)
+    expect(page.locator("#poster-background-gallery button")).to_have_count(7)
     expect(page.locator("#poster-project")).to_have_attribute("maxlength","40")
     page.locator("#poster-visualization").click()
     expect(nav.nth(2)).to_have_attribute("aria-current","page")
@@ -136,4 +136,4 @@ with sync_playwright() as pw:
     expect(page.locator("#group-code")).to_be_visible()
     assert page.locator("html").get_attribute("data-ui-theme") is None
     browser.close()
-print("PASS Premium shared group gate, header, metadata, guarded saves, 14 backgrounds and group isolation")
+print("PASS Premium shared group gate, header, metadata, guarded saves, 7 backgrounds and group isolation")

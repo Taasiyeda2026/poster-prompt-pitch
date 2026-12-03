@@ -621,13 +621,13 @@
       "version": "a986658a44b46973d0d55e35c878ec6dc563ee1f",
       "legacyVersion": "a986658a44b46973d0d55e35c878ec6dc563ee1f",
       "image": "assets/poster-background-uploads/bg43.webp",
-      "thumb": "assets/poster-background-uploads/bg43.webp",
+      "thumb": "assets/poster-background-uploads/thumbs/bg43.webp",
       "retired": false,
       "versions": [
         {
           "version": "a986658a44b46973d0d55e35c878ec6dc563ee1f",
           "image": "assets/poster-background-uploads/bg43.webp",
-          "thumb": "assets/poster-background-uploads/bg43.webp"
+          "thumb": "assets/poster-background-uploads/thumbs/bg43.webp"
         }
       ]
     },
@@ -636,13 +636,13 @@
       "version": "0bd3ecdf1a7726a18bc5d89467b3c96d398f11f4",
       "legacyVersion": "0bd3ecdf1a7726a18bc5d89467b3c96d398f11f4",
       "image": "assets/poster-background-uploads/bg44.webp",
-      "thumb": "assets/poster-background-uploads/bg44.webp",
+      "thumb": "assets/poster-background-uploads/thumbs/bg44.webp",
       "retired": false,
       "versions": [
         {
           "version": "0bd3ecdf1a7726a18bc5d89467b3c96d398f11f4",
           "image": "assets/poster-background-uploads/bg44.webp",
-          "thumb": "assets/poster-background-uploads/bg44.webp"
+          "thumb": "assets/poster-background-uploads/thumbs/bg44.webp"
         }
       ]
     },
@@ -651,13 +651,13 @@
       "version": "85c4800eefacc83a483153261b2e412d6082a07e",
       "legacyVersion": "85c4800eefacc83a483153261b2e412d6082a07e",
       "image": "assets/poster-background-uploads/bg45.webp",
-      "thumb": "assets/poster-background-uploads/bg45.webp",
+      "thumb": "assets/poster-background-uploads/thumbs/bg45.webp",
       "retired": false,
       "versions": [
         {
           "version": "85c4800eefacc83a483153261b2e412d6082a07e",
           "image": "assets/poster-background-uploads/bg45.webp",
-          "thumb": "assets/poster-background-uploads/bg45.webp"
+          "thumb": "assets/poster-background-uploads/thumbs/bg45.webp"
         }
       ]
     },
@@ -666,13 +666,13 @@
       "version": "9581cb6c8c15c9d709f099d7717795de89170fba",
       "legacyVersion": "9581cb6c8c15c9d709f099d7717795de89170fba",
       "image": "assets/poster-background-uploads/bg46.webp",
-      "thumb": "assets/poster-background-uploads/bg46.webp",
+      "thumb": "assets/poster-background-uploads/thumbs/bg46.webp",
       "retired": false,
       "versions": [
         {
           "version": "9581cb6c8c15c9d709f099d7717795de89170fba",
           "image": "assets/poster-background-uploads/bg46.webp",
-          "thumb": "assets/poster-background-uploads/bg46.webp"
+          "thumb": "assets/poster-background-uploads/thumbs/bg46.webp"
         }
       ]
     },
@@ -681,13 +681,13 @@
       "version": "949633cdabf0b88697f60b576297b33942bf23f0",
       "legacyVersion": "949633cdabf0b88697f60b576297b33942bf23f0",
       "image": "assets/poster-background-uploads/bg47.webp",
-      "thumb": "assets/poster-background-uploads/bg47.webp",
+      "thumb": "assets/poster-background-uploads/thumbs/bg47.webp",
       "retired": false,
       "versions": [
         {
           "version": "949633cdabf0b88697f60b576297b33942bf23f0",
           "image": "assets/poster-background-uploads/bg47.webp",
-          "thumb": "assets/poster-background-uploads/bg47.webp"
+          "thumb": "assets/poster-background-uploads/thumbs/bg47.webp"
         }
       ]
     },
@@ -696,13 +696,13 @@
       "version": "8cbe2f79451842449b6af56638554e3605531792",
       "legacyVersion": "8cbe2f79451842449b6af56638554e3605531792",
       "image": "assets/poster-background-uploads/bg48.webp",
-      "thumb": "assets/poster-background-uploads/bg48.webp",
+      "thumb": "assets/poster-background-uploads/thumbs/bg48.webp",
       "retired": false,
       "versions": [
         {
           "version": "8cbe2f79451842449b6af56638554e3605531792",
           "image": "assets/poster-background-uploads/bg48.webp",
-          "thumb": "assets/poster-background-uploads/bg48.webp"
+          "thumb": "assets/poster-background-uploads/thumbs/bg48.webp"
         }
       ]
     },
@@ -711,13 +711,13 @@
       "version": "81057da4d7b7ca6f85070e7a23403d364c5f5a5b",
       "legacyVersion": "81057da4d7b7ca6f85070e7a23403d364c5f5a5b",
       "image": "assets/poster-background-uploads/bg49.webp",
-      "thumb": "assets/poster-background-uploads/bg49.webp",
+      "thumb": "assets/poster-background-uploads/thumbs/bg49.webp",
       "retired": false,
       "versions": [
         {
           "version": "81057da4d7b7ca6f85070e7a23403d364c5f5a5b",
           "image": "assets/poster-background-uploads/bg49.webp",
-          "thumb": "assets/poster-background-uploads/bg49.webp"
+          "thumb": "assets/poster-background-uploads/thumbs/bg49.webp"
         }
       ]
     }

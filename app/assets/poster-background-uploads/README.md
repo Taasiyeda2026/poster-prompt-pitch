@@ -1,3 +1,13 @@
-# Poster background uploads
+# Shared poster backgrounds
 
-Staging folder for original printable A4 poster backgrounds awaiting manual assignment to programs. Upload each background once with a unique stable filename (for example `bg01.png` or `bg01.webp`). Files here are not an active gallery or catalog. Do not replace existing published background versions. Assignments and optimized assets will be prepared separately after approval.
+Original printable A4 backgrounds (`bgN.webp`, 2100x2970) shared by the poster courses, with 360px gallery thumbnails in `thumbs/`.
+
+`assignments.json` is the single source of truth for which course gallery offers which background. After changing it run:
+
+```
+python3 scripts/sync_shared_backgrounds.py
+```
+
+The script only adds gallery entries (id `shared-bgN`, version = git blob id of the file) and thumbnails. It never removes or reorders an entry, so a poster that saved an earlier background keeps resolving it. Courses listed under `retireLegacy` hide their older entries from the gallery (`retired: true`); saved posters still show them as the saved background. Do not replace a published `bgN.webp` in place: add a new file instead.
+
+SpaceTech keeps its own catalog, generated from the spin-off repository and compared in CI, so it is not changed by this script.

@@ -1,0 +1,257 @@
+"""Design upgrade acceptance across all seven poster programs, using synthetic groups only."""
+import copy
+import json
+import os
+import sys
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = os.getenv("SPACETECH_CENTRAL_URL", "http://127.0.0.1:8001/poster-prompt-pitch/app")
+PROGRAMS = ["spacetech", "premium", "biomimicry-elementary", "biomimicry-middle", "rokhim-olam", "artificial-intelligence", "applied-ai"]
+CODE = "912345"
+APP = Path(__file__).resolve().parents[1]
+
+
+def make_group(title, language, design):
+    return {"id": "00000000-0000-4000-8000-000000000091", "code": CODE, "revision": 1,
+            "state": {"values": {"poster-project": title}, "language": language, "design": design, "media": {}}}
+
+
+def install(context, program, group):
+    sessions = set()
+
+    def rpc(route):
+        request = route.request.post_data_json
+        action, params = request["p_action"], request["p"]
+        if action == "resume" and params.get("code") == group["code"]:
+            sessions.add(params["session"])
+        elif params.get("session") not in sessions or params.get("id") != group["id"]:
+            route.fulfill(json={"error": "denied"})
+            return
+        if action == "save":
+            if params["revision"] != group["revision"]:
+                route.fulfill(json={"error": "conflict"})
+                return
+            group["state"] = copy.deepcopy(params["state"])
+            group["revision"] += 1
+        route.fulfill(json={**group, "recoveryKey": "12" * 32})
+
+    context.route("**/rest/v1/rpc/spacetech_poster" if program == "spacetech" else "**/rest/v1/rpc/central_poster", rpc)
+    context.route("**/rest/v1/rpc/spacetech_poster_recovery", lambda r: r.fulfill(json={"recoveryKey": "12" * 32}))
+    context.route("**/rest/v1/rpc/central_poster_end_session", lambda r: r.fulfill(status=204))
+
+
+def open_editor(browser, program, group, language="he", viewport=(1440, 900)):
+    context = browser.new_context(service_workers="block", viewport={"width": viewport[0], "height": viewport[1]})
+    install(context, program, group)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    suffix = "&lang=ar" if language == "ar" else ""
+    enter = "כניסה" if language == "he" else "دخول"
+    if program == "spacetech":
+        page.goto(f"{BASE}/spacetech/hub/?mode=cloud{suffix}")
+        page.locator("#group-code").fill(CODE)
+        page.get_by_role("button", name=enter, exact=True).click()
+        expect(page.get_by_text(CODE)).to_be_visible()
+        page.goto(f"{BASE}/spacetech/?mode=cloud{suffix}")
+    else:
+        page.goto(f"{BASE}/{program}/?mode=cloud{suffix}")
+        page.locator("#group-code").fill(CODE)
+        page.get_by_role("button", name=enter, exact=True).click()
+    expect(page.locator("#poster-project")).to_be_visible(timeout=20000)
+    expect(page.locator(".spacetech-group-header")).to_be_visible()
+    page.wait_for_timeout(300)
+    return context, page, errors
+
+
+def computed(page, selector, prop):
+    return page.evaluate("([s,p]) => getComputedStyle(document.querySelector(s))[p]", [selector, prop])
+
+
+def glow_opacity(page, selector):
+    page.wait_for_timeout(260)
+    return float(page.evaluate("s => getComputedStyle(document.querySelector(s), '::before').opacity", selector))
+
+
+def check_header(page, program, viewport):
+    metrics = page.evaluate("""() => {
+        const box = selector => document.querySelector(selector)?.getBoundingClientRect();
+        const toolbar = document.querySelector('#toolbar');
+        const tops = [...toolbar.querySelectorAll('.tb-acts button, .poster-cloud-toolbar button, .tb-poster-id')]
+            .filter(node => node.offsetParent).map(node => Math.round(node.getBoundingClientRect().top));
+        return {group: box('.spacetech-group-header').height, toolbar: box('#toolbar').height,
+                rows: new Set(tops).size, overflow: toolbar.scrollWidth - toolbar.clientWidth,
+                panelTop: box('#sp').top};
+    }""")
+    total = metrics["group"] + metrics["toolbar"]
+    if viewport[0] >= 1000:
+        assert total <= 104, (program, "header too tall", metrics)
+    assert metrics["rows"] == 1, (program, "toolbar buttons wrap", metrics)
+    assert metrics["overflow"] <= 1, (program, "toolbar overflows", metrics)
+    return metrics
+
+
+def design_typography_and_glow(browser, program):
+    group = make_group("מיזם בדיקה", "he", {"glow": {"title": "light"}})
+    context, page, errors = open_editor(browser, program, group)
+    check_header(page, program, (1440, 900))
+    page.locator("[data-tab=design]").first.click()
+    gallery_top = page.evaluate("document.querySelector('#poster-background-gallery').getBoundingClientRect().top")
+    typography_top = page.evaluate("document.querySelector('#typography-section').getBoundingClientRect().top")
+    assert gallery_top < typography_top, "gallery must lead the design tab"
+
+    page.locator("#typography-section .dp-head").click()
+    cards = page.locator("#typography-section .dp-font-card")
+    ids = [cards.nth(i).get_attribute("data-font") for i in range(cards.count())]
+    assert set(ids) == {"heebo", "alef", "arimo", "rubik", "ibm-plex-sans-hebrew", "gveret-levin", "playpen-sans-hebrew"}, ids
+    assert page.locator("#typography-section .dp-group-title").all_inner_texts()[:2] == ["פונטים מודפסים", "פונטים בכתב יד"]
+    page.locator("#typography-section [data-font=rubik]").click()
+    expect(page.locator("#typography-section [data-font=rubik]")).to_have_attribute("aria-pressed", "true")
+    page.wait_for_function("document.fonts.check(\"400 16px 'Rubik'\")")
+    assert "Rubik" in computed(page, "#poster-project", "fontFamily")
+    weights = [chip.get_attribute("data-weight") for chip in page.locator("#typography-section .dp-weight").all()]
+    assert weights == ["auto", "300", "400", "500", "600", "700", "800", "900"], weights
+    page.locator("#typography-section [data-weight='700']").click()
+    assert computed(page, "#poster-project", "fontWeight") == "700"
+
+    page.locator("#typography-section [data-target=questions]").click()
+    page.locator("#typography-section [data-font=gveret-levin]").click()
+    page.wait_for_function("document.fonts.check(\"400 16px 'Gveret Levin'\")")
+    assert "Gveret Levin" in computed(page, ".bq", "fontFamily")
+    assert "Rubik" in computed(page, "#poster-project", "fontFamily")
+    assert "Rubik" in computed(page, "#poster textarea", "fontFamily")
+
+    # Legacy design values restore at full strength; the slider scales them.
+    assert page.locator("#title-glow-light").get_attribute("aria-pressed") == "true"
+    assert page.locator("#title-glow-intensity").input_value() == "100"
+    assert glow_opacity(page, "#p-hdr") == 1
+    page.locator("#title-glow-intensity").fill("40")
+    assert abs(glow_opacity(page, "#p-hdr") - 0.4) < 0.02
+    page.locator("#title-glow-intensity").fill("0")
+    assert glow_opacity(page, "#p-hdr") == 0
+    page.locator("#title-glow-intensity").fill("100")
+    assert glow_opacity(page, "#p-hdr") == 1
+    page.locator("#title-glow-dark").click()
+    page.locator("#title-glow-intensity").fill("55")
+    page.locator("#title-glow-none").click()
+    assert glow_opacity(page, "#p-hdr") == 0
+    assert page.locator("#title-glow-intensity").is_disabled()
+    page.locator("#title-glow-dark").click()
+    assert page.locator("#title-glow-intensity").input_value() == "55"
+    for kind in ("desc", "slogan", "logo"):
+        if page.locator(f"#{kind}-glow-light").count():
+            page.locator(f"#{kind}-glow-light").click()
+            page.locator(f"#{kind}-glow-intensity").fill("30")
+    # Text stays opaque and sharp.
+    assert computed(page, "#poster-project", "opacity") == "1"
+    assert computed(page, "#poster-project", "filter") == "none"
+
+    assert page.evaluate("window.posterEditor.flush()")
+    saved = group["state"]["design"]
+    assert saved["typography"]["poster"] == {"font": "rubik", "weight": 700}, saved.get("typography")
+    assert saved["typography"]["questions"]["font"] == "gveret-levin"
+    assert saved["glowIntensity"]["title"] == 55 and saved["glow"]["title"] == "dark", saved
+    assert glow_opacity(page, "#p-hdr") == 0.55
+
+    # PDF paths wait for the chosen fonts before printing.
+    printed = page.evaluate("""async () => {
+        let called = false;
+        await window.producePdf(() => { called = document.fonts.check("700 16px 'Rubik'") && document.fonts.check("400 16px 'Gveret Levin'"); });
+        return called;
+    }""")
+    assert printed, "fonts not ready when printing"
+    context.close()
+
+    # Reopen: typography, weights and blur come back from the saved poster.
+    context, page, errors2 = open_editor(browser, program, group)
+    page.wait_for_function("document.fonts.check(\"700 16px 'Rubik'\")")
+    assert "Rubik" in computed(page, "#poster-project", "fontFamily")
+    assert computed(page, "#poster-project", "fontWeight") == "700"
+    assert "Gveret Levin" in computed(page, ".bq", "fontFamily")
+    assert abs(glow_opacity(page, "#p-hdr") - 0.55) < 0.02
+    page.locator("[data-tab=design]").first.click()
+    page.locator("#typography-section .dp-head").click()
+    expect(page.locator("#typography-section [data-font=rubik]")).to_have_attribute("aria-pressed", "true")
+    context.close()
+    assert not errors and not errors2, (program, errors, errors2)
+
+
+def arabic_fonts(browser, program):
+    group = make_group("مشروع تجريبي", "ar", {})
+    context, page, errors = open_editor(browser, program, group, "ar")
+    check_header(page, program + " (ar)", (1440, 900))
+    page.locator("[data-tab=design]").first.click()
+    page.locator("#typography-section .dp-head").click()
+    cards = page.locator("#typography-section .dp-font-card")
+    ids = {cards.nth(i).get_attribute("data-font") for i in range(cards.count())}
+    assert ids == {"rubik", "cairo", "tajawal"}, ids
+    page.locator("#typography-section [data-font=cairo]").click()
+    page.wait_for_function("document.fonts.check(\"400 16px 'Cairo'\")")
+    assert "Cairo" in computed(page, "#poster-project", "fontFamily")
+    tools = page.locator("#toolbar .tb-tool .tb-label").all_inner_texts()
+    assert tools == ["تحرير", "تصميم"], tools
+    context.close()
+    assert not errors, (program, errors)
+
+
+def backgrounds(browser, program):
+    """Each course shows exactly its non-retired gallery; every choice swaps instantly, is saved and restored."""
+    profile = None if program == "spacetech" else json.loads((APP / "programs" / f"{program}.json").read_text())
+    expected = None if profile is None else [b["id"] for b in profile["backgrounds"] if not b["retired"]]
+    group = make_group("מיזם בדיקה", "he", {})
+    context, page, errors = open_editor(browser, program, group)
+    page.locator("[data-tab=design]").first.click()
+    buttons = page.locator("#poster-background-gallery button[data-background-id]")
+    ids = [buttons.nth(i).get_attribute("data-background-id") for i in range(buttons.count())]
+    if expected is not None:
+        assert ids == expected, (program, ids, expected)
+    else:
+        assert len(ids) == 14, (program, ids)
+    assert len(set(ids)) == len(ids)
+    for bid in ids:
+        before = group["revision"]
+        page.locator(f"#poster-background-gallery [data-background-id='{bid}']").click()
+        assert page.evaluate("async () => await backgroundReady") is not False
+        expect(page.locator(f"#poster-background-gallery [data-background-id='{bid}']")).to_have_attribute("aria-pressed", "true")
+        assert page.locator("#poster-background-gallery [aria-pressed=true]").count() == 1
+        entry = page.evaluate("id => { const e = approvedBackgrounds.find(x => x.id === id); return {image: e.image, thumb: e.thumb}; }", bid)
+        assert page.locator("#approved-bg-image").get_attribute("src").endswith(entry["image"].lstrip("./")), (program, bid)
+        assert page.evaluate("async () => { const i = document.getElementById('approved-bg-image'); await i.decode(); return i.naturalWidth > 0; }")
+    last = ids[-1]
+    deadline = 0
+    while group["state"].get("design", {}).get("bgId") != last and deadline < 40:
+        page.wait_for_timeout(250)
+        deadline += 1
+    assert group["state"]["design"]["bgId"] == last, (program, group["state"].get("design"))
+    assert not errors, (program, errors)
+    context.close()
+    context, page, errors = open_editor(browser, program, group)
+    page.locator("[data-tab=design]").first.click()
+    expect(page.locator(f"#poster-background-gallery [data-background-id='{last}']")).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate("async () => await backgroundReady") is not False
+    assert not errors, (program, errors)
+    context.close()
+
+
+def narrow_viewports(browser, program):
+    group = make_group("מיזם בדיקה", "he", {})
+    for width, height in ((768, 1024), (390, 844)):
+        context, page, errors = open_editor(browser, program, group, viewport=(width, height))
+        metrics = check_header(page, f"{program}@{width}", (width, height))
+        assert metrics["panelTop"] < 190, (program, width, metrics)
+        context.close()
+        assert not errors, (program, width, errors)
+
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
+    selected = sys.argv[1:] or PROGRAMS
+    for program in selected:
+        design_typography_and_glow(browser, program)
+        arabic_fonts(browser, program)
+        backgrounds(browser, program)
+        narrow_viewports(browser, program)
+        print("PASS", program)
+    browser.close()

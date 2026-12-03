@@ -7,6 +7,10 @@ on:
       - 'app/index.html'
       - 'scripts/generate-static-routes.mjs'
       - 'app/core/**'
+      - 'app/assets/**'
+      - 'app/programs/**'
+      - 'app/sw.js'
+      - 'scripts/sync_shared_backgrounds.py'
       - 'app/modules/pitch/**'
       - 'app/tests/**'
       - '.github/workflows/spacetech-original-checks.yml'
@@ -26,6 +30,9 @@ jobs:
           ref: d20e5ffc8863a6609814e90f2f3e255c6670f435
           fetch-depth: 0
           path: spacetech-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -38,6 +45,10 @@ jobs:
           diff -qr spacetech-source/poster-backgrounds/versions app/spacetech/poster-backgrounds/versions
           find app/spacetech/poster-backgrounds/thumbs -type f -name "*.webp" -print0 |
             xargs -0 -r -I{} sh -c 'cmp "$1" "spacetech-source/poster-backgrounds/thumbs/${1##*/}"' _ {}
+      - name: Verify shared background assignments are applied
+        run: |
+          python scripts/sync_shared_backgrounds.py
+          git diff --exit-code -- app/programs
       - name: Run the original and central Chromium acceptance checks
         env:
           SPACETECH_SOURCE_URL: http://127.0.0.1:8000
@@ -51,6 +62,8 @@ jobs:
           for url in "$SPACETECH_SOURCE_URL" "$SPACETECH_CENTRAL_URL/"; do
             curl --fail --silent --retry 5 --retry-connrefused "$url" --output /dev/null
           done
+          python app/tests/font_license_guard.py
+          node --test app/tests/poster_design.test.mjs
           python app/tests/pages_static_smoke.py
           python app/tests/spacetech_original_browser.py
           python app/tests/spacetech_group_browser.py
@@ -58,6 +71,8 @@ jobs:
           python app/tests/rokhim_shared_browser.py
           python app/tests/biomimicry_shared_browser.py
           python app/tests/spacetech_participants_browser.py
+          python app/tests/poster_design_browser.py
+          python app/tests/management_navigation_browser.py
           (
             cd spacetech-source
             # The central app aligns the new surface, including its bottom inset, to research.

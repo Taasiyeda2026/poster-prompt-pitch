@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     expect(header.locator("nav a")).to_have_count(3)
     expect(header).to_have_css("background-color","rgb(255, 255, 255)")
     expect(page.locator("body")).to_have_css("background-color","rgb(237, 244, 250)")
-    expect(page.locator("#poster-background-gallery button")).to_have_count(3)
+    expect(page.locator("#poster-background-gallery button")).to_have_count(5)
     expect(page.locator("[data-background-id=white]")).to_have_attribute("aria-pressed","true")
     expect(page.locator("#poster .box")).to_have_count(9)
     expect(page.locator("#poster .image-box")).to_have_count(3)

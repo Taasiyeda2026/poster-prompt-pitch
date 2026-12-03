@@ -37,9 +37,17 @@ def capture(browser, area, language, width, side):
             fitPreview();
         }"""
         page.evaluate(await_assets)
-        # The fixed toolbars overlap the screenshot; the poster itself is what must match.
-        page.add_style_tag(content="#poster-background-gallery button::after{display:none!important}#toolbar,.spacetech-group-header,#design-typography-mount,#design-glow-mount{visibility:hidden!important}")
+        # Fixed controls (including the mobile overlay panel) must not obscure the artwork.
+        # Keep the editor layout/zoom unchanged so the comparison measures the same poster geometry.
+        page.add_style_tag(content="#poster-background-gallery button::after{display:none!important}#toolbar,.spacetech-group-header,#sp,#sp *,#design-typography-mount,#design-glow-mount{visibility:hidden!important}")
         element = page.locator("#poster")
+        element.scroll_into_view_if_needed()
+        assert element.evaluate("""poster => {
+            const r = poster.getBoundingClientRect();
+            const x = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2;
+            const y = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2;
+            return poster.contains(document.elementFromPoint(x, y));
+        }"""), (side, language, width, "poster obscured by an overlay")
     else:
         if language == "ar":
             page.locator("#lang").click()

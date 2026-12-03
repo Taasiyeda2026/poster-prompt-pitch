@@ -28,6 +28,9 @@ def capture(browser, area, language, width, side):
             G('solution-type').value = 'physical';
             updateSolutionTypeHeading();
         }""")
+        # Compare the same historical artwork; new background choices are covered separately.
+        if side == "central":
+            assert page.evaluate("async () => await selectPosterBackground('bg1', false)")
         await_assets = """async () => {
             await document.fonts.ready;
             await Promise.all([...document.images].filter(i => i.src).map(i => i.decode()));

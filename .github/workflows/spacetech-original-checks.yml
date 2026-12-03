@@ -63,6 +63,7 @@ jobs:
             curl --fail --silent --retry 5 --retry-connrefused "$url" --output /dev/null
           done
           node --test app/tests/poster_design.test.mjs
+          python app/tests/smoke_http.py
           python app/tests/pages_static_smoke.py
           python app/tests/spacetech_original_browser.py
           python app/tests/spacetech_group_browser.py
@@ -72,6 +73,7 @@ jobs:
           python app/tests/spacetech_participants_browser.py
           python app/tests/poster_design_browser.py
           python app/tests/management_navigation_browser.py
+          POSTER_PRINT_BASE="$SPACETECH_CENTRAL_URL" python app/tests/professional_print_browser.py
           (
             cd spacetech-source
             # The central app aligns the new surface, including its bottom inset, to research.

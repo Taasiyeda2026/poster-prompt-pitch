@@ -690,7 +690,7 @@
       "legacyVersion": "v1",
       "image": "assets/rokhim-olam/white-v1.svg",
       "thumb": "assets/rokhim-olam/white-v1.svg",
-      "retired": false,
+      "retired": true,
       "versions": [
         {
           "version": "v1",
@@ -709,7 +709,7 @@
       "legacyVersion": "v1",
       "image": "assets/rokhim-olam/molecule-v1.svg",
       "thumb": "assets/rokhim-olam/molecule-v1.svg",
-      "retired": false,
+      "retired": true,
       "versions": [
         {
           "version": "v1",
@@ -728,7 +728,7 @@
       "legacyVersion": "v1",
       "image": "assets/rokhim-olam/medical-v1.svg",
       "thumb": "assets/rokhim-olam/medical-v1.svg",
-      "retired": false,
+      "retired": true,
       "versions": [
         {
           "version": "v1",

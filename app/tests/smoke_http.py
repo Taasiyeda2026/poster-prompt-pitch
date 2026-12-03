@@ -32,6 +32,8 @@ def main():
             ('/app/spacetech/presentation/', 200),
             ('/app/premium/pitch/', 200),
             ('/app/rokhim-olam/', 200),
+            ('/app/artificial-intelligence/', 200),
+            ('/app/applied-ai/', 200),
             ('/app/portzot-derech/hub/', 200),
             ('/app/biomimicry-elementary/', 200),
             ('/app/modules/content/spacetech/research.json', 200),
@@ -59,12 +61,22 @@ def main():
                 continue
             _, profile_body = get('/app/programs/' + entry['profile'])
             profile = json.loads(profile_body.decode('utf-8'))
-            if profile.get('program') != slug:
+            template_slug = Path(entry['profile']).stem
+            if profile.get('program') != template_slug or profile.get('schemaVersion') != 1:
+                failures.append(f'{slug} template mismatch')
+            if entry.get('identity'):
+                _, identity_body = get('/app/programs/' + entry['identity'])
+                identity = json.loads(identity_body.decode('utf-8'))
+                if identity.get('program') != slug or identity.get('schemaVersion') != 1:
+                    failures.append(f'{slug} identity mismatch')
+                if slug == 'applied-ai' and not identity.get('backgrounds'):
+                    failures.append(f'{slug} independent gallery missing')
+            elif profile.get('program') != slug:
                 failures.append(f'{slug} program mismatch')
 
         sw = get('/app/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v53' not in sw:
-            failures.append('service worker not v53')
+        if 'taasiyeda-poster-pilot-static-v54' not in sw:
+            failures.append('service worker not v54')
     finally:
         proc.terminate()
         proc.wait(timeout=5)
@@ -77,7 +89,7 @@ def main():
         for item in failures:
             print(item)
         return 1
-    out.write_text('PASS 8 programs, routes, SW v41, module content\n', encoding='utf-8')
+    out.write_text('PASS 8 programs, routes, SW v54, module content\n', encoding='utf-8')
     print('PASS')
     return 0
 

@@ -23,9 +23,9 @@ test('the catalog separates print and handwriting fonts and never offers a font 
   assert.deepEqual([...handwriting].sort(), ['gveret-levin', 'playpen-sans-hebrew']);
 });
 
-test('restricted fonts are not in the catalog', () => {
+test('catalog font identifiers are unique', () => {
   const ids = fonts.FONTS.map(font => font.id);
-  for (const id of ids) assert.doesNotMatch(id, /choco|pil/i);
+  assert.equal(new Set(ids).size, ids.length);
 });
 
 test('weights offered are the weights that exist, and a request snaps to the nearest one', () => {

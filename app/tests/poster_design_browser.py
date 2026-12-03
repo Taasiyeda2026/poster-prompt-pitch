@@ -1,13 +1,16 @@
 """Design upgrade acceptance across all seven poster programs, using synthetic groups only."""
 import copy
+import json
 import os
 import sys
+from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
 BASE = os.getenv("SPACETECH_CENTRAL_URL", "http://127.0.0.1:8001/poster-prompt-pitch/app")
 PROGRAMS = ["spacetech", "premium", "biomimicry-elementary", "biomimicry-middle", "rokhim-olam", "artificial-intelligence", "applied-ai"]
 CODE = "912345"
+APP = Path(__file__).resolve().parents[1]
 
 
 def make_group(title, language, design):
@@ -193,6 +196,45 @@ def arabic_fonts(browser, program):
     assert not errors, (program, errors)
 
 
+def backgrounds(browser, program):
+    """Each course shows exactly its non-retired gallery; every choice swaps instantly, is saved and restored."""
+    profile = None if program == "spacetech" else json.loads((APP / "programs" / f"{program}.json").read_text())
+    expected = None if profile is None else [b["id"] for b in profile["backgrounds"] if not b["retired"]]
+    group = make_group("מיזם בדיקה", "he", {})
+    context, page, errors = open_editor(browser, program, group)
+    page.locator("[data-tab=design]").first.click()
+    buttons = page.locator("#poster-background-gallery button[data-background-id]")
+    ids = [buttons.nth(i).get_attribute("data-background-id") for i in range(buttons.count())]
+    if expected is not None:
+        assert ids == expected, (program, ids, expected)
+    else:
+        assert len(ids) == 14, (program, ids)
+    assert len(set(ids)) == len(ids)
+    for bid in ids:
+        before = group["revision"]
+        page.locator(f"#poster-background-gallery [data-background-id='{bid}']").click()
+        assert page.evaluate("async () => await backgroundReady") is not False
+        expect(page.locator(f"#poster-background-gallery [data-background-id='{bid}']")).to_have_attribute("aria-pressed", "true")
+        assert page.locator("#poster-background-gallery [aria-pressed=true]").count() == 1
+        entry = page.evaluate("id => { const e = approvedBackgrounds.find(x => x.id === id); return {image: e.image, thumb: e.thumb}; }", bid)
+        assert page.locator("#approved-bg-image").get_attribute("src").endswith(entry["image"].lstrip("./")), (program, bid)
+        assert page.evaluate("async () => { const i = document.getElementById('approved-bg-image'); await i.decode(); return i.naturalWidth > 0; }")
+    last = ids[-1]
+    deadline = 0
+    while group["state"].get("design", {}).get("bgId") != last and deadline < 40:
+        page.wait_for_timeout(250)
+        deadline += 1
+    assert group["state"]["design"]["bgId"] == last, (program, group["state"].get("design"))
+    assert not errors, (program, errors)
+    context.close()
+    context, page, errors = open_editor(browser, program, group)
+    page.locator("[data-tab=design]").first.click()
+    expect(page.locator(f"#poster-background-gallery [data-background-id='{last}']")).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate("async () => await backgroundReady") is not False
+    assert not errors, (program, errors)
+    context.close()
+
+
 def narrow_viewports(browser, program):
     group = make_group("מיזם בדיקה", "he", {})
     for width, height in ((768, 1024), (390, 844)):
@@ -209,6 +251,7 @@ with sync_playwright() as playwright:
     for program in selected:
         design_typography_and_glow(browser, program)
         arabic_fonts(browser, program)
+        backgrounds(browser, program)
         narrow_viewports(browser, program)
         print("PASS", program)
     browser.close()

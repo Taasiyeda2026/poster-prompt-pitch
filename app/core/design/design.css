@@ -44,7 +44,8 @@
 }
 
 @media screen and (max-width: 900px) {
-  html body #toolbar .tb-brand { display: none !important; }
+  html body #toolbar .tb-brand { display: flex !important; flex: 0 0 auto; }
+  html body #toolbar .tb-brand > div { display: none; }
   html body #toolbar .tb-tool .tb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   html body #toolbar .tb-tool { width: 34px; padding: 0; }
   html body #toolbar .tb-poster-id > [role=status] { max-width: 110px; }
@@ -52,7 +53,9 @@
 @media screen and (max-width: 560px) {
   html body #toolbar { gap: 5px; padding: 0 6px !important; }
   html body #toolbar .tb-poster-id { padding: 0 8px; gap: 5px; }
-  html body #toolbar .tb-poster-id > strong { font-size: 11px; }
+  html body #toolbar .tb-poster-id > strong { font-size: 11px; max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
+  html body #toolbar .poster-cloud-toolbar { overflow: hidden; }
+  html body #toolbar .tb-poster-id { flex: 0 1 auto; overflow: hidden; }
   html body #toolbar .tb-poster-id > [role=status] { max-width: 56px; font-size: 10.5px; }
   html body #toolbar .tb-icon, html body #toolbar .tb-tool { width: 32px; }
 }
@@ -118,3 +121,8 @@ html[dir="rtl"] .dp-font-card, .dp-font-card:lang(he), .dp-font-card:lang(ar) { 
 #slogan-output.glow-empty::before { opacity: 0 !important; }
 
 @media print { .dp-section { display: none !important; } }
+
+/* Background gallery: unmistakable selected marker. */
+.poster-background-gallery button[aria-pressed="true"]{position:relative}
+.poster-background-gallery button[aria-pressed="true"]::after{content:"✓";position:absolute;top:6px;inset-inline-end:6px;width:18px;height:18px;border-radius:50%;background:#2d7ff9;color:#fff;font-size:12px;line-height:18px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+@media print{.poster-background-gallery{display:none}}

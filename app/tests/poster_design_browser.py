@@ -198,17 +198,18 @@ def arabic_fonts(browser, program):
 
 def backgrounds(browser, program):
     """Each course shows exactly its non-retired gallery; every choice swaps instantly, is saved and restored."""
-    profile = None if program == "spacetech" else json.loads((APP / "programs" / f"{program}.json").read_text())
-    expected = None if profile is None else [b["id"] for b in profile["backgrounds"] if not b["retired"]]
+    profile = json.loads((APP / "programs" / f"{program}.json").read_text())
+    expected = [b["id"] for b in profile["backgrounds"] if not b["retired"]]
     group = make_group("מיזם בדיקה", "he", {})
     context, page, errors = open_editor(browser, program, group)
     page.locator("[data-tab=design]").first.click()
     buttons = page.locator("#poster-background-gallery button[data-background-id]")
     ids = [buttons.nth(i).get_attribute("data-background-id") for i in range(buttons.count())]
-    if expected is not None:
-        assert ids == expected, (program, ids, expected)
-    else:
-        assert len(ids) == 14, (program, ids)
+    assert ids == expected, (program, ids, expected)
+    if program == "spacetech":
+        assert ids == [f"shared-bg{n}" for n in range(1, 15)]
+    if program == "rokhim-olam":
+        assert ids == ["shared-bg41", "shared-bg42"]
     assert len(set(ids)) == len(ids)
     for bid in ids:
         before = group["revision"]
@@ -235,6 +236,29 @@ def backgrounds(browser, program):
     context.close()
 
 
+def historical_background(browser, program):
+    """A saved retired background must remain intact and selectable only as the saved choice."""
+    if program not in ("spacetech", "rokhim-olam"):
+        return
+    profile = json.loads((APP / "programs" / f"{program}.json").read_text())
+    old = next(b for b in profile["backgrounds"] if b["id"] == ("bg1" if program == "spacetech" else "molecule"))
+    saved_version = old["legacyVersion"]
+    group = make_group("מיזם בדיקה", "he", {"bgId": old["id"], "bgVersion": saved_version})
+    context, page, errors = open_editor(browser, program, group)
+    page.locator("[data-tab=design]").first.click()
+    saved = page.locator(f"#poster-background-gallery [data-saved-background-id='{old['id']}']")
+    expect(saved).to_be_visible()
+    expect(saved).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate("async () => await backgroundReady")
+    assert page.evaluate("selectedBackgroundVersion") == saved_version
+    assert page.locator(f"#poster-background-gallery [data-background-id='{old['id']}']").count() == 0
+    page.locator("#poster-background-gallery button[data-background-id]").first.click()
+    expect(saved).to_be_hidden()
+    assert page.evaluate("async () => await backgroundReady")
+    assert not errors, (program, errors)
+    context.close()
+
+
 def narrow_viewports(browser, program):
     group = make_group("מיזם בדיקה", "he", {})
     for width, height in ((768, 1024), (390, 844)):
@@ -252,6 +276,7 @@ with sync_playwright() as playwright:
         design_typography_and_glow(browser, program)
         arabic_fonts(browser, program)
         backgrounds(browser, program)
+        historical_background(browser, program)
         narrow_viewports(browser, program)
         print("PASS", program)
     browser.close()

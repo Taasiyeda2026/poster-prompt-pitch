@@ -181,6 +181,7 @@ body.panel-open #wrap{padding-right:344px}
 .poster-background-gallery button{display:flex;flex-direction:column;gap:3px;align-items:center;min-width:0;padding:3px;border:1px solid #c5d1e2;border-radius:7px;background:#fff;color:#41516a;cursor:pointer;font:inherit;font-size:10px}
 .poster-background-gallery button img{display:block;width:100%;aspect-ratio:210/297;object-fit:contain;object-position:center;background:#0a1628;border-radius:4px}
 .poster-background-gallery button[aria-pressed="true"]{border:2px solid #2d7ff9;box-shadow:0 0 0 1px #2d7ff9;font-weight:700}
+.poster-background-gallery button[hidden]{display:none}
 .poster-background-gallery button:focus-visible{outline:2px solid #2d7ff9;outline-offset:2px}
 #approved-bg-image{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
 #approved-bg-image:not([src]){display:none}
@@ -345,6 +346,7 @@ body.panel-open #wrap{padding-right:344px}
 <script src="../core/design/glow-controls.js"></script>
 <script src="../core/design/toolbar.js"></script>
 <script src="poster-backgrounds/catalog.js?v=11b0769615e8b461"></script>
+<script src="poster-backgrounds/shared-catalog.js?v=54"></script>
 <script>
 const G=id=>document.getElementById(id);const qs=(s,root=document)=>Array.from(root.querySelectorAll(s));const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const esc=s=>String(s||'').replace(/[&<>\"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[ch]));const SZ=Object.freeze({h:30,q:14,t:12});
 // A null poster ID selects the pre-upgrade local draft.
@@ -553,10 +555,11 @@ function applyEditorLanguage() {
   document.fonts?.ready.then(()=>{autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();});
 }
 
-const safeBackgroundAsset = value => /^poster-backgrounds\/(?:versions|thumbs)\/[a-f0-9]{64}\.webp$/.test(value || '');
+const safeBackgroundAsset = value => /^(?:poster-backgrounds\/(?:versions|thumbs)\/[a-f0-9]{64}|\.\.\/assets\/poster-background-uploads\/(?:thumbs\/)?bg(?:[1-9]|[1-4][0-9]))\.webp$/.test(value || '');
+const safeBackgroundVersion = value => /^(?:[a-f0-9]{64}|[a-f0-9]{40})$/.test(value || '');
 const approvedBackgrounds = Array.isArray(window.posterBackgroundCatalog) ? window.posterBackgroundCatalog.filter(entry =>
  /^[A-Za-z0-9_-]+$/.test(entry.id) && safeBackgroundAsset(entry.image) && safeBackgroundAsset(entry.thumb) &&
- /^[a-f0-9]{64}$/.test(entry.version) && Array.isArray(entry.versions) && entry.versions.every(v => safeBackgroundAsset(v.image) && safeBackgroundAsset(v.thumb) && /^[a-f0-9]{64}$/.test(v.version))
+ safeBackgroundVersion(entry.version) && Array.isArray(entry.versions) && entry.versions.every(v => safeBackgroundAsset(v.image) && safeBackgroundAsset(v.thumb) && safeBackgroundVersion(v.version))
 ).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})) : [];
 let selectedBackgroundId = approvedBackgrounds.find(e=>!e.retired)?.id || '';
 let selectedBackgroundVersion = null;
@@ -598,7 +601,7 @@ function renderBackgroundGallery() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.backgroundId = entry.id;
-    const label = (BG_ARABIC() ? 'خلفية ' : 'רקע ') + entry.id.replace(/^bg(?=\d+$)/,'');
+    const label = (BG_ARABIC() ? 'خلفية ' : 'רקע ') + entry.id.replace(/^(?:shared-)?bg(?=\d+$)/,'');
     btn.title = label;
     btn.setAttribute('aria-label', label);
     const thumb = document.createElement('img');

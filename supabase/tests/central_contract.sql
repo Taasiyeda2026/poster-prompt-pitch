@@ -29,6 +29,10 @@ select public.fixture_assert(
 select public.fixture_assert((public.central_poster('manage','{"program":"spacetech"}')->'activities'->0->>'id')='space'
   and jsonb_array_length(public.central_poster('manage','{"program":"spacetech"}')->'activities')=1,'SpaceTech avoids unrelated activities');
 select public.fixture_assert(public.central_poster_school_logo('list','{"program":"spacetech"}')->>'error'='denied','instructor cannot administer logos');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000103',true);
+select public.fixture_assert(
+  (select array_agg(a->>'id' order by a->>'id') from jsonb_array_elements(public.central_poster('manage','{"program":"spacetech"}')->'activities') a)
+  = array['different'], 'second instructor sees only their own SpaceTech activity');
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000106',true);
 select public.fixture_assert((public.central_poster('manage','{"program":"premium"}')->'activities'->0->>'id')='premium-52279'
   and jsonb_array_length(public.central_poster('manage','{"program":"premium"}')->'activities')=1,'manager sees jointly assigned activities only');

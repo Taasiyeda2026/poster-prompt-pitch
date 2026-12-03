@@ -79,9 +79,11 @@ jobs:
             # The central app aligns the new surface, including its bottom inset, to research.
             sed -i "s/rect('c-requirements').bottom/rect('app-ideas-surface').bottom/" tests/poster-header.browser.py
             python tests/poster-header.browser.py
+            python ../app/tests/fixtures/adapt_spacetech_gallery.py layout
             python tests/poster-layout-design.browser.py
             POSTER_TEST_URL="$SPACETECH_SOURCE_URL/poster.html" python tests/poster-drafts.browser.py
             git apply ../app/tests/fixtures/spacetech-encrypted-recovery.patch
+            python ../app/tests/fixtures/adapt_spacetech_gallery.py cloud
             python tests/poster-cloud.browser.py
             git apply ../app/tests/fixtures/spacetech-shared-school-logo.patch
             # Keep the cloud regression on the central editor with its updated tab and numbering.
@@ -89,6 +91,7 @@ jobs:
               -e "/^    edited.locator.*poster-submit.*click/i\    edited.locator('[data-tab=content]').click()" \
               -e "/^    # Solution type is independent/i\    reopened.locator('[data-tab=content]').click()" \
               -e 's/17\. كيف نعرض/15. كيف نعرض/g' tests/poster-submit-logo.browser.py
+            python ../app/tests/fixtures/adapt_spacetech_gallery.py submit
             python tests/poster-submit-logo.browser.py
           )
       - uses: actions/upload-artifact@v4

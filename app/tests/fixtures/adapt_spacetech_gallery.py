@@ -1,0 +1,43 @@
+"""Adapt pinned upstream acceptance fixtures to the central app's approved new gallery.
+
+Historical bg2 remains a real legacy restore fixture. New selections use the
+shared IDs and compare printed image pixels with the actual uploaded assets.
+No assertions are skipped; source-only drafts tests remain untouched.
+"""
+import sys
+from pathlib import Path
+
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise RuntimeError(f"Upstream fixture changed: {old}")
+    return text.replace(old, new, 1)
+
+
+kind = sys.argv[1]
+if kind == "layout":
+    path = Path("tests/poster-layout-design.browser.py")
+    text = path.read_text()
+    old = r"assert ids==sorted([p.stem for p in Path('poster-backgrounds/webp').glob('*.webp')],key=lambda id:[(1,int(p)) if p.isdigit() else (0,p.lower()) for p in re.split(r'(\d+)',id)])"
+    # This exact expected list is also independently checked against assignments.json.
+    text = replace_once(text, old, "assert ids == [f'shared-bg{n}' for n in range(1, 15)], ids")
+    text = replace_once(text, "Image.open('poster-backgrounds/webp/'+id+'.webp')", "Image.open('../app/assets/poster-background-uploads/'+id.removeprefix('shared-')+'.webp')")
+    # Keep the first draft and its legacyVersion assertion unchanged.
+    text = text.replace("data-background-id=bg2", "data-background-id=shared-bg2")
+    text = text.replace("data-saved-background-id=bg2", "data-saved-background-id=shared-bg2")
+elif kind == "cloud":
+    path = Path("tests/poster-cloud.browser.py")
+    text = path.read_text()
+    old_path = '"poster-backgrounds/versions/" + hashlib.sha256(Path("poster-backgrounds/webp/bg3.webp").read_bytes()).hexdigest() + ".webp"'
+    if text.count(old_path) != 2:
+        raise RuntimeError("Upstream cloud background expectations changed")
+    text = text.replace(old_path, '"../assets/poster-background-uploads/bg3.webp"')
+    text = text.replace('"bg3"', '"shared-bg3"')
+elif kind == "submit":
+    path = Path("tests/poster-submit-logo.browser.py")
+    text = path.read_text()
+    text = replace_once(text, "for bg in ['bg1','bg2','bg3','bg4']:", "for bg in ['shared-bg1','shared-bg2','shared-bg3','shared-bg4']:")
+else:
+    raise ValueError(kind)
+compile(text, str(path), "exec")
+path.write_text(text)

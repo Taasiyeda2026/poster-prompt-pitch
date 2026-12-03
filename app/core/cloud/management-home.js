@@ -29,8 +29,16 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
   let refreshedAt = 0, refreshNeeded = false;
   const children = new Set();
 
+  const languageSwitch = document.querySelector('.language-switch');
+  const languageBar = document.querySelector('.language-bar');
+  const languageSlot = G('management-language-slot');
+
+  // The management entry belongs to the course picker only; the language switch
+  // moves into the management title row while the panel is open.
   function setManagementShell(active) {
     shell?.classList.toggle('is-management', Boolean(active));
+    toggle.hidden = Boolean(active);
+    if (languageSwitch && languageSlot && languageBar) (active ? languageSlot : languageBar).prepend(languageSwitch);
   }
 
   function openCourse(program, poster = null) {

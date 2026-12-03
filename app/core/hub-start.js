@@ -117,11 +117,6 @@ function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, 
         : 'הזינו את קוד הקבוצה כדי לפתוח את שאלות החקר, הפוסטר, הפרומפט והפיץ׳.'),
   }));
   const form = element('form', { className: 'module-section' });
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    const code = form.querySelector('input')?.value?.trim() || '';
-    onSubmit(code);
-  });
   const field = element('div', { className: 'module-field' });
   field.append(element('label', {
     htmlFor: 'group-code',
@@ -137,11 +132,22 @@ function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, 
     autocomplete: 'one-time-code',
   }));
   form.append(field);
-  form.append(element('button', {
+  const submit = element('button', {
     type: 'submit',
     className: 'shell-btn',
     textContent: language === 'ar' ? 'دخول' : 'כניסה',
-  }));
+  });
+  form.append(submit);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = true;
+    try {
+      await onSubmit(form.querySelector('#group-code').value.trim());
+    } finally {
+      submit.disabled = false;
+    }
+  });
   main.append(form);
   if (createUrl) {
     const link = element('a', { className: 'shell-btn new-poster-link', href: createUrl, textContent: language === 'ar' ? 'إنشاء ملصق جديد' : 'יצירת פוסטר חדש' });

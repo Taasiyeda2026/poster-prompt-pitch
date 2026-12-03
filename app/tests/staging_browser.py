@@ -150,10 +150,10 @@ def main():
             expect(page.get_by_role('heading', name='כניסת קבוצה')).to_be_visible()
             if program == 'premium':
                 expect(page.locator('#poster')).to_be_hidden()
-                page.locator('#group-code').fill('000000')
+                page.locator('#group-code').fill('999999')
                 page.get_by_role('button', name='כניסה', exact=True).click()
                 expect(page.locator('#poster')).to_be_hidden()
-                expect(page.get_by_role('status').filter(has_text='הקוד')).to_be_visible()
+                expect(page.get_by_role('alert').filter(has_text='הקוד')).to_be_visible()
             print(f'PASS {program}: browser with real RPC, image upload, autosave, submission and logout')
             page.close()
         page = new_page(browser)

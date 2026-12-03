@@ -53,6 +53,8 @@ with sync_playwright() as pw:
     expect(header).to_have_css("background-color","rgb(255, 255, 255)")
     nav.nth(1).click()
     expect(page.locator("#poster-project")).to_have_value("מיזם ראשון")
+    expect(page.locator(".poster-cloud-toolbar [role=status]")).to_have_text("נשמר")
+    expect(nav.nth(1)).to_have_attribute("aria-current","page")
     # Pending edits protect a refresh. A confirmed save releases the guard.
     assert page.evaluate("""() => {
       posterEditor.markChanged();
@@ -60,7 +62,6 @@ with sync_playwright() as pw:
     }""")
     expect(page.locator(".poster-cloud-toolbar [role=status]")).to_have_text("נשמר")
     assert page.evaluate("window.dispatchEvent(new Event('beforeunload', {cancelable: true}))")
-    expect(nav.nth(1)).to_have_attribute("aria-current","page")
     # Recover an unsent edit after a new document and a fresh group handshake.
     failed_saves.add(groups["123456"]["id"])
     page.locator("#poster-project").fill("טיוטה לשחזור")

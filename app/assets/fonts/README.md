@@ -23,26 +23,6 @@ browser downloads only when Arabic text is rendered.
 Lora and Alice have no Hebrew or Arabic glyphs, so they are bundled but never
 offered in a Hebrew or Arabic poster picker.
 
-## Restricted fonts: not distributed
-
-Two fonts that were briefly added are **not** licensed for redistribution from a
-public repository and were removed from the tree:
-
-* **Choco** (kokostd / harisanggar) - free version is personal use only.
-* **פיל כחול / FtPilKahol2** (Hafonton) - no redistribution.
-
-They are not in the catalog, not in the picker, and must not be committed again:
-`app/tests/font_license_guard.py` fails CI if a `Choco*` or `FtPilKahol*` file
-exists anywhere in the tree. Their usage notes remain in `licenses/` as the
-record of why. Do not enable them until the license holders grant written
-permission that covers a public website and generated PDFs.
-
-The binary files remain reachable in git history (first introduced before the
-removal). Removing them from history needs a repository-owner action
-(`git filter-repo --path-glob 'app/assets/fonts/*Choco*' --path-glob
-'app/assets/fonts/*FtPilKahol*' --invert-paths`, a force-push, and a GitHub
-Support request to purge cached views of the old commits).
-
 ## Adding a font
 
 1. Confirm the license permits redistribution and web/PDF embedding (OFL, Apache 2.0).

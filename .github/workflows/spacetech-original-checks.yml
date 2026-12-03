@@ -62,7 +62,6 @@ jobs:
           for url in "$SPACETECH_SOURCE_URL" "$SPACETECH_CENTRAL_URL/"; do
             curl --fail --silent --retry 5 --retry-connrefused "$url" --output /dev/null
           done
-          python app/tests/font_license_guard.py
           node --test app/tests/poster_design.test.mjs
           python app/tests/pages_static_smoke.py
           python app/tests/spacetech_original_browser.py

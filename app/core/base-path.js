@@ -57,7 +57,6 @@ export async function applyCourseUiTheme(profile) {
   const name=profile?.uiTheme;
   if(!Object.hasOwn(themes,name))return;
   document.documentElement.dataset.uiTheme=name;
-  if(profile.uiBackground && /^assets\/backgrounds\/biomimicry-(elementary|middle)-bg\.webp$/.test(profile.uiBackground))document.documentElement.style.setProperty('--course-ui-artwork',`url(${JSON.stringify(appUrl(profile.uiBackground))})`);
   if(document.querySelector('link[data-course-ui-theme]'))return;
   const link=document.createElement('link');link.rel='stylesheet';link.href=appUrl(themes[name]);link.dataset.courseUiTheme=name;
   await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=()=>reject(new Error('Course UI stylesheet unavailable'));document.head.append(link);});

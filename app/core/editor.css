@@ -3,7 +3,7 @@
 body{font-family:'Heebo',Arial,sans-serif;background:radial-gradient(circle at top,#111a3b 0%,#090d1f 38%,#050711 100%);direction:rtl;color:#111}
 button,input,textarea,select{font-family:'Heebo',Arial,sans-serif}
 
-:root{
+#poster{
   --poster-bg:#071325;
   --box-bg:rgba(8,18,44,0.78);
   --border:#58e7ff;
@@ -11,6 +11,8 @@ button,input,textarea,select{font-family:'Heebo',Arial,sans-serif}
   --title:#eefbff;
   --text:#e6f6ff;
   --accent:#58e7ff;
+}
+:root{
   --warn:#ff6b88;
   --ok:#72f2ba;
 }
@@ -50,6 +52,7 @@ body.panel-open #wrap{padding-inline-end:344px}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}.prow{display:grid;grid-template-columns:32px 1fr;gap:4px;align-items:center}.prow span{font-size:9.5px;font-weight:900;color:#536079}.prow input{border:1px solid rgba(45,74,138,.2);border-radius:6px;padding:4px 6px;font-size:10.5px;outline:none;background:#fff;width:100%}
 
 /* WRAP + POSTER */
+body[hidden],#wrap[hidden]{display:none!important}
 #wrap{margin-top:52px;display:flex;justify-content:center;padding:24px;min-height:calc(100vh - 52px);transition:padding-right .22s ease}
 #poster{width:794px;height:1123px;background:var(--poster-bg);position:relative;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,.05),0 0 24px rgba(88,231,255,.18),0 20px 40px rgba(0,0,0,.55);outline:2px solid rgba(88,231,255,.9);overflow:hidden;font-family:'Heebo',Arial,sans-serif;isolation:isolate}
 #bg-layer{position:absolute;inset:0;background-size:contain;background-position:center;background-repeat:no-repeat;z-index:1;pointer-events:none;opacity:.28;mix-blend-mode:screen}
@@ -275,7 +278,7 @@ body.panel-open #wrap{padding-inline-end:344px}
 #sp #fill-list .fill-identity-start{margin-top:8px}
 #sp #fill-list .fill-problem-start{margin-top:16px}
 #c-research #research{gap:6px}
-#research .research-answer-icon{width:1.2em;height:1.2em;flex:0 0 1.2em;color:var(--title);margin-top:.05em}
+#research .research-answer-icon{width:1.2em;height:1.2em;flex:0 0 1.2em;color:var(--title,#eefbff);margin-top:.05em}
 
 
 

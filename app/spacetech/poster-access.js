@@ -41,7 +41,6 @@ const messages = {
 };
 
 let staff = null;
-let showingArchive = false;
 let groupHeader;
 let idleGroup;
 window.addEventListener('poster:session-idle', event => {
@@ -195,6 +194,7 @@ function submit(form, label, action) {
   submitButton.dataset.primary = '';
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (submitButton.disabled) return;
     const back = root.querySelector('[data-back]');
     if (back) back.disabled = true;
     submitButton.disabled = true;
@@ -343,7 +343,6 @@ async function openArchivedPosterFromUrl(token) {
   if (context.mode === 'pdf-large' && !canPrintProfessional(staff?.role)) throw new Error('denied');
   const result = await prepareArchivedPoster(context, token);
   if (!result.poster?.archived) throw new Error('denied');
-  showingArchive = true;
   const requestedLanguage = params.get('lang');
   if (requestedLanguage === 'he' || requestedLanguage === 'ar') setPosterLanguage(requestedLanguage === 'ar');
   window.posterSubmit = null;
@@ -419,17 +418,16 @@ function managementPdfButton(parent, action, item) {
   }
 }
 
-async function openFromManagement(id, mode) {
+async function openFromManagement(id, mode, previous = null) {
   if (mode === 'pdf-large' && !canPrintProfessional(await verifyPosterStaff(staff?.bearer))) throw new Error('denied');
   const managementArabic=arabic;
   const poster = await posterRequest('load', { id }, staff);
-  const back=async()=>{setPosterLanguage(managementArabic);await manage();};
+  const back=async()=>{setPosterLanguage(managementArabic);await manage(previous);};
   await openPoster(poster, staff, back, mode !== 'edit');
   await printPosterFromManagement(mode, poster);
 }
 
 async function manage(previous = null) {
-  showingArchive = false;
   const data = await posterRequest('manage', {}, staff);
   try {data.logoSchools=(await schoolLogoRequest('list',{},staff)).schools;} catch(error) {if(error.message!=='denied')throw error;data.logoSchools=[];}
   renderManagement(data, previous);
@@ -469,6 +467,20 @@ function renderManagement(data, previous = null) {
   const expand=button('פתח הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=true),filters);const collapse=button('סגור הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=false),filters);
   const refreshLabels=()=>{expand.textContent=L('פתח הכל','فتح الكل');collapse.textContent=L('סגור הכל','إغلاق الكل');const settings=root.querySelector('.pm-settings summary');if(settings)settings.textContent=L('לוגואים','الشعارات');};refreshLabels();
   search.value = previous?.query ?? '';
+  const selections = { school, group, state, sort };
+  for (const [name, control] of Object.entries(selections)) {
+    const value = previous?.filters?.[name];
+    if (Array.from(control.options).some(option => option.value === value)) control.value = value;
+  }
+  function captureSelection() {
+    return {
+      query: search.value,
+      filters: Object.fromEntries(Object.entries(selections).map(([name, control]) => [name, control.value])),
+      expanded: new Set(Array.from(results.querySelectorAll('.pm-activity[open]'), row => row.dataset.activityId)),
+      scrollTop: window.scrollY,
+    };
+  }
+
   function render(expanded = null) {
     results.replaceChildren();
     const query = search.value.trim().toLocaleLowerCase();
@@ -509,9 +521,9 @@ function renderManagement(data, previous = null) {
         const card = element('article', '', row);
         card.className='pm-card';const top=element('div','',card);top.className='pm-card-top';element('h2',poster.title||t('פוסטר ללא שם'),top);const badge=element('span',t(poster.deleted?'נמחק':poster.archived?'בארכיון':poster.submittedAt?'הוגש':'טיוטה'),top);badge.className='pm-status '+(poster.archived?'archive':poster.submittedAt?'submitted':'draft');const code=button('העתקת קוד',()=>copyCode(poster.code),top);code.textContent=String(poster.code??'')+' ⧉';code.className='pm-code';code.setAttribute('aria-label',t('העתקת קוד'));const meta=element('p',[poster.participants,new Date(poster.updatedAt).toLocaleString(arabic?'ar':'he-IL')].filter(Boolean).join(' · '),card);meta.className='pm-meta';const bar=element('div','',card);bar.className='pm-button-row';
         if (!poster.deleted) {
-          button('צפייה', () => openFromManagement(poster.id, 'view').catch(showError), bar,true);
-          if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit').catch(showError), bar);
-          managementPdfButton(bar, () => openFromManagement(poster.id, 'pdf').catch(showError), {posterId: poster.id});
+          button('צפייה', () => openFromManagement(poster.id, 'view', captureSelection()).catch(showError), bar,true);
+          if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit', captureSelection()).catch(showError), bar);
+          managementPdfButton(bar, () => openFromManagement(poster.id, 'pdf', captureSelection()).catch(showError), {posterId: poster.id});
           if (!poster.archived) entry.share(card, bar, poster.id);
 
 
@@ -550,11 +562,11 @@ function renderManagement(data, previous = null) {
   search.addEventListener('input', () => render());
   for(const filter of [school,group,state,sort])filter.addEventListener('change',()=>render());
   render(previous?.expanded);
+  if (previous?.scrollTop) window.scrollTo(0, previous.scrollTop);
   managementLanguageRefresh = () => {refreshFilters();refreshLabels();render(new Set(Array.from(results.querySelectorAll('.pm-activity[open]'),row=>row.dataset.activityId)));};
 }
 
 async function openPoster(poster, access, back, readOnly = false, useCloud = false) {
-  showingArchive = false;
   window.posterSubmit=null;
   let logoGeneration=0;
   async function updateSchoolLogo(current=poster) {
@@ -795,10 +807,7 @@ async function start() {
 }
 start();
 
-window.addEventListener('focus',()=>{
-  if (staff && accessRoot.hidden && !showingArchive) void manage().catch(showError);
-  else window.refreshSchoolLogo?.().catch(()=>{});
-});
+window.addEventListener('focus', () => window.refreshSchoolLogo?.().catch(() => {}));
 
 function renderSchoolLogos(schools,parent=root) {
   const section=element('section','',parent);section.className='poster-school-logos';

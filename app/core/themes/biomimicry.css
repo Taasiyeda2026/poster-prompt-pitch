@@ -106,12 +106,14 @@ html:is([data-ui-theme="biomimicry-elementary"],[data-ui-theme="biomimicry-middl
 
 
 @media screen {
+html[data-ui-theme="biomimicry-elementary"]{--ui-artwork:url("../../assets/ui/biomimicry-elementary.webp")}
+html[data-ui-theme="biomimicry-middle"]{--ui-artwork:url("../../assets/ui/biomimicry-middle.webp")}
 html[data-ui-theme="biomimicry-middle"]{--ui-bg:#edf5f3;--ui-navy:#215f64;--ui-navy-hover:#34777a;--ui-teal:#326a45;--ui-teal-soft:#dceee7;--ui-line:#c3d9d4}
 html:is([data-ui-theme="biomimicry-elementary"],[data-ui-theme="biomimicry-middle"]) body {
- background:var(--ui-bg) var(--course-ui-artwork) center / cover fixed no-repeat;
+ background:var(--ui-bg) var(--ui-artwork) center / cover fixed no-repeat;
 }
 html:is([data-ui-theme="biomimicry-elementary"],[data-ui-theme="biomimicry-middle"]) #module-shell.spacetech-group-login {
- background:var(--ui-bg) var(--course-ui-artwork) center / cover no-repeat;
+ background:var(--ui-bg) var(--ui-artwork) center / cover no-repeat;
 }
 html:is([data-ui-theme="biomimicry-elementary"],[data-ui-theme="biomimicry-middle"]) .poster-access {background:white}
 html:is([data-ui-theme="biomimicry-elementary"],[data-ui-theme="biomimicry-middle"]) .spacetech-group-header nav[data-module-count="1"]{grid-template-columns: minmax(90px,1fr)}

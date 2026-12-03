@@ -30,9 +30,10 @@ with sync_playwright() as pw:
         page.goto(f"{BASE}/{program}/?mode=cloud")
         expect(page.locator("#group-code")).to_be_visible(timeout=20000)
         expect(page.locator("html")).to_have_attribute("data-ui-theme",program)
-        assert program+"-bg.webp" in page.locator("#module-shell").evaluate("(el)=>getComputedStyle(el).backgroundImage")
+        assert f"/assets/ui/{program}.webp" in page.locator("#module-shell").evaluate("(el)=>getComputedStyle(el).backgroundImage")
         page.locator("#group-code").fill("912345")
         page.get_by_role("button",name="כניסה",exact=True).click()
+        expect(page.locator(".spacetech-group-header")).to_be_visible()
         expect(page.locator("#poster-project")).to_have_value("מיזם בהשראת הטבע")
         expect(page.locator("#poster .exhibition-section-heading")).to_have_count(2)
         expect(page.locator("#poster .image-box")).to_have_count(3)
@@ -40,7 +41,7 @@ with sync_playwright() as pw:
         expected=["white"]+["shared-bg"+str(n) for n in ([43,44,45,46,47,48,49] if level=="elementary" else [43,44,45,48,46,19,30,37])]
         assert page.locator("#poster-background-gallery [data-background-id]").evaluate_all("(nodes)=>nodes.map(n=>n.dataset.backgroundId)")==expected
         expect(page.locator("[data-background-id=white]")).to_have_attribute("aria-pressed","true")
-        assert program+"-bg.webp" in page.locator("body").evaluate("(el)=>getComputedStyle(el).backgroundImage")
+        assert f"/assets/ui/{program}.webp" in page.locator("body").evaluate("(el)=>getComputedStyle(el).backgroundImage")
         assert "white-v1.svg" in page.locator("#approved-bg-image").get_attribute("src")
         page.locator("[data-tab=content]").click()
         expect(page.locator("#panel-organism")).to_have_value("שממית")

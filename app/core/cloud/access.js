@@ -25,7 +25,6 @@ const recovery = new WeakMap();
 let activePoster = null;
 let lastActivity = Date.now();
 let leaving = false;
-let showingArchive = false;
 let groupHeader = null;
 const profile = window.posterProfile;
 const sharedModules = profile.studentWorkspace?.modules ?? ['research','poster','prompt','pitch','presentation'].filter(id=>profile.modules?.[id]);
@@ -63,7 +62,7 @@ window.addEventListener('poster:session-idle', event => {
 window.addEventListener('pagehide', () => { document.body.hidden = true; });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
-async function recheckAccess(refreshManagement = false) {
+async function recheckAccess() {
   const subject = activePoster;
   const currentStaff = staff;
   if (!subject && !currentStaff) return;
@@ -72,7 +71,6 @@ async function recheckAccess(refreshManagement = false) {
     if (subject) await posterRequest('load', { id: subject.id }, subject.access);
     else {
       await verifyPosterStaff(currentStaff.bearer);
-      if (refreshManagement && currentStaff === staff && !activePoster && !showingArchive) await manage();
     }
   } catch (error) {
     if (['login', 'denied'].includes(error.message) &&
@@ -81,10 +79,10 @@ async function recheckAccess(refreshManagement = false) {
     }
   }
 }
-setInterval(() => { void recheckAccess(false); }, 60000);
-window.addEventListener('focus', () => { void recheckAccess(true); });
+setInterval(() => { void recheckAccess(); }, 60000);
+window.addEventListener('focus', () => { void recheckAccess(); });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) void recheckAccess(true);
+  if (!document.hidden) void recheckAccess();
 });
 const toolbar = document.createElement('div');
 toolbar.className = 'poster-cloud-toolbar';
@@ -249,6 +247,7 @@ function submit(form, label, action) {
   submitButton.dataset.primary = '';
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (submitButton.disabled) return;
     const back = root.querySelector('[data-back]');
     if (back) back.disabled = true;
     submitButton.disabled = true;
@@ -446,17 +445,16 @@ function managementPdfButton(parent, action, item) {
   }
 }
 
-async function openFromManagement(id, mode) {
+async function openFromManagement(id, mode, previous = null) {
   if (mode === 'pdf-large' && !canPrintProfessional(await verifyPosterStaff(staff?.bearer))) throw new Error('denied');
   const managementArabic=arabic;
   const poster = await posterRequest('load', { id }, staff);
-  const back=async()=>{setPosterLanguage(managementArabic);await manage();};
+  const back=async()=>{setPosterLanguage(managementArabic);await manage(previous);};
   await openPoster(poster, staff, back, mode !== 'edit');
   await printPosterFromManagement(mode, poster);
 }
 
 async function manage(previous = null) {
-  showingArchive = false;
   const data = await posterRequest('manage', {}, staff);
   data.activities = filterActiveSeasonActivities(data.activities);
   try {data.logoSchools=(await schoolLogoRequest('list',{},staff)).schools;} catch(error) {if(error.message!=='denied')throw error;data.logoSchools=[];}
@@ -497,6 +495,20 @@ function renderManagement(data, previous = null) {
   const expand=button('פתח הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=true),filters);const collapse=button('סגור הכל',()=>results.querySelectorAll('.pm-activity').forEach(r=>r.open=false),filters);
   const refreshLabels=()=>{expand.textContent=L('פתח הכל','فتح الكل');collapse.textContent=L('סגור הכל','إغلاق الكل');const settings=root.querySelector('.pm-settings summary');if(settings)settings.textContent=L('לוגואים','الشعارات');};refreshLabels();
   search.value = previous?.query ?? '';
+  const selections = { school, group, state, sort };
+  for (const [name, control] of Object.entries(selections)) {
+    const value = previous?.filters?.[name];
+    if (Array.from(control.options).some(option => option.value === value)) control.value = value;
+  }
+  function captureSelection() {
+    return {
+      query: search.value,
+      filters: Object.fromEntries(Object.entries(selections).map(([name, control]) => [name, control.value])),
+      expanded: new Set(Array.from(results.querySelectorAll('.pm-activity[open]'), row => row.dataset.activityId)),
+      scrollTop: window.scrollY,
+    };
+  }
+
   function render(expanded = null) {
     results.replaceChildren();
     const query = search.value.trim().toLocaleLowerCase();
@@ -539,9 +551,9 @@ function renderManagement(data, previous = null) {
         const card = element('article', '', row);
         card.className='pm-card';const top=element('div','',card);top.className='pm-card-top';element('h2',poster.title||t('פוסטר ללא שם'),top);const badge=element('span',t(poster.deleted?'נמחק':poster.archived?'בארכיון':poster.submittedAt?'הוגש':'טיוטה'),top);badge.className='pm-status '+(poster.archived?'archive':poster.submittedAt?'submitted':'draft');const code=button('העתקת קוד',()=>copyCode(poster.code),top);code.textContent=String(poster.code??'')+' ⧉';code.className='pm-code';code.setAttribute('aria-label',t('העתקת קוד'));const meta=element('p',[poster.participants,new Date(poster.updatedAt).toLocaleString(arabic?'ar':'he-IL')].filter(Boolean).join(' · '),card);meta.className='pm-meta';const bar=element('div','',card);bar.className='pm-actions';
         if (!poster.deleted) {
-          button('צפייה', () => openFromManagement(poster.id, 'view').catch(showError), bar,true);
-          if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit').catch(showError), bar);
-          managementPdfButton(bar, () => openFromManagement(poster.id, 'pdf').catch(showError), {posterId: poster.id});
+          button('צפייה', () => openFromManagement(poster.id, 'view', captureSelection()).catch(showError), bar,true);
+          if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit', captureSelection()).catch(showError), bar);
+          managementPdfButton(bar, () => openFromManagement(poster.id, 'pdf', captureSelection()).catch(showError), {posterId: poster.id});
           if (!poster.archived) entry.share(card, bar, poster.id);
 
           const progress = moduleProgressSummary(poster.modules || {});
@@ -590,11 +602,11 @@ function renderManagement(data, previous = null) {
   search.addEventListener('input', () => render());
   for(const filter of [school,group,state,sort])filter.addEventListener('change',()=>render());
   render(previous?.expanded);
+  if (previous?.scrollTop) window.scrollTo(0, previous.scrollTop);
   managementLanguageRefresh = () => {refreshFilters();refreshLabels();render(new Set(Array.from(results.querySelectorAll('.pm-activity[open]'),row=>row.dataset.activityId)));};
 }
 
 async function openPoster(poster, access, back, readOnly = false, useCloud = false) {
-  showingArchive = false;
   window.posterSubmit=null;
   window.posterOpenPrompt=null;
   activePoster = { id: poster.id, access };
@@ -851,7 +863,6 @@ async function openArchivedPosterFromUrl(token) {
   if (context.mode === 'pdf-large' && !canPrintProfessional(staff?.role)) throw new Error('denied');
   const result = await prepareArchivedPoster(context, token);
   if (!result.poster?.archived) throw new Error('denied');
-  showingArchive = true;
   const requestedLanguage = params.get('lang');
   if (requestedLanguage === 'he' || requestedLanguage === 'ar') setPosterLanguage(requestedLanguage === 'ar');
   activePoster = null;

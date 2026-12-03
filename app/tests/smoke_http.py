@@ -75,8 +75,8 @@ def main():
                 failures.append(f'{slug} program mismatch')
 
         sw = get('/app/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v54' not in sw:
-            failures.append('service worker not v54')
+        if 'taasiyeda-poster-pilot-static-v55' not in sw:
+            failures.append('service worker not v55')
     finally:
         proc.terminate()
         proc.wait(timeout=5)
@@ -89,7 +89,7 @@ def main():
         for item in failures:
             print(item)
         return 1
-    out.write_text('PASS 8 programs, routes, SW v54, module content\n', encoding='utf-8')
+    out.write_text('PASS 8 programs, routes, SW v55, module content\n', encoding='utf-8')
     print('PASS')
     return 0
 

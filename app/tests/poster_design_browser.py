@@ -48,16 +48,27 @@ def open_editor(browser, program, group, language="he", viewport=(1440, 900)):
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
+    poster_assets = []
+    page.on("request", lambda request: poster_assets.append(request.url) if any(
+        path in request.url for path in ("/assets/backgrounds/", "/assets/poster-background-uploads/", "/assets/biomimicry/")
+    ) else None)
+    def assert_login_has_no_poster_art():
+        expect(page.locator("#group-code")).to_be_visible()
+        expect(page.locator("#approved-bg-image[src]")).to_have_count(0)
+        assert not poster_assets, (program, poster_assets)
+
     suffix = "&lang=ar" if language == "ar" else ""
     enter = "כניסה" if language == "he" else "دخول"
     if program == "spacetech":
         page.goto(f"{BASE}/spacetech/hub/?mode=cloud{suffix}")
+        assert_login_has_no_poster_art()
         page.locator("#group-code").fill(CODE)
         page.get_by_role("button", name=enter, exact=True).click()
         expect(page.get_by_text(CODE)).to_be_visible()
         page.goto(f"{BASE}/spacetech/?mode=cloud{suffix}")
     else:
         page.goto(f"{BASE}/{program}/?mode=cloud{suffix}")
+        assert_login_has_no_poster_art()
         page.locator("#group-code").fill(CODE)
         page.get_by_role("button", name=enter, exact=True).click()
     expect(page.locator("#poster-project")).to_be_visible(timeout=20000)
@@ -211,12 +222,20 @@ def backgrounds(browser, program):
     if program == "rokhim-olam":
         assert ids == ["shared-bg41", "shared-bg42"]
     assert len(set(ids)) == len(ids)
+    def chrome_backgrounds():
+        return page.evaluate("""() => [document.documentElement, document.body, document.querySelector('#toolbar')]
+            .flatMap(node => ['', '::before', '::after'].map(pseudo => {
+                const style = getComputedStyle(node, pseudo || null);
+                return [style.backgroundColor, style.backgroundImage];
+            }))""")
+
+    chrome = chrome_backgrounds()
     for bid in ids:
-        before = group["revision"]
         page.locator(f"#poster-background-gallery [data-background-id='{bid}']").click()
         assert page.evaluate("async () => await backgroundReady") is not False
         expect(page.locator(f"#poster-background-gallery [data-background-id='{bid}']")).to_have_attribute("aria-pressed", "true")
         assert page.locator("#poster-background-gallery [aria-pressed=true]").count() == 1
+        assert chrome_backgrounds() == chrome, (program, bid)
         entry = page.evaluate("id => { const e = approvedBackgrounds.find(x => x.id === id); return {image: e.image, thumb: e.thumb}; }", bid)
         assert page.locator("#approved-bg-image").get_attribute("src").endswith(entry["image"].lstrip("./")), (program, bid)
         assert page.evaluate("async () => { const i = document.getElementById('approved-bg-image'); await i.decode(); return i.naturalWidth > 0; }")

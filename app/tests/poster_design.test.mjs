@@ -54,6 +54,21 @@ test('generated CSS targets each area and snaps weights to real ones', () => {
   assert.match(css, /#poster \*[^{]*\{font-family:[^}]*Rubik/);
 });
 
+test('style labels are numbered and localized without changing font IDs', () => {
+  assert.deepEqual(plain(fonts.list('he').map(font => typography.styleLabel(font, 'he'))),
+    ['סגנון 1', 'סגנון 2', 'סגנון 3', 'סגנון 4', 'סגנון 5', 'סגנון 6', 'סגנון 7']);
+  assert.deepEqual(plain(fonts.list('ar').map(font => typography.styleLabel(font, 'ar'))),
+    ['النمط 1', 'النمط 2', 'النمط 3']);
+});
+
+test('answer overrides target visible and numbered answers above theme defaults', () => {
+  const css = typography.buildCss({ poster: {font:'rubik',weight:700}, answers:{font:'alef',weight:400} }, 'he');
+  assert.match(css, /#poster#poster \.box textarea/);
+  assert.match(css, /#poster#poster \.numbered-answer span/);
+  assert.match(css, /#poster#poster \.box textarea[^\n]*font-family:[^}]*Alef/);
+  assert.match(css, /#poster#poster \.box textarea[^\n]*font-weight:400!important/);
+});
+
 test('blur intensity is a continuous 0-100 scale; none always means off; legacy values stay at full strength', () => {
   assert.equal(glow.clampIntensity(undefined), 100);
   assert.equal(glow.clampIntensity('abc'), 100);

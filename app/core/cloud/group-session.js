@@ -57,6 +57,12 @@ function watchIdle(program, lastActiveAt) {
   }, remaining);
 }
 
+export function isGroupIdle(program) {
+  const data = readStore(STORAGE_KEY);
+  return data?.program === program &&
+    Date.now() - (data.lastActiveAt ?? data.savedAt) >= GROUP_IDLE_MS;
+}
+
 function touchGroupSession(program) {
   const data = readStore(STORAGE_KEY);
   if (!program || data?.program !== program) return;
@@ -77,7 +83,8 @@ export function deferGroupIdle(program) {
 
 if (typeof window !== 'undefined') {
   for (const type of ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart']) {
-    window.addEventListener(type, () => {
+    window.addEventListener(type, event => {
+      if (warning?.contains(event.target)) return;
       const data = readStore(STORAGE_KEY);
       if (!watchedProgram || data?.program !== watchedProgram) return;
       if (Date.now() - (data.lastActiveAt ?? data.savedAt) >= GROUP_IDLE_MS) return;

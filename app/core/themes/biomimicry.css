@@ -205,3 +205,6 @@ html[data-program="biomimicry-elementary"] #sp #fill-list .edit-card textarea {
 }
 html[data-program="biomimicry-elementary"] #sp #fill-list .panel-counter {line-height:1.15;margin-top:2px}
 }
+
+/* Only the student's organism name uses this independently saved color. */
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster [data-caption-field] {color:var(--organism-caption-color,#254f39)}

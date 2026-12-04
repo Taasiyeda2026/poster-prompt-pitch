@@ -973,6 +973,16 @@ let glowState={title:'none',logo:'none',desc:'none',slogan:'none'};
 let glowIntensity={title:100,logo:100,desc:100,slogan:100};
 let glowControls=null,posterTypography=null;
 window.addEventListener('poster:language-changed',()=>glowControls?.refresh());
+function mountTextColorResets(){
+ for(const id of ['description-color','organism-caption-color']){
+  const input=G(id),row=input?.closest('.fg-c');if(!row||row.hidden)continue;
+  const initial=input.value,button=document.createElement('button');
+  button.type='button';button.id=id+'-reset';button.className='dp-reset text-color-reset';button.textContent='איפוס';
+  const localize=()=>{button.textContent=BG_ARABIC()?'إعادة ضبط':'איפוס';button.setAttribute('aria-label',(BG_ARABIC()?'إعادة اللون الافتراضي: ':'איפוס צבע: ')+(row.querySelector('label')?.textContent||''))};
+  button.addEventListener('click',()=>{input.value=initial;input.dispatchEvent(new Event('input',{bubbles:true}));scheduleAutosave()});
+  row.append(button);localize();window.addEventListener('poster:language-changed',localize);
+ }
+}
 function initDesignPanels(){
  const glowMount=G('design-glow-mount'),typeMount=G('design-typography-mount');
  if(glowMount&&window.PosterGlowControls){
@@ -1051,7 +1061,7 @@ for(const id of ['poster-school','poster-class']){
   const panel=G('panel-'+id);
   panel.addEventListener('input',()=>{source.value=panel.value;autoWidth(source)});
 }
-captureEditorLanguage();setParts(1);bindLimits();wireDesign();initDesignPanels();applyDesign();applyAllGlow();updateAllCombinedFields();renderFillPanel();wireAutosave();window.addEventListener('resize',()=>{positionFlowArrows();fitPreview()});window.addEventListener('beforeprint',()=>{if(G('poster'))G('poster').style.zoom='1';fitSolutionDescription();fitSlogan();refreshContentGlows()});document.fonts?.ready.then(()=>{fitSolutionDescription();fitSlogan();refreshContentGlows()});G('logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});G('school-logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});window.addEventListener('afterprint',()=>{if(printTitleBackup){document.title=printTitleBackup;printTitleBackup=''}fitPreview()});if(window.ResizeObserver){const ro=new ResizeObserver(()=>layoutLogoHeader());const area=G('logo-header');if(area)ro.observe(area)}applyLayout();layoutLogoHeader();autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();
+mountTextColorResets();captureEditorLanguage();setParts(1);bindLimits();wireDesign();initDesignPanels();applyDesign();applyAllGlow();updateAllCombinedFields();renderFillPanel();wireAutosave();window.addEventListener('resize',()=>{positionFlowArrows();fitPreview()});window.addEventListener('beforeprint',()=>{if(G('poster'))G('poster').style.zoom='1';fitSolutionDescription();fitSlogan();refreshContentGlows()});document.fonts?.ready.then(()=>{fitSolutionDescription();fitSlogan();refreshContentGlows()});G('logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});G('school-logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});window.addEventListener('afterprint',()=>{if(printTitleBackup){document.title=printTitleBackup;printTitleBackup=''}fitPreview()});if(window.ResizeObserver){const ro=new ResizeObserver(()=>layoutLogoHeader());const area=G('logo-header');if(area)ro.observe(area)}applyLayout();layoutLogoHeader();autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();
 applyEditorLanguage();
 window.addEventListener('poster:language-changed', applyEditorLanguage);
 // Account for a wrapping toolbar on small laptop screens and after switching languages.

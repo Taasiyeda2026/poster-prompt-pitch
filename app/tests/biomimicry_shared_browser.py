@@ -88,6 +88,12 @@ with sync_playwright() as pw:
             assert page.locator("#fill-list .edit-card label[for^=panel-]").all_inner_texts()==[label for _,label,_ in specs]
             for id,label,maxlen in specs:
                 expect(page.locator("#panel-"+id)).to_have_attribute("maxlength",str(maxlen))
+            # Empty/short fields must stay compact and long values remain readable.
+            for field in ["need","feedback","improvement","system"]:
+                expect(page.locator("#panel-"+field)).to_be_visible()
+                assert page.locator("#panel-"+field).evaluate("(el)=>el.offsetHeight")<=56
+            for field in ["mechanism","solution","product"]:
+                assert page.locator("#panel-"+field).evaluate("(el)=>el.offsetHeight")<=60
             expect(page.locator("#poster .box")).to_have_count(11)
             expect(page.locator("#c-question .bq")).to_have_count(0)
             expect(page.locator("#c-organism,#c-prototype,#c-process,#c-test")).to_have_count(0)
@@ -112,6 +118,7 @@ with sync_playwright() as pw:
                 value=(sample*((maxlen//len(sample))+1))[:maxlen]
                 page.locator("#panel-"+id).fill(value)
                 expect(page.locator("#panel-counter-"+id)).to_have_text(f"{maxlen}/{maxlen}")
+                assert page.locator("#panel-"+id).evaluate("(el)=>el.tagName==='INPUT'||el.scrollHeight<=el.clientHeight+2"),id
             page.evaluate("document.fonts.ready")
             assert not page.evaluate("posterAnswersOverflow()"), page.evaluate("Array.from(document.querySelectorAll('#poster .box textarea')).map(e=>[e.id,e.scrollHeight,e.clientHeight])")
             expect(page.locator("#c-question textarea")).to_have_css("font-weight","700")

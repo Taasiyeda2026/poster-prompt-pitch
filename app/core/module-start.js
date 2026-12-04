@@ -13,7 +13,7 @@ import {
 } from '../modules/contract.js';
 import { mountShell } from '../modules/shell.js';
 import { bindExistingSession, createModuleCloudApi } from './cloud/module-cloud.js';
-import { loadGroupSession, loadStaffModuleContext, endGroupSession, deferGroupIdle } from './cloud/group-session.js';
+import { loadGroupSession, loadStaffModuleContext, endGroupSession, deferGroupIdle, isGroupIdle } from './cloud/group-session.js';
 
 const MODULE_LOADERS = {
   research: () => import('../modules/research/index.js'),
@@ -142,7 +142,7 @@ async function start() {
     },
   };
 
-  const expiredGroup = studentGroup ? loadGroupSession(program) : null;
+  const groupAtMount = studentGroup ? loadGroupSession(program) : null;
   const mounted = await impl.mount(main, ctx);
   if (studentGroup && mounted?.flush) {
     let closing = false;
@@ -152,16 +152,17 @@ async function start() {
       closing = true;
       void (async () => {
         try {
-          if (await mounted.flush() === false) {
+          const saved = await mounted.flush();
+          if (!isGroupIdle(program)) return;
+          if (saved === false) {
             deferGroupIdle(program);
             return;
           }
-          const active = expiredGroup;
           document.body.hidden = true;
-          await endGroupSession(program, active);
+          await endGroupSession(program, groupAtMount);
           location.reload();
         } catch {
-          deferGroupIdle(program);
+          if (isGroupIdle(program)) deferGroupIdle(program);
         } finally { closing = false; }
       })();
     });

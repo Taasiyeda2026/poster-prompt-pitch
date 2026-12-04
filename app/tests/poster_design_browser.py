@@ -154,7 +154,7 @@ def design_typography_and_glow(browser, program):
     assert answers.count() > 0
     for answer in answers.all():
         assert "Alef" in answer.evaluate("(el)=>getComputedStyle(el).fontFamily"), program
-        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == "400", program
+        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == ("700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400"), program
     assert "Rubik" in computed(page, "#poster-project", "fontFamily")
     assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
     page.locator("#typography-section [data-target=poster]").click()
@@ -238,7 +238,7 @@ def arabic_fonts(browser, program):
     page.wait_for_function("document.fonts.check(\"400 16px 'Tajawal'\")")
     for answer in page.locator("#poster .box textarea:not([hidden]), #poster .numbered-answer span").all():
         assert "Tajawal" in answer.evaluate("(el)=>getComputedStyle(el).fontFamily")
-        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == "400"
+        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == ("700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400")
     assert "Cairo" in computed(page, "#poster-project", "fontFamily")
     tools = page.locator("#toolbar .tb-tool .tb-label").all_inner_texts()
     assert tools == ["تحرير", "تصميم"], tools

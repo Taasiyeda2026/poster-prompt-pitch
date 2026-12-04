@@ -2,33 +2,86 @@
 
 const STORAGE_KEY = 'central_group_session_v1';
 const STAFF_KEY = 'central_staff_module_v1';
-export const GROUP_IDLE_MS = 15 * 60 * 1000;
+export const GROUP_IDLE_MS = 120 * 60 * 1000;
+export const GROUP_IDLE_WARNING_MS = 5 * 60 * 1000;
 let idleTimer;
+let warningTimer;
+let warning;
 let watchedProgram;
 const revokers = new Map();
+
+function hideWarning() {
+  warning?.remove();
+  warning = undefined;
+}
+
+function showWarning(failed = false) {
+  if (warning || !document.body) return;
+  const ar = document.documentElement.lang === 'ar';
+  warning = document.createElement('div');
+  warning.id = 'group-idle-warning';
+  warning.setAttribute('role', 'status');
+  Object.assign(warning.style, {position:'fixed', bottom:'1rem', left:'1rem', right:'1rem',
+    zIndex:'2147483647', padding:'12px', background:'#fff', color:'#172b4d',
+    border:'1px solid #64748b', borderRadius:'8px', boxShadow:'0 4px 20px #0003',
+    display:'flex', gap:'12px', alignItems:'center', justifyContent:'space-between'});
+  const message = document.createElement('span');
+  message.textContent = failed
+    ? (ar ? 'لم يكتمل الحفظ. تحققوا من الاتصال وحاولوا مجددًا.' : 'השמירה לא הושלמה. בדקו את החיבור ונסו שוב.')
+    : (ar ? 'ستنتهي الجلسة بعد خمس دقائق من عدم النشاط.' : 'החיבור ייסגר בעוד 5 דקות ללא פעילות.');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = ar ? 'متابعة العمل' : 'המשך עבודה';
+  button.addEventListener('click', () => touchGroupSession(watchedProgram));
+  warning.append(message, button);
+  document.body.append(warning);
+}
 
 function watchIdle(program, lastActiveAt) {
   watchedProgram = program;
   clearTimeout(idleTimer);
+  clearTimeout(warningTimer);
+  hideWarning();
+  const remaining = Math.max(0, GROUP_IDLE_MS - (Date.now() - lastActiveAt));
+  warningTimer = setTimeout(() => showWarning(), Math.max(0, remaining - GROUP_IDLE_WARNING_MS));
   idleTimer = setTimeout(() => {
-    if (!window.dispatchEvent(new Event('poster:session-idle', {cancelable:true}))) return;
     const active = readStore(STORAGE_KEY);
+    if (active?.program !== program) return;
+    if (Date.now() - (active.lastActiveAt ?? active.savedAt) < GROUP_IDLE_MS) {
+      watchIdle(program, active.lastActiveAt ?? active.savedAt);
+      return;
+    }
+    if (!window.dispatchEvent(new Event('poster:session-idle', {cancelable:true}))) return;
     document.body.hidden = true;
-    void endGroupSession(program, active?.program === program ? active : null)
-      .finally(() => location.reload());
-  }, Math.max(0, GROUP_IDLE_MS - (Date.now() - lastActiveAt)));
+    void endGroupSession(program, active).finally(() => location.reload());
+  }, remaining);
+}
+
+function touchGroupSession(program) {
+  const data = readStore(STORAGE_KEY);
+  if (!program || data?.program !== program) return;
+  data.lastActiveAt = Date.now();
+  writeStore(STORAGE_KEY, data);
+  watchIdle(program, data.lastActiveAt);
+}
+
+// A failed flush must not silently discard work. Retry after a short grace period.
+export function deferGroupIdle(program) {
+  const data = readStore(STORAGE_KEY);
+  if (data?.program !== program) return;
+  data.lastActiveAt = Date.now() - GROUP_IDLE_MS + GROUP_IDLE_WARNING_MS;
+  writeStore(STORAGE_KEY, data);
+  watchIdle(program, data.lastActiveAt);
+  showWarning(true);
 }
 
 if (typeof window !== 'undefined') {
-  for (const type of ['pointerdown', 'keydown', 'input']) {
+  for (const type of ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart']) {
     window.addEventListener(type, () => {
       const data = readStore(STORAGE_KEY);
       if (!watchedProgram || data?.program !== watchedProgram) return;
-      const now = Date.now();
-      if (now - (data.lastActiveAt ?? data.savedAt) >= GROUP_IDLE_MS) return;
-      data.lastActiveAt = now;
-      writeStore(STORAGE_KEY, data);
-      watchIdle(data.program, now);
+      if (Date.now() - (data.lastActiveAt ?? data.savedAt) >= GROUP_IDLE_MS) return;
+      touchGroupSession(watchedProgram);
     }, {passive:true});
   }
 }
@@ -88,6 +141,8 @@ export function clearGroupSession(program) {
   sessionStorage.removeItem(STORAGE_KEY);
   watchedProgram = undefined;
   clearTimeout(idleTimer);
+  clearTimeout(warningTimer);
+  hideWarning();
 }
 
 export function configureGroupRevocation(program, runtime) {

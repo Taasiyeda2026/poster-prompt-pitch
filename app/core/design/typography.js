@@ -11,13 +11,13 @@
   const TEXT = {
     he: {
       heading: 'עיצוב הטקסט', targets: { poster: 'כל הפוסטר', title: 'כותרת הפרויקט', questions: 'כותרות השאלות', answers: 'תוכן התשובות' },
-      targetsLabel: 'אזור בפוסטר', fontsLabel: 'בחירת פונט', weightLabel: 'עובי הכתב', auto: 'אוטומטי',
+      targetsLabel: 'אזור בפוסטר', fontsLabel: 'בחירת פונט', weightLabel: 'הדגשה', bold: 'מודגש', extraBold: 'מודגש מאוד',
       defaultPoster: 'ברירת מחדל של הפוסטר', defaultInherit: 'כמו שאר הפוסטר', inUse: 'בשימוש', loading: 'טוען פונט…',
       reset: 'איפוס האזור', resetAll: 'איפוס עיצוב הטקסט', none: 'אין פונטים בכתב יד זמינים לשפה זו.',
     },
     ar: {
       heading: 'تنسيق النص', targets: { poster: 'كل الملصق', title: 'عنوان المشروع', questions: 'عناوين الأسئلة', answers: 'محتوى الإجابات' },
-      targetsLabel: 'منطقة الملصق', fontsLabel: 'اختيار الخط', weightLabel: 'سُمك الخط', auto: 'تلقائي',
+      targetsLabel: 'منطقة الملصق', fontsLabel: 'اختيار الخط', weightLabel: 'تمييز النص', bold: 'عريض', extraBold: 'عريض جدًا',
       defaultPoster: 'الخط الافتراضي للملصق', defaultInherit: 'مثل باقي الملصق', inUse: 'قيد الاستخدام', loading: 'جارٍ تحميل الخط…',
       reset: 'إعادة ضبط المنطقة', resetAll: 'إعادة ضبط تنسيق النص', none: 'لا توجد خطوط بخط اليد لهذه اللغة.',
     },
@@ -47,6 +47,13 @@
   // Explicit font choices override high-specificity course theme defaults.
   function scopedSelectors(selectors) {
     return selectors.map(selector => selector.replace('#poster', '#poster#poster')).join(',');
+  }
+
+  function headingArea(area) { return area === 'title' || area === 'questions'; }
+
+  function headingWeights(font) {
+    const available = fonts().weights(font);
+    return [700, 800].filter(weight => available.includes(weight));
   }
 
   function sanitize(raw) {
@@ -82,8 +89,11 @@
       if (entry.font && fonts().supports(fonts().get(entry.font), lang)) {
         rules.push(`${scopedSelectors(FAMILY_SELECTORS[area])}{font-family:${fonts().cssFamily(font)}!important}`);
       }
-      if (entry.weight) {
-        rules.push(`${scopedSelectors(WEIGHT_SELECTORS[area])}{font-weight:${fonts().nearestWeight(font, entry.weight)}!important}`);
+      // New answer font choices have no weight control and use normal weight.
+      // Explicit legacy weights remain readable until the user changes that area.
+      const weight = entry.weight ?? (area === 'answers' && entry.font && fonts().supports(fonts().get(entry.font), lang) ? 400 : null);
+      if (weight) {
+        rules.push(`${scopedSelectors(WEIGHT_SELECTORS[area])}{font-weight:${fonts().nearestWeight(font, weight)}!important}`);
       }
     }
     return rules.join('\n');
@@ -155,7 +165,12 @@
       const sample = el('span', 'dp-font-sample', fonts().sample(lang));
       sample.style.fontFamily = family;
       card.append(name, sample, el('span', 'dp-font-check', '✓'));
-      card.addEventListener('click', () => patchTarget({ font: font.id }));
+      card.addEventListener('click', () => {
+        const weight = headingArea(target)
+          ? (headingWeights(font).includes(state[target]?.weight) ? state[target].weight : 700)
+          : null;
+        patchTarget({ font: font.id, weight });
+      });
       return card;
     }
 
@@ -190,19 +205,23 @@
       defaultCard.type = 'button';
       defaultCard.dataset.font = '';
       defaultCard.setAttribute('aria-pressed', String(!state[target]?.font));
-      defaultCard.addEventListener('click', () => patchTarget({ font: null }));
+      defaultCard.addEventListener('click', () => patchTarget({ font: null, weight: null }));
       body.append(defaultCard);
 
       const wrap = el('div', 'dp-group');
       const grid = el('div', 'dp-grid');
       grid.setAttribute('role', 'group');
       grid.setAttribute('aria-label', t.fontsLabel);
-      for (const font of fonts().list(lang)) grid.append(fontCard(font, lang));
+      for (const font of fonts().list(lang)) {
+        // Only offer real bold-capable faces for headings; keep all body styles.
+        if (!headingArea(target) || headingWeights(font).length) grid.append(fontCard(font, lang));
+      }
       wrap.append(grid);
       body.append(wrap);
 
-      const weights = fonts().weights(effective);
-      if (weights.length > 1) {
+      const headingFont = headingWeights(effective).length ? effective : fonts().get(DEFAULT_FONT[lang]);
+      const weights = headingWeights(headingFont);
+      if (headingArea(target) && weights.length) {
         const wrap = el('div', 'dp-group');
         wrap.append(el('h4', 'dp-group-title', t.weightLabel));
         const chips = el('div', 'dp-weights');
@@ -212,17 +231,19 @@
         const make = (value, label) => {
           const chip = el('button', 'dp-weight', label);
           chip.type = 'button';
-          chip.dataset.weight = value == null ? 'auto' : String(value);
+          chip.dataset.weight = String(value);
           chip.setAttribute('aria-pressed', String(current === value));
-          if (value) { chip.style.fontFamily = fonts().cssFamily(effective); chip.style.fontWeight = String(value); }
-          chip.addEventListener('click', () => patchTarget({ weight: value }));
+          if (value) { chip.style.fontFamily = fonts().cssFamily(headingFont); chip.style.fontWeight = String(value); }
+          chip.addEventListener('click', () => patchTarget({
+            ...(headingFont.id !== effective.id ? {font: headingFont.id} : {}),
+            weight: value,
+          }));
           return chip;
         };
-        chips.append(make(null, t.auto));
-        for (const weight of weights) chips.append(make(weight, fonts().weightLabel(weight, lang)));
+        for (const weight of weights) chips.append(make(weight, weight === 700 ? t.bold : t.extraBold));
         wrap.append(chips);
         body.append(wrap);
-        fonts().ensure(effective.id, weights).then(() => onLayout?.());
+        fonts().ensure(headingFont.id, weights).then(() => onLayout?.());
       }
 
       const actions = el('div', 'dp-actions');
@@ -277,7 +298,7 @@
     };
   }
 
-  const api = { create, sanitize, buildCss, effectiveFontId, styleLabel, DEFAULT_FONT, AREAS };
+  const api = { create, sanitize, buildCss, effectiveFontId, styleLabel, headingWeights, DEFAULT_FONT, AREAS };
   root.PosterTypography = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -187,3 +187,9 @@ html[data-program="biomimicry-elementary"] #elementary-legacy-answers {
 }
 html[data-program="biomimicry-elementary"] #elementary-legacy-answers summary {font-weight:700;cursor:pointer}
 html[data-program="biomimicry-elementary"] #elementary-legacy-answers p {margin:5px 0 10px}
+
+/* Only the exceptional box that needs more room is fitted; all other text stays at its normal size. */
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster .box textarea {font-size:var(--elementary-answer-size,14px)!important}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster#poster#poster#poster #c-question textarea {font-size:var(--elementary-answer-size,17px)!important;font-weight:700!important;font-synthesis:weight}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster #image-box-1 .iw {height:calc(100% - 34px)}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster [data-caption-field] {height:34px;box-sizing:border-box;line-height:1.1}

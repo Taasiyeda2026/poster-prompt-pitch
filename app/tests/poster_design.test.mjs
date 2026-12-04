@@ -74,6 +74,26 @@ test('headings expose only genuine bold or extra bold weights', () => {
   assert.deepEqual(plain(typography.headingWeights(fonts.get('alef'))), [700]);
   assert.deepEqual(plain(typography.headingWeights(fonts.get('gveret-levin'))), []);
 });
+test('Tajawal reuses existing CSS faces and does not register duplicates', async () => {
+  const calls = [];
+  const existing = {family:'Tajawal', weight:'400', style:'normal',
+    load:async()=>{calls.push('css');return existing;}};
+  const registered = [];
+  sandbox.document = {fonts:{
+    [Symbol.iterator]:function*(){yield existing;yield* registered;},
+    add(face){registered.push(face);},
+  }};
+  sandbox.FontFace = class {constructor(){calls.push('duplicate');}load(){return Promise.resolve(this);}};
+  try {
+    assert.equal(await fonts.ensure('tajawal', [400]), true);
+    assert.deepEqual(calls, ['css']);
+    assert.equal(registered.length, 0);
+  } finally {
+    delete sandbox.document;
+    delete sandbox.FontFace;
+  }
+});
+
 test('blur intensity is a continuous 0-100 scale; none always means off; legacy values stay at full strength', () => {
   assert.equal(glow.clampIntensity(undefined), 100);
   assert.equal(glow.clampIntensity('abc'), 100);

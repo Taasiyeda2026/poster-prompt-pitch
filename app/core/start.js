@@ -218,6 +218,23 @@ async function start() {
       poster.append(banner);
     }
   }
+  // Color visibility follows the actual printable text, not the header mode.
+  // Exhibition posters restore their subtitle after the compact header setup.
+  const descriptionControl = document.getElementById('description-color');
+  const descriptionRow = descriptionControl?.closest('.fg-c');
+  if (descriptionRow) {
+    descriptionRow.hidden = document.getElementById('short-desc-box').hidden;
+    if (program === 'biomimicry-elementary') descriptionRow.querySelector('label').textContent = 'צבע תיאור המוצר';
+  }
+  const sloganRow = document.getElementById('slogan-color')?.closest('.fg-c');
+  if (sloganRow) sloganRow.hidden = !document.getElementById('slogan-output');
+  if (profile.captionField) {
+    // The student's organism name is independent of generic image labels.
+    const row = element('div', {className:'fg-c'});
+    const input = element('input', {type:'color', id:'organism-caption-color', value:'#254f39'});
+    row.append(element('label', {htmlFor:input.id, textContent:'צבע שם האורגניזם'}),input);
+    document.getElementById('t-color').closest('.fg-c').after(row);
+  }
   mountModuleLinks(program, profile);
   await loadScript('core/drafts.js');
   for (const module of ['fonts', 'typography', 'glow-controls', 'toolbar']) await loadScript(`core/design/${module}.js`);

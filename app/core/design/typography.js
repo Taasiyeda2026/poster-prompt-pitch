@@ -46,7 +46,7 @@
 
   // Explicit font choices override high-specificity course theme defaults.
   function scopedSelectors(selectors) {
-    return selectors.map(selector => selector.replace('#poster', '#poster#poster')).join(',');
+    return selectors.map(selector => selector.replace('#poster', '#poster#poster#poster')).join(',');
   }
 
   function headingArea(area) { return area === 'title' || area === 'questions'; }

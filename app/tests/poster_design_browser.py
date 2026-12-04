@@ -1,4 +1,4 @@
-"""Design upgrade acceptance across all seven poster programs, using synthetic groups only."""
+"""Design upgrade acceptance across all eight poster programs, using synthetic groups only."""
 import copy
 import json
 import os
@@ -8,7 +8,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 BASE = os.getenv("SPACETECH_CENTRAL_URL", "http://127.0.0.1:8001/poster-prompt-pitch/app")
-PROGRAMS = ["spacetech", "premium", "biomimicry-elementary", "biomimicry-middle", "rokhim-olam", "artificial-intelligence", "applied-ai"]
+PROGRAMS = ["spacetech", "premium", "biomimicry-elementary", "biomimicry-middle", "portzot-derech", "rokhim-olam", "artificial-intelligence", "applied-ai"]
 CODE = "912345"
 APP = Path(__file__).resolve().parents[1]
 

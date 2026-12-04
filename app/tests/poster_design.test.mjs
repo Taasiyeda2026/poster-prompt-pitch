@@ -49,9 +49,9 @@ test('typography state is sanitized and falls back to the language default font'
 test('generated CSS targets each area and snaps weights to real ones', () => {
   assert.equal(typography.buildCss({}, 'he'), '');
   const css = typography.buildCss({ poster: { font: 'rubik' }, title: { font: 'alef', weight: 600 } }, 'he');
-  assert.match(css, /#poster#poster #poster-project[^{]*\{font-family:[^}]*Alef[^}]*!important\}/);
-  assert.match(css, /#poster#poster #poster-project[^{]*\{font-weight:700!important\}/);
-  assert.match(css, /#poster#poster \*[^{]*\{font-family:[^}]*Rubik/);
+  assert.match(css, /#poster#poster#poster #poster-project[^{]*\{font-family:[^}]*Alef[^}]*!important\}/);
+  assert.match(css, /#poster#poster#poster #poster-project[^{]*\{font-weight:700!important\}/);
+  assert.match(css, /#poster#poster#poster \*[^{]*\{font-family:[^}]*Rubik/);
 });
 
 test('style labels are numbered and localized without changing font IDs', () => {
@@ -63,10 +63,10 @@ test('style labels are numbered and localized without changing font IDs', () => 
 
 test('answer overrides target visible and numbered answers above theme defaults', () => {
   const css = typography.buildCss({ poster: {font:'rubik',weight:700}, answers:{font:'alef',weight:400} }, 'he');
-  assert.match(css, /#poster#poster \.box textarea/);
-  assert.match(css, /#poster#poster \.numbered-answer span/);
-  assert.match(css, /#poster#poster \.box textarea[^\n]*font-family:[^}]*Alef/);
-  assert.match(css, /#poster#poster \.box textarea[^\n]*font-weight:400!important/);
+  assert.match(css, /#poster#poster#poster \.box textarea/);
+  assert.match(css, /#poster#poster#poster \.numbered-answer span/);
+  assert.match(css, /#poster#poster#poster \.box textarea[^\n]*font-family:[^}]*Alef/);
+  assert.match(css, /#poster#poster#poster \.box textarea[^\n]*font-weight:400!important/);
 });
 
 test('headings expose only genuine bold or extra bold weights', () => {

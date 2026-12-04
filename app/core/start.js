@@ -51,12 +51,12 @@ function mountBoxes(profile) {
     const title = element('div', { className: 'bq' });
     if (box.heading) title.append(element('span', { textContent: box.heading }));
     const limit = group ? group.maxLength : fields[0].maxLength;
-    if (limit) {
+    if (limit && !profile.captionField) {
       const counter = element('small', { className: 'counter', textContent: '0/' + limit });
       counter.dataset.for = group ? box.id.slice(2) : fields[0].id;
       title.append(counter);
     }
-    inner.append(title);
+    if (box.heading || !profile.captionField) inner.append(title);
     if (group) {
       const answer = element('div', { id: box.id.slice(2), className: 'numbered-answer empty' });
       answer.dataset.max = group.maxLength;
@@ -79,6 +79,12 @@ function mountBoxes(profile) {
     }
     section.append(inner);
     poster.append(section);
+  }
+  if (profile.captionField) {
+    const field = profile.questions.find(item => item.id === profile.captionField.id);
+    sources.append(createAnswer(field));
+    // All printable counters are suppressed for the elementary redesign.
+    poster.querySelectorAll('.counter').forEach(counter => counter.hidden = true);
   }
   for (const field of profile.questions.filter(item => item.id === item.bindTo)) {
     const control = document.getElementById(field.id);
@@ -192,8 +198,19 @@ async function start() {
     }
     for(const [i,id] of ['main-image-box','image-box-1','image-box-2'].slice(0, profile.imageLabels.length).entries()){
       const item=document.getElementById(id),caption=element('div',{className:'exhibition-image-caption',textContent:profile.imageLabels[i]});
+      if (profile.captionField?.imageBox === id) {
+        caption.textContent = '';
+        caption.dataset.captionField = profile.captionField.id;
+      }
       item.append(caption);
       const note=item.querySelector('.iph small');if(note)note.hidden=true;
+    }
+    if (profile.feedbackArrow) {
+      const arrow = element('div', {className:'elementary-feedback-arrow', textContent:'←'});
+      arrow.setAttribute('aria-hidden','true');
+      const {left,top,width,height} = profile.feedbackArrow;
+      Object.assign(arrow.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
+      poster.append(arrow);
     }
     for(const heading of profile.sectionHeadings??[]){
       const banner=element('div',{className:'exhibition-section-heading',textContent:heading.he});

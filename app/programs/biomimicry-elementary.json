@@ -221,7 +221,7 @@
       "left": 590,
       "top": 287,
       "width": 174,
-      "height": 124,
+      "height": 108,
       "heading": "הבעיה שזיהינו"
     },
     {
@@ -229,46 +229,46 @@
       "left": 407,
       "top": 287,
       "width": 174,
-      "height": 124,
+      "height": 108,
       "heading": "הצורך שזיהינו"
     },
     {
       "id": "image-box-1",
       "left": 407,
-      "top": 419,
+      "top": 403,
       "width": 357,
-      "height": 211
+      "height": 285
     },
     {
       "id": "c-system",
       "left": 407,
-      "top": 638,
+      "top": 696,
       "width": 357,
-      "height": 60,
+      "height": 58,
       "heading": "המערכת בטבע"
     },
     {
       "id": "c-mechanism",
       "left": 407,
-      "top": 706,
+      "top": 762,
       "width": 357,
-      "height": 105,
+      "height": 88,
       "heading": "המנגנון בטבע"
     },
     {
       "id": "c-function",
       "left": 407,
-      "top": 819,
+      "top": 858,
       "width": 357,
-      "height": 92,
+      "height": 80,
       "heading": "תפקיד המנגנון בטבע"
     },
     {
       "id": "c-question",
       "left": 407,
-      "top": 919,
+      "top": 946,
       "width": 357,
-      "height": 97,
+      "height": 80,
       "heading": ""
     },
     {
@@ -276,53 +276,53 @@
       "left": 30,
       "top": 287,
       "width": 357,
-      "height": 104,
+      "height": 80,
       "heading": "המוצר שלנו"
     },
     {
       "id": "main-image-box",
       "left": 30,
-      "top": 399,
+      "top": 375,
       "width": 357,
-      "height": 234
+      "height": 271
     },
     {
       "id": "c-solution",
       "left": 30,
-      "top": 641,
+      "top": 654,
       "width": 357,
-      "height": 104,
+      "height": 90,
       "heading": "הפתרון בהשראת הטבע"
     },
     {
       "id": "image-box-2",
       "left": 30,
-      "top": 753,
+      "top": 752,
       "width": 357,
-      "height": 139
+      "height": 162
     },
     {
       "id": "c-feedback",
       "left": 223,
-      "top": 900,
+      "top": 922,
       "width": 164,
-      "height": 116,
+      "height": 104,
       "heading": "המשוב שקיבלנו"
     },
     {
       "id": "c-improvement",
       "left": 30,
-      "top": 900,
+      "top": 922,
       "width": 164,
-      "height": 116,
+      "height": 104,
       "heading": "שיפורים להמשך"
     },
     {
       "id": "c-conclusion",
       "left": 30,
-      "top": 1026,
+      "top": 1036,
       "width": 734,
-      "height": 78,
+      "height": 68,
       "heading": "מה למדנו מהטבע?"
     }
   ],
@@ -793,7 +793,7 @@
   },
   "feedbackArrow": {
     "left": 194,
-    "top": 945,
+    "top": 961,
     "width": 29,
     "height": 26
   }

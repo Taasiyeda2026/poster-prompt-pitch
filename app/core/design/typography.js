@@ -10,16 +10,16 @@
 
   const TEXT = {
     he: {
-      heading: 'טיפוגרפיה', targets: { poster: 'כל הפוסטר', title: 'כותרת הפרויקט', questions: 'כותרות השאלות', answers: 'תוכן התשובות' },
+      heading: 'עיצוב הטקסט', targets: { poster: 'כל הפוסטר', title: 'כותרת הפרויקט', questions: 'כותרות השאלות', answers: 'תוכן התשובות' },
       targetsLabel: 'אזור בפוסטר', fontsLabel: 'בחירת פונט', weightLabel: 'עובי הכתב', auto: 'אוטומטי',
       defaultPoster: 'ברירת מחדל של הפוסטר', defaultInherit: 'כמו שאר הפוסטר', inUse: 'בשימוש', loading: 'טוען פונט…',
-      reset: 'איפוס האזור', resetAll: 'איפוס כל הטיפוגרפיה', none: 'אין פונטים בכתב יד זמינים לשפה זו.',
+      reset: 'איפוס האזור', resetAll: 'איפוס עיצוב הטקסט', none: 'אין פונטים בכתב יד זמינים לשפה זו.',
     },
     ar: {
-      heading: 'الطباعة والخطوط', targets: { poster: 'كل الملصق', title: 'عنوان المشروع', questions: 'عناوين الأسئلة', answers: 'محتوى الإجابات' },
+      heading: 'تنسيق النص', targets: { poster: 'كل الملصق', title: 'عنوان المشروع', questions: 'عناوين الأسئلة', answers: 'محتوى الإجابات' },
       targetsLabel: 'منطقة الملصق', fontsLabel: 'اختيار الخط', weightLabel: 'سُمك الخط', auto: 'تلقائي',
       defaultPoster: 'الخط الافتراضي للملصق', defaultInherit: 'مثل باقي الملصق', inUse: 'قيد الاستخدام', loading: 'جارٍ تحميل الخط…',
-      reset: 'إعادة ضبط المنطقة', resetAll: 'إعادة ضبط كل الخطوط', none: 'لا توجد خطوط بخط اليد لهذه اللغة.',
+      reset: 'إعادة ضبط المنطقة', resetAll: 'إعادة ضبط تنسيق النص', none: 'لا توجد خطوط بخط اليد لهذه اللغة.',
     },
   };
 
@@ -27,16 +27,27 @@
     poster: ['#poster', '#poster *'],
     title: ['#poster #poster-project', '#poster #poster-project::placeholder'],
     questions: ['#poster .bq', '#poster .bq *'],
-    answers: ['#poster .box textarea', '#poster .box input[type=text]', '#poster .numbered-answer', '#poster .numbered-answer *', '#poster .space-footer-text', '#poster #slogan-output', '#poster #slogan-output *'],
+    answers: ['#poster .box textarea', '#poster .box textarea::placeholder', '#poster .box input[type=text]', '#poster .box input[type=text]::placeholder', '#poster .numbered-answer', '#poster .numbered-answer *', '#poster .space-footer-text', '#poster #slogan-output', '#poster #slogan-output *'],
   };
   const WEIGHT_SELECTORS = {
     poster: FAMILY_SELECTORS.poster,
     title: FAMILY_SELECTORS.title,
     questions: FAMILY_SELECTORS.questions,
-    answers: ['#poster .box textarea', '#poster .box input[type=text]', '#poster .numbered-answer span', '#poster .space-footer-text', '#poster #slogan-output', '#poster #slogan-output *'],
+    answers: ['#poster .box textarea', '#poster .box textarea::placeholder', '#poster .box input[type=text]', '#poster .box input[type=text]::placeholder', '#poster .numbered-answer', '#poster .numbered-answer span', '#poster .space-footer-text', '#poster #slogan-output', '#poster #slogan-output *'],
   };
 
   function fonts() { return root.PosterFonts; }
+
+  // Style numbers are UI labels only; never change stored font IDs.
+  function styleLabel(font, lang) {
+    const index = fonts().list(lang).findIndex(item => item.id === font.id);
+    return index < 0 ? TEXT[lang].defaultPoster : (lang === 'ar' ? 'النمط ' : 'סגנון ') + (index + 1);
+  }
+
+  // Explicit font choices override high-specificity course theme defaults.
+  function scopedSelectors(selectors) {
+    return selectors.map(selector => selector.replace('#poster', '#poster#poster')).join(',');
+  }
 
   function sanitize(raw) {
     const out = {};
@@ -69,10 +80,10 @@
       const fontId = effectiveFontId(state, area, lang);
       const font = fonts().get(fontId);
       if (entry.font && fonts().supports(fonts().get(entry.font), lang)) {
-        rules.push(`${FAMILY_SELECTORS[area].join(',')}{font-family:${fonts().cssFamily(font)}!important}`);
+        rules.push(`${scopedSelectors(FAMILY_SELECTORS[area])}{font-family:${fonts().cssFamily(font)}!important}`);
       }
       if (entry.weight) {
-        rules.push(`${WEIGHT_SELECTORS[area].join(',')}{font-weight:${fonts().nearestWeight(font, entry.weight)}!important}`);
+        rules.push(`${scopedSelectors(WEIGHT_SELECTORS[area])}{font-weight:${fonts().nearestWeight(font, entry.weight)}!important}`);
       }
     }
     return rules.join('\n');
@@ -139,7 +150,7 @@
       card.dataset.font = font.id;
       card.setAttribute('aria-pressed', String(selected));
       const family = fonts().cssFamily(font);
-      const name = el('span', 'dp-font-name', fonts().displayName(font, lang));
+      const name = el('span', 'dp-font-name', styleLabel(font, lang));
       name.style.fontFamily = family;
       const sample = el('span', 'dp-font-sample', fonts().sample(lang));
       sample.style.fontFamily = family;
@@ -170,7 +181,7 @@
       const effective = fonts().get(effectiveFontId(state, target, lang));
       const status = el('p', 'dp-status');
       const inherited = target !== 'poster' && !state[target]?.font;
-      status.textContent = `${t.inUse}: ${fonts().displayName(effective, lang)}${inherited ? ` · ${t.defaultInherit}` : ''}`;
+      status.textContent = `${t.inUse}: ${styleLabel(effective, lang)}${inherited ? ` · ${t.defaultInherit}` : ''}`;
       status.style.fontFamily = fonts().cssFamily(effective);
       status.setAttribute('role', 'status');
       body.append(status);
@@ -182,18 +193,13 @@
       defaultCard.addEventListener('click', () => patchTarget({ font: null }));
       body.append(defaultCard);
 
-      for (const category of ['print', 'handwriting']) {
-        const group = fonts().list(lang, category);
-        if (!group.length) continue;
-        const wrap = el('div', 'dp-group');
-        wrap.append(el('h4', 'dp-group-title', fonts().categoryLabel(category, lang)));
-        const grid = el('div', 'dp-grid');
-        grid.setAttribute('role', 'group');
-        grid.setAttribute('aria-label', `${t.fontsLabel}: ${fonts().categoryLabel(category, lang)}`);
-        for (const font of group) grid.append(fontCard(font, lang));
-        wrap.append(grid);
-        body.append(wrap);
-      }
+      const wrap = el('div', 'dp-group');
+      const grid = el('div', 'dp-grid');
+      grid.setAttribute('role', 'group');
+      grid.setAttribute('aria-label', t.fontsLabel);
+      for (const font of fonts().list(lang)) grid.append(fontCard(font, lang));
+      wrap.append(grid);
+      body.append(wrap);
 
       const weights = fonts().weights(effective);
       if (weights.length > 1) {
@@ -271,7 +277,7 @@
     };
   }
 
-  const api = { create, sanitize, buildCss, effectiveFontId, DEFAULT_FONT, AREAS };
+  const api = { create, sanitize, buildCss, effectiveFontId, styleLabel, DEFAULT_FONT, AREAS };
   root.PosterTypography = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

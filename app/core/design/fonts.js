@@ -95,9 +95,19 @@
       promise = document.fonts.load(`${face.weight || 400} 16px '${font.family}'`, SAMPLES.he + SAMPLES.en);
     } else {
       const descriptor = face.weight ? String(face.weight) : `${font.variable.min} ${font.variable.max}`;
-      const source = new FontFace(font.family, `url("${baseUrl + encodeURIComponent(face.file)}")`, { weight: descriptor, style: 'normal', display: 'swap' });
-      document.fonts.add(source);
-      promise = source.load();
+      // Tajawal also has CSS-declared faces in the shared and legacy editors.
+      // Reuse a matching face instead of creating a duplicate that can leave
+      // FontFaceSet.check() false even after the selected font has loaded.
+      const existing = [...document.fonts].filter(item =>
+        item.family.replace(/^['"]|['"]$/g, '') === font.family &&
+        item.weight === descriptor && item.style === 'normal');
+      if (existing.length) {
+        promise = Promise.all(existing.map(item => item.load()));
+      } else {
+        const source = new FontFace(font.family, `url("${baseUrl + encodeURIComponent(face.file)}")`, { weight: descriptor, style: 'normal', display: 'swap' });
+        document.fonts.add(source);
+        promise = source.load();
+      }
     }
     promise = promise.then(() => true, () => { loads.delete(key); return false; });
     loads.set(key, promise);

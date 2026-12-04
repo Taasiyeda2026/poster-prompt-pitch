@@ -6,7 +6,7 @@ import { schoolLogoSearch } from './school-logo-search.js';
 import { matchesPosterStatus, posterActions } from './poster-management-state.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './language.js';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, endPosterSession } from './transport.js';
-import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext, endGroupSession, GROUP_IDLE_MS } from './group-session.js';
+import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext, endGroupSession, deferGroupIdle } from './group-session.js';
 
 import { dashboardLogin } from './dashboard-login.js';
 import { moduleUrl, appBasePath } from '../base-path.js';
@@ -23,7 +23,9 @@ const editor = window.posterEditor;
 // Keep a temporary copy when encrypted browser storage is unavailable.
 const recovery = new WeakMap();
 let activePoster = null;
+const STAFF_IDLE_MS = 15 * 60 * 1000;
 let lastActivity = Date.now();
+let idleClosing = false;
 let leaving = false;
 let groupHeader = null;
 const profile = window.posterProfile;
@@ -57,7 +59,23 @@ for (const event of ['pointerdown', 'keydown', 'input']) {
 window.addEventListener('poster:session-idle', event => {
   if (!activePoster?.access.session) return;
   event.preventDefault();
-  void endCloudSession();
+  if (idleClosing) return;
+  idleClosing = true;
+  const subject = activePoster;
+  void (async () => {
+    try {
+      await editor.flush();
+      await waitForPosterSave();
+      if (activePoster !== subject) return;
+      if (editor.hasUnsavedChanges() || pendingSaves) {
+        deferGroupIdle(profile.program);
+        return;
+      }
+      await endCloudSession();
+    } catch {
+      if (activePoster === subject) deferGroupIdle(profile.program);
+    } finally { idleClosing = false; }
+  })();
 });
 window.addEventListener('pagehide', () => { document.body.hidden = true; });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
@@ -66,7 +84,7 @@ async function recheckAccess() {
   const subject = activePoster;
   const currentStaff = staff;
   if (!subject && !currentStaff) return;
-  if (Date.now() - lastActivity >= GROUP_IDLE_MS) return endCloudSession();
+  if (!subject?.access.session && Date.now() - lastActivity >= STAFF_IDLE_MS) return endCloudSession();
   try {
     if (subject) await posterRequest('load', { id: subject.id }, subject.access);
     else {

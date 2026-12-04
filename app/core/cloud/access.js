@@ -6,7 +6,7 @@ import { schoolLogoSearch } from './school-logo-search.js';
 import { matchesPosterStatus, posterActions } from './poster-management-state.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './language.js';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, endPosterSession } from './transport.js';
-import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext, endGroupSession, deferGroupIdle } from './group-session.js';
+import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext, endGroupSession, deferGroupIdle, isGroupIdle } from './group-session.js';
 
 import { dashboardLogin } from './dashboard-login.js';
 import { moduleUrl, appBasePath } from '../base-path.js';
@@ -66,14 +66,14 @@ window.addEventListener('poster:session-idle', event => {
     try {
       await editor.flush();
       await waitForPosterSave();
-      if (activePoster !== subject) return;
+      if (activePoster !== subject || !isGroupIdle(profile.program)) return;
       if (editor.hasUnsavedChanges() || pendingSaves) {
         deferGroupIdle(profile.program);
         return;
       }
       await endCloudSession();
     } catch {
-      if (activePoster === subject) deferGroupIdle(profile.program);
+      if (activePoster === subject && isGroupIdle(profile.program)) deferGroupIdle(profile.program);
     } finally { idleClosing = false; }
   })();
 });

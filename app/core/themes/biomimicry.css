@@ -162,7 +162,7 @@ html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #pos
   justify-content:center;text-align:center;font-size:14px!important;flex-shrink:0
 }
 html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) textarea {
-  flex:1 1 auto;min-height:0;height:auto;field-sizing:fixed;font-size:14px!important;line-height:1.32!important;
+  flex:1 1 auto;min-height:0;height:auto;field-sizing:fixed;font-size:var(--elementary-answer-size,14px)!important;line-height:1.32!important;
   text-align:right;overflow-wrap:anywhere
 }
 html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster #c-question .bi {

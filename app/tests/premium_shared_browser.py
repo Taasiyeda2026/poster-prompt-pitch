@@ -10,6 +10,7 @@ groups={code:{"id":f"00000000-0000-4000-8000-00000000000{i}","code":code,"revisi
   for i,(code,name) in enumerate([("123456","מיזם ראשון"),("654321","מיזם שני")],1)}
 sessions={}
 failed_saves=set()
+failed_loads=set()
 def rpc(route):
     req=route.request.post_data_json
     action,p=req["p_action"],req["p"]
@@ -21,6 +22,8 @@ def rpc(route):
         group=next((x for x in groups.values() if x["id"]==p.get("id")),None)
         if not group or sessions.get(token)!=group["id"]:
             route.fulfill(json={"error":"denied"});return
+    if action=="load" and group["id"] in failed_loads:
+        route.fulfill(status=503,json={});return
     if action=="save":
         if group["id"] in failed_saves:
             route.fulfill(status=503,json={});return
@@ -45,6 +48,14 @@ with sync_playwright() as pw:
     page.goto(f"{BASE}/premium/hub/?mode=cloud")
     page.locator("#group-code").fill("123456")
     page.get_by_role("button",name="כניסה",exact=True).click()
+    expect(page.get_by_text("קוד: 123456")).to_be_visible()
+    # A transient network error must not discard the active group's session.
+    failed_loads.add(groups["123456"]["id"])
+    page.reload()
+    expect(page.get_by_role("button",name="ניסיון חיבור מחדש")).to_be_visible()
+    assert page.evaluate("JSON.parse(sessionStorage.getItem('central_group_session_v1')).code")=="123456"
+    failed_loads.clear()
+    page.get_by_role("button",name="ניסיון חיבור מחדש").click()
     expect(page.get_by_text("קוד: 123456")).to_be_visible()
     header=page.locator(".spacetech-group-header")
     nav=header.locator("nav a")
@@ -131,6 +142,12 @@ with sync_playwright() as pw:
     nav.nth(3).click()
     expect(role).to_have_value("")
     page.clock.fast_forward(15 * 60 * 1000 + 500)
+    expect(role).to_be_visible()
+    page.clock.fast_forward(100 * 60 * 1000)
+    expect(page.locator("#group-idle-warning")).to_be_visible()
+    page.get_by_role("button",name="המשך עבודה",exact=True).click()
+    expect(page.locator("#group-idle-warning")).to_have_count(0)
+    page.clock.fast_forward(120 * 60 * 1000 + 500)
     expect(page.locator("#group-code")).to_be_visible()
     page.goto(f"{BASE}/spacetech/hub/?mode=cloud")
     expect(page.locator("#group-code")).to_be_visible()

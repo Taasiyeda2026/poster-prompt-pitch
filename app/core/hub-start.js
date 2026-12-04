@@ -289,9 +289,19 @@ async function start() {
     const existing = linkedGroup ? null : await bindExistingSession(program, { allowStaff: false });
     if (existing) await showWorkspace(existing);
     else showLogin();
-  } catch {
-    clearGroupSession(program);
-    showLogin(messages.denied);
+  } catch (error) {
+    if (['denied', 'login'].includes(error.message)) {
+      clearGroupSession(program);
+      showLogin(messages.denied);
+    } else {
+      originalHeader.hidden = false;
+      main.replaceChildren();
+      main.append(element('p', {role:'status', textContent: messages.network}));
+      const retry = element('button', {type:'button', className:'shell-btn',
+        textContent: language === 'ar' ? 'إعادة المحاولة' : 'ניסיון חיבור מחדש'});
+      retry.addEventListener('click', () => location.reload());
+      main.append(retry);
+    }
   }
   document.documentElement.dataset.ready = 'true';
 }

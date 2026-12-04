@@ -13,7 +13,7 @@ import {
 } from '../modules/contract.js';
 import { mountShell } from '../modules/shell.js';
 import { bindExistingSession, createModuleCloudApi } from './cloud/module-cloud.js';
-import { loadGroupSession, loadStaffModuleContext } from './cloud/group-session.js';
+import { loadGroupSession, loadStaffModuleContext, endGroupSession, deferGroupIdle, isGroupIdle } from './cloud/group-session.js';
 
 const MODULE_LOADERS = {
   research: () => import('../modules/research/index.js'),
@@ -142,7 +142,31 @@ async function start() {
     },
   };
 
+  const groupAtMount = studentGroup ? loadGroupSession(program) : null;
   const mounted = await impl.mount(main, ctx);
+  if (studentGroup && mounted?.flush) {
+    let closing = false;
+    window.addEventListener('poster:session-idle', event => {
+      event.preventDefault();
+      if (closing) return;
+      closing = true;
+      void (async () => {
+        try {
+          const saved = await mounted.flush();
+          if (!isGroupIdle(program)) return;
+          if (saved === false) {
+            deferGroupIdle(program);
+            return;
+          }
+          document.body.hidden = true;
+          await endGroupSession(program, groupAtMount);
+          location.reload();
+        } catch {
+          if (isGroupIdle(program)) deferGroupIdle(program);
+        } finally { closing = false; }
+      })();
+    });
+  }
   if (studentGroup && ((program === 'spacetech' && moduleId === 'pitch') || (program !== 'spacetech' && profile.studentWorkspace?.sharedGroupCode))) {
     const { mountGroupHeader } = await import('../spacetech/group-header.js');
     shellRoot.querySelector('.module-shell-header')?.remove();

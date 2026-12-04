@@ -1,4 +1,4 @@
-"""Design upgrade acceptance across all seven poster programs, using synthetic groups only."""
+"""Design upgrade acceptance across all enabled poster editors, using synthetic groups only."""
 import copy
 import json
 import os
@@ -114,25 +114,50 @@ def design_typography_and_glow(browser, program):
     assert gallery_top < typography_top, "gallery must lead the design tab"
 
     page.locator("#typography-section .dp-head").click()
+    expect(page.locator("#typography-section .dp-head-title")).to_have_text("עיצוב הטקסט")
     cards = page.locator("#typography-section .dp-font-card")
+    assert cards.locator(".dp-font-name").all_inner_texts() == [f"סגנון {i}" for i in range(1,8)]
     ids = [cards.nth(i).get_attribute("data-font") for i in range(cards.count())]
     assert set(ids) == {"heebo", "alef", "arimo", "rubik", "ibm-plex-sans-hebrew", "gveret-levin", "playpen-sans-hebrew"}, ids
-    assert page.locator("#typography-section .dp-group-title").all_inner_texts()[:2] == ["פונטים מודפסים", "פונטים בכתב יד"]
+    assert page.locator("#typography-section .dp-grid").count() == 1
+    assert not any(label in ["פונטים מודפסים", "פונטים בכתב יד"] for label in page.locator("#typography-section .dp-group-title").all_inner_texts())
     page.locator("#typography-section [data-font=rubik]").click()
     expect(page.locator("#typography-section [data-font=rubik]")).to_have_attribute("aria-pressed", "true")
     page.wait_for_function("document.fonts.check(\"400 16px 'Rubik'\")")
     assert "Rubik" in computed(page, "#poster-project", "fontFamily")
+    expect(page.locator("#typography-section .dp-weight")).to_have_count(0)
+    page.locator("#typography-section [data-target=title]").click()
     weights = [chip.get_attribute("data-weight") for chip in page.locator("#typography-section .dp-weight").all()]
-    assert weights == ["auto", "300", "400", "500", "600", "700", "800", "900"], weights
+    assert weights == ["700", "800"], weights
+    assert page.locator("#typography-section .dp-weight").all_inner_texts() == ["מודגש", "מודגש מאוד"]
+    page.locator("#typography-section [data-weight=\'800\']").click()
+    assert computed(page, "#poster-project", "fontWeight") == "800"
     page.locator("#typography-section [data-weight='700']").click()
     assert computed(page, "#poster-project", "fontWeight") == "700"
 
     page.locator("#typography-section [data-target=questions]").click()
-    page.locator("#typography-section [data-font=gveret-levin]").click()
-    page.wait_for_function("document.fonts.check(\"400 16px 'Gveret Levin'\")")
-    assert "Gveret Levin" in computed(page, ".bq", "fontFamily")
+    page.locator("#typography-section [data-font=playpen-sans-hebrew]").click()
+    expect(page.locator("#typography-section .dp-weight")).to_have_count(2)
+    page.locator("#typography-section [data-weight=\'800\']").click()
+    assert computed(page, ".bq", "fontWeight") == "800"
+    page.wait_for_function("document.fonts.check(\"400 16px 'Playpen Sans Hebrew'\")")
+    assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
     assert "Rubik" in computed(page, "#poster-project", "fontFamily")
     assert "Rubik" in computed(page, "#poster textarea", "fontFamily")
+
+    # Answer-specific overrides must beat course CSS and the whole-poster font.
+    page.locator("#typography-section [data-target=answers]").click()
+    page.locator("#typography-section [data-font=alef]").click()
+    expect(page.locator("#typography-section .dp-weight")).to_have_count(0)
+    page.wait_for_function("document.fonts.check(\"400 16px 'Alef'\")")
+    answers = page.locator("#poster .box textarea:not([hidden]), #poster .numbered-answer span")
+    assert answers.count() > 0
+    for answer in answers.all():
+        assert "Alef" in answer.evaluate("(el)=>getComputedStyle(el).fontFamily"), program
+        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == "400", program
+    assert "Rubik" in computed(page, "#poster-project", "fontFamily")
+    assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
+    page.locator("#typography-section [data-target=poster]").click()
 
     # Legacy design values restore at full strength; the slider scales them.
     assert page.locator("#title-glow-light").get_attribute("aria-pressed") == "true"
@@ -161,15 +186,17 @@ def design_typography_and_glow(browser, program):
 
     assert page.evaluate("window.posterEditor.flush()")
     saved = group["state"]["design"]
-    assert saved["typography"]["poster"] == {"font": "rubik", "weight": 700}, saved.get("typography")
-    assert saved["typography"]["questions"]["font"] == "gveret-levin"
+    assert saved["typography"]["poster"] == {"font": "rubik", "weight": None}, saved.get("typography")
+    assert saved["typography"]["title"] == {"font":None,"weight":700}
+    assert saved["typography"]["questions"] == {"font":"playpen-sans-hebrew","weight":800}
+    assert saved["typography"]["answers"] == {"font":"alef","weight":None}
     assert saved["glowIntensity"]["title"] == 55 and saved["glow"]["title"] == "dark", saved
     assert glow_opacity(page, "#p-hdr") == 0.55
 
     # PDF paths wait for the chosen fonts before printing.
     printed = page.evaluate("""async () => {
         let called = false;
-        await window.producePdf(() => { called = document.fonts.check("700 16px 'Rubik'") && document.fonts.check("400 16px 'Gveret Levin'"); });
+        await window.producePdf(() => { called = document.fonts.check("700 16px 'Rubik'") && document.fonts.check("800 16px 'Playpen Sans Hebrew'"); });
         return called;
     }""")
     assert printed, "fonts not ready when printing"
@@ -180,7 +207,8 @@ def design_typography_and_glow(browser, program):
     page.wait_for_function("document.fonts.check(\"700 16px 'Rubik'\")")
     assert "Rubik" in computed(page, "#poster-project", "fontFamily")
     assert computed(page, "#poster-project", "fontWeight") == "700"
-    assert "Gveret Levin" in computed(page, ".bq", "fontFamily")
+    assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
+    assert "Alef" in page.locator("#poster .box textarea:not([hidden]), #poster .numbered-answer span").first.evaluate("(el)=>getComputedStyle(el).fontFamily")
     assert abs(glow_opacity(page, "#p-hdr") - 0.55) < 0.02
     page.locator("[data-tab=design]").first.click()
     page.locator("#typography-section .dp-head").click()
@@ -196,10 +224,21 @@ def arabic_fonts(browser, program):
     page.locator("[data-tab=design]").first.click()
     page.locator("#typography-section .dp-head").click()
     cards = page.locator("#typography-section .dp-font-card")
+    expect(page.locator("#typography-section .dp-head-title")).to_have_text("تنسيق النص")
+    assert cards.locator(".dp-font-name").all_inner_texts() == [f"النمط {i}" for i in range(1,4)]
+    assert page.locator("#typography-section .dp-grid").count() == 1
     ids = {cards.nth(i).get_attribute("data-font") for i in range(cards.count())}
     assert ids == {"rubik", "cairo", "tajawal"}, ids
     page.locator("#typography-section [data-font=cairo]").click()
     page.wait_for_function("document.fonts.check(\"400 16px 'Cairo'\")")
+    assert "Cairo" in computed(page, "#poster-project", "fontFamily")
+    page.locator("#typography-section [data-target=answers]").click()
+    page.locator("#typography-section [data-font=tajawal]").click()
+    expect(page.locator("#typography-section .dp-weight")).to_have_count(0)
+    page.wait_for_function("document.fonts.check(\"400 16px 'Tajawal'\")")
+    for answer in page.locator("#poster .box textarea:not([hidden]), #poster .numbered-answer span").all():
+        assert "Tajawal" in answer.evaluate("(el)=>getComputedStyle(el).fontFamily")
+        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == "400"
     assert "Cairo" in computed(page, "#poster-project", "fontFamily")
     tools = page.locator("#toolbar .tb-tool .tb-label").all_inner_texts()
     assert tools == ["تحرير", "تصميم"], tools
@@ -290,6 +329,12 @@ def narrow_viewports(browser, program):
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
+    registry = json.loads((APP / "programs" / "registry.json").read_text())
+    assert set(PROGRAMS) == {program for program, entry in registry.items() if entry.get("publicEntry")}, "Every public poster editor must be covered"
+    # Portzot Derech currently has no public poster editor. Do not enable it
+    # as a side effect of a shared typography/session release.
+    assert registry["portzot-derech"]["publicEntry"] is False
+    assert not registry["portzot-derech"].get("centralCloudEnabled")
     selected = sys.argv[1:] or PROGRAMS
     for program in selected:
         design_typography_and_glow(browser, program)

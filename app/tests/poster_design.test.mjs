@@ -49,9 +49,49 @@ test('typography state is sanitized and falls back to the language default font'
 test('generated CSS targets each area and snaps weights to real ones', () => {
   assert.equal(typography.buildCss({}, 'he'), '');
   const css = typography.buildCss({ poster: { font: 'rubik' }, title: { font: 'alef', weight: 600 } }, 'he');
-  assert.match(css, /#poster #poster-project[^{]*\{font-family:[^}]*Alef[^}]*!important\}/);
-  assert.match(css, /#poster #poster-project[^{]*\{font-weight:700!important\}/);
-  assert.match(css, /#poster \*[^{]*\{font-family:[^}]*Rubik/);
+  assert.match(css, /#poster#poster#poster #poster-project[^{]*\{font-family:[^}]*Alef[^}]*!important\}/);
+  assert.match(css, /#poster#poster#poster #poster-project[^{]*\{font-weight:700!important\}/);
+  assert.match(css, /#poster#poster#poster \*[^{]*\{font-family:[^}]*Rubik/);
+});
+
+test('style labels are numbered and localized without changing font IDs', () => {
+  assert.deepEqual(plain(fonts.list('he').map(font => typography.styleLabel(font, 'he'))),
+    ['סגנון 1', 'סגנון 2', 'סגנון 3', 'סגנון 4', 'סגנון 5', 'סגנון 6', 'סגנון 7']);
+  assert.deepEqual(plain(fonts.list('ar').map(font => typography.styleLabel(font, 'ar'))),
+    ['النمط 1', 'النمط 2', 'النمط 3']);
+});
+
+test('answer overrides target visible and numbered answers above theme defaults', () => {
+  const css = typography.buildCss({ poster: {font:'rubik',weight:700}, answers:{font:'alef',weight:400} }, 'he');
+  assert.match(css, /#poster#poster#poster \.box textarea/);
+  assert.match(css, /#poster#poster#poster \.numbered-answer span/);
+  assert.match(css, /#poster#poster#poster \.box textarea[^\n]*font-family:[^}]*Alef/);
+  assert.match(css, /#poster#poster#poster \.box textarea[^\n]*font-weight:400!important/);
+});
+
+test('headings expose only genuine bold or extra bold weights', () => {
+  assert.deepEqual(plain(typography.headingWeights(fonts.get('rubik'))), [700,800]);
+  assert.deepEqual(plain(typography.headingWeights(fonts.get('alef'))), [700]);
+  assert.deepEqual(plain(typography.headingWeights(fonts.get('gveret-levin'))), []);
+});
+test('Tajawal reuses existing CSS faces and does not register duplicates', async () => {
+  const calls = [];
+  const existing = {family:'Tajawal', weight:'400', style:'normal',
+    load:async()=>{calls.push('css');return existing;}};
+  const registered = [];
+  sandbox.document = {fonts:{
+    [Symbol.iterator]:function*(){yield existing;yield* registered;},
+    add(face){registered.push(face);},
+  }};
+  sandbox.FontFace = class {constructor(){calls.push('duplicate');}load(){return Promise.resolve(this);}};
+  try {
+    assert.equal(await fonts.ensure('tajawal', [400]), true);
+    assert.deepEqual(calls, ['css']);
+    assert.equal(registered.length, 0);
+  } finally {
+    delete sandbox.document;
+    delete sandbox.FontFace;
+  }
 });
 
 test('blur intensity is a continuous 0-100 scale; none always means off; legacy values stay at full strength', () => {

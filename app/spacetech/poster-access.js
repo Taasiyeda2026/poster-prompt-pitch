@@ -7,7 +7,7 @@ import { matchesPosterStatus, posterActions } from '../core/cloud/poster-managem
 import { receiveManagement, readManagementSelection, notifyManagementChanged } from '../core/cloud/management-handoff.js';
 import { prepareArchivedPoster } from '../core/cloud/activity-archive.js?v=2';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
-import { clearGroupSession, loadGroupSession, saveGroupSession, endGroupSession } from '../core/cloud/group-session.js';
+import { clearGroupSession, loadGroupSession, saveGroupSession, endGroupSession, deferGroupIdle, isGroupIdle } from '../core/cloud/group-session.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=20261128-taasi-v1';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, recoveryKey, endPosterSession } from './poster-cloud.js?v=20261202-v3';
 
@@ -43,12 +43,29 @@ const messages = {
 let staff = null;
 let groupHeader;
 let idleGroup;
+let idleClosing = false;
 window.addEventListener('poster:session-idle', event => {
   if (!idleGroup) return;
   event.preventDefault();
-  document.body.hidden = true;
-  void endGroupSession('spacetech', idleGroup, endPosterSession)
-    .finally(() => location.reload());
+  if (idleClosing) return;
+  idleClosing = true;
+  const subject = idleGroup;
+  void (async () => {
+    try {
+      await editor.flush();
+      await waitForPosterSave();
+      if (idleGroup !== subject || !isGroupIdle('spacetech')) return;
+      if (editor.hasUnsavedChanges() || pendingSaves) {
+        deferGroupIdle('spacetech');
+        return;
+      }
+      document.body.hidden = true;
+      await endGroupSession('spacetech', subject, endPosterSession);
+      location.reload();
+    } catch {
+      if (idleGroup === subject && isGroupIdle('spacetech')) deferGroupIdle('spacetech');
+    } finally { idleClosing = false; }
+  })();
 });
 let researchObserver;
 let waitForPosterSave = () => Promise.resolve();

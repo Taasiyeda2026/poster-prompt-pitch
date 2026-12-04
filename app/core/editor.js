@@ -607,8 +607,7 @@ function initDesignPanels(){
  const glowMount=G('design-glow-mount'),typeMount=G('design-typography-mount');
  if(glowMount&&window.PosterGlowControls){
   glowControls=PosterGlowControls.mount(glowMount,{kinds:GLOW_KINDS.filter(kind=>kind==='logo'||(G(GLOW_HOSTS[kind])&&!G(GLOW_HOSTS[kind]).hidden)),getMode:kind=>glowState[kind]||'none',getIntensity:kind=>glowIntensity[kind],
-   setMode:setGlow,setIntensity:setGlowIntensity,
-   getNote:kind=>kind==='logo'&&logoHeaderSettings().show?{he:'כשהמסגרת מוצגת, טשטוש מאחורי הלוגו כבוי אוטומטית כדי למנוע עומס חזותי.',ar:'عند إظهار الإطار يتوقف التغبيش خلف الشعار تلقائيًا لتجنب الازدحام البصري.'}:''});
+   setMode:setGlow,setIntensity:setGlowIntensity});
   G('logo-frame-show')?.addEventListener('change',()=>glowControls.refresh());
  }
  if(typeMount&&window.PosterTypography&&window.PosterFonts){

@@ -7,7 +7,7 @@ import { matchesPosterStatus, posterActions } from '../core/cloud/poster-managem
 import { receiveManagement, readManagementSelection, notifyManagementChanged } from '../core/cloud/management-handoff.js';
 import { prepareArchivedPoster } from '../core/cloud/activity-archive.js?v=2';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
-import { clearGroupSession, loadGroupSession, saveGroupSession, endGroupSession, deferGroupIdle } from '../core/cloud/group-session.js';
+import { clearGroupSession, loadGroupSession, saveGroupSession, endGroupSession, deferGroupIdle, isGroupIdle } from '../core/cloud/group-session.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=20261128-taasi-v1';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, recoveryKey, endPosterSession } from './poster-cloud.js?v=20261202-v3';
 
@@ -54,7 +54,7 @@ window.addEventListener('poster:session-idle', event => {
     try {
       await editor.flush();
       await waitForPosterSave();
-      if (idleGroup !== subject) return;
+      if (idleGroup !== subject || !isGroupIdle('spacetech')) return;
       if (editor.hasUnsavedChanges() || pendingSaves) {
         deferGroupIdle('spacetech');
         return;
@@ -63,7 +63,7 @@ window.addEventListener('poster:session-idle', event => {
       await endGroupSession('spacetech', subject, endPosterSession);
       location.reload();
     } catch {
-      if (idleGroup === subject) deferGroupIdle('spacetech');
+      if (idleGroup === subject && isGroupIdle('spacetech')) deferGroupIdle('spacetech');
     } finally { idleClosing = false; }
   })();
 });

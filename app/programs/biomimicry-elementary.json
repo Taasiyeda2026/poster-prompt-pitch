@@ -221,7 +221,7 @@
       "left": 590,
       "top": 287,
       "width": 174,
-      "height": 110,
+      "height": 124,
       "heading": "הבעיה שזיהינו"
     },
     {
@@ -229,15 +229,15 @@
       "left": 407,
       "top": 287,
       "width": 174,
-      "height": 110,
+      "height": 124,
       "heading": "הצורך שזיהינו"
     },
     {
       "id": "image-box-1",
       "left": 407,
-      "top": 405,
+      "top": 419,
       "width": 357,
-      "height": 225
+      "height": 211
     },
     {
       "id": "c-system",
@@ -299,22 +299,22 @@
       "left": 30,
       "top": 753,
       "width": 357,
-      "height": 157
+      "height": 139
     },
     {
       "id": "c-feedback",
       "left": 223,
-      "top": 918,
+      "top": 900,
       "width": 164,
-      "height": 98,
+      "height": 116,
       "heading": "המשוב שקיבלנו"
     },
     {
       "id": "c-improvement",
       "left": 30,
-      "top": 918,
+      "top": 900,
       "width": 164,
-      "height": 98,
+      "height": 116,
       "heading": "שיפורים להמשך"
     },
     {
@@ -793,7 +793,7 @@
   },
   "feedbackArrow": {
     "left": 194,
-    "top": 954,
+    "top": 945,
     "width": 29,
     "height": 26
   }

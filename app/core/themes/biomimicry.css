@@ -193,3 +193,15 @@ html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #pos
 html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster#poster#poster#poster #c-question textarea {font-size:var(--elementary-answer-size,17px)!important;font-weight:700!important;font-synthesis:weight}
 html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster #image-box-1 .iw {height:calc(100% - 34px)}
 html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster [data-caption-field] {height:34px;box-sizing:border-box;line-height:1.1}
+
+/* Compact elementary fill panel: preserve readable labels and live counters. */
+@media screen {
+html[data-program="biomimicry-elementary"] #sp #fill-list .edit-card:not(.poster-image-question) {
+  margin:0 0 5px;padding:6px 0;gap:3px;
+}
+html[data-program="biomimicry-elementary"] #sp #fill-list .edit-card label {line-height:1.35;margin:0 0 3px}
+html[data-program="biomimicry-elementary"] #sp #fill-list .edit-card textarea {
+  min-height:0;padding:6px 8px;line-height:1.35;resize:none;overflow:hidden;
+}
+html[data-program="biomimicry-elementary"] #sp #fill-list .panel-counter {line-height:1.15;margin-top:2px}
+}

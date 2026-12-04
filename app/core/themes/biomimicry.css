@@ -148,3 +148,42 @@ html[data-poster-layout="exhibition"] #poster #c-conclusion{background:#e8f1e5}
 html[data-poster-layout="exhibition"] #poster #c-conclusion .bq{justify-content:center}
 html[data-poster-layout="exhibition"] #poster #c-conclusion textarea{text-align:center}
 @media print {html[data-poster-layout="exhibition"] #poster{outline:none;box-shadow:none}}
+
+/* Elementary redesign only. These rules apply equally to the screen and PDF. */
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster .counter {display:none!important}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster .elementary-feedback-arrow {
+  position:absolute;z-index:3;display:grid;place-items:center;color:var(--title);font-family:Arial,sans-serif;
+  font-size:24px;font-weight:700;line-height:1;pointer-events:none;direction:ltr
+}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) .bi {
+  padding:7px 8px!important;gap:4px!important;justify-content:flex-start
+}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) .bq {
+  justify-content:center;text-align:center;font-size:14px!important;flex-shrink:0
+}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) textarea {
+  flex:1 1 auto;min-height:0;height:auto;field-sizing:fixed;font-size:14px!important;line-height:1.32!important;
+  text-align:right;overflow-wrap:anywhere
+}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster #c-question .bi {
+  padding:8px 12px!important;gap:0!important;justify-content:center
+}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster #c-question textarea {
+  text-align:center;font-weight:700!important;font-size:17px!important;line-height:1.3!important;
+  flex:0 1 auto;height:auto;min-height:1.3em;max-height:100%;field-sizing:content;color:var(--title)!important
+}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster #c-question {
+  background:var(--box-bg);border-width:2px!important
+}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster [data-caption-field] {
+  font-size:14px;font-weight:700;text-align:center;padding:0 5px;overflow-wrap:anywhere
+}
+html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster #c-system .bi {
+  padding-block:5px!important;gap:2px!important
+}
+html[data-program="biomimicry-elementary"] #elementary-legacy-answers {
+  margin-top:12px;padding:10px;border:1px solid var(--ui-line,#b7cbb3);border-radius:8px;
+  background:var(--ui-white,#fff);color:var(--ui-text,#243e37);white-space:pre-wrap;overflow-wrap:anywhere
+}
+html[data-program="biomimicry-elementary"] #elementary-legacy-answers summary {font-weight:700;cursor:pointer}
+html[data-program="biomimicry-elementary"] #elementary-legacy-answers p {margin:5px 0 10px}

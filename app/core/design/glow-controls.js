@@ -8,12 +8,10 @@
     he: {
       heading: 'טשטוש מאחורי הטקסט', none: 'ללא', light: 'לבן', dark: 'שחור', intensity: 'עוצמה',
       areas: { title: 'כותרת הפרויקט', desc: 'תיאור הפרויקט', slogan: 'משפט הסיום', logo: 'לוגו' },
-      hint: 'הטשטוש רך ומאחורי הטקסט בלבד; הטקסט עצמו נשאר חד.',
     },
     ar: {
       heading: 'تغبيش خلف النص', none: 'بدون', light: 'أبيض', dark: 'أسود', intensity: 'الشدة',
       areas: { title: 'عنوان المشروع', desc: 'وصف المشروع', slogan: 'جملة الختام', logo: 'الشعار' },
-      hint: 'التغبيش ناعم وخلف النص فقط؛ يبقى النص نفسه واضحًا.',
     },
   };
   const MODES = ['none', 'light', 'dark'];
@@ -29,7 +27,7 @@
     return mode === 'none' ? 0 : clampIntensity(intensity) / 100;
   }
 
-  function mount(container, { kinds, getMode, getIntensity, setMode, setIntensity, getNote = () => '' }) {
+  function mount(container, { kinds, getMode, getIntensity, setMode, setIntensity }) {
     const lang = () => (isArabic() ? 'ar' : 'he');
     const section = document.createElement('section');
     section.className = 'dp-section dp-glow';
@@ -90,19 +88,8 @@
         });
         slider.append(range, output);
         row.append(label, modes, slider);
-        const note = getNote(kind);
-        if (note) {
-          const hint = document.createElement('p');
-          hint.className = 'dp-glow-note';
-          hint.textContent = note[lang()] || '';
-          row.append(hint);
-        }
         section.append(row);
       }
-      const hint = document.createElement('p');
-      hint.className = 'dp-hint';
-      hint.textContent = t.hint;
-      section.append(hint);
     }
 
     window.addEventListener('poster:language-changed', render);

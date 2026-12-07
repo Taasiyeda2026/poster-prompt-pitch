@@ -52,11 +52,17 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'POST') return res.status(405).end();
   const token = authPattern.exec(req.headers.authorization || '')?.[1];
-  if (!token || token.length > 8192) return res.status(401).end();
-  if (!validItem(req.body)) return res.status(400).end();
-  if (!apikey) return res.status(503).end();
+  const fail = (status, code) => {
+    console.warn('[poster-pdf]', code, status);
+    return res.status(status).json({code});
+  };
+  if (!token || token.length > 8192) return fail(401, 'session_invalid');
+  if (!validItem(req.body)) return fail(400, 'invalid_poster');
+  if (!apikey) return fail(503, 'service_unavailable');
+  let stage = 'authorization_failed';
   try {
-    if (!await authorize(supabaseUrl, apikey, req.headers.authorization)) return res.status(403).end();
+    if (!await authorize(supabaseUrl, apikey, req.headers.authorization)) return fail(403, 'access_denied');
+    stage = 'render_failed';
     const {bytes, title} = await renderPoster({
       appUrl, supabaseUrl, token,
       item: req.body,
@@ -76,8 +82,10 @@ export default async function handler(req, res) {
       }
     }
     await pipeline(Readable.from(chunks()), res);
-  } catch {
-    if (res.headersSent) res.destroy();
-    else res.status(502).end();
+  } catch (error) {
+    const allowed = new Set(['poster_content_overflow', 'poster_load_failed', 'poster_render_timeout', 'poster_pdf_preflight_failed']);
+    const code = allowed.has(error?.code) ? error.code : stage;
+    if (res.headersSent) { console.warn('[poster-pdf]', code); res.destroy(); }
+    else return fail(502, code);
   }
 }

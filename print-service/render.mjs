@@ -26,10 +26,20 @@ export async function renderPoster({appUrl, supabaseUrl, token, item, executable
       openManagement(item.program, item.language, token, window, archive, selection);
     }, {item, token});
     const poster = await popup;
-    await poster.waitForFunction('window.posterProofReady === true', null, {timeout: 22000});
+    let rejected = false;
+    poster.on('dialog', async dialog => { rejected = true; await dialog.dismiss(); });
+    try {
+      await poster.waitForFunction('window.posterProofReady === true', null, {timeout: 22000});
+    } catch (error) {
+      throw Object.assign(new Error('Poster did not become print ready'), {code: rejected ? 'poster_load_failed' : 'poster_render_timeout'});
+    }
     const title = await poster.title();
     const proof = await poster.pdf({preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false});
-    return {bytes: await finalizeProfessionalPdf(proof, title), title};
+    try {
+      return {bytes: await finalizeProfessionalPdf(proof, title), title};
+    } catch {
+      throw Object.assign(new Error('PDF preflight failed'), {code: 'poster_pdf_preflight_failed'});
+    }
   } finally {
     await browser.close();
   }

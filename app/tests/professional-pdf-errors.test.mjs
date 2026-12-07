@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {professionalPdfErrorMessage} from '../core/cloud/direct-poster-pdf.js';
+
+test('known error codes give actionable localized messages', () => {
+  for (const code of ['session_invalid','access_denied','invalid_poster','service_unavailable','authorization_failed','poster_load_failed','poster_render_timeout','poster_pdf_preflight_failed','render_failed','network']) {
+    const he = professionalPdfErrorMessage(code, (h,a) => h);
+    const ar = professionalPdfErrorMessage(code, (h,a) => a);
+    assert.ok(he.endsWith('(' + code + ')'));
+    assert.ok(ar.endsWith('(' + code + ')'));
+    assert.notEqual(he, ar);
+  }
+});
+
+test('arbitrary server messages never appear in the user alert', () => {
+  for (const code of ['private token details','__proto__','constructor']) {
+    const message = professionalPdfErrorMessage(code, (h,a) => h);
+    assert.ok(message.endsWith('(render_failed)'));
+    assert.ok(!message.includes(code));
+  }
+});

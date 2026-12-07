@@ -19,3 +19,13 @@ test('arbitrary server messages never appear in the user alert', () => {
     assert.ok(!message.includes(code));
   }
 });
+
+import {readFileSync} from 'node:fs';
+test('management professional print uses the existing local handoff, not external PDF service', () => {
+  const source = readFileSync(new URL('../core/cloud/management-home.js', import.meta.url), 'utf8');
+  assert.ok(!source.includes('downloadProfessionalPoster'));
+  assert.match(source, /data\?\.professionalPrint !== true/);
+  assert.match(source, /item\.activityId \? \{ \.\.\.item, mode: 'pdf-large' \}/);
+  assert.match(source, /posterId: item\.posterId, mode: 'pdf-large'/);
+  assert.match(source, /openManagement\(item\.program, getLanguage\(\), token, window, archive, selection\)/);
+});

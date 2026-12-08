@@ -1,3 +1,6 @@
+import { PDFDocument } from '../../vendor/pdf-lib/pdf-lib-1.17.1.min.mjs';
+import { toJpeg } from '../../vendor/html-to-image/html-to-image.mjs';
+
 // The existing staff verification and poster load determine who can use this UI.
 const managementRoles = new Set([
   'admin', 'activities_manager', 'operation_manager', 'domain_manager',
@@ -8,28 +11,66 @@ export function canPrintProfessional(role) {
   return managementRoles.has(role);
 }
 
-// Leave a half-millimeter at each end for browsers that round the PDF MediaBox.
-const scale = 699 / 297;
-const horizontalMargin = (500 - 210 * scale) / 2;
+const pointsPerMillimeter = 72 / 25.4;
+const pageWidthMm = 500;
+const pageHeightMm = 700;
+// Fill the 50×70 cm sheet from the A4 artboard without letterboxing.
+const scale = pageHeightMm / 297;
+const horizontalMargin = (pageWidthMm - 210 * scale) / 2;
+// ~300 DPI of the CSS millimeter layout for print-shop detail.
+const capturePixelRatio = 300 / 96;
+
 const professionalStyles = `
-@media print {
-  @page poster-professional { size: 500mm 700mm; margin: 0; }
-  html.poster-professional, html.poster-professional body,
-  html.poster-professional #wrap { width: 499.5mm !important; height: 699.5mm !important; }
-  html.poster-professional body { page: poster-professional; margin: 0 !important; }
-  html.poster-professional #wrap { position: relative !important; display: block !important; }
-  /* Print the fills without backdrop blur to avoid flattening the artwork behind them. */
-  html.poster-professional #poster :is(.image-box, .box, #p-bar, #p-names, #process-surface) {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-  html.poster-professional #poster {
-    position: absolute !important;
-    inset: .5mm auto auto ${horizontalMargin}mm !important;
-    margin: 0 !important;
-    transform: scale(${scale}) !important;
-    transform-origin: top left !important;
-  }
+html.poster-professional,
+html.poster-professional body,
+html.poster-professional #wrap {
+  width: ${pageWidthMm}mm !important;
+  height: ${pageHeightMm}mm !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+html.poster-professional body {
+  position: relative !important;
+}
+html.poster-professional #toolbar,
+html.poster-professional #sp,
+html.poster-professional .counter,
+html.poster-professional .ichg,
+html.poster-professional .logo-box:after,
+html.poster-professional .back-to-top,
+html.poster-professional .poster-cloud-toolbar {
+  display: none !important;
+}
+html.poster-professional #wrap {
+  position: relative !important;
+  display: block !important;
+}
+/* Flatten translucent fills so capture keeps the artwork underneath. */
+html.poster-professional #poster :is(.image-box, .box, #p-bar, #p-names, #process-surface) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.poster-professional #poster {
+  position: absolute !important;
+  inset: 0 auto auto ${horizontalMargin}mm !important;
+  margin: 0 !important;
+  width: 210mm !important;
+  height: 297mm !important;
+  zoom: 1 !important;
+  transform: scale(${scale}) !important;
+  transform-origin: top left !important;
+  box-shadow: none !important;
+  outline: none !important;
+  overflow: hidden !important;
+  max-height: none !important;
+}
+html.poster-professional #poster,
+html.poster-professional #approved-bg-image {
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
 }
 `;
 
@@ -66,43 +107,119 @@ function fitPrintAnswers(changedStyles) {
   return true;
 }
 
-function printProfessionalPoster({program, school, label}) {
+function safeFileName(text) {
+  return String(text || '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim().slice(0, 70);
+}
+
+function waitForPaint() {
+  return new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+}
+
+function downloadBytes(bytes, fileName) {
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  const href = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = fileName;
+  link.rel = 'noopener';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 60000);
+}
+
+async function buildProfessionalPdf(wrap, title) {
+  const width = wrap.offsetWidth;
+  const height = wrap.offsetHeight;
+  if (!(width > 0 && height > 0)) throw new Error('empty_poster');
+  const dataUrl = await toJpeg(wrap, {
+    quality: 0.93,
+    pixelRatio: capturePixelRatio,
+    canvasWidth: width,
+    canvasHeight: height,
+    backgroundColor: '#ffffff',
+    cacheBust: false,
+    skipAutoScale: true,
+    // Keep only the printed poster sheet in the capture.
+    filter: node => !(node instanceof Element && node.classList?.contains('poster-cloud-toolbar')),
+  });
+  const jpeg = Uint8Array.from(atob(dataUrl.split(',')[1]), char => char.charCodeAt(0));
+  const documentPdf = await PDFDocument.create();
+  const page = documentPdf.addPage([
+    pageWidthMm * pointsPerMillimeter,
+    pageHeightMm * pointsPerMillimeter,
+  ]);
+  const image = await documentPdf.embedJpg(jpeg);
+  page.drawImage(image, {
+    x: 0,
+    y: 0,
+    width: page.getWidth(),
+    height: page.getHeight(),
+  });
+  if (title) documentPdf.setTitle(title);
+  const mediaBox = [0, 0, pageWidthMm * pointsPerMillimeter, pageHeightMm * pointsPerMillimeter];
+  page.setMediaBox(...mediaBox);
+  page.setCropBox(...mediaBox);
+  page.setTrimBox(...mediaBox);
+  return documentPdf.save({ useObjectStreams: false });
+}
+
+async function printProfessionalPoster({ program, school, label }) {
   const page = document.documentElement;
   if (page.classList.contains('poster-professional')) return;
-  const title = document.title;
+  const titleBackup = document.title;
   const changedStyles = [];
   const styles = document.createElement('style');
   styles.textContent = professionalStyles;
-  const safeName = text => String(text || '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim().slice(0, 70);
   const schoolName = school || document.getElementById('poster-school')?.value;
   const groupName = document.getElementById('poster-project')?.value;
-  document.title = [
+  const title = [
     program, schoolName || label('בית ספר ללא שם', 'مدرسة بلا اسم'),
     groupName || label('קבוצה ללא שם', 'مجموعة بلا اسم'), '50x70 cm',
-  ].map(safeName).join(' – ');
+  ].map(safeFileName).join(' – ');
+  document.title = title;
   document.head.append(styles);
   page.classList.add('poster-professional');
+  window.professionalPdfStatus = 'preparing';
+  delete window.professionalPdfBytes;
+  delete window.professionalPdfFileName;
+
   function reset() {
-    window.removeEventListener('afterprint', reset);
     styles.remove();
     page.classList.remove('poster-professional');
     for (const [element, size, priority] of changedStyles) {
       if (size) element.style.setProperty('font-size', size, priority);
       else element.style.removeProperty('font-size');
     }
-    document.title = title;
+    document.title = titleBackup;
   }
-  window.addEventListener('afterprint', reset, {once: true});
+
   try {
     if (!fitPrintAnswers(changedStyles)) {
       reset();
+      window.professionalPdfStatus = 'overflow';
       alert(label('חלק מהתשובות אינן נכנסות בהדפסה. קצרו אותן ונסו שוב.',
         'بعض الإجابات لا تتسع للطباعة. اختصروها ثم حاولوا مجددًا.'));
       return;
     }
-    window.print();
+    await document.fonts?.ready;
+    await waitForPaint();
+    const wrap = document.getElementById('wrap');
+    if (!wrap) throw new Error('missing_wrap');
+    const bytes = await buildProfessionalPdf(wrap, title);
+    const fileName = `${title}.pdf`;
+    window.professionalPdfBytes = bytes;
+    window.professionalPdfFileName = fileName;
+    window.professionalPdfStatus = 'ready';
+    downloadBytes(bytes, fileName);
   } catch (error) {
+    window.professionalPdfStatus = 'failed';
     reset();
+    alert(label('לא ניתן להפיק את קובץ ה-PDF לבית הדפוס. נסו שוב.',
+      'تعذّر إنشاء ملف PDF للمطبعة. حاولوا مجددًا.'));
     throw error;
   }
+  reset();
 }

@@ -29,3 +29,11 @@ test('management professional print uses the existing local handoff, not externa
   assert.match(source, /posterId: item\.posterId, mode: 'pdf-large'/);
   assert.match(source, /openManagement\(item\.program, getLanguage\(\), token, window, archive, selection\)/);
 });
+
+test('legacy SpaceTech cloud client resolves staging runtime instead of a baked-in production host', () => {
+  const source = readFileSync(new URL('../spacetech/poster-cloud.js', import.meta.url), 'utf8');
+  assert.ok(!source.includes('szinlhjuwyiyszdpsdop.supabase.co'));
+  assert.ok(!source.includes('sb_publishable_k0IbDJlgPA9KTVuDWrCyFw_Zsa5kZIM'));
+  assert.match(source, /cloud-runtime\.json/);
+  assert.match(source, /async function cloudConfig/);
+});

@@ -9,7 +9,7 @@ import { prepareArchivedPoster } from '../core/cloud/activity-archive.js?v=2';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
 import { clearGroupSession, loadGroupSession, saveGroupSession, endGroupSession, deferGroupIdle, isGroupIdle } from '../core/cloud/group-session.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=20261128-taasi-v1';
-import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, recoveryKey, endPosterSession } from './poster-cloud.js?v=20261202-v3';
+import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, recoveryKey, endPosterSession } from './poster-cloud.js?v=20261208-runtime-v1';
 
 import { dashboardLogin } from './poster-dashboard-login.js?v=20261128-taasi-v1';
 

@@ -90,7 +90,7 @@ export function printManagedPoster(mode, metadata) {
     }, error => {
       if (window.professionalPdfStatus === 'preparing') {
         window.professionalPdfStatus = 'failed';
-        window.professionalPdfError = error?.message || 'print_failed';
+        window.professionalPdfError = error == null ? 'print_failed' : professionalPdfErrorText(error);
       }
       throw error;
     });
@@ -129,6 +129,29 @@ export function safeProfessionalFileName(text) {
   return String(text || '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim().slice(0, 70);
 }
 
+// html-to-image rejects with a bare Event when an <img> has no src: it fetches the
+// document URL, embeds HTML as a data URL, then fails to decode it as an image.
+export function professionalPdfErrorText(error) {
+  if (error == null || error === '') return 'capture_failed';
+  if (typeof error === 'string') return error.slice(0, 200) || 'capture_failed';
+  if (typeof error?.message === 'string' && error.message) return error.message.slice(0, 200);
+  if (typeof Event !== 'undefined' && error instanceof Event) {
+    return `capture_failed:${error.type || 'event'}`;
+  }
+  try {
+    const text = String(error);
+    if (text && text !== '[object Object]') return text.slice(0, 200);
+  } catch {}
+  return 'capture_failed';
+}
+
+function keepProfessionalCaptureNode(node) {
+  if (!(node instanceof Element)) return true;
+  if (node.classList?.contains('poster-cloud-toolbar')) return false;
+  if (node instanceof HTMLImageElement && !node.getAttribute('src')) return false;
+  return true;
+}
+
 function waitForPaint() {
   return new Promise(resolve => {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
@@ -160,8 +183,8 @@ async function buildProfessionalPdf(wrap, title) {
     backgroundColor: '#ffffff',
     cacheBust: false,
     skipAutoScale: true,
-    // Keep only the printed poster sheet in the capture.
-    filter: node => !(node instanceof Element && node.classList?.contains('poster-cloud-toolbar')),
+    // Drop chrome and empty <img> slots; missing src makes html-to-image fetch the page.
+    filter: keepProfessionalCaptureNode,
     // Avoid hanging forever if a font/image embed never settles.
     imagePlaceholder:
       'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
@@ -268,7 +291,7 @@ export async function captureProfessionalPosterBytes({
   } catch (error) {
     if (window.professionalPdfStatus !== 'overflow') {
       window.professionalPdfStatus = 'failed';
-      window.professionalPdfError = error?.message || 'capture_failed';
+      window.professionalPdfError = professionalPdfErrorText(error);
     }
     reset();
     throw error;

@@ -1,4 +1,4 @@
-import {downloadProfessionalPoster, professionalPdfLabel} from './direct-poster-pdf.js';
+import {professionalPdfLabel} from './direct-poster-pdf.js';
 import { canPrintProfessional, printManagedPoster } from './poster-print.js';
 import {groupEntryControls} from './group-entry-controls.js';
 import { createToolbarKit } from './toolbar-kit.js';
@@ -457,9 +457,7 @@ function printPosterFromManagement(mode, poster) {
 function managementPdfButton(parent, action, item) {
   button('PDF', action, parent);
   if (canPrintProfessional(staff?.role)) {
-    button(professionalPdfLabel(printLabel), event => downloadProfessionalPoster(
-      event.currentTarget, staff?.bearer, {program: profile.program, language: arabic ? 'ar' : 'he', ...item}, printLabel
-    ), parent);
+    button(professionalPdfLabel(printLabel), () => openFromManagement(item.posterId, 'pdf-large').catch(showError), parent);
   }
 }
 

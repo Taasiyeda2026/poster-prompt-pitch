@@ -21,15 +21,36 @@ def main():
     assert runtime['url'] == 'http://127.0.0.1:18556'
     runtime['posterPrintUrl'] = 'http://127.0.0.1:8057/api/poster-pdf'
 
+    open_contexts = []
+
+    def close_page(page):
+        context = getattr(page, '_staging_context', None)
+        page.close()
+        if context:
+            try:
+                open_contexts.remove(context)
+            except ValueError:
+                pass
+            context.close()
+
     def new_page(browser):
         context = browser.new_context(service_workers='block')
         context.add_init_script('window.posterCloudConfig = ' + json.dumps(runtime))
         context.add_init_script("window.print = () => { window.printInvoked = true; };")
-        context.on('dialog', lambda dialog: dialog.dismiss())
+        def handle_dialog(dialog):
+            # Allow reloads/navigation that hit beforeunload; dismiss print alerts.
+            if dialog.type == 'beforeunload':
+                dialog.accept()
+            else:
+                dialog.dismiss()
+        context.on('dialog', handle_dialog)
         context.route('**/*', lambda route: route.continue_()
                       if urlsplit(route.request.url).hostname == '127.0.0.1' else route.abort())
         context.route('**/app/cloud-runtime.json', lambda route: route.fulfill(json=runtime))
-        return context.new_page()
+        open_contexts.append(context)
+        page = context.new_page()
+        page._staging_context = context
+        return page
     screenshots = os.getenv('POSTER_ACCEPTANCE_SCREENSHOTS')
     def capture(page, name):
         if screenshots:
@@ -159,7 +180,7 @@ def main():
                 expect(page.locator('#poster')).to_be_hidden()
                 expect(page.get_by_role('alert').filter(has_text='הקוד')).to_be_visible()
             print(f'PASS {program}: browser with real RPC, image upload, autosave, submission and logout')
-            page.close()
+            close_page(page)
         page = new_page(browser)
         page.goto('http://127.0.0.1:8056/app/spacetech/hub/?mode=cloud')
         page.locator('#group-code').fill(identities['legacy_group_code'])
@@ -173,7 +194,7 @@ def main():
         expect(page.locator('#poster-project')).to_have_value('SpaceTech browser acceptance')
         capture(page, 'spacetech-student')
         print('PASS SpaceTech browser: legacy RPC, update and reload', flush=True)
-        page.close()
+        close_page(page)
         for role in ('instructor', 'activities_manager', 'admin'):
             page = new_page(browser)
             # The local bridge hands off a real GoTrue token from this run.
@@ -295,7 +316,7 @@ def main():
                     print_page.close()
                     print(f'PASS browser press PDF: {role} / {program}', flush=True)
             print(f'PASS connected management browser: {role}', flush=True)
-            page.close()
+            close_page(page)
         browser.close()
 
 

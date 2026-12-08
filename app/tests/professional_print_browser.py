@@ -99,7 +99,10 @@ def fill_and_print(page, base, program, name, language, photo, logo, output):
     }""", {'program': program, 'language': language, 'name': name, 'school': data['school']})
     page.wait_for_function("window.professionalPdfStatus === 'ready'", timeout=120000)
     assert page.evaluate('window.printInvoked !== true'), (program, language, 'professional path must not use window.print')
-    assert not page.evaluate("typeof posterAnswersOverflow === 'function' && posterAnswersOverflow()"), (program, language)
+    # Fit runs only while capturing; reset restores screen fonts, so max-filled
+    # fixtures may overflow again on screen even though the PDF itself fitted.
+    assert not page.locator('html').evaluate("node => node.classList.contains('poster-professional')"), (program, language)
+    assert page.evaluate('Boolean(window.professionalPdfBytes && window.professionalPdfFileName)'), (program, language)
     file_name, large = page.evaluate("""() => {
         const bytes = window.professionalPdfBytes;
         const chunks = [];

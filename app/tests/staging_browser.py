@@ -1,4 +1,5 @@
 """Smoke-test the student browser path against the disposable local Supabase stack."""
+import base64
 import io
 import json
 import os
@@ -260,12 +261,22 @@ def main():
                     with page.expect_popup() as printing:
                         course_node.get_by_role('button', name='PDF לבית דפוס – 50×70 ס״מ', exact=True).first.click()
                     print_page = printing.value
-                    print_page.wait_for_function('window.printInvoked === true', timeout=30000)
-                    assert print_page.locator('html').evaluate("node => node.classList.contains('poster-professional')")
-                    with fitz.open(stream=print_page.pdf(prefer_css_page_size=True, print_background=True, display_header_footer=False), filetype='pdf') as pdf:
+                    print_page.wait_for_function("window.professionalPdfStatus === 'ready'", timeout=120000)
+                    assert not print_page.locator('html').evaluate(
+                        "node => node.classList.contains('poster-professional')")
+                    assert print_page.evaluate('window.printInvoked !== true')
+                    large = base64.b64decode(print_page.evaluate("""() => {
+                        const bytes = window.professionalPdfBytes;
+                        const chunks = [];
+                        for (let offset = 0; offset < bytes.length; offset += 16384) {
+                            chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 16384)));
+                        }
+                        return btoa(chunks.join(''));
+                    }"""))
+                    with fitz.open(stream=large, filetype='pdf') as pdf:
                         assert len(pdf) == 1
-                        assert abs(pdf[0].rect.width * 25.4 / 72 - 500) < .35
-                        assert abs(pdf[0].rect.height * 25.4 / 72 - 700) < .35
+                        assert abs(pdf[0].rect.width * 25.4 / 72 - 500) < .01
+                        assert abs(pdf[0].rect.height * 25.4 / 72 - 700) < .01
                     print_page.close()
                     print(f'PASS browser press PDF: {role} / {program}', flush=True)
             print(f'PASS connected management browser: {role}', flush=True)

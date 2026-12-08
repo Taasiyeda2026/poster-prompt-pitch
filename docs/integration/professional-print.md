@@ -1,9 +1,7 @@
 # Professional poster PDF
 
-In poster management, click **PDF לבית דפוס – 50×70 ס״מ**. The final file downloads directly. The standard **PDF** button opens the existing A4 print flow.
+In poster management, click **PDF לבית דפוס – 50×70 ס״מ**. The browser builds and downloads a single-page PDF with MediaBox, CropBox and TrimBox set to **500 × 700 mm**. The standard **PDF** button keeps the existing A4 `window.print` flow unchanged.
 
-The print service is a dedicated Vercel project. It checks the Supabase staff account and role, then opens the existing staff-only poster handoff in a fresh headless Chromium context. Existing poster and archive RPCs authorize the specific poster. PDF generation keeps the original rendering and corrects MediaBox, CropBox and TrimBox to 500 × 700 mm after checking for embedded fonts. The server streams the PDF, holds no persistent copy, and uses the same Supabase user session for media. The API accepts poster identifiers and never accepts arbitrary URLs or HTML.
+Chrome and Edge print dialogs ignore custom CSS `@page` sizes and fall back to Letter/A4, so the professional path does not rely on the print dialog. It lays the A4 artboard onto a 50×70 cm sheet in the page, captures it at about 300 DPI, and writes the PDF with the vendored `pdf-lib` package. No external render service is required.
 
-The acceptance suite uses the production handler over loopback and checks direct browser downloads, dimensions, embedded fonts, A4 and role visibility. The PDF preserves source colors. PDF/X-4 certification still depends on a print-shop-approved output condition and separate conformance validation.
-
-For source deployment, run `node print-service/deployment-source.mjs` and send the generated files array to the dedicated Vercel project's deployment API using Node.js 22. The package uses the same pdf-lib release as the browser fixtures. The public Supabase key comes from the application's existing configuration.
+Staff role checks and the authenticated poster handoff are unchanged. Acceptance covers the downloaded file’s page boxes, effective image DPI, and visual parity with the A4 layout.

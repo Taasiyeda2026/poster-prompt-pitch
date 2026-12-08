@@ -37,3 +37,15 @@ test('legacy SpaceTech cloud client resolves staging runtime instead of a baked-
   assert.match(source, /cloud-runtime\.json/);
   assert.match(source, /async function cloudConfig/);
 });
+
+test('professional print builds a local 500×700 mm PDF instead of window.print or Vercel', () => {
+  const source = readFileSync(new URL('../core/cloud/poster-print.js', import.meta.url), 'utf8');
+  assert.match(source, /pageWidthMm = 500/);
+  assert.match(source, /pageHeightMm = 700/);
+  assert.match(source, /PDFDocument/);
+  assert.match(source, /toJpeg/);
+  assert.match(source, /downloadBytes/);
+  assert.ok(!source.includes('window.print('));
+  assert.ok(!source.includes('posterPrintUrl'));
+  assert.ok(!source.includes('downloadProfessionalPoster'));
+});

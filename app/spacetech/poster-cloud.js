@@ -1,6 +1,37 @@
-const project = window.posterCloudConfig?.url ?? 'https://szinlhjuwyiyszdpsdop.supabase.co';
-const publicKey = window.posterCloudConfig?.publishableKey ??
-  'sb_publishable_k0IbDJlgPA9KTVuDWrCyFw_Zsa5kZIM';
+let runtimePromise;
+
+async function cloudConfig() {
+  if (window.posterCloudConfig?.url && window.posterCloudConfig?.publishableKey) {
+    return {
+      url: window.posterCloudConfig.url.replace(/\/$/, ''),
+      publishableKey: window.posterCloudConfig.publishableKey,
+    };
+  }
+  if (!runtimePromise) {
+    runtimePromise = fetch(new URL('../cloud-runtime.json', import.meta.url), { cache: 'no-store' })
+      .then(response => {
+        if (!response.ok) throw new Error('network');
+        return response.json();
+      })
+      .then(config => {
+        for (const key of ['url', 'dashboardBridge']) {
+          const endpoint = new URL(config[key]);
+          const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname);
+          if (endpoint.username || endpoint.password ||
+              !(endpoint.protocol === 'https:' || (endpoint.protocol === 'http:' && loopback))) {
+            throw new Error('denied');
+          }
+        }
+        if (typeof config.publishableKey !== 'string' || !config.publishableKey) {
+          throw new Error('denied');
+        }
+        const resolved = { ...config, url: config.url.replace(/\/$/, '') };
+        window.posterCloudConfig = resolved;
+        return { url: resolved.url, publishableKey: resolved.publishableKey };
+      });
+  }
+  return runtimePromise;
+}
 
 export function newToken() {
   return hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -11,6 +42,7 @@ function hex(bytes) {
 }
 
 async function jsonRequest(path, body, bearer, timeout = 20000) {
+  const { url: project, publishableKey: publicKey } = await cloudConfig();
   const response = await fetch(project + path, {
     method: 'POST',
     headers: {
@@ -34,6 +66,7 @@ async function jsonRequest(path, body, bearer, timeout = 20000) {
 // Staff credentials are handled exclusively by the dashboard bridge.
 export async function verifyPosterStaff(token) {
   if (typeof token !== 'string' || !token) throw new Error('login');
+  const { url: project, publishableKey: publicKey } = await cloudConfig();
   const response = await fetch(project + '/auth/v1/user', {
     headers: { apikey: publicKey, Authorization: 'Bearer ' + token },
     cache: 'no-store', signal: AbortSignal.timeout(20000),
@@ -72,7 +105,8 @@ export async function recoveryKey(id, access) {
 export function createPosterMedia(id, access, schoolId = null, shared = false, scope = 'spacetech') {
   const pending = new Map();
   const downloaded = new Map();
-  function request(image, body) {
+  async function request(image, body) {
+    const { url: project, publishableKey: publicKey } = await cloudConfig();
     const url = new URL(project + (shared ? '/functions/v1/central-poster-media' : '/functions/v1/poster-media'));
     url.search = new URLSearchParams({ ...(shared ? {program:scope,shared:'1'} : {}), ...(id ? {id} : {}), image, ...(schoolId ? {schoolId:String(schoolId)} : {}) });
     return fetch(url, {

@@ -257,13 +257,17 @@ def main():
                     group_node = course_node.locator('.mgmt-group').filter(has_text='פוסטרים').first
                     if not group_node.evaluate('node => node.classList.contains("is-open")'):
                         group_node.locator('.mgmt-group-toggle').click()
-                    open_pages = len(page.context.pages)
-                    with page.expect_download(timeout=65000) as downloaded:
+                    with page.expect_popup() as printing:
                         course_node.get_by_role('button', name='PDF לבית דפוס – 50×70 ס״מ', exact=True).first.click()
-                    assert len(page.context.pages) == open_pages
-                    expect(page.locator('dialog[open]')).to_have_count(0)
-                    assert preflight(Path(downloaded.value.path()).read_bytes())['trim_mm'] == [500, 700]
-                    print(f'PASS one-click press PDF: {role} / {program}', flush=True)
+                    print_page = printing.value
+                    print_page.wait_for_function('window.printInvoked === true', timeout=30000)
+                    assert print_page.locator('html').evaluate("node => node.classList.contains('poster-professional')")
+                    with fitz.open(stream=print_page.pdf(prefer_css_page_size=True, print_background=True, display_header_footer=False), filetype='pdf') as pdf:
+                        assert len(pdf) == 1
+                        assert abs(pdf[0].rect.width * 25.4 / 72 - 500) < .35
+                        assert abs(pdf[0].rect.height * 25.4 / 72 - 700) < .35
+                    print_page.close()
+                    print(f'PASS browser press PDF: {role} / {program}', flush=True)
             print(f'PASS connected management browser: {role}', flush=True)
             page.close()
         browser.close()

@@ -1,5 +1,4 @@
 import { canPrintProfessional } from './poster-print.js';
-import { downloadProfessionalPoster } from './direct-poster-pdf.js';
 import { mountManagementOverview } from './management-overview.js';
 import { mountInstructorCodesPanel } from './instructor-codes-panel.js';
 import { mountSharedLogoPanel } from './shared-logo-panel.js';
@@ -46,7 +45,16 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
     catch { status.textContent = L('יש לאפשר חלונות קופצים ולנסות שוב.', 'يرجى السماح بالنوافذ المنبثقة والمحاولة مجددًا.'); }
   }
 
-  const print = (button, item) => downloadProfessionalPoster(button, token, { ...item, language: getLanguage() }, L);
+  const print = (button, item) => {
+    if (button.disabled || !token || data?.professionalPrint !== true) return;
+    try {
+      const archive = item.activityId ? { ...item, mode: 'pdf-large' } : null;
+      const selection = archive ? null : { posterId: item.posterId, mode: 'pdf-large' };
+      children.add(openManagement(item.program, getLanguage(), token, window, archive, selection));
+    } catch {
+      status.textContent = L('לא ניתן לפתוח את חלון ההדפסה. יש לאפשר חלונות קופצים ולנסות שוב.', 'تعذّر فتح نافذة الطباعة. اسمحوا بالنوافذ المنبثقة وحاولوا مجددًا.');
+    }
+  };
 
   async function centralConfiguration() {
     const [registry, runtimeResponse] = await Promise.all([

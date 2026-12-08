@@ -1,4 +1,4 @@
-import {downloadProfessionalPoster, professionalPdfLabel} from '../core/cloud/direct-poster-pdf.js';
+import {professionalPdfLabel} from '../core/cloud/direct-poster-pdf.js';
 import { canPrintProfessional, printManagedPoster } from '../core/cloud/poster-print.js';
 import {groupEntryControls} from '../core/cloud/group-entry-controls.js';
 import { createToolbarKit } from '../core/cloud/toolbar-kit.js';
@@ -9,7 +9,7 @@ import { prepareArchivedPoster } from '../core/cloud/activity-archive.js?v=2';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
 import { clearGroupSession, loadGroupSession, saveGroupSession, endGroupSession, deferGroupIdle, isGroupIdle } from '../core/cloud/group-session.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=20261128-taasi-v1';
-import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, recoveryKey, endPosterSession } from './poster-cloud.js?v=20261202-v3';
+import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, recoveryKey, endPosterSession } from './poster-cloud.js?v=20261208-runtime-v1';
 
 import { dashboardLogin } from './poster-dashboard-login.js?v=20261128-taasi-v1';
 
@@ -429,9 +429,7 @@ function printPosterFromManagement(mode, poster) {
 function managementPdfButton(parent, action, item) {
   button('PDF', action, parent);
   if (canPrintProfessional(staff?.role)) {
-    button(professionalPdfLabel(printLabel), event => downloadProfessionalPoster(
-      event.currentTarget, staff?.bearer, {program: 'spacetech', language: arabic ? 'ar' : 'he', ...item}, printLabel
-    ), parent);
+    button(professionalPdfLabel(printLabel), () => openFromManagement(item.posterId, 'pdf-large').catch(showError), parent);
   }
 }
 

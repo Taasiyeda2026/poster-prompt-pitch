@@ -22,12 +22,14 @@ def main():
     runtime['posterPrintUrl'] = 'http://127.0.0.1:8057/api/poster-pdf'
 
     def new_page(browser):
-        page = browser.new_page(service_workers='block')
-        page.add_init_script('window.posterCloudConfig = ' + json.dumps(runtime))
-        page.route('**/*', lambda route: route.continue_()
-                   if urlsplit(route.request.url).hostname == '127.0.0.1' else route.abort())
-        page.route('**/app/cloud-runtime.json', lambda route: route.fulfill(json=runtime))
-        return page
+        context = browser.new_context(service_workers='block')
+        context.add_init_script('window.posterCloudConfig = ' + json.dumps(runtime))
+        context.add_init_script("window.print = () => { window.printInvoked = true; };")
+        context.on('dialog', lambda dialog: dialog.dismiss())
+        context.route('**/*', lambda route: route.continue_()
+                      if urlsplit(route.request.url).hostname == '127.0.0.1' else route.abort())
+        context.route('**/app/cloud-runtime.json', lambda route: route.fulfill(json=runtime))
+        return context.new_page()
     screenshots = os.getenv('POSTER_ACCEPTANCE_SCREENSHOTS')
     def capture(page, name):
         if screenshots:
@@ -179,7 +181,6 @@ def main():
             page.route('**/poster-dashboard-login.js', lambda route: route.fulfill(
                 content_type='text/javascript',
                 body='export async function dashboardLogin(){return ' + json.dumps(identities[role]) + ';}'))
-            page.context.add_init_script("window.print = () => { window.printInvoked = true; };")
             registry_requests = []
             page.on('request', lambda request: registry_requests.append(request.url)
                     if request.url.endswith('/programs/registry.json') else None)
@@ -267,7 +268,15 @@ def main():
                     with page.expect_popup() as printing:
                         course_node.get_by_role('button', name='PDF לבית דפוס – 50×70 ס״מ', exact=True).first.click()
                     print_page = printing.value
-                    print_page.wait_for_function("window.professionalPdfStatus === 'ready'", timeout=120000)
+                    print_page.wait_for_function(
+                        "['ready','failed','overflow'].includes(window.professionalPdfStatus)",
+                        timeout=120000,
+                    )
+                    status = print_page.evaluate('window.professionalPdfStatus')
+                    assert status == 'ready', (
+                        role, program, status,
+                        print_page.evaluate('({title: document.title, hasBytes: Boolean(window.professionalPdfBytes)})'),
+                    )
                     assert not print_page.locator('html').evaluate(
                         "node => node.classList.contains('poster-professional')")
                     assert print_page.evaluate('window.printInvoked !== true')

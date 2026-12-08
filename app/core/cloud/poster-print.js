@@ -76,7 +76,18 @@ html.poster-professional #approved-bg-image {
 
 export function printManagedPoster(mode, metadata) {
   if (mode === 'pdf') return window.producePdf();
-  if (mode === 'pdf-large') return window.producePdf(() => printProfessionalPoster(metadata));
+  if (mode === 'pdf-large') {
+    window.professionalPdfStatus = 'preparing';
+    delete window.professionalPdfBytes;
+    delete window.professionalPdfFileName;
+    return window.producePdf(() => printProfessionalPoster(metadata)).then(result => {
+      if (window.professionalPdfStatus === 'preparing') window.professionalPdfStatus = 'failed';
+      return result;
+    }, error => {
+      if (window.professionalPdfStatus === 'preparing') window.professionalPdfStatus = 'failed';
+      throw error;
+    });
+  }
 }
 
 function printAnswerOverflows(answer) {
@@ -134,7 +145,7 @@ async function buildProfessionalPdf(wrap, title) {
   const width = wrap.offsetWidth;
   const height = wrap.offsetHeight;
   if (!(width > 0 && height > 0)) throw new Error('empty_poster');
-  const dataUrl = await toJpeg(wrap, {
+  const capture = toJpeg(wrap, {
     quality: 0.93,
     pixelRatio: capturePixelRatio,
     canvasWidth: width,
@@ -144,7 +155,17 @@ async function buildProfessionalPdf(wrap, title) {
     skipAutoScale: true,
     // Keep only the printed poster sheet in the capture.
     filter: node => !(node instanceof Element && node.classList?.contains('poster-cloud-toolbar')),
+    // Avoid hanging forever if a font/image embed never settles.
+    imagePlaceholder:
+      'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
   });
+  const dataUrl = await Promise.race([
+    capture,
+    new Promise((_, reject) => {
+      const timer = setTimeout(() => reject(new Error('capture_timeout')), 45000);
+      capture.then(() => clearTimeout(timer), () => clearTimeout(timer));
+    }),
+  ]);
   const jpeg = Uint8Array.from(atob(dataUrl.split(',')[1]), char => char.charCodeAt(0));
   const documentPdf = await PDFDocument.create();
   const page = documentPdf.addPage([

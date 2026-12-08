@@ -3,6 +3,7 @@ import base64
 import io
 import json
 import os
+import re
 from urllib.parse import urlsplit
 from pathlib import Path
 
@@ -244,9 +245,14 @@ def main():
             print_page.close()
 
             press = applied_course.get_by_role('button', name='PDF לבית דפוס – 50×70 ס״מ', exact=True)
+            class_print = applied_course.get_by_role('button', name=re.compile(r'הפקת PDF כיתתי'))
             if role == 'instructor':
                 expect(press).to_have_count(0)
+                expect(class_print).to_have_count(0)
             else:
+                expect(class_print.first).to_be_visible()
+                expect(applied_course.locator('.mgmt-class-print-hint').first).to_contain_text('50×70')
+
                 programs = ['applied-ai'] if role != 'admin' else [
                     'spacetech', 'premium', 'rokhim-olam', 'biomimicry-elementary',
                     'biomimicry-middle', 'artificial-intelligence', 'applied-ai',

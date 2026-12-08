@@ -44,7 +44,9 @@ test('professional print builds a local 500×700 mm PDF instead of window.print 
   assert.match(source, /pageHeightMm = 700/);
   assert.match(source, /PDFDocument/);
   assert.match(source, /toJpeg/);
-  assert.match(source, /downloadBytes/);
+  assert.match(source, /downloadProfessionalPdf/);
+  assert.match(source, /captureProfessionalPosterBytes/);
+  assert.match(source, /mergeProfessionalPdfPages/);
   assert.ok(!source.includes('window.print('));
   assert.ok(!source.includes('posterPrintUrl'));
   assert.ok(!source.includes('downloadProfessionalPoster'));

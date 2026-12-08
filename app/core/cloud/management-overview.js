@@ -1,5 +1,11 @@
 import { appBasePath } from '../base-path.js';
 import { professionalPdfLabel } from './direct-poster-pdf.js';
+import {
+  classProfessionalPdfHint,
+  classProfessionalPdfLabel,
+  confirmClassProfessionalPrint,
+  submittedClassPosters,
+} from './class-professional-pdf.js';
 import { matchesPosterStatus, posterActions, posterStatus } from './poster-management-state.js';
 
 const text = value => String(value ?? '');
@@ -60,6 +66,7 @@ export function mountManagementOverview(root, {
   onRefresh,
   allowProfessionalPrint,
   onPrint,
+  onClassPrint,
   onPosterAction,
   onGroupAction,
   onMessage,
@@ -295,6 +302,46 @@ export function mountManagementOverview(root, {
       const openCourseBtn = el('button', label('פתיחה בעורך הניהול', 'إدارة البرنامج'), tools, 'mgmt-btn mgmt-btn-subtle');
       openCourseBtn.type = 'button';
       openCourseBtn.addEventListener('click', () => onOpen(scope.program));
+
+      const submitted = submittedClassPosters(activity.posters);
+      if (allowProfessionalPrint?.() && onClassPrint) {
+        const classPrint = el('div', '', container, 'mgmt-class-print');
+        const classBtn = el('button', classProfessionalPdfLabel(submitted.length, label), classPrint, 'mgmt-btn mgmt-btn-outline');
+        classBtn.type = 'button';
+        classBtn.disabled = submitted.length === 0;
+        classBtn.setAttribute('aria-disabled', String(submitted.length === 0));
+        classBtn.addEventListener('click', async () => {
+          if (classBtn.disabled || classBtn.dataset.busy === 'true' || !submitted.length) return;
+          const school = activity.school || activity.schoolName || '';
+          const classGroup = activity.classGroup || activity.className || activity.grade || '';
+          const programName = getName?.(scope.program, registry) || scope.program;
+          const confirmed = await confirmClassProfessionalPrint({
+            school,
+            classGroup,
+            programName,
+            count: submitted.length,
+            label,
+            root: document.body,
+          });
+          if (!confirmed) return;
+          classBtn.dataset.busy = 'true';
+          classBtn.disabled = true;
+          try {
+            await onClassPrint(classBtn, {
+              program: scope.program,
+              programName,
+              activityId: activity.id,
+              school,
+              classGroup,
+              posterIds: submitted.map(poster => poster.id),
+            });
+          } finally {
+            classBtn.dataset.busy = 'false';
+            classBtn.disabled = submitted.length === 0;
+          }
+        });
+        el('p', classProfessionalPdfHint(label), classPrint, 'mgmt-class-print-hint');
+      }
 
       if (!visiblePosters.length) {
         el('p', label('אין פוסטרים בקבוצה זו עדיין.', 'لا توجد ملصقات في هذه المجموعة بعد.'), container, 'mgmt-empty-group');

@@ -107,7 +107,7 @@ function fitPrintAnswers(changedStyles) {
   return true;
 }
 
-function safeFileName(text) {
+export function safeProfessionalFileName(text) {
   return String(text || '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim().slice(0, 70);
 }
 
@@ -117,7 +117,7 @@ function waitForPaint() {
   });
 }
 
-function downloadBytes(bytes, fileName) {
+export function downloadProfessionalPdf(bytes, fileName) {
   const blob = new Blob([bytes], { type: 'application/pdf' });
   const href = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -166,25 +166,46 @@ async function buildProfessionalPdf(wrap, title) {
   return documentPdf.save({ useObjectStreams: false });
 }
 
-async function printProfessionalPoster({ program, school, label }) {
+export async function mergeProfessionalPdfPages(pages, title) {
+  const documentPdf = await PDFDocument.create();
+  for (const bytes of pages) {
+    const source = await PDFDocument.load(bytes, { updateMetadata: false });
+    const copied = await documentPdf.copyPages(source, source.getPageIndices());
+    for (const page of copied) documentPdf.addPage(page);
+  }
+  if (title) documentPdf.setTitle(title);
+  return documentPdf.save({ useObjectStreams: false });
+}
+
+export async function captureProfessionalPosterBytes({
+  program,
+  school,
+  label,
+  download = false,
+  fileName,
+}) {
   const page = document.documentElement;
-  if (page.classList.contains('poster-professional')) return;
+  if (page.classList.contains('poster-professional')) {
+    throw new Error('busy');
+  }
   const titleBackup = document.title;
   const changedStyles = [];
   const styles = document.createElement('style');
   styles.textContent = professionalStyles;
   const schoolName = school || document.getElementById('poster-school')?.value;
   const groupName = document.getElementById('poster-project')?.value;
-  const title = [
+  const title = fileName?.replace(/\.pdf$/i, '') || [
     program, schoolName || label('בית ספר ללא שם', 'مدرسة بلا اسم'),
     groupName || label('קבוצה ללא שם', 'مجموعة بلا اسم'), '50x70 cm',
-  ].map(safeFileName).join(' – ');
+  ].map(safeProfessionalFileName).join(' – ');
   document.title = title;
   document.head.append(styles);
   page.classList.add('poster-professional');
   window.professionalPdfStatus = 'preparing';
-  delete window.professionalPdfBytes;
-  delete window.professionalPdfFileName;
+  if (download) {
+    delete window.professionalPdfBytes;
+    delete window.professionalPdfFileName;
+  }
 
   function reset() {
     styles.remove();
@@ -200,26 +221,40 @@ async function printProfessionalPoster({ program, school, label }) {
     if (!fitPrintAnswers(changedStyles)) {
       reset();
       window.professionalPdfStatus = 'overflow';
-      alert(label('חלק מהתשובות אינן נכנסות בהדפסה. קצרו אותן ונסו שוב.',
-        'بعض الإجابات لا تتسع للطباعة. اختصروها ثم حاولوا مجددًا.'));
-      return;
+      throw new Error('overflow');
     }
     await document.fonts?.ready;
     await waitForPaint();
     const wrap = document.getElementById('wrap');
     if (!wrap) throw new Error('missing_wrap');
     const bytes = await buildProfessionalPdf(wrap, title);
-    const fileName = `${title}.pdf`;
-    window.professionalPdfBytes = bytes;
-    window.professionalPdfFileName = fileName;
-    window.professionalPdfStatus = 'ready';
-    downloadBytes(bytes, fileName);
-  } catch (error) {
-    window.professionalPdfStatus = 'failed';
+    if (download) {
+      const name = `${title}.pdf`;
+      window.professionalPdfBytes = bytes;
+      window.professionalPdfFileName = name;
+      window.professionalPdfStatus = 'ready';
+      downloadProfessionalPdf(bytes, name);
+    }
     reset();
+    return bytes;
+  } catch (error) {
+    if (window.professionalPdfStatus !== 'overflow') window.professionalPdfStatus = 'failed';
+    reset();
+    throw error;
+  }
+}
+
+async function printProfessionalPoster({ program, school, label }) {
+  try {
+    await captureProfessionalPosterBytes({ program, school, label, download: true });
+  } catch (error) {
+    if (error?.message === 'overflow') {
+      alert(label('חלק מהתשובות אינן נכנסות בהדפסה. קצרו אותן ונסו שוב.',
+        'بعض الإجابات لا تتسع للطباعة. اختصروها ثم حاولوا مجددًا.'));
+      return;
+    }
     alert(label('לא ניתן להפיק את קובץ ה-PDF לבית הדפוס. נסו שוב.',
       'تعذّر إنشاء ملف PDF للمطبعة. حاولوا مجددًا.'));
     throw error;
   }
-  reset();
 }

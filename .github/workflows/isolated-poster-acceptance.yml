@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-default-type=module --test app/tests/professional-pdf-errors.test.mjs
+      - run: node --experimental-default-type=module --test app/tests/professional-pdf-errors.test.mjs app/tests/class-professional-pdf.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -68,6 +68,7 @@ jobs:
           curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8056/app/ -o /dev/null
           python supabase/tests/staging_acceptance.py --keys /tmp/poster-phase3-stack/test.json --database-container poster3-db | tee acceptance-results/supabase.txt
           POSTER_PRINT_OUTPUT=acceptance-results/print-pdfs python app/tests/professional_print_browser.py | tee acceptance-results/print.txt
+          POSTER_PRINT_BASE=http://127.0.0.1:8056/app python app/tests/class_professional_print_browser.py | tee acceptance-results/class-print.txt
           POSTER_ACCEPTANCE_SCREENSHOTS=acceptance-results/screenshots python app/tests/staging_browser.py | tee acceptance-results/browser.txt
       - name: Check database and gateway error counts
         if: always()

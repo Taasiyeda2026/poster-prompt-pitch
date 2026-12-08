@@ -1,4 +1,4 @@
-import {downloadProfessionalPoster, professionalPdfLabel} from '../core/cloud/direct-poster-pdf.js';
+import {professionalPdfLabel} from '../core/cloud/direct-poster-pdf.js';
 import { canPrintProfessional, printManagedPoster } from '../core/cloud/poster-print.js';
 import {groupEntryControls} from '../core/cloud/group-entry-controls.js';
 import { createToolbarKit } from '../core/cloud/toolbar-kit.js';
@@ -429,9 +429,7 @@ function printPosterFromManagement(mode, poster) {
 function managementPdfButton(parent, action, item) {
   button('PDF', action, parent);
   if (canPrintProfessional(staff?.role)) {
-    button(professionalPdfLabel(printLabel), event => downloadProfessionalPoster(
-      event.currentTarget, staff?.bearer, {program: 'spacetech', language: arabic ? 'ar' : 'he', ...item}, printLabel
-    ), parent);
+    button(professionalPdfLabel(printLabel), () => openFromManagement(item.posterId, 'pdf-large').catch(showError), parent);
   }
 }
 

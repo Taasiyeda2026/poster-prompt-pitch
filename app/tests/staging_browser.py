@@ -296,7 +296,7 @@ def main():
                     status = print_page.evaluate('window.professionalPdfStatus')
                     assert status == 'ready', (
                         role, program, status,
-                        print_page.evaluate('({title: document.title, hasBytes: Boolean(window.professionalPdfBytes)})'),
+                        print_page.evaluate('({title: document.title, hasBytes: Boolean(window.professionalPdfBytes), error: window.professionalPdfError || null, bg: document.getElementById("approved-bg-image")?.naturalWidth || 0})'),
                     )
                     assert not print_page.locator('html').evaluate(
                         "node => node.classList.contains('poster-professional')")

@@ -80,11 +80,18 @@ export function printManagedPoster(mode, metadata) {
     window.professionalPdfStatus = 'preparing';
     delete window.professionalPdfBytes;
     delete window.professionalPdfFileName;
+    delete window.professionalPdfError;
     return window.producePdf(() => printProfessionalPoster(metadata)).then(result => {
-      if (window.professionalPdfStatus === 'preparing') window.professionalPdfStatus = 'failed';
+      if (window.professionalPdfStatus === 'preparing') {
+        window.professionalPdfStatus = 'failed';
+        window.professionalPdfError = 'print_prep_failed';
+      }
       return result;
     }, error => {
-      if (window.professionalPdfStatus === 'preparing') window.professionalPdfStatus = 'failed';
+      if (window.professionalPdfStatus === 'preparing') {
+        window.professionalPdfStatus = 'failed';
+        window.professionalPdfError = error?.message || 'print_failed';
+      }
       throw error;
     });
   }
@@ -259,7 +266,10 @@ export async function captureProfessionalPosterBytes({
     reset();
     return bytes;
   } catch (error) {
-    if (window.professionalPdfStatus !== 'overflow') window.professionalPdfStatus = 'failed';
+    if (window.professionalPdfStatus !== 'overflow') {
+      window.professionalPdfStatus = 'failed';
+      window.professionalPdfError = error?.message || 'capture_failed';
+    }
     reset();
     throw error;
   }

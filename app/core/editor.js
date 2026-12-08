@@ -250,7 +250,25 @@ function posterAnswersOverflow() {
 
 async function producePdf(print) {
   if (restoringDraft) return;
-  if (!(await backgroundReady)) {
+  // editor.open may still be assigning the background decode promise; wait for it.
+  let backgroundOk = await backgroundReady;
+  if (!backgroundOk) {
+    const image = G('approved-bg-image');
+    if (image?.getAttribute('src')) {
+      try {
+        await image.decode();
+        backgroundReady = Promise.resolve(true);
+        backgroundOk = true;
+      } catch {
+        backgroundOk = false;
+      }
+    } else {
+      for (let attempt = 0; attempt < 40 && !(backgroundOk = await backgroundReady); attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+    }
+  }
+  if (!backgroundOk) {
     alert(BG_ARABIC() ? 'تعذّر تحميل الخلفية للطباعة.' : 'הרקע לא נטען. נסו שוב לפני ההדפסה.');
     return;
   }

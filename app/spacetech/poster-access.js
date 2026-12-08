@@ -445,6 +445,10 @@ async function openFromManagement(id, mode, previous = null) {
   const poster = await posterRequest('load', { id }, staff);
   const back=async()=>{setPosterLanguage(managementArabic);await manage(previous);};
   await openPoster(poster, staff, back, mode !== 'edit');
+  try {
+    const background = document.getElementById('approved-bg-image');
+    if (background?.getAttribute('src')) await background.decode();
+  } catch {}
   await printPosterFromManagement(mode, poster);
 }
 

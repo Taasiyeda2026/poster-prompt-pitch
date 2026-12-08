@@ -1,4 +1,9 @@
 import {professionalPdfLabel} from './direct-poster-pdf.js';
+import {
+  classProfessionalPdfErrorMessage,
+  runClassProfessionalPrint,
+  showClassProfessionalProgress,
+} from './class-professional-pdf.js';
 import { canPrintProfessional, printManagedPoster } from './poster-print.js';
 import {groupEntryControls} from './group-entry-controls.js';
 import { createToolbarKit } from './toolbar-kit.js';
@@ -467,7 +472,43 @@ async function openFromManagement(id, mode, previous = null) {
   const poster = await posterRequest('load', { id }, staff);
   const back=async()=>{setPosterLanguage(managementArabic);await manage(previous);};
   await openPoster(poster, staff, back, mode !== 'edit');
+  try {
+    const background = document.getElementById('approved-bg-image');
+    if (background?.getAttribute('src')) await background.decode();
+  } catch {}
   await printPosterFromManagement(mode, poster);
+}
+
+async function openClassPrintFromManagement(job) {
+  if (!canPrintProfessional(await verifyPosterStaff(staff?.bearer))) throw new Error('denied');
+  const managementArabic = arabic;
+  const progress = showClassProfessionalProgress(printLabel, document.body);
+  toolbar.replaceChildren();
+  element('strong', printLabel('הפקת PDF כיתתי', 'إنتاج PDF للصف'), toolbar);
+  try {
+    await runClassProfessionalPrint({
+      posterIds: job.posterIds,
+      activityId: job.activityId,
+      program: job.programName || brandName || job.program,
+      school: job.school,
+      classGroup: job.classGroup,
+      label: printLabel,
+      loadPoster: id => posterRequest('load', { id }, staff),
+      openPoster: poster => openPoster(poster, staff, async () => {}, true, true),
+      producePdf: callback => window.producePdf(callback),
+      onProgress: (current, total) => progress.update(current, total),
+    });
+  } catch (error) {
+    progress.clear();
+    alert(classProfessionalPdfErrorMessage(error, printLabel));
+    setPosterLanguage(managementArabic);
+    await manage();
+    return;
+  }
+  progress.clear();
+  setPosterLanguage(managementArabic);
+  try { if (window.opener && !window.opener.closed) { window.opener.focus(); window.close(); return; } } catch {}
+  await manage();
 }
 
 async function manage(previous = null) {
@@ -901,13 +942,14 @@ async function openArchivedPosterFromUrl(token) {
 async function enterRequestedView() {
   const view = new URLSearchParams(location.search).get('view');
   if (view === 'management') {
-    const token = await receiveManagement();
-    if (!token) { instructorEntry(); return; }
+    const handoff = await receiveManagement();
+    if (!handoff?.token) { instructorEntry(); return; }
     try {
-      const role = await verifyPosterStaff(token);
-      staff = { bearer: token, role };
+      const role = await verifyPosterStaff(handoff.token);
+      staff = { bearer: handoff.token, role };
       lastActivity = Date.now();
-      if (await openArchivedPosterFromUrl(token)) return;
+      if (await openArchivedPosterFromUrl(handoff.token)) return;
+      if (handoff.classPrint) { await openClassPrintFromManagement(handoff.classPrint); return; }
       const selection = readManagementSelection();
       if (selection) { await openFromManagement(selection.posterId, selection.mode); return; }
       await manage();

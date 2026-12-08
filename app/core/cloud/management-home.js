@@ -56,6 +56,31 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
     }
   };
 
+  const printClass = (button, item) => {
+    if (button.disabled || !token || data?.professionalPrint !== true) return;
+    if (!item?.activityId || !item?.posterIds?.length) return;
+    try {
+      children.add(openManagement(
+        item.program,
+        getLanguage(),
+        token,
+        window,
+        null,
+        null,
+        {
+          activityId: item.activityId,
+          posterIds: item.posterIds,
+          program: item.program,
+          programName: item.programName,
+          school: item.school,
+          classGroup: item.classGroup,
+        },
+      ));
+    } catch {
+      status.textContent = L('לא ניתן לפתוח את חלון ההפקה הכיתתית. יש לאפשר חלונות קופצים ולנסות שוב.', 'تعذّر فتح نافذة إنتاج الصف. اسمحوا بالنوافذ المنبثقة وحاولوا مجددًا.');
+    }
+  };
+
   async function centralConfiguration() {
     const [registry, runtimeResponse] = await Promise.all([
       loadRegistry(), fetch('cloud-runtime.json', { cache: 'no-store' }),
@@ -129,6 +154,7 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
     onRefresh: () => refreshManagement(true),
     allowProfessionalPrint: () => data?.professionalPrint === true,
     onPrint: print,
+    onClassPrint: printClass,
     onPosterAction: (program, action, params) => runProgramAction(program, action, params),
     onGroupAction: handleGroupAction,
     onMessage: message => { status.textContent = message; },

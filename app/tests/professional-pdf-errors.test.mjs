@@ -44,8 +44,23 @@ test('professional print builds a local 500×700 mm PDF instead of window.print 
   assert.match(source, /pageHeightMm = 700/);
   assert.match(source, /PDFDocument/);
   assert.match(source, /toJpeg/);
-  assert.match(source, /downloadBytes/);
+  assert.match(source, /downloadProfessionalPdf/);
+  assert.match(source, /captureProfessionalPosterBytes/);
+  assert.match(source, /mergeProfessionalPdfPages/);
   assert.ok(!source.includes('window.print('));
   assert.ok(!source.includes('posterPrintUrl'));
   assert.ok(!source.includes('downloadProfessionalPoster'));
+});
+
+test('professional capture skips empty images and stringifies non-Error throws', async () => {
+  const source = readFileSync(new URL('../core/cloud/poster-print.js', import.meta.url), 'utf8');
+  assert.match(source, /keepProfessionalCaptureNode/);
+  assert.match(source, /!node\.getAttribute\('src'\)/);
+  assert.match(source, /professionalPdfErrorText/);
+  assert.match(source, /capture_failed:\$\{error\.type/);
+  const {professionalPdfErrorText} = await import('../core/cloud/poster-print.js');
+  assert.equal(professionalPdfErrorText('boom'), 'boom');
+  assert.equal(professionalPdfErrorText(new Error('overflow')), 'overflow');
+  assert.equal(professionalPdfErrorText({}), 'capture_failed');
+  assert.equal(professionalPdfErrorText(null), 'capture_failed');
 });

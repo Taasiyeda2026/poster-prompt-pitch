@@ -50,6 +50,7 @@ export function createProjectAutosave(api, initial, onChange, { delay = 700 } = 
     },
     flush,
     get dirty() { return Boolean(pending || inFlight); },
+    get revision() { return revision; },
     async resolve(latest, { keepEdits = false } = {}) {
       revision = latest.revision;
       error = null;

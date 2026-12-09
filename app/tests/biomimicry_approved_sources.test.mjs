@@ -45,6 +45,10 @@ test('the input map covers all source fields and prefers the localized habitat e
   const research = { organism: { name: { he: 'צפרדע', ar: 'ضفدع' }, habitat: 'pond', habitatName: { he: 'ביצה', ar: 'بركة' } }, helps: 'תנועה' };
   assert.deepEqual(Object.keys(promptInputs(research, {}, 'he')), content.fields.map(field => field.id));
   assert.equal(speechInputs({}, research, {}, 'ar').habitat, 'بركة');
+  const existing = speechInputs({ title: 'Product title', state: { values: { 'poster-project': 'Product title' } } },
+    research, {}, 'he');
+  assert.equal(existing.name, 'Product title');
+  assert.equal(existing.team, undefined);
 });
 
 test('speaker assignment preserves PDF order and gives 1–8 participants content', () => {

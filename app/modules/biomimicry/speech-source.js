@@ -7,7 +7,7 @@ export function speechInputs(poster, research, product, language) {
   const values = poster.state?.values ?? {};
   const source = formatResearch(research, language);
   return {
-    team: values['group-name'] || poster.title,
+    team: values['group-name'] || poster.state?.groupName,
     name: values['poster-project'] || product.name,
     topic: values['short-desc'] || productIdea(product, research) || product.function,
     problem: values.problem || product.problem,

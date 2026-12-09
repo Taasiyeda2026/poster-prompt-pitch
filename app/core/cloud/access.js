@@ -34,6 +34,7 @@ let lastActivity = Date.now();
 let idleClosing = false;
 let leaving = false;
 let groupHeader = null;
+let detachProjectSources;
 const profile = window.posterProfile;
 const sharedModules = profile.studentWorkspace?.modules ?? ['research','poster','prompt','pitch','presentation'].filter(id=>profile.modules?.[id]);
 const brandName = profile.brand.title.split('|')[0].trim();
@@ -667,6 +668,7 @@ function renderManagement(data, previous = null) {
 async function openPoster(poster, access, back, readOnly = false, useCloud = false) {
   window.posterSubmit=null;
   window.posterOpenPrompt=null;
+  detachProjectSources?.();
   activePoster = { id: poster.id, access };
   lastActivity = Date.now();
   rememberGroupSession(poster, access);
@@ -799,7 +801,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       }
       try {
         if (conflicted) throw new Error('conflict');
-        const state = await encodePosterState({ ...snapshot, modules: modulesBag }, media);
+        const state = await encodePosterState({
+          ...snapshot, modules: profile.projectWorkspace?.enabled ? undefined : modulesBag,
+        }, media);
         if (leaving) return;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
         if (access.bearer) notifyManagementChanged();
@@ -891,6 +895,10 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     } finally {submitting=false;panel.inert=art.inert=false;document.getElementById('toolbar').inert=false;languageControl.disabled=false;submit.disabled=false;}
   };
   await editor.open({ id: poster.id, draft, save, defaults:access.bearer?null:defaults, readOnly: readOnly || poster.archived });
+  if (profile.projectWorkspace?.enabled) {
+    const { mountPosterSources } = await import('../../modules/biomimicry/editor-handoff.js');
+    detachProjectSources = mountPosterSources(poster.state, profile, { readOnly: readOnly || poster.archived });
+  }
   if (access.session && !access.bearer) {
     groupHeader?.remove();
     groupHeader=mountGroupHeader({before:document.getElementById('toolbar'),active:'poster',language:arabic?'ar':'he',program:profile.program,brandName,brandNameArabic,modules:sharedModules,projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang),flush:async()=>{const ok=await editor.flush();await saveQueue;return ok&&!editor.hasUnsavedChanges()&&!conflicted;},switchLanguage:next=>{if((next==='ar')!==arabic)switchEditorLanguage();groupHeader.update('poster',next);}});
@@ -926,6 +934,7 @@ async function openArchivedPosterFromUrl(token) {
   activePoster = null;
   window.posterSubmit = null;
   window.posterOpenPrompt = null;
+  detachProjectSources?.();
   window.refreshSchoolLogo = async () => editor.schoolLogo(result.schoolLogo);
   toolbar.replaceChildren();
   element('strong', arabic ? 'نسخة الأرشيف · للعرض فقط' : 'עותק בארכיון · תצוגה בלבד', toolbar);

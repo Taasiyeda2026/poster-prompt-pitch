@@ -72,6 +72,10 @@ async function start() {
 
   const content = await loadModuleContent(profile, moduleId);
   const isProjectModule = program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled;
+  if (isProjectModule && ['prompt','pitch'].includes(moduleId) && !content) {
+    status.textContent = language === 'ar' ? 'محتوى هذه الوحدة غير متاح.' : 'תוכן המודול אינו זמין.';
+    return;
+  }
   const impl = await MODULE_LOADERS[moduleId]();
   assertContract(impl, moduleId);
   await impl.validate(content);
@@ -96,6 +100,10 @@ async function start() {
         moduleId,
         readOnly: binding.readOnly,
       });
+      if (isProjectModule && ['prompt', 'pitch'].includes(moduleId)) {
+        const { bindExistingProjectModule } = await import('../modules/biomimicry/existing-module-cloud.js');
+        cloud = bindExistingProjectModule(binding, moduleId, language);
+      }
       groupTitle = cloud.groupTitle;
       studentGroup = !binding.fromStaff && Boolean(binding.access.session);
     }

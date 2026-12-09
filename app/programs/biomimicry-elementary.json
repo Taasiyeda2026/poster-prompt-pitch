@@ -762,7 +762,7 @@
   "projectWorkspace": {
     "enabled": false,
     "researchUrl": "https://taasiyeda.work/Biomimicry/research.html",
-    "modules": ["research", "product", "prompt", "poster"]
+    "modules": ["research", "product", "prompt", "poster", "pitch"]
   },
   "studentWorkspace": {
     "modules": [

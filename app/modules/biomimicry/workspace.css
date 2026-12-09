@@ -19,3 +19,10 @@
 .bio-photo img { display: block; max-width: min(100%, 30rem); max-height: 22rem; margin-block: .65rem; border-radius: .6rem; }
 .bio-prompt-cards, .bio-image-history { display: grid; gap: .7rem; }
 .bio-prompt-status { min-height: 1.4em; }
+.bio-source { white-space: pre-line; overflow-wrap: anywhere; }
+.bio-current { overflow-wrap: anywhere; }
+.bio-picture-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; }
+.bio-picture-grid figure { margin: 0; min-width: 0; }
+.bio-picture-grid img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+.bio-rehearsal { border: 1px solid currentColor; border-radius: .6rem; padding: .7rem; margin-block: .6rem; }
+.bio-rehearsal .shell-btn { margin-inline-end: .5rem; }

@@ -71,3 +71,27 @@ export function createBiomimicryModuleApi(binding, moduleId) {
     },
   };
 }
+
+export async function importBiomimicryPoster(binding, values, media) {
+  if (binding.access.program !== BIOMIMICRY_PROGRAM || binding.readOnly) throw new Error('denied');
+  const response = await fetch(binding.runtime.url + '/rest/v1/rpc/biomimicry_poster_import', {
+    method: 'POST',
+    headers: {
+      apikey: binding.runtime.publishableKey,
+      'Content-Type': 'application/json',
+      ...(binding.access.bearer ? { Authorization: 'Bearer ' + binding.access.bearer } : {}),
+    },
+    body: JSON.stringify({ p: {
+      program: BIOMIMICRY_PROGRAM, session: binding.access.session ?? null,
+      id: binding.poster.id, values, media,
+    } }),
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error('network');
+  const result = await response.json();
+  if (result.error) throw new Error(result.error);
+  return result;
+}

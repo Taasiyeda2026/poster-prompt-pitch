@@ -182,9 +182,13 @@ def main():
                 posters: [
                   {id: emptyDraftId, title: 'טיוטה בלבד', submittedAt: null, archived: false, deleted: false, updatedAt: '2026-12-01'},
                 ],
+              }, {
+                id: 'activity-class-zero',
+                school: 'בית ספר אלפא',
+                classGroup: 'ח׳ 5',
+                posters: [],
               }],
             }], {}, (program) => program === 'applied-ai' ? 'יישומי AI' : program, {role: 'admin'});
-            const defaultClasses = [...root.querySelectorAll('.mgmt-group')].length;
             root.querySelectorAll('.mgmt-course-toggle').forEach(button => button.click());
             const activeClasses = [...root.querySelectorAll('.mgmt-group')].map(node => node.dataset.activityId);
             root.querySelector('[data-overview-filter="showAllClasses"]').click();
@@ -203,9 +207,10 @@ def main():
               classPayload,
             };
         }""")
-        assert result['activeClasses'] == ['activity-class-1'], result
+        assert result['activeClasses'] == ['activity-class-1', 'activity-class-empty'], result
         assert result['buttons'] == [
             {'text': 'הפקת PDF כיתתי (1 פוסטרים)', 'disabled': False},
+            {'text': 'הפקת PDF כיתתי (0 פוסטרים)', 'disabled': True},
             {'text': 'הפקת PDF כיתתי (0 פוסטרים)', 'disabled': True},
         ], result['buttons']
         assert all('50×70' in hint for hint in result['hints'])

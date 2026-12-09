@@ -105,6 +105,10 @@ export async function validate(content) {
 }
 
 export async function mount(root, ctx) {
+  if (ctx.program === 'biomimicry-elementary' && ctx.content?.approvedBiomimicryPrompt) {
+    const { mountApprovedPrompt } = await import('../biomimicry/approved-prompt.js');
+    return mountApprovedPrompt(root, ctx);
+  }
   const { program, language, content } = ctx;
   draftStore = createModuleStore(program, 'prompt', ctx.cloud);
   readOnly = Boolean(ctx.cloud?.readOnly);

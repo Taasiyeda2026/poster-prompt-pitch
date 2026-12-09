@@ -36,7 +36,14 @@ def open_research(page, code):
     expect(page.locator('.org-name')).to_be_visible()
     page.get_by_role('link', name='שאלות חקר').click()
     page.locator('input[name="code"]').fill(code)
-    page.locator('button[type="submit"]').click()
+    def is_resume(response):
+        return (response.url.endswith('/rest/v1/rpc/central_poster')
+                and response.request.method == 'POST'
+                and response.request.post_data_json.get('p_action') == 'resume')
+
+    with page.expect_response(is_resume) as resume:
+        page.locator('button[type="submit"]').click()
+    assert resume.value.json().get('id') == os.environ['BIOMIMICRY_PILOT_ID'], 'Unexpected pilot group'
     expect(page.locator('[data-questions]')).to_be_visible()
     expect(page.locator('.research-step')).to_have_count(8)
 
@@ -84,6 +91,7 @@ def active(page, code):
 if __name__ == '__main__':
     code = os.environ['BIOMIMICRY_PILOT_CODE']
     assert re.fullmatch(r'[1-9][0-9]{5}', code), 'Dedicated pilot code is missing'
+    assert re.fullmatch(r'[a-f0-9-]{36}', os.environ['BIOMIMICRY_PILOT_ID']), 'Dedicated pilot ID is missing'
     phase = os.environ['BIOMIMICRY_PHASE']
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.environ['CHROMIUM_PATH'])

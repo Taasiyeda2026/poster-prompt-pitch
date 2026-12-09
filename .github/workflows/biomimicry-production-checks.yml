@@ -8,6 +8,10 @@ on:
         type: choice
         options: [disabled, pilot, active]
         default: disabled
+      pilot_id:
+        description: Identifier of the dedicated synthetic group
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -18,7 +22,7 @@ concurrency:
 jobs:
   production:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,10 +35,43 @@ jobs:
       - name: Install pilot browser dependencies
         if: inputs.phase == 'pilot' || inputs.phase == 'active'
         run: python -m pip install Pillow==11.3.0 playwright==1.56.0
+      - name: Generate a one-run pilot encryption key
+        if: inputs.phase == 'pilot' || inputs.phase == 'active'
+        run: |
+          umask 077
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$RUNNER_TEMP/pilot-key.pem" 2>/dev/null
+          openssl pkey -in "$RUNNER_TEMP/pilot-key.pem" -pubout -out "$RUNNER_TEMP/pilot-public.pem"
+          printf '::notice title=Pilot public key::%s\n' "$(base64 -w0 "$RUNNER_TEMP/pilot-public.pem")"
+      - uses: actions/upload-artifact@v4
+        if: inputs.phase == 'pilot' || inputs.phase == 'active'
+        with:
+          name: biomimicry-pilot-public-key
+          path: ${{ runner.temp }}/pilot-public.pem
+          retention-days: 1
+      - name: Read the sealed synthetic group code
+        if: inputs.phase == 'pilot' || inputs.phase == 'active'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          marker="Biomimicry pilot ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT} "
+          for attempt in {1..44}; do
+            packet=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/69/comments?per_page=100" |
+              jq -r --arg marker "$marker" --arg owner "$GITHUB_ACTOR_ID" '.[] | select((.user.id | tostring) == $owner and (.body | startswith($marker))) | .body | ltrimstr($marker)' | tail -n 1)
+            if [[ "$packet" =~ ^[A-Za-z0-9+/]{342}==$ ]]; then break; fi
+            sleep 10
+          done
+          [[ "$packet" =~ ^[A-Za-z0-9+/]{342}==$ ]]
+          code=$(printf '%s' "$packet" | base64 -d |
+            openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/pilot-key.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256)
+          [[ "$code" =~ ^[1-9][0-9]{5}$ ]]
+          printf '::add-mask::%s\n' "$code"
+          printf 'BIOMIMICRY_PILOT_CODE=%s\n' "$code" >> "$GITHUB_ENV"
+          rm "$RUNNER_TEMP/pilot-key.pem"
       - name: Verify the synthetic group through the published sites
         if: inputs.phase == 'pilot' || inputs.phase == 'active'
         env:
           BIOMIMICRY_PHASE: ${{ inputs.phase }}
-          BIOMIMICRY_PILOT_CODE: ${{ secrets.BIOMIMICRY_PILOT_CODE }}
+          BIOMIMICRY_PILOT_ID: ${{ inputs.pilot_id }}
           CHROMIUM_PATH: /usr/bin/google-chrome
         run: python app/tests/biomimicry_production_browser.py

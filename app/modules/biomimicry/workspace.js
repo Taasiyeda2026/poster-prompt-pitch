@@ -1,4 +1,4 @@
-import { createBiomimicryModuleApi } from '../../core/cloud/biomimicry-project.js';
+import { createBiomimicryModuleApi, saveProjectFeedback } from '../../core/cloud/biomimicry-project.js';
 import { createProjectAutosave } from '../../core/cloud/biomimicry-autosave.js';
 import { element } from '../contract.js';
 
@@ -73,6 +73,7 @@ export async function mountProject(root, ctx, moduleId, sources, draw) {
   let draft = initial.state;
   let currentStatus = initial.status;
   let editor;
+  let note = { ...initial.feedback };
   const status = element('p', { role: 'status', ariaLive: 'polite', className: 'module-shell-status' });
   const alerts = element('div', { className: 'bio-status' });
   const body = element('div', { className: 'bio-workspace' });
@@ -98,6 +99,27 @@ export async function mountProject(root, ctx, moduleId, sources, draw) {
         return editor.flush();
       },
     });
+    if (ctx.projectBinding.fromStaff || note.text) {
+      const message = element('p', { role: 'status' });
+      const staffEdit = ctx.projectBinding.fromStaff && !ctx.projectBinding.readOnly;
+      const label = t('משוב מדריך', 'ملاحظات المرشد');
+      const field = staffEdit
+        ? textField(label, note, 'text', () => {}, { max: 1200 })
+        : element('p', { className: 'bio-source', textContent: note.text || '—' });
+      body.append(section(label, [field, ...(staffEdit ? [
+        action(t('שמירת המשוב', 'حفظ الملاحظات'), async () => {
+          try {
+            Object.assign(note, await saveProjectFeedback(ctx.projectBinding, moduleId, note.text ?? '', note.revision ?? 0));
+            message.textContent = t('המשוב נשמר.', 'حُفظت الملاحظات.');
+          } catch (error) {
+            message.textContent = error.message === 'conflict'
+              ? t('נשמר משוב אחר. העתיקו את הטיוטה שלכם ורעננו כדי להשוות.',
+                'حُفظت ملاحظات أخرى. انسخوا مسوّدتكم وحدّثوا الصفحة للمقارنة.')
+              : t('המשוב לא נשמר. נסו שוב.', 'لم تُحفظ الملاحظات. حاولوا مجددًا.');
+          }
+        }),
+      ] : []), message]));
+    }
   }
 
   async function compare() {
@@ -111,6 +133,7 @@ export async function mountProject(root, ctx, moduleId, sources, draw) {
         action(t('טעינת התשובות מהענן', 'تحميل الإجابات من السحابة'), async () => {
           draft = structuredClone(latest.state);
           currentStatus = latest.status;
+          note = { ...latest.feedback };
           await editor.resolve(latest);
           render();
         }),

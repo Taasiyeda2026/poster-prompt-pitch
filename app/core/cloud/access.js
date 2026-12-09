@@ -422,6 +422,7 @@ function openStaffModule(poster, moduleId, readOnly) {
   const url = new URL(moduleUrl(window.posterProfile.program, moduleId), location.origin);
   if (language === 'ar') url.searchParams.set('lang', 'ar');
   url.searchParams.set('mode', 'cloud');
+  if (profile.projectWorkspace?.enabled) url.searchParams.set('staff', '1');
   location.assign(url.pathname + url.search);
 }
 
@@ -617,10 +618,23 @@ function renderManagement(data, previous = null) {
           const progress = moduleProgressSummary(poster.modules || {});
           const moduleBar = element('div', '', card);
           moduleBar.className = 'pm-module-progress';
-          for (const [moduleId, label] of [['research', 'חקר'], ['prompt', 'פרומפט'], ['pitch', 'פיץ׳'], ...(profile.program==='rokhim-olam'?[['presentation','פרזנטציה']]:[])]) {
+          const moduleLinks = profile.projectWorkspace?.enabled
+            ? [['research', 'חקר'], ['product', 'הגדרת המוצר'], ['prompt', 'פרומפט'], ['poster', 'פוסטר'], ['pitch', 'פיץ׳']]
+            : [['research', 'חקר'], ['prompt', 'פרומפט'], ['pitch', 'פיץ׳'], ...(profile.program==='rokhim-olam'?[['presentation','פרזנטציה']]:[])];
+          const statusCopy = {
+            not_started: L('טרם החל','لم يبدأ'),
+            in_progress: L('בתהליך','قيد العمل'),
+            completed: L('הושלם','مكتمل'),
+          };
+          for (const [moduleId, label] of moduleLinks) {
             if (!window.posterProfile.modules?.[moduleId]) continue;
             const mark = progress[moduleId] ? '●' : '○';
-            const moduleBtn = button(`${mark} ${t(label)}`, () => {
+            const moduleLabel = moduleId === 'product' ? L('הגדרת המוצר','تحديد المنتج') : t(label);
+            const moduleStatus = statusCopy[poster.moduleStatus?.[moduleId]] ?? statusCopy.not_started;
+            const moduleBtn = button(profile.projectWorkspace?.enabled ? `${moduleLabel} · ${moduleStatus}` : `${mark} ${moduleLabel}`, () => {
+              if (moduleId === 'poster') {
+                return openFromManagement(poster.id, poster.archived ? 'view' : 'edit', captureSelection()).catch(showError);
+              }
               openStaffModule(poster, moduleId, Boolean(poster.archived));
             }, moduleBar);
             moduleBtn.className = 'pm-module-btn';
@@ -799,7 +813,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       }
       try {
         if (conflicted) throw new Error('conflict');
-        const state = await encodePosterState({ ...snapshot, modules: modulesBag }, media);
+        const state = await encodePosterState({
+          ...snapshot, modules: profile.projectWorkspace?.enabled ? undefined : modulesBag,
+        }, media);
         if (leaving) return;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
         if (access.bearer) notifyManagementChanged();

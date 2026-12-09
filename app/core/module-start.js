@@ -72,7 +72,13 @@ async function start() {
 
   const content = await loadModuleContent(profile, moduleId);
   const isProjectModule = program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled;
+  const staffRequested = isProjectModule && new URLSearchParams(location.search).get('staff') === '1';
+  if (isProjectModule && moduleId === 'research' && !staffRequested) {
+    location.replace(projectModuleUrl(profile, moduleId, language).href);
+    return;
+  }
   const projectLoader = {
+    research: () => import('../modules/biomimicry/research-staff.js'),
     prompt: () => import('../modules/biomimicry/prompt.js'),
     pitch: () => import('../modules/biomimicry/pitch.js'),
   }[moduleId];
@@ -90,7 +96,7 @@ async function start() {
       // Keep staff context when navigating between modules of the same poster.
     }
     const studentSession = loadGroupSession(program)?.session;
-    const binding = await bindExistingSession(program, { allowStaff: !studentSession });
+    const binding = await bindExistingSession(program, { allowStaff: staffRequested || !studentSession });
     if (binding) {
       if (isProjectModule) projectBinding = binding;
       cloud = createModuleCloudApi({
@@ -111,6 +117,11 @@ async function start() {
       new URLSearchParams(location.search).get('mode') === 'cloud') {
     const { groupGateUrl } = await import('../spacetech/group-header.js');
     location.replace(groupGateUrl('pitch', language).href);
+    return;
+  }
+
+  if (staffRequested && !projectBinding?.fromStaff) {
+    status.textContent = language === 'ar' ? 'افتحوا المجموعة من شاشة الإدارة.' : 'פתחו את הקבוצה דרך ממשק הניהול.';
     return;
   }
 
@@ -152,6 +163,15 @@ async function start() {
     },
   };
 
+  if (staffRequested) {
+    const back = document.createElement('a');
+    back.className = 'shell-btn';
+    back.textContent = language === 'ar' ? 'العودة إلى إدارة المجموعات' : 'חזרה לניהול הקבוצות';
+    const url = new URL(moduleUrl(program, 'poster'), location.origin);
+    url.search = new URLSearchParams({ mode: 'cloud', view: 'management', lang: language });
+    back.href = url.href;
+    main.before(back);
+  }
   const groupAtMount = studentGroup ? loadGroupSession(program) : null;
   const mounted = await impl.mount(main, ctx);
   if (studentGroup && mounted?.flush) {

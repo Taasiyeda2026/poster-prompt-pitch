@@ -6,6 +6,7 @@ import { parseGroupEntry } from './cloud/biomimicry-project.js';
 import { mountShell } from '../modules/shell.js';
 import {
   clearGroupSession,
+  clearStaffModuleContext,
   endGroupSession,
   loadGroupSession,
   withSessionParams,
@@ -299,6 +300,7 @@ async function start() {
             ? parseGroupEntry(code, shortLink, new URL(moduleUrl(program, 'hub'), location.href))
             : { code, entry };
           const binding = await resumeWithCode(program, credentials.code, credentials.entry);
+          if (profile.projectWorkspace?.enabled) clearStaffModuleContext(program);
           if (entry) {
             const current = new URL(location.href);
             current.hash = '';

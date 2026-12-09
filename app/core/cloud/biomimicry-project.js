@@ -95,3 +95,10 @@ export async function importBiomimicryPoster(binding, values, media) {
   if (result.error) throw new Error(result.error);
   return result;
 }
+
+export function saveProjectFeedback(binding, moduleId, text, revision) {
+  if (!binding.fromStaff || binding.readOnly || !PROJECT_MODULES.includes(moduleId)) throw new Error('denied');
+  return requestCentralPoster(binding.runtime, 'save', {
+    id: binding.poster.id, module: moduleId, text, revision,
+  }, binding.access, 'biomimicry_project_feedback');
+}

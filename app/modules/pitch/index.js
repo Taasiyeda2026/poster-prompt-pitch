@@ -16,7 +16,20 @@ export async function validate(content) {
   return validateContent(content);
 }
 
+function pitchCard(title, value, readOnly, update, { rows = 4, label, before = [] } = {}) {
+  const card = element('article', { className: 'module-card' });
+  card.append(element('h2', { textContent: title }), ...before);
+  const area = element('textarea', { rows, value, readOnly, ...(label ? { ariaLabel: label } : {}) });
+  area.addEventListener('input', () => update(area.value));
+  card.append(area);
+  return card;
+}
+
 export async function mount(root, ctx) {
+  if (ctx.program === 'biomimicry-elementary' && ctx.content?.approvedBiomimicrySpeech) {
+    const { mountApprovedSpeech } = await import('../biomimicry/approved-speech.js');
+    return mountApprovedSpeech(root, ctx, pitchCard);
+  }
   const { program, language, content } = ctx;
   cloudApi = ctx.cloud || null;
   readOnly = Boolean(cloudApi?.readOnly);
@@ -79,19 +92,18 @@ export async function mount(root, ctx) {
 
   const sectionBlock = element('div', { className: 'module-card-grid' });
   for (const section of sections) {
-    const card = element('article', { className: 'module-card' });
-    card.append(element('h2', { textContent: labelFor(section.title, language) }));
+    const before = [];
     if (section.roleId) {
       const role = roles.find(item => item.id === section.roleId);
       if (role) {
-        card.append(element('p', {
+        before.push(element('p', {
           className: 'module-shell-status',
           textContent: `${language === 'ar' ? 'الدور' : 'תפקיד'}: ${labelFor(role.label, language)}`,
         }));
       }
     }
     if (section.hint) {
-      card.append(element('p', {
+      before.push(element('p', {
         className: 'module-shell-status',
         textContent: labelFor(section.hint, language),
       }));
@@ -99,9 +111,8 @@ export async function mount(root, ctx) {
     const imported = section.mapToPoster ? posterValues[section.mapToPoster] : '';
     const value = localState.sections[section.id] ?? imported ?? '';
     localState.sections[section.id] = value;
-    const area = element('textarea', { rows: 4, value, readOnly });
-    area.addEventListener('input', () => { localState.sections[section.id] = area.value; });
-    card.append(area);
+    const card = pitchCard(labelFor(section.title, language), value, readOnly,
+      text => { localState.sections[section.id] = text; }, { before });
     if (section.mapToPoster && imported && !saved?.sections?.[section.id]) {
       card.append(element('p', {
         className: 'module-shell-status',

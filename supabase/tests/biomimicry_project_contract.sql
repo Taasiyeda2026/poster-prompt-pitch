@@ -63,7 +63,7 @@ select public.assert_bio((:'restored'::jsonb)->>'revision'='1' and (:'restored':
   and (:'restored'::jsonb)#>>'{state,values,legacy}'='historical'
   and (:'restored'::jsonb)#>>'{state,modules,old-module,state,legacy}'='keep',
   'module writes preserve poster revisions, submissions, and historical fields');
-select public.assert_bio(public.central_poster('save',:'request'::jsonb || 
+select public.assert_bio(public.central_poster('save',:'request'::jsonb ||
   '{"revision":1,"state":{"values":{"poster-project":"New name","legacy":"historical"},"media":{},"modules":{"research":{"state":{"answer":"stale editor"}}}}}')
   ->>'revision'='2','older poster editor can still save with a stale module snapshot');
 select public.assert_bio(public.biomimicry_project_module('read',:'request')#>>'{state,answer}'='מחקר','poster editor preserves modules');

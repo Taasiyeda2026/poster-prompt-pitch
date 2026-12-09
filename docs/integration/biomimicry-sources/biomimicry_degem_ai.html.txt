@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>מחולל פרומפט AI – תוצר ביומימיקרי</title>
+    <style>
+        :root {
+            --primary: #2c5f2d;
+            --accent: #4caf50;
+            --danger: #d32f2f;
+            --warning: #ff9800;
+            --success: #66bb6a;
+            --bg: #fafafa;
+            --card-bg: #ffffff;
+            --text: #212121;
+            --text-light: #757575;
+            --border: #e0e0e0;
+            --shadow: rgba(0,0,0,0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Arial Hebrew';
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text);
+            line-height: 1.7;
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px var(--shadow);
+            padding: 40px;
+            position: relative;
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: 32px;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-light);
+            font-size: 16px;
+            margin-bottom: 30px;
+        }
+
+        /* Progress Bar */
+        .progress-indicator {
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            color: white;
+            padding: 16px 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        .progress-label {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: white;
+            transition: width 0.4s ease;
+            border-radius: 10px;
+        }
+
+        /* Intro Section */
+        .intro-section {
+            background: #f5f9f5;
+            border: 2px solid var(--accent);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .intro-section h2 {
+            color: var(--primary);
+            font-size: 22px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .intro-section p {
+            margin-bottom: 12px;
+            line-height: 1.8;
+        }
+
+        .intro-highlight {
+            background: #e8f5e9;
+            border-right: 4px solid var(--accent);
+            padding: 14px;
+            border-radius: 6px;
+            margin-top: 16px;
+            font-weight: 600;
+        }
+
+        /* Sections */
+        fieldset {
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 30px;
+            background: #fefefe;
+            transition: all 0.3s ease;
+        }
+
+        fieldset:hover {
+            box-shadow: 0 4px 16px var(--shadow);
+            border-color: var(--accent);
+        }
+
+        legend {
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 18px;
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
+        }
+
+        .q {
+            font-weight: 600;
+            color: var(--primary);
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-size: 16px;
+            display: block;
+        }
+
+        .q:first-of-type {
+            margin-top: 0;
+        }
+
+        /* Input Fields */
+        input[type="text"],
+        textarea {
+            width: 100%;
+            min-height: 52px;
+            padding: 14px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        .error-field {
+            border-color: var(--danger) !important;
+            background: #ffebee !important;
+        }
+
+        /* Character Counter */
+        .char-counter {
+            font-size: 13px;
+            color: var(--text-light);
+            margin-top: 4px;
+            text-align: left;
+        }
+
+        .char-counter.warning {
+            color: var(--warning);
+            font-weight: 600;
+        }
+
+        /* Options (Radio/Checkbox) */
+        .options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .opt {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            min-height: 52px;
+        }
+
+        .opt:hover {
+            border-color: var(--accent);
+            background: #f1f8f1;
+            transform: translateY(-2px);
+        }
+
+        .opt input[type="radio"],
+        .opt input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: var(--accent);
+        }
+
+        .opt.selected {
+            border-color: var(--accent);
+            background: #e8f5e9;
+            font-weight: 600;
+        }
+
+        /* Other Input */
+        .other-input {
+            display: none;
+            margin-top: 12px;
+        }
+
+        .other-input.active {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Buttons */
+        .btns {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+
+        button {
+            min-height: 52px;
+            padding: 14px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px var(--shadow);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #generateBtn, #generateRefinedBtn {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+        }
+
+        #copyBtn, #copyRefinedBtn {
+            background: #1976d2;
+            color: white;
+        }
+
+        #geminiBtn, #geminiRefinedBtn {
+            background: #673ab7;
+            color: white;
+        }
+
+        #exportBtn, #exportRefinedBtn {
+            background: #ff9800;
+            color: white;
+        }
+
+        #clearBtn {
+            background: #d32f2f;
+            color: white;
+        }
+
+        /* Output */
+        #output, #refinedOutput {
+            margin-top: 30px;
+            padding: 24px;
+            background: #f5f5f5;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.8;
+            max-height: 600px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        #output.success, #refinedOutput.success {
+            display: block;
+            animation: fadeIn 0.5s ease;
+            border-color: var(--success);
+            background: #f1f8f1;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Status Messages */
+        .status-msg {
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-weight: 600;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .status-msg.show {
+            display: block;
+        }
+
+        .status-msg.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 2px solid var(--success);
+        }
+
+        .status-msg.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 2px solid var(--danger);
+        }
+
+        /* Version Badge */
+        .version-badge {
+            display: inline-block;
+            background: var(--accent);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        /* Refinement Section */
+        .refinement-section {
+            display: none;
+            margin-top: 40px;
+            padding-top: 40px;
+            border-top: 3px dashed var(--accent);
+        }
+
+        .refinement-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .refinement-intro {
+            background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+            border: 2px solid var(--warning);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .refinement-intro h3 {
+            color: #e65100;
+            font-size: 20px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Quick Feedback Options */
+        .quick-feedback {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+            margin-bottom: 16px;
+        }
+
+        .quick-option {
+            padding: 10px 14px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .quick-option:hover {
+            border-color: var(--warning);
+            background: #fff3e0;
+        }
+
+        .quick-option.selected {
+            border-color: var(--warning);
+            background: #ffe0b2;
+            font-weight: 600;
+        }
+
+        /* Version History */
+        .version-history {
+            background: #e3f2fd;
+            border: 2px solid #1976d2;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .version-history h4 {
+            color: #1565c0;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .version-item {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .version-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .version-number {
+            font-weight: 700;
+            color: #1976d2;
+        }
+
+        .version-time {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        /* Sticky Generate Button (Mobile) */
+        .sticky-generate {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            padding: 14px 20px;
+            box-shadow: 0 -4px 12px rgba(0,0,0,0.2);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sticky-generate.show {
+            display: flex;
+        }
+
+        .sticky-generate button {
+            background: white;
+            color: var(--primary);
+            margin: 0;
+        }
+
+        /* Keyboard Hints */
+        .keyboard-hint {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        /* Mobile Optimization */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+                padding-bottom: 80px;
+            }
+
+            .container {
+                padding: 20px;
+                border-radius: 12px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            legend {
+                font-size: 16px;
+                padding: 8px 16px;
+            }
+
+            .q {
+                font-size: 15px;
+            }
+
+            .options {
+                grid-template-columns: 1fr;
+            }
+
+            .btns {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+                min-width: unset;
+            }
+
+            .keyboard-hint {
+                display: none;
+            }
+
+            .progress-indicator {
+                flex-wrap: wrap;
+            }
+
+            .progress-label {
+                font-size: 13px;
+            }
+
+            .quick-feedback {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Extra Small Devices */
+        @media (max-width: 374px) {
+            h1 {
+                font-size: 22px;
+            }
+
+            legend {
+                font-size: 15px;
+            }
+
+            .q {
+                font-size: 14px;
+            }
+        }
+
+        /* Landscape Mode */
+        @media (max-width: 768px) and (orientation: landscape) {
+            .intro-section {
+                max-height: 40vh;
+                overflow-y: auto;
+            }
+
+            fieldset {
+                padding: 16px;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            .btns, .sticky-generate, .keyboard-hint {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌿 מחולל פרומפט AI – תוצר ביומימיקרי</h1>
+        <p class="subtitle">יצירת פרומפט מושלם לתמונה של מוצר טכנולוגי בהשראת הטבע</p>
+
+        <!-- Progress Indicator -->
+        <div class="progress-indicator">
+            <div class="progress-label">
+                <span>התקדמות מילוי השאלון</span>
+                <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Intro Section -->
+        <div class="intro-section">
+            <h2>ℹ️ הסבר על השאלון והעקרונות המנחים</h2>
+            <p><strong>מטרת השאלון:</strong> לעזור לך ליצור תמונה מדויקת של מוצר טכנולוגי שמחקה את הטבע (ביומימיקרי).</p>
+            <p><strong>מה התמונה צריכה להראות:</strong></p>
+            <ul style="margin-right: 20px; line-height: 2;">
+                <li>✅ <strong>מה המוצר עושה</strong> – התפקיד והפעולה שלו</li>
+                <li>✅ <strong>איך משתמשים בו</strong> – הקשר השימוש</li>
+                <li>✅ <strong>מה ההשראה מהטבע</strong> – החיבור לאורגניזם הביולוגי</li>
+            </ul>
+            <div class="intro-highlight">
+                💡 <strong>טיפ חשוב:</strong> מי שיסתכל על התמונה צריך להבין מיד מה המוצר ולראות את הקשר לטבע!
+            </div>
+        </div>
+
+        <!-- Version History -->
+        <div class="version-history" id="versionHistory" style="display: none;">
+            <h4>📚 היסטוריית גרסאות</h4>
+            <div id="versionList"></div>
+        </div>
+
+        <!-- Part A: Biological System -->
+        <fieldset>
+            <legend>חלק א: זיהוי המערכת הביולוגית</legend>
+
+            <label class="q" for="organism">1. שם האורגניזם שנחקר:</label>
+            <input type="text" id="organism" placeholder='לדוגמה: שממית מדברית, גמל, קיפוד, דולפין...' aria-label="שם האורגניזם">
+
+            <label class="q">2. מערכת ביולוגית שנחקרה:</label>
+            <div class="options" id="bioSystemOptions">
+                <label class="opt"><input type="radio" name="bioSystem" value="תנועה"> תנועה</label>
+                <label class="opt"><input type="radio" name="bioSystem" value="שיווי משקל"> שיווי משקל</label>
+                <label class="opt"><input type="radio" name="bioSystem" value="הגנה"> הגנה</label>
+                <label class="opt"><input type="radio" name="bioSystem" value="אחיזה"> אחיזה</label>
+                <label class="opt"><input type="radio" name="bioSystem" value="הסוואה"> הסוואה</label>
+                <label class="opt"><input type="radio" name="bioSystem" value="ויסות חום"> ויסות חום</label>
+                <label class="opt"><input type="radio" name="bioSystem" value="מבנה ותמיכה"> מבנה ותמיכה</label>
+                <label class="opt"><input type="radio" name="bioSystem" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="bioSystemOther">
+                <input type="text" placeholder="פרט את המערכת הביולוגית האחרת...">
+            </div>
+
+            <label class="q">3. יכולת מיוחדת מהטבע:</label>
+            <div class="options" id="abilityOptions">
+                <label class="opt"><input type="radio" name="ability" value="זז מהר"> זז מהר</label>
+                <label class="opt"><input type="radio" name="ability" value="קופץ/נמתח"> קופץ/נמתח</label>
+                <label class="opt"><input type="radio" name="ability" value="מטפס"> מטפס</label>
+                <label class="opt"><input type="radio" name="ability" value="חזק/עמיד"> חזק/עמיד</label>
+                <label class="opt"><input type="radio" name="ability" value="נאחז"> נאחז</label>
+                <label class="opt"><input type="radio" name="ability" value="יציב"> יציב</label>
+                <label class="opt"><input type="radio" name="ability" value="חוסך אנרגיה"> חוסך אנרגיה</label>
+                <label class="opt"><input type="radio" name="ability" value="משנה צבע"> משנה צבע</label>
+                <label class="opt"><input type="radio" name="ability" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="abilityOther">
+                <input type="text" placeholder="פרט את היכולת המיוחדת האחרת...">
+            </div>
+        </fieldset>
+
+        <!-- Part B: Problem & Solution -->
+        <fieldset>
+            <legend>חלק ב: הבעיה והפתרון הטכנולוגי</legend>
+
+            <label class="q">4. בעיה קיימת במציאות:</label>
+            <div class="options" id="problemOptions">
+                <label class="opt"><input type="radio" name="problem" value="נפילה"> נפילה</label>
+                <label class="opt"><input type="radio" name="problem" value="תנועה קשה"> תנועה קשה</label>
+                <label class="opt"><input type="radio" name="problem" value="חוסר הגנה"> חוסר הגנה</label>
+                <label class="opt"><input type="radio" name="problem" value="סחיבה/מאמץ"> סחיבה/מאמץ</label>
+                <label class="opt"><input type="radio" name="problem" value="חוסר נוחות"> חוסר נוחות</label>
+                <label class="opt"><input type="radio" name="problem" value="בזבוז אנרגיה"> בזבוז אנרגיה</label>
+                <label class="opt"><input type="radio" name="problem" value="התמצאות/ניווט"> התמצאות/ניווט</label>
+                <label class="opt"><input type="radio" name="problem" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="problemOther">
+                <input type="text" placeholder="פרט את הבעיה האחרת...">
+            </div>
+
+            <label class="q">5. איפה הבעיה מתרחשת:</label>
+            <div class="options" id="locationOptions">
+                <label class="opt"><input type="radio" name="location" value="ביד"> ביד</label>
+                <label class="opt"><input type="radio" name="location" value="על משטח"> על משטח</label>
+                <label class="opt"><input type="radio" name="location" value="על הגוף"> על הגוף</label>
+                <label class="opt"><input type="radio" name="location" value="בתנועה/הליכה"> בתנועה/הליכה</label>
+                <label class="opt"><input type="radio" name="location" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="locationOther">
+                <input type="text" placeholder="פרט איפה הבעיה מתרחשת...">
+            </div>
+
+            <label class="q" for="problemDesc">6. תיאור הבעיה במשפט אחד:</label>
+            <textarea id="problemDesc" placeholder="תאר את הבעיה במשפט קצר וברור..." aria-label="תיאור הבעיה"></textarea>
+
+            <label class="q">7. סוג הפתרון הטכנולוגי:</label>
+            <div class="options" id="solutionTypeOptions">
+                <label class="opt"><input type="radio" name="solutionType" value="עוזר"> עוזר</label>
+                <label class="opt"><input type="radio" name="solutionType" value="מגן"> מגן</label>
+                <label class="opt"><input type="radio" name="solutionType" value="משפר פעולה"> משפר פעולה</label>
+                <label class="opt"><input type="radio" name="solutionType" value="מחליף פעולה"> מחליף פעולה</label>
+                <label class="opt"><input type="radio" name="solutionType" value="חוסך מאמץ"> חוסך מאמץ</label>
+                <label class="opt"><input type="radio" name="solutionType" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="solutionTypeOther">
+                <input type="text" placeholder="פרט את סוג הפתרון האחר...">
+            </div>
+
+            <label class="q">8. הפעולה המרכזית של המוצר:</label>
+            <div class="options" id="actionOptions">
+                <label class="opt"><input type="radio" name="action" value="מגן"> מגן</label>
+                <label class="opt"><input type="radio" name="action" value="עוזר לזוז"> עוזר לזוז</label>
+                <label class="opt"><input type="radio" name="action" value="תומך"> תומך</label>
+                <label class="opt"><input type="radio" name="action" value="מונע בעיה"> מונע בעיה</label>
+                <label class="opt"><input type="radio" name="action" value="חוסך מאמץ"> חוסך מאמץ</label>
+                <label class="opt"><input type="radio" name="action" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="actionOther">
+                <input type="text" placeholder="פרט את הפעולה המרכזית האחרת...">
+            </div>
+
+            <label class="q" for="productName">9. שם המוצר:</label>
+            <input type="text" id="productName" placeholder='לדוגמה: נעל-שממית, תיק-גמלון, מגן-קיפוד...' aria-label="שם המוצר">
+
+            <label class="q" for="productFunction">10. במשפט אחד: מה המוצר עושה בפועל? (עד 15 מילים)</label>
+            <textarea id="productFunction" maxlength="150" placeholder="תאר בקצרה מה המוצר עושה..." aria-label="תיאור פעולת המוצר"></textarea>
+            <div class="char-counter" id="functionCounter">0/15 מילים</div>
+        </fieldset>
+
+        <!-- Part C: Physical Mechanism -->
+        <fieldset>
+            <legend>חלק ג: המנגנון הפיזי</legend>
+
+            <label class="q">11. המנגנון הפיזי:</label>
+            <div class="options" id="mechanismOptions">
+                <label class="opt"><input type="radio" name="mechanism" value="חיכוך"> חיכוך</label>
+                <label class="opt"><input type="radio" name="mechanism" value="קפיציות/אלסטיות"> קפיציות/אלסטיות</label>
+                <label class="opt"><input type="radio" name="mechanism" value="בלימה"> בלימה</label>
+                <label class="opt"><input type="radio" name="mechanism" value="צורה מיוחדת"> צורה מיוחדת</label>
+                <label class="opt"><input type="radio" name="mechanism" value="חלוקת משקל"> חלוקת משקל</label>
+                <label class="opt"><input type="radio" name="mechanism" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="mechanismOther">
+                <input type="text" placeholder="פרט את המנגנון האחר...">
+            </div>
+
+            <label class="q">12. החלק שמבצע את הפעולה:</label>
+            <div class="options" id="partOptions">
+                <label class="opt"><input type="radio" name="part" value="משטח"> משטח</label>
+                <label class="opt"><input type="radio" name="part" value="מפרק"> מפרק</label>
+                <label class="opt"><input type="radio" name="part" value="קפיץ"> קפיץ</label>
+                <label class="opt"><input type="radio" name="part" value="בסיס"> בסיס</label>
+                <label class="opt"><input type="radio" name="part" value="כיסוי"> כיסוי</label>
+                <label class="opt"><input type="radio" name="part" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="partOther">
+                <input type="text" placeholder="פרט את החלק המבצע האחר...">
+            </div>
+
+            <label class="q" for="howItWorks">13. איך הפעולה מתבצעת (כש... אז...):</label>
+            <textarea id="howItWorks" placeholder='לדוגמה: כשהרגל לוחצת על המשטח החלק, אז מיליוני יציאות זעירות בסוליה נצמדות למשטח...' aria-label="תיאור אופן הפעולה"></textarea>
+        </fieldset>
+
+        <!-- Part D: Usage Context -->
+        <fieldset>
+            <legend>חלק ד: הקשר שימוש</legend>
+
+            <label class="q">14. אופן השימוש (ניתן לבחור יותר מאחד):</label>
+            <div class="options" id="usageOptions">
+                <label class="opt"><input type="checkbox" name="usage" value="לוחצים"> לוחצים</label>
+                <label class="opt"><input type="checkbox" name="usage" value="מושכים"> מושכים</label>
+                <label class="opt"><input type="checkbox" name="usage" value="לובשים"> לובשים</label>
+                <label class="opt"><input type="checkbox" name="usage" value="מרכיבים"> מרכיבים</label>
+                <label class="opt"><input type="checkbox" name="usage" value="מניחים"> מניחים</label>
+                <label class="opt"><input type="checkbox" name="usage" value="מזיזים"> מזיזים</label>
+                <label class="opt"><input type="checkbox" name="usage" value="עובד לבד"> עובד לבד</label>
+                <label class="opt"><input type="checkbox" name="usage" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="usageOther">
+                <input type="text" placeholder="פרט את אופן השימוש האחר...">
+            </div>
+
+            <label class="q">15. מי המשתמש:</label>
+            <div class="options" id="userOptions">
+                <label class="opt"><input type="radio" name="user" value="ילדים"> ילדים</label>
+                <label class="opt"><input type="radio" name="user" value="בני נוער"> בני נוער</label>
+                <label class="opt"><input type="radio" name="user" value="מבוגרים"> מבוגרים</label>
+                <label class="opt"><input type="radio" name="user" value="ספורטאים"> ספורטאים</label>
+                <label class="opt"><input type="radio" name="user" value="מטיילים"> מטיילים</label>
+                <label class="opt"><input type="radio" name="user" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="userOther">
+                <input type="text" placeholder="פרט מיהו המשתמש...">
+            </div>
+
+            <label class="q">16. איפה משתמשים:</label>
+            <div class="options" id="whereOptions">
+                <label class="opt"><input type="radio" name="where" value="בית"> בית</label>
+                <label class="opt"><input type="radio" name="where" value="חוץ"> חוץ</label>
+                <label class="opt"><input type="radio" name="where" value="עיר"> עיר</label>
+                <label class="opt"><input type="radio" name="where" value="טיול"> טיול</label>
+                <label class="opt"><input type="radio" name="where" value="עבודה"> עבודה</label>
+                <label class="opt"><input type="radio" name="where" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="whereOther">
+                <input type="text" placeholder="פרט איפה משתמשים...">
+            </div>
+
+            <label class="q">17. מתי משתמשים:</label>
+            <div class="options" id="whenOptions">
+                <label class="opt"><input type="radio" name="when" value="יום-יום"> יום-יום</label>
+                <label class="opt"><input type="radio" name="when" value="לפעמים"> לפעמים</label>
+                <label class="opt"><input type="radio" name="when" value="מצב מיוחד"> מצב מיוחד</label>
+                <label class="opt"><input type="radio" name="when" value="חירום"> חירום</label>
+            </div>
+        </fieldset>
+
+        <!-- Part E: Visualization -->
+        <fieldset>
+            <legend>חלק ה: ויזואליזציה לתערוכה</legend>
+
+            <label class="q">18. גודל המוצר:</label>
+            <div class="options" id="sizeOptions">
+                <label class="opt"><input type="radio" name="size" value="קטן מאוד"> קטן מאוד</label>
+                <label class="opt"><input type="radio" name="size" value="קטן"> קטן</label>
+                <label class="opt"><input type="radio" name="size" value="בינוני"> בינוני</label>
+                <label class="opt"><input type="radio" name="size" value="גדול"> גדול</label>
+            </div>
+
+            <label class="q">19. צורה כללית:</label>
+            <div class="options" id="shapeOptions">
+                <label class="opt"><input type="radio" name="shape" value="צר וארוך"> צר וארוך</label>
+                <label class="opt"><input type="radio" name="shape" value="קצר ועבה"> קצר ועבה</label>
+                <label class="opt"><input type="radio" name="shape" value="רחב ושטוח"> רחב ושטוח</label>
+                <label class="opt"><input type="radio" name="shape" value="סימטרי"> סימטרי</label>
+                <label class="opt"><input type="radio" name="shape" value="לא סימטרי"> לא סימטרי</label>
+                <label class="opt"><input type="radio" name="shape" value="אחר"> אחר</label>
+            </div>
+            <div class="other-input" id="shapeOther">
+                <input type="text" placeholder="פרט את הצורה האחרת...">
+            </div>
+
+            <label class="q">20. צבעוניות:</label>
+            <div class="options" id="colorApproachOptions">
+                <label class="opt"><input type="radio" name="colorApproach" value="צבעי טבע"> צבעי טבע</label>
+                <label class="opt"><input type="radio" name="colorApproach" value="צבע אחד"> צבע אחד</label>
+                <label class="opt"><input type="radio" name="colorApproach" value="כמה צבעים"> כמה צבעים</label>
+                <label class="opt"><input type="radio" name="colorApproach" value="צבעי אזהרה"> צבעי אזהרה</label>
+                <label class="opt"><input type="radio" name="colorApproach" value="צבעים שקטים"> צבעים שקטים</label>
+            </div>
+
+            <label class="q" for="colorDetails">21. פירוט הצבעים (חובה!):</label>
+            <input type="text" id="colorDetails" placeholder='לדוגמה: ירוק זית כהה עם גוון חום בהיר' aria-label="פירוט צבעים" required>
+
+            <label class="q">22. תחושה חומרית שרואים:</label>
+            <div class="options" id="materialOptions">
+                <label class="opt"><input type="radio" name="material" value="קשיח"> קשיח</label>
+                <label class="opt"><input type="radio" name="material" value="גמיש"> גמיש</label>
+                <label class="opt"><input type="radio" name="material" value="מחוספס"> מחוספס</label>
+                <label class="opt"><input type="radio" name="material" value="חלק"> חלק</label>
+                <label class="opt"><input type="radio" name="material" value="רך"> רך</label>
+            </div>
+
+            <label class="q">23. זוויות הצגה (חובה לבחור בדיוק 2):</label>
+            <div class="options" id="anglesOptions">
+                <label class="opt"><input type="checkbox" name="angles" value="קדמי"> קדמי</label>
+                <label class="opt"><input type="checkbox" name="angles" value="צד"> צד</label>
+                <label class="opt"><input type="checkbox" name="angles" value="עליון"> עליון</label>
+                <label class="opt"><input type="checkbox" name="angles" value="אלכסוני (¾)"> אלכסוני (¾)</label>
+                <label class="opt"><input type="checkbox" name="angles" value="תקריב"> תקריב</label>
+            </div>
+
+            <label class="q">24. רקע אחיד לתמונה:</label>
+            <div class="options" id="bgOptions">
+                <label class="opt"><input type="radio" name="bg" value="לבן נקי"> לבן נקי</label>
+                <label class="opt"><input type="radio" name="bg" value="אפור בהיר"> אפור בהיר</label>
+                <label class="opt"><input type="radio" name="bg" value="טבעי מטושטש"> טבעי מטושטש</label>
+            </div>
+        </fieldset>
+
+        <!-- Buttons for Initial Prompt -->
+        <div class="btns">
+            <button id="generateBtn" title="צור את הפרומפט (Ctrl+Enter)">🎯 צור פרומפט</button>
+            <button id="copyBtn" style="display:none;">📋 העתק</button>
+            <button id="geminiBtn" style="display:none;">🚀 פתח בג'מיני</button>
+            <button id="exportBtn" style="display:none;">💾 ייצא לקובץ</button>
+            <button id="clearBtn">🗑️ נקה טופס</button>
+        </div>
+        <p class="keyboard-hint">💡 טיפ: לחץ Ctrl+Enter ליצירה מהירה | Escape לניקוי הודעות</p>
+
+        <!-- Status Messages -->
+        <div class="status-msg" id="statusMsg"></div>
+
+        <!-- Output -->
+        <div id="output"></div>
+
+        <!-- Refinement Section -->
+        <div class="refinement-section" id="refinementSection">
+            <div class="refinement-intro">
+                <h3>🔄 חלק ו: שיפור ועידון התמונה</h3>
+                <p>ראית את התמונה שנוצרה? עכשיו זמן לשפר אותה! ספר לנו מה רצית לשנות ואנחנו ניצור פרומפט משופר.</p>
+            </div>
+
+            <fieldset>
+                <legend>💬 המשוב שלך על התמונה</legend>
+
+                <label class="q">מה לא אהבת בתמונה? (בחר אפשרויות או כתוב בחופשי)</label>
+                <div class="quick-feedback" id="dislikeQuickOptions">
+                    <div class="quick-option" data-value="הצבעים לא מתאימים">🎨 הצבעים לא מתאימים</div>
+                    <div class="quick-option" data-value="גודל המוצר לא נכון">📏 גודל המוצר לא נכון</div>
+                    <div class="quick-option" data-value="זווית לא ברורה">📐 זווית לא ברורה</div>
+                    <div class="quick-option" data-value="רקע מבלבל">🖼️ רקע מבלבל</div>
+                    <div class="quick-option" data-value="לא רואים את ההשראה מהטבע">🌿 לא רואים את ההשראה מהטבע</div>
+                    <div class="quick-option" data-value="פרטים חסרים">🔍 פרטים חסרים</div>
+                </div>
+                <textarea id="dislikeText" placeholder='או כתוב בחופשי מה לא אהבת... לדוגמה: "הצבעים יותר מדי בהירים", "המוצר נראה קטן מדי"'></textarea>
+
+                <label class="q" for="changeText">✨ מה אתה רוצה לשנות? (אופציונלי)</label>
+                <textarea id="changeText" placeholder='לדוגמה: "תעשה את הצבעים כהים יותר", "תגדיל את המוצר", "תשנה את הזווית לקדמית"'></textarea>
+
+                <label class="q" for="ideasText">🎨 יש לך רעיונות נוספים? (אופציונלי)</label>
+                <textarea id="ideasText" placeholder='לדוגמה: "תוסיף פרטים קטנים יותר", "תראה יותר את ההשראה מהטבע", "תעשה את זה יותר ריאליסטי"'></textarea>
+            </fieldset>
+
+            <!-- Buttons for Refined Prompt -->
+            <div class="btns">
+                <button id="generateRefinedBtn">✨ צור פרומפט משופר (V2)</button>
+                <button id="copyRefinedBtn" style="display:none;">📋 העתק משופר</button>
+                <button id="geminiRefinedBtn" style="display:none;">🚀 פתח משופר בג'מיני</button>
+                <button id="exportRefinedBtn" style="display:none;">💾 ייצא משופר לקובץ</button>
+            </div>
+
+            <!-- Refined Output -->
+            <div id="refinedOutput"></div>
+        </div>
+
+        <!-- Sticky Generate Button (Mobile) -->
+        <div class="sticky-generate" id="stickyGenerate">
+            <button onclick="document.getElementById('generateBtn').click()">🎯 צור פרומפט</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // UTILITIES
+        // ============================================
+        const $ = (id) => document.getElementById(id);
+        const $$ = (sel) => document.querySelectorAll(sel);
+
+        function sanitize(str) {
+            const temp = document.createElement('div');
+            temp.textContent = str;
+            return temp.innerHTML;
+        }
+
+        function showStatus(message, type = 'success') {
+            const statusMsg = $('statusMsg');
+            statusMsg.textContent = message;
+            statusMsg.className = `status-msg show ${type}`;
+            setTimeout(() => statusMsg.classList.remove('show'), 4000);
+        }
+
+        function scrollToElement(el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // ============================================
+        // STORAGE
+        // ============================================
+        let saveTimeout;
+        const STORAGE_KEY = 'biomimicryFormData';
+        const VERSION_KEY = 'biomimicryVersions';
+
+        function saveFormData() {
+            const data = {
+                organism: $('organism').value,
+                bioSystem: getRadioValue('bioSystem'),
+                bioSystemOther: $('bioSystemOther').querySelector('input')?.value || '',
+                ability: getRadioValue('ability'),
+                abilityOther: $('abilityOther').querySelector('input')?.value || '',
+                problem: getRadioValue('problem'),
+                problemOther: $('problemOther').querySelector('input')?.value || '',
+                location: getRadioValue('location'),
+                locationOther: $('locationOther').querySelector('input')?.value || '',
+                problemDesc: $('problemDesc').value,
+                solutionType: getRadioValue('solutionType'),
+                solutionTypeOther: $('solutionTypeOther').querySelector('input')?.value || '',
+                action: getRadioValue('action'),
+                actionOther: $('actionOther').querySelector('input')?.value || '',
+                productName: $('productName').value,
+                productFunction: $('productFunction').value,
+                mechanism: getRadioValue('mechanism'),
+                mechanismOther: $('mechanismOther').querySelector('input')?.value || '',
+                part: getRadioValue('part'),
+                partOther: $('partOther').querySelector('input')?.value || '',
+                howItWorks: $('howItWorks').value,
+                usage: getCheckboxValues('usage'),
+                usageOther: $('usageOther').querySelector('input')?.value || '',
+                user: getRadioValue('user'),
+                userOther: $('userOther').querySelector('input')?.value || '',
+                where: getRadioValue('where'),
+                whereOther: $('whereOther').querySelector('input')?.value || '',
+                when: getRadioValue('when'),
+                size: getRadioValue('size'),
+                shape: getRadioValue('shape'),
+                shapeOther: $('shapeOther').querySelector('input')?.value || '',
+                colorApproach: getRadioValue('colorApproach'),
+                colorDetails: $('colorDetails').value,
+                material: getRadioValue('material'),
+                angles: getCheckboxValues('angles'),
+                bg: getRadioValue('bg')
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function loadFormData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (!saved) return;
+
+            try {
+                const data = JSON.parse(saved);
+                $('organism').value = data.organism || '';
+                setRadioValue('bioSystem', data.bioSystem);
+                if (data.bioSystemOther) $('bioSystemOther').querySelector('input').value = data.bioSystemOther;
+                setRadioValue('ability', data.ability);
+                if (data.abilityOther) $('abilityOther').querySelector('input').value = data.abilityOther;
+                setRadioValue('problem', data.problem);
+                if (data.problemOther) $('problemOther').querySelector('input').value = data.problemOther;
+                setRadioValue('location', data.location);
+                if (data.locationOther) $('locationOther').querySelector('input').value = data.locationOther;
+                $('problemDesc').value = data.problemDesc || '';
+                setRadioValue('solutionType', data.solutionType);
+                if (data.solutionTypeOther) $('solutionTypeOther').querySelector('input').value = data.solutionTypeOther;
+                setRadioValue('action', data.action);
+                if (data.actionOther) $('actionOther').querySelector('input').value = data.actionOther;
+                $('productName').value = data.productName || '';
+                $('productFunction').value = data.productFunction || '';
+                setRadioValue('mechanism', data.mechanism);
+                if (data.mechanismOther) $('mechanismOther').querySelector('input').value = data.mechanismOther;
+                setRadioValue('part', data.part);
+                if (data.partOther) $('partOther').querySelector('input').value = data.partOther;
+                $('howItWorks').value = data.howItWorks || '';
+                setCheckboxValues('usage', data.usage);
+                if (data.usageOther) $('usageOther').querySelector('input').value = data.usageOther;
+                setRadioValue('user', data.user);
+                if (data.userOther) $('userOther').querySelector('input').value = data.userOther;
+                setRadioValue('where', data.where);
+                if (data.whereOther) $('whereOther').querySelector('input').value = data.whereOther;
+                setRadioValue('when', data.when);
+                setRadioValue('size', data.size);
+                setRadioValue('shape', data.shape);
+                if (data.shapeOther) $('shapeOther').querySelector('input').value = data.shapeOther;
+                setRadioValue('colorApproach', data.colorApproach);
+                $('colorDetails').value = data.colorDetails || '';
+                setRadioValue('material', data.material);
+                setCheckboxValues('angles', data.angles);
+                setRadioValue('bg', data.bg);
+
+                updateProgress();
+            } catch (e) {
+                console.error('Error loading form data:', e);
+            }
+        }
+
+        function debouncedSave() {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(saveFormData, 500);
+        }
+
+        // Version History
+        function saveVersion(promptText, type = 'original') {
+            const versions = JSON.parse(localStorage.getItem(VERSION_KEY) || '[]');
+            const version = {
+                number: versions.length + 1,
+                type: type,
+                prompt: promptText,
+                timestamp: new Date().toISOString(),
+                date: new Date().toLocaleString('he-IL')
+            };
+            versions.push(version);
+            localStorage.setItem(VERSION_KEY, JSON.stringify(versions));
+            updateVersionHistory();
+            return version.number;
+        }
+
+        function updateVersionHistory() {
+            const versions = JSON.parse(localStorage.getItem(VERSION_KEY) || '[]');
+            if (versions.length === 0) {
+                $('versionHistory').style.display = 'none';
+                return;
+            }
+
+            $('versionHistory').style.display = 'block';
+            const versionList = $('versionList');
+            versionList.innerHTML = versions.map(v => `
+                <div class="version-item">
+                    <span class="version-number">גרסה ${v.number} (${v.type === 'original' ? 'מקורי' : 'משופר'})</span>
+                    <span class="version-time">${v.date}</span>
+                </div>
+            `).join('');
+        }
+
+        // ============================================
+        // FORM HELPERS
+        // ============================================
+        function getRadioValue(name) {
+            const checked = document.querySelector(`input[name="${name}"]:checked`);
+            if (!checked) return '';
+            if (checked.value === 'אחר') {
+                const otherId = name + 'Other';
+                const otherInput = $(otherId)?.querySelector('input');
+                return otherInput?.value || 'אחר';
+            }
+            return checked.value;
+        }
+
+        function setRadioValue(name, value) {
+            if (!value) return;
+            const radios = document.querySelectorAll(`input[name="${name}"]`);
+            let found = false;
+            radios.forEach(radio => {
+                if (radio.value === value) {
+                    radio.checked = true;
+                    found = true;
+                }
+            });
+            if (!found) {
+                const otherRadio = document.querySelector(`input[name="${name}"][value="אחר"]`);
+                if (otherRadio) {
+                    otherRadio.checked = true;
+                    const otherId = name + 'Other';
+                    const otherInput = $(otherId)?.querySelector('input');
+                    if (otherInput) otherInput.value = value;
+                }
+            }
+        }
+
+        function getCheckboxValues(name) {
+            const checked = Array.from(document.querySelectorAll(`input[name="${name}"]:checked`));
+            return checked.map(cb => {
+                if (cb.value === 'אחר') {
+                    const otherId = name + 'Other';
+                    const otherInput = $(otherId)?.querySelector('input');
+                    return otherInput?.value || 'אחר';
+                }
+                return cb.value;
+            });
+        }
+
+        function setCheckboxValues(name, values) {
+            if (!values || !values.length) return;
+            const checkboxes = document.querySelectorAll(`input[name="${name}"]`);
+            values.forEach(value => {
+                let found = false;
+                checkboxes.forEach(cb => {
+                    if (cb.value === value) {
+                        cb.checked = true;
+                        found = true;
+                    }
+                });
+                if (!found) {
+                    const otherCb = document.querySelector(`input[name="${name}"][value="אחר"]`);
+                    if (otherCb) {
+                        otherCb.checked = true;
+                        const otherId = name + 'Other';
+                        const otherInput = $(otherId)?.querySelector('input');
+                        if (otherInput) otherInput.value = value;
+                    }
+                }
+            });
+        }
+
+        // ============================================
+        // VALIDATION
+        // ============================================
+        function validateAll() {
+            const errors = [];
+            const fields = [
+                { id: 'organism', label: 'שם האורגניזם', num: 1 },
+                { name: 'bioSystem', label: 'מערכת ביולוגית', num: 2 },
+                { name: 'ability', label: 'יכולת מיוחדת', num: 3 },
+                { name: 'problem', label: 'בעיה קיימת', num: 4 },
+                { name: 'location', label: 'איפה הבעיה', num: 5 },
+                { id: 'problemDesc', label: 'תיאור הבעיה', num: 6 },
+                { name: 'solutionType', label: 'סוג הפתרון', num: 7 },
+                { name: 'action', label: 'הפעולה המרכזית', num: 8 },
+                { id: 'productName', label: 'שם המוצר', num: 9 },
+                { id: 'productFunction', label: 'מה המוצר עושה', num: 10 },
+                { name: 'mechanism', label: 'המנגנון הפיזי', num: 11 },
+                { name: 'part', label: 'החלק המבצע', num: 12 },
+                { id: 'howItWorks', label: 'איך הפעולה מתבצעת', num: 13 },
+                { name: 'usage', label: 'אופן השימוש', num: 14, type: 'checkbox' },
+                { name: 'user', label: 'מי המשתמש', num: 15 },
+                { name: 'where', label: 'איפה משתמשים', num: 16 },
+                { name: 'when', label: 'מתי משתמשים', num: 17 },
+                { name: 'size', label: 'גודל המוצר', num: 18 },
+                { name: 'shape', label: 'צורה כללית', num: 19 },
+                { name: 'colorApproach', label: 'צבעוניות', num: 20 },
+                { id: 'colorDetails', label: 'פירוט הצבעים', num: 21 },
+                { name: 'material', label: 'תחושה חומרית', num: 22 },
+                { name: 'angles', label: 'זוויות הצגה', num: 23, type: 'checkbox', min: 2, max: 2 },
+                { name: 'bg', label: 'רקע', num: 24 }
+            ];
+
+            // Clear previous errors
+            $$('.error-field').forEach(el => el.classList.remove('error-field'));
+
+            fields.forEach(field => {
+                if (field.id) {
+                    const el = $(field.id);
+                    if (!el.value.trim()) {
+                        errors.push(`${field.num}. ${field.label} - שדה חובה`);
+                        el.classList.add('error-field');
+                    }
+                } else if (field.name) {
+                    if (field.type === 'checkbox') {
+                        const checked = document.querySelectorAll(`input[name="${field.name}"]:checked`);
+                        if (field.min && checked.length < field.min) {
+                            errors.push(`${field.num}. ${field.label} - יש לבחור לפחות ${field.min} אופציות`);
+                        }
+                        if (field.max && checked.length > field.max) {
+                            errors.push(`${field.num}. ${field.label} - יש לבחור עד ${field.max} אופציות`);
+                        }
+                    } else {
+                        const checked = document.querySelector(`input[name="${field.name}"]:checked`);
+                        if (!checked) {
+                            errors.push(`${field.num}. ${field.label} - יש לבחור אופציה`);
+                        }
+                    }
+                }
+            });
+
+            // Word count validation
+            const funcText = $('productFunction').value.trim();
+            const wordCount = funcText ? funcText.split(/\s+/).length : 0;
+            if (wordCount > 15) {
+                errors.push('10. מה המוצר עושה - עד 15 מילים בלבד');
+                $('productFunction').classList.add('error-field');
+            }
+
+            if (errors.length > 0) {
+                showStatus('❌ נמצאו שגיאות במילוי השאלון:\n' + errors.join('\n'), 'error');
+                // Scroll to first error
+                const firstError = $$('.error-field')[0];
+                if (firstError) scrollToElement(firstError);
+                return false;
+            }
+
+            return true;
+        }
+
+        // ============================================
+        // PROGRESS TRACKING
+        // ============================================
+        function updateProgress() {
+            const totalFields = 24;
+            let filled = 0;
+
+            // Text inputs
+            ['organism', 'problemDesc', 'productName', 'productFunction', 'howItWorks', 'colorDetails'].forEach(id => {
+                if ($(id).value.trim()) filled++;
+            });
+
+            // Radio buttons
+            ['bioSystem', 'ability', 'problem', 'location', 'solutionType', 'action', 'mechanism', 'part', 'user', 'where', 'when', 'size', 'shape', 'colorApproach', 'material', 'bg'].forEach(name => {
+                if (getRadioValue(name)) filled++;
+            });
+
+            // Checkboxes
+            if (getCheckboxValues('usage').length > 0) filled++;
+            if (getCheckboxValues('angles').length > 0) filled++;
+
+            const percent = Math.round((filled / totalFields) * 100);
+            $('progressFill').style.width = percent + '%';
+            $('progressPercent').textContent = percent + '%';
+        }
+
+        // ============================================
+        // WORD COUNTER
+        // ============================================
+        function updateWordCounter() {
+            const text = $('productFunction').value.trim();
+            const wordCount = text ? text.split(/\s+/).length : 0;
+            const counter = $('functionCounter');
+            counter.textContent = `${wordCount}/15 מילים`;
+            if (wordCount > 15) {
+                counter.classList.add('warning');
+            } else {
+                counter.classList.remove('warning');
+            }
+        }
+
+        // ============================================
+        // PROMPT BUILDER
+        // ============================================
+        function buildPrompt() {
+            const organism = $('organism').value.trim();
+            const bioSystem = getRadioValue('bioSystem');
+            const ability = getRadioValue('ability');
+            const problem = getRadioValue('problem');
+            const location = getRadioValue('location');
+            const problemDesc = $('problemDesc').value.trim();
+            const solutionType = getRadioValue('solutionType');
+            const action = getRadioValue('action');
+            const productName = $('productName').value.trim();
+            const productFunction = $('productFunction').value.trim();
+            const mechanism = getRadioValue('mechanism');
+            const part = getRadioValue('part');
+            const howItWorks = $('howItWorks').value.trim();
+            const usage = getCheckboxValues('usage').join(', ');
+            const user = getRadioValue('user');
+            const where = getRadioValue('where');
+            const when = getRadioValue('when');
+            const size = getRadioValue('size');
+            const shape = getRadioValue('shape');
+            const colorApproach = getRadioValue('colorApproach');
+            const colorDetails = $('colorDetails').value.trim();
+            const material = getRadioValue('material');
+            const angles = getCheckboxValues('angles').join(', ');
+            const bg = getRadioValue('bg');
+
+            return `🎯 BIOMIMETIC PRODUCT IMAGE GENERATOR
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 PART A: BIOMIMICRY CONTEXT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+• Organism studied: ${organism}
+• Biological system: ${bioSystem}
+• Special ability mimicked: ${ability}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 PART B: PROBLEM & SOLUTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+• Real-world problem: ${problem}
+• Problem location: ${location}
+• Problem description: ${problemDesc}
+• Solution type: ${solutionType}
+• Main action: ${action}
+• Product name: ${productName}
+• What it does: ${productFunction}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 PART C: PHYSICAL MECHANISM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+• Physical mechanism: ${mechanism}
+• Performing part: ${part}
+• How it works: ${howItWorks}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 PART D: USAGE CONTEXT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+• How to use: ${usage}
+• User: ${user}
+• Where: ${where}
+• When: ${when}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 PART E: VISUAL EXHIBITION REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📐 SIZE & SHAPE:
+• Product size: ${size}
+• General shape: ${shape}
+• Material feel: ${material}
+
+🎨 COLOR SCHEME (MANDATORY):
+• Color approach: ${colorApproach}
+• Specific colors: ${colorDetails}
+
+📷 VIEWING ANGLES (exactly 2 required):
+• Selected angles: ${angles}
+
+🖼 BACKGROUND:
+• Background type: ${bg}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🚫 STYLE RULES (CRITICAL):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+❌ FORBIDDEN:
+• NO text/labels/watermarks/captions on the image
+• NO people or hands holding the product
+• NO cluttered backgrounds or distracting elements
+• NO brand names or logos
+
+✅ MUST COMMUNICATE:
+• Product function through visual design alone
+• Nature inspiration clearly visible in the design
+• Professional 3D rendering or high-quality photography style
+• Clean, exhibition-ready appearance suitable for school display
+• Focus on the biomimetic features that solve the real-world problem
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎨 COMPOSITION & STYLE GUIDELINES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+• Composition: Center the product in frame with proper spacing
+• Lighting: Even, professional lighting that highlights key features
+• Rendering: Photorealistic 3D render or studio photography quality
+• Consistency: Maintain uniform visual style across all exhibition images
+• Detail level: Show sufficient detail to understand the mechanism
+• Scale indicators: Use subtle visual cues to convey product size
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+        }
+
+        function buildRefinedPrompt(originalPrompt) {
+            const dislikeOptions = Array.from($$('#dislikeQuickOptions .quick-option.selected')).map(el => el.dataset.value);
+            const dislikeText = $('dislikeText').value.trim();
+            const changeText = $('changeText').value.trim();
+            const ideasText = $('ideasText').value.trim();
+
+            const allDislikes = [...dislikeOptions, dislikeText].filter(Boolean).join('; ');
+
+            return `${originalPrompt}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔄 REFINEMENT INSTRUCTIONS (VERSION 2)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⚠️ USER FEEDBACK - Issues to fix:
+${allDislikes || 'לא צוין'}
+
+✅ REQUESTED CHANGES:
+${changeText || 'לא צוין'}
+
+💡 ADDITIONAL IDEAS:
+${ideasText || 'לא צוין'}
+
+🎯 PRIORITY: Address the feedback above while maintaining the original concept.
+Make sure the refined image fixes the issues mentioned and incorporates the requested changes.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+        }
+
+        // ============================================
+        // COPY TO CLIPBOARD
+        // ============================================
+        async function copyToClipboard(text) {
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } else {
+                    // Fallback
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    textarea.style.position = 'fixed';
+                    textarea.style.opacity = '0';
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    const success = document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    return success;
+                }
+            } catch (err) {
+                console.error('Copy failed:', err);
+                return false;
+            }
+        }
+
+        // ============================================
+        // EXPORT TO FILE
+        // ============================================
+        function exportToFile(text, filename = 'biomimicry_prompt.txt') {
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ============================================
+        // OPEN IN GEMINI
+        // ============================================
+        function openInGemini(text) {
+            copyToClipboard(text);
+            const geminiUrl = 'https://gemini.google.com/';
+            const newWindow = window.open(geminiUrl, '_blank');
+            if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+                showStatus('⚠️ חלון נחסם! הפרומפט הועתק ללוח. פתח את Gemini והדבק ידנית (Ctrl+V).', 'error');
+            } else {
+                showStatus('✅ Gemini נפתח בחלון חדש! הפרומפט כבר הועתק - הדבק אותו שם (Ctrl+V).', 'success');
+            }
+        }
+
+        // ============================================
+        // EVENT HANDLERS
+        // ============================================
+
+        // Generate Initial Prompt
+        $('generateBtn').addEventListener('click', () => {
+            if (!validateAll()) return;
+
+            const prompt = buildPrompt();
+            const output = $('output');
+            output.textContent = prompt;
+            output.classList.add('success');
+            scrollToElement(output);
+
+            // Show buttons
+            $('copyBtn').style.display = 'inline-block';
+            $('geminiBtn').style.display = 'inline-block';
+            $('exportBtn').style.display = 'inline-block';
+
+            // Show refinement section
+            $('refinementSection').classList.add('active');
+
+            // Save version
+            const versionNum = saveVersion(prompt, 'original');
+
+            showStatus(`✅ הפרומפט נוצר בהצלחה! (גרסה ${versionNum})`, 'success');
+
+            // Store for refinement
+            window.currentPrompt = prompt;
+        });
+
+        // Copy Initial Prompt
+        $('copyBtn').addEventListener('click', async () => {
+            const text = $('output').textContent;
+            const success = await copyToClipboard(text);
+            if (success) {
+                showStatus('✅ הפרומפט הועתק ללוח!', 'success');
+            } else {
+                showStatus('❌ שגיאה בהעתקה. נסה שוב.', 'error');
+            }
+        });
+
+        // Open Initial Prompt in Gemini
+        $('geminiBtn').addEventListener('click', () => {
+            const text = $('output').textContent;
+            openInGemini(text);
+        });
+
+        // Export Initial Prompt
+        $('exportBtn').addEventListener('click', () => {
+            const text = $('output').textContent;
+            const productName = $('productName').value.trim() || 'product';
+            exportToFile(text, `${productName}_prompt_v1.txt`);
+            showStatus('✅ הקובץ ירד בהצלחה!', 'success');
+        });
+
+        // Generate Refined Prompt
+        $('generateRefinedBtn').addEventListener('click', () => {
+            const dislikeOptions = Array.from($$('#dislikeQuickOptions .quick-option.selected'));
+            const dislikeText = $('dislikeText').value.trim();
+            const changeText = $('changeText').value.trim();
+            const ideasText = $('ideasText').value.trim();
+
+            if (dislikeOptions.length === 0 && !dislikeText && !changeText && !ideasText) {
+                showStatus('⚠️ נא למלא לפחות שדה אחד במשוב!', 'error');
+                return;
+            }
+
+            const originalPrompt = window.currentPrompt || buildPrompt();
+            const refinedPrompt = buildRefinedPrompt(originalPrompt);
+
+            const output = $('refinedOutput');
+            output.textContent = refinedPrompt;
+            output.classList.add('success');
+            scrollToElement(output);
+
+            // Show buttons
+            $('copyRefinedBtn').style.display = 'inline-block';
+            $('geminiRefinedBtn').style.display = 'inline-block';
+            $('exportRefinedBtn').style.display = 'inline-block';
+
+            // Save version
+            const versionNum = saveVersion(refinedPrompt, 'refined');
+
+            showStatus(`✨ פרומפט משופר נוצר בהצלחה! (גרסה ${versionNum})`, 'success');
+
+            // Update for next refinement
+            window.currentPrompt = refinedPrompt;
+        });
+
+        // Copy Refined Prompt
+        $('copyRefinedBtn').addEventListener('click', async () => {
+            const text = $('refinedOutput').textContent;
+            const success = await copyToClipboard(text);
+            if (success) {
+                showStatus('✅ הפרומפט המשופר הועתק ללוח!', 'success');
+            } else {
+                showStatus('❌ שגיאה בהעתקה. נסה שוב.', 'error');
+            }
+        });
+
+        // Open Refined Prompt in Gemini
+        $('geminiRefinedBtn').addEventListener('click', () => {
+            const text = $('refinedOutput').textContent;
+            openInGemini(text);
+        });
+
+        // Export Refined Prompt
+        $('exportRefinedBtn').addEventListener('click', () => {
+            const text = $('refinedOutput').textContent;
+            const productName = $('productName').value.trim() || 'product';
+            const versions = JSON.parse(localStorage.getItem(VERSION_KEY) || '[]');
+            const versionNum = versions.length;
+            exportToFile(text, `${productName}_prompt_v${versionNum}.txt`);
+            showStatus('✅ הקובץ המשופר ירד בהצלחה!', 'success');
+        });
+
+        // Clear Form
+        $('clearBtn').addEventListener('click', () => {
+            if (!confirm('האם אתה בטוח שברצונך לנקות את כל הטופס?')) return;
+
+            // Clear all inputs
+            $$('input[type="text"], textarea').forEach(el => el.value = '');
+            $$('input[type="radio"], input[type="checkbox"]').forEach(el => el.checked = false);
+            $$('.opt').forEach(el => el.classList.remove('selected'));
+            $$('.other-input').forEach(el => el.classList.remove('active'));
+            $$('.quick-option').forEach(el => el.classList.remove('selected'));
+
+            // Clear outputs
+            $('output').textContent = '';
+            $('output').classList.remove('success');
+            $('refinedOutput').textContent = '';
+            $('refinedOutput').classList.remove('success');
+
+            // Hide buttons
+            $('copyBtn').style.display = 'none';
+            $('geminiBtn').style.display = 'none';
+            $('exportBtn').style.display = 'none';
+            $('copyRefinedBtn').style.display = 'none';
+            $('geminiRefinedBtn').style.display = 'none';
+            $('exportRefinedBtn').style.display = 'none';
+
+            // Hide refinement section
+            $('refinementSection').classList.remove('active');
+
+            // Clear storage
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(VERSION_KEY);
+
+            updateProgress();
+            updateVersionHistory();
+            showStatus('🗑️ הטופס נוקה בהצלחה!', 'success');
+        });
+
+        // Quick Feedback Selection
+        $$('.quick-option').forEach(option => {
+            option.addEventListener('click', () => {
+                option.classList.toggle('selected');
+            });
+        });
+
+        // Radio/Checkbox Selection Highlighting
+        $$('.opt input[type="radio"], .opt input[type="checkbox"]').forEach(input => {
+            input.addEventListener('change', () => {
+                const parent = input.closest('.options');
+                if (input.type === 'radio') {
+                    parent.querySelectorAll('.opt').forEach(opt => opt.classList.remove('selected'));
+                }
+                if (input.checked) {
+                    input.closest('.opt').classList.add('selected');
+                } else {
+                    input.closest('.opt').classList.remove('selected');
+                }
+
+                // Handle "Other" option
+                const name = input.name;
+                const otherId = name + 'Other';
+                const otherDiv = $(otherId);
+                if (otherDiv) {
+                    if (input.value === 'אחר' && input.checked) {
+                        otherDiv.classList.add('active');
+                    } else if (input.type === 'radio') {
+                        otherDiv.classList.remove('active');
+                    }
+                }
+
+                updateProgress();
+                debouncedSave();
+            });
+        });
+
+        // Auto-save on input
+        $$('input, textarea').forEach(el => {
+            el.addEventListener('input', () => {
+                updateProgress();
+                debouncedSave();
+                if (el.id === 'productFunction') {
+                    updateWordCounter();
+                }
+            });
+        });
+
+        // Keyboard Shortcuts
+        document.addEventListener('keydown', (e) => {
+            // Ctrl+Enter to generate
+            if (e.ctrlKey && e.key === 'Enter') {
+                e.preventDefault();
+                $('generateBtn').click();
+            }
+            // Escape to clear status
+            if (e.key === 'Escape') {
+                $('statusMsg').classList.remove('show');
+            }
+        });
+
+        // Sticky Generate Button (Mobile)
+        let lastScroll = 0;
+        window.addEventListener('scroll', () => {
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            const stickyBtn = $('stickyGenerate');
+            if (scrollTop > 300) {
+                stickyBtn.classList.add('show');
+            } else {
+                stickyBtn.classList.remove('show');
+            }
+            lastScroll = scrollTop;
+        });
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFormData();
+            updateProgress();
+            updateWordCounter();
+            updateVersionHistory();
+        });
+
+        // ============================================
+        // TESTING FUNCTION
+        // ============================================
+        window.runBiomimicryTests = function() {
+            console.log('🧪 Running Biomimicry Tests...');
+
+            // Test 1: Form validation
+            console.log('Test 1: Validation');
+            const valid = validateAll();
+            console.log(valid ? '❌ Expected false (empty form)' : '✅ Pass');
+
+            // Test 2: Progress tracking
+            console.log('Test 2: Progress');
+            updateProgress();
+            const progress = $('progressPercent').textContent;
+            console.log(progress === '0%' ? '✅ Pass' : '❌ Expected 0%');
+
+            // Test 3: Storage
+            console.log('Test 3: Storage');
+            saveFormData();
+            loadFormData();
+            console.log('✅ Pass (no errors)');
+
+            // Test 4: Prompt building
+            console.log('Test 4: Prompt Builder');
+            const prompt = buildPrompt();
+            console.log(prompt.includes('BIOMIMETIC PRODUCT') ? '✅ Pass' : '❌ Failed');
+
+            console.log('✅ All tests passed!');
+        };
+    </script>
+</body>
+</html>

@@ -66,6 +66,8 @@ Deno.serve(async (request) => {
   const hash = url.searchParams.get('image') ?? '';
   const schoolId=url.searchParams.get('schoolId');
   const schoolMode=schoolId!==null;
+  const projectMedia = url.searchParams.get('project') === '1';
+  if (projectMedia && (program !== 'biomimicry-elementary' || schoolMode)) return reply(400);
   const shared=schoolMode && url.searchParams.get('shared')==='1';
   if(schoolMode&&!/^[1-9][0-9]{0,18}$/.test(schoolId!))return reply(400);
   if ((!schoolMode||id)&&!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ||
@@ -77,7 +79,7 @@ Deno.serve(async (request) => {
     const authHeaders = new Headers({ apikey: publicKey, 'content-type': 'application/json' });
     const bearer = request.headers.get('authorization');
     if (bearer) authHeaders.set('authorization', bearer);
-    const endpoint=shared?'poster_shared_school_logo':schoolMode&&!id?'central_poster_school_logo':'central_poster';
+    const endpoint=projectMedia?'biomimicry_project_media':shared?'poster_shared_school_logo':schoolMode&&!id?'central_poster_school_logo':'central_poster';
     const check = await fetch(project + '/rest/v1/rpc/'+endpoint, {
       method: 'POST',
       headers: authHeaders,

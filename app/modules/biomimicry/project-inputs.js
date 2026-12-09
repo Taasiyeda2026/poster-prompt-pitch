@@ -24,8 +24,8 @@ export function projectAnswers(state, language) {
     question: [product.researchQuestion || source.researchQuestion],
     product: [value('function')],
     solution: [value('natureLink'), product.howWorks, product.usageSteps],
-    feedback: [product.peerFeedback, prompt.feedback],
-    improvement: [product.improvement],
+    feedback: [product.peerFeedback, prompt.approvedPrompt?.feedback?.dislikeText ?? prompt.feedback?.dislikeText ?? prompt.feedback],
+    improvement: [product.improvement, prompt.approvedPrompt?.feedback?.changeText ?? prompt.feedback?.changeText],
     conclusion: [research.summary, research.principle],
   };
 }

@@ -184,16 +184,46 @@ def approved_sources_check(page):
         page.locator(f'input[name="{slot}"]').set_input_files(
             {"name": slot + ".png", "mimeType": "image/png", "buffer": png(color)})
     expect(page.locator("img.bio-render-image")).to_have_count(3)
-    page.locator('input[name="overview"]').set_input_files(
-        {"name": "replacement.png", "mimeType": "image/png", "buffer": png("purple")})
-    expect(page.locator(".bio-workspace span").get_by_text("החלפת תמונה")).to_have_count(3)
     page.get_by_text("שיפור ועידון התמונה").click()
     page.locator('textarea[name="changeText"]').fill("להגדיל את התקריב")
     page.get_by_role("button", name="צור פרומפט משופר (V2)").click()
     expect(page.locator('select[aria-label="גרסאות קודמות"] option')).to_have_count(2)
     expect(page.locator("textarea[readonly]").first).to_have_value(re.compile("להגדיל את התקריב"))
+    saved = page.locator(".module-shell-main [role=status]").first
+    expect(saved).to_have_text("נשמר בענן")
+
+    replacement = png("purple")
+    replacement_path = re.compile(r"/functions/v1/central-poster-media\?.*\bimage=" + sha256(replacement).hexdigest())
+    pending = []
+
+    def delay_replacement(route):
+        if route.request.method == "PUT":
+            pending.append(route)
+        else:
+            route.continue_()
+
+    page.route(replacement_path, delay_replacement)
+    finished_requests = []
+
+    def record_completed(request):
+        if request.method == "POST" and request.url.endswith("/rpc/biomimicry_project_module"):
+            data = request.post_data_json
+            if data.get("p_action") == "save" and data.get("p", {}).get("status") == "completed":
+                finished_requests.append(request)
+
+    page.on("request", record_completed)
+    with page.expect_request(lambda request: request.method == "PUT" and replacement_path.search(request.url)):
+        page.locator('input[name="overview"]').set_input_files(
+            {"name": "replacement.png", "mimeType": "image/png", "buffer": replacement})
     page.get_by_role("button", name="סיום שלב ההדמיות").click()
-    expect(page.locator(".module-shell-main [role=status]").first).to_have_text("נשמר בענן")
+    expect(saved).to_have_text("נשמר בענן")
+    assert not finished_requests, "The module finished before the replacement was uploaded"
+    assert len(pending) == 1
+    pending.pop().continue_()
+    page.unroute(replacement_path, delay_replacement)
+    page.remove_listener("request", record_completed)
+    expect(page.get_by_text("הדמיות קודמות", exact=True)).to_be_visible()
+    expect(saved).to_have_text("נשמר בענן")
     page.reload()
     expect(page.locator('select[aria-label="גרסאות קודמות"] option')).to_have_count(2)
     expect(page.locator("img.bio-render-image")).to_have_count(3)

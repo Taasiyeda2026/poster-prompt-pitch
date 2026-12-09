@@ -1,7 +1,8 @@
 import { loadProgramProfile } from './program-profile.js';
 import { groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
-import { applyCourseUiTheme, parseAppRoute, moduleUrl } from './base-path.js';
+import { applyCourseUiTheme, parseAppRoute, moduleUrl, projectModuleUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath, element } from '../modules/contract.js';
+import { parseGroupEntry, recheckProjectPageAfterBack } from './cloud/biomimicry-project.js';
 import { mountShell } from '../modules/shell.js';
 import {
   clearGroupSession,
@@ -35,7 +36,9 @@ function studentModules(profile) {
   return ordered;
 }
 
-function moduleHref(program, id, language, cloud) {
+function moduleHref(program, id, language, cloud, profile) {
+  const external = projectModuleUrl(profile, id, language);
+  if (external) return external.href;
   if (program === 'spacetech' && cloud) {
     const url = groupModuleUrl(id, language);
     return url.pathname + url.search;
@@ -77,16 +80,23 @@ function renderWorkspace(main, {
     const labels = MODULE_LABELS[id] ?? { he: id };
     const card = element('a', {
       className: 'module-card',
-      href: moduleHref(program, id, language, true),
+      href: moduleHref(program, id, language, true, profile),
     });
     card.append(element('strong', {
       textContent: labels[language] ?? labels.he,
     }));
     const done = progress?.[id];
+    const projectStatus = profile.projectWorkspace?.enabled
+      ? ({
+        completed: language === 'ar' ? 'مكتمل' : 'הושלם',
+        in_progress: language === 'ar' ? 'قيد العمل' : 'בתהליך',
+        not_started: language === 'ar' ? 'لم يبدأ' : 'טרם החל',
+      })[done]
+      : null;
     card.append(element('small', {
-      textContent: done
+      textContent: projectStatus ?? (done
         ? (language === 'ar' ? 'هناك محتوى محفوظ' : 'יש תוכן שמור')
-        : (language === 'ar' ? 'لم يبدأ بعد' : 'טרם התחילו'),
+        : (language === 'ar' ? 'لم يبدأ بعد' : 'טרם התחילו')),
     }));
     list.append(card);
   }
@@ -103,7 +113,7 @@ function renderWorkspace(main, {
   main.append(actions);
 }
 
-function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, entry }) {
+function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, entry, allowPastedLink }) {
   main.replaceChildren();
   main.append(element('h1', {
     textContent: language === 'ar' ? 'دخول المجموعة' : 'כניסת קבוצה',
@@ -125,13 +135,22 @@ function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, 
   field.append(element('input', {
     id: 'group-code',
     inputMode: 'numeric',
-    pattern: entry ? '[0-9]{4}' : '[1-9][0-9]{5}',
+    pattern: allowPastedLink ? '[0-9٠-٩۰-۹]{4,6}' : entry ? '[0-9]{4}' : '[1-9][0-9]{5}',
     maxLength: entry ? 4 : 6,
     required: true,
     dir: 'ltr',
     autocomplete: 'one-time-code',
   }));
   form.append(field);
+  const linkField = element('input', { type: 'text', name: 'short-link', autocomplete: 'off', dir: 'ltr', spellcheck: false });
+  if (allowPastedLink && !entry) {
+    const linked = element('label', { className: 'module-field', hidden: true }, [
+      element('span', { textContent: language === 'ar' ? 'رابط المجموعة للرمز المختصر' : 'הקישור הקבוצתי לקוד המקוצר' }),
+      linkField,
+    ]);
+    form.append(linked);
+    field.querySelector('input').addEventListener('input', event => { linked.hidden = event.target.value.length !== 4; });
+  }
   const submit = element('button', {
     type: 'submit',
     className: 'shell-btn',
@@ -143,7 +162,7 @@ function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, 
     if (submit.disabled) return;
     submit.disabled = true;
     try {
-      await onSubmit(form.querySelector('#group-code').value.trim());
+      await onSubmit(form.querySelector('#group-code').value.trim(), linkField.value);
     } finally {
       submit.disabled = false;
     }
@@ -176,6 +195,7 @@ async function start() {
     return;
   }
   const profile = await loadProgramProfile(program, entry, readJson);
+  if (profile.projectWorkspace?.enabled) recheckProjectPageAfterBack(shellRoot);
   await applyCourseUiTheme(profile);
   const params = new URLSearchParams(location.search);
   const language = params.get('lang') === 'ar' ? 'ar' : 'he';
@@ -206,6 +226,8 @@ async function start() {
     code: language === 'ar' ? 'الرمز غير موجود أو غير متاح.' : 'הקוד לא נמצא או שאינו זמין.',
     denied: language === 'ar' ? 'لا توجد صلاحية.' : 'אין גישה.',
     network: language === 'ar' ? 'تعذر الاتصال.' : 'לא ניתן להתחבר כרגע.',
+    entry_required: language === 'ar' ? 'أدخلوا رابط المجموعة مع الرمز المختصر.' : 'לקוד מקוצר צריך גם את הקישור הקבוצתי.',
+    rate_limit: language === 'ar' ? 'حاولوا مجددًا بعد بضع دقائق.' : 'נסו שוב בעוד כמה דקות.',
     invalid: language === 'ar' ? 'تحققوا من الرمز وحاولوا مجددًا.' : 'בדקו את הקוד ונסו שוב.',
   };
 
@@ -219,12 +241,12 @@ async function start() {
       return;
     }
     if (program !== 'spacetech' && studentModules(profile).includes(requested)) {
-      location.replace(moduleHref(program, requested, language, true));
+      location.replace(moduleHref(program, requested, language, true, profile));
       return;
     }
     if (program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode) {
       originalHeader.hidden = true;
-      groupHeader = mountGroupHeader({ before: main, active: 'hub', language,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),modules:studentModules(profile) });
+      groupHeader = mountGroupHeader({ before: main, active: 'hub', language,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),modules:studentModules(profile),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
     }
     const cloud = createModuleCloudApi({
       runtime: binding.runtime,
@@ -239,7 +261,13 @@ async function start() {
       language,
       groupTitle: cloud.groupTitle,
       code: cloud.code || loadGroupSession(program)?.code || '',
-      progress: cloud.progress(),
+      progress: profile.projectWorkspace?.enabled ? Object.fromEntries(studentModules(profile).map(id => {
+        if (id === 'poster') {
+          return [id, binding.poster.submittedAt ? 'completed' : (binding.poster.revision ? 'in_progress' : 'not_started')];
+        }
+        const entry = binding.poster.state.modules?.[id];
+        return [id, entry?.status ?? (entry ? 'in_progress' : 'not_started')];
+      })) : cloud.progress(),
       async onLogout() {
         const active = loadGroupSession(program);
         await endGroupSession(program, active);
@@ -259,15 +287,19 @@ async function start() {
       && /^[a-f0-9]{64}$/.test(entryKey ?? '') ? {id, entryKey} : null;
     renderLogin(main, {
       entry,
+      allowPastedLink: Boolean(profile.projectWorkspace?.enabled),
       language,
       compact: program === 'spacetech' || Boolean(profile.studentWorkspace?.sharedGroupCode),
-      createUrl: profile.modules?.poster ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true), location.origin); url.searchParams.set('view', 'create'); return url.href; })() : null,
+      createUrl: profile.modules?.poster && !profile.projectWorkspace?.enabled ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true, profile), location.origin); url.searchParams.set('view', 'create'); return url.href; })() : null,
       errorText,
-      async onSubmit(code) {
+      async onSubmit(code, shortLink) {
         try {
           status.hidden = false;
           status.textContent = language === 'ar' ? 'جارٍ الدخول…' : 'מתחברים…';
-          const binding = await resumeWithCode(program, code, entry);
+          const credentials = profile.projectWorkspace?.enabled && !entry
+            ? parseGroupEntry(code, shortLink, new URL(moduleUrl(program, 'hub'), location.href))
+            : { code, entry };
+          const binding = await resumeWithCode(program, credentials.code, credentials.entry);
           if (entry) {
             const current = new URL(location.href);
             current.hash = '';

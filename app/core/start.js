@@ -235,7 +235,7 @@ async function start() {
     row.append(element('label', {htmlFor:input.id, textContent:'צבע שם האורגניזם'}),input);
     document.getElementById('t-color').closest('.fg-c').after(row);
   }
-  mountModuleLinks(program, profile);
+  if (!profile.projectWorkspace?.enabled) mountModuleLinks(program, profile);
   await loadScript('core/drafts.js');
   for (const module of ['fonts', 'typography', 'glow-controls', 'toolbar']) await loadScript(`core/design/${module}.js`);
   await loadScript('core/editor.js');

@@ -16,12 +16,12 @@ export function newSessionToken() {
   return hex(crypto.getRandomValues(new Uint8Array(32)));
 }
 
-async function loadRuntime(program) {
+async function loadRuntime(program, runtimeUrl = 'cloud-runtime.json') {
   if (program === 'spacetech') {
     const { posterRequest, endPosterSession } = await import('../../spacetech/poster-cloud.js');
     return { request: posterRequest, revoke: endPosterSession };
   }
-  const response = await fetch('cloud-runtime.json', { cache: 'no-store' });
+  const response = await fetch(runtimeUrl, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (!response.ok) throw new Error('network');
   const config = await response.json();
   if (typeof config?.url !== 'string' || typeof config?.publishableKey !== 'string') {
@@ -33,9 +33,9 @@ async function loadRuntime(program) {
   };
 }
 
-async function rpc(runtime, action, params, access) {
-  if (runtime.request) return runtime.request(action, params, access);
-  const response = await fetch(`${runtime.url}/rest/v1/rpc/central_poster`, {
+export async function requestCentralPoster(runtime, action, params, access, endpoint = 'central_poster') {
+  if (runtime.request && endpoint === 'central_poster') return runtime.request(action, params, access);
+  const response = await fetch(`${runtime.url}/rest/v1/rpc/${endpoint}`, {
     method: 'POST',
     headers: {
       apikey: runtime.publishableKey,
@@ -51,6 +51,8 @@ async function rpc(runtime, action, params, access) {
       },
     }),
     cache: 'no-store',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
     signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) {
@@ -69,12 +71,12 @@ function normalizeState(state) {
   return base;
 }
 
-export async function resumeWithCode(program, code, entry = null) {
-  const runtime = await loadRuntime(program);
+export async function resumeWithCode(program, code, entry = null, { runtimeUrl } = {}) {
+  const runtime = await loadRuntime(program, runtimeUrl);
   configureGroupRevocation(program, runtime);
   const session = newSessionToken();
-  const poster = await rpc(runtime, entry ? 'resume_short' : 'resume', { ...entry, code }, { program, session });
-  const loaded = await rpc(runtime, 'load', { id: poster.id }, { program, session });
+  const poster = await requestCentralPoster(runtime, entry ? 'resume_short' : 'resume', { ...entry, code }, { program, session });
+  const loaded = await requestCentralPoster(runtime, 'load', { id: poster.id }, { program, session });
   const state = normalizeState(loaded.state);
   const title = state.values?.['poster-project'] || poster.title || '';
   saveGroupSession({
@@ -92,19 +94,19 @@ export async function resumeWithCode(program, code, entry = null) {
   };
 }
 
-export async function bindExistingSession(program, { allowStaff = true } = {}) {
+export async function bindExistingSession(program, { allowStaff = true, runtimeUrl } = {}) {
   const staff = allowStaff ? loadStaffModuleContext(program) : null;
   const group = loadGroupSession(program);
   const context = staff || group;
   if (!context) return null;
-  const runtime = await loadRuntime(program);
+  const runtime = await loadRuntime(program, runtimeUrl);
   configureGroupRevocation(program, runtime);
   const access = {
     program,
     session: context.session || null,
     bearer: context.bearer || null,
   };
-  const loaded = await rpc(runtime, 'load', { id: context.posterId }, access);
+  const loaded = await requestCentralPoster(runtime, 'load', { id: context.posterId }, access);
   const state = normalizeState(loaded.state);
   const title = state.values?.['poster-project'] || context.title || loaded.title || '';
   if (!staff) {
@@ -132,7 +134,7 @@ export function createModuleCloudApi({ runtime, access, poster, moduleId, readOn
   let state = normalizeState(poster.state);
 
   async function refresh() {
-    const loaded = await rpc(runtime, 'load', { id: poster.id }, access);
+    const loaded = await requestCentralPoster(runtime, 'load', { id: poster.id }, access);
     revision = loaded.revision;
     state = normalizeState(loaded.state);
     return loaded;
@@ -157,7 +159,7 @@ export function createModuleCloudApi({ runtime, access, poster, moduleId, readOn
         ...(next.modules || {}),
         [moduleId]: { state: moduleState, updatedAt: new Date().toISOString() },
       };
-      const saved = await rpc(runtime, 'save', {
+      const saved = await requestCentralPoster(runtime, 'save', {
         id: poster.id,
         revision,
         state: next,

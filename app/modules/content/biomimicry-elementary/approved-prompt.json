@@ -1,0 +1,696 @@
+{
+  "schemaVersion": 1,
+  "approvedBiomimicryPrompt": true,
+  "title": {
+    "he": "מחולל פרומפט AI – תוצר ביומימיקרי",
+    "ar": "مولّد موجّهات الذكاء الاصطناعي – منتج المحاكاة الحيوية"
+  },
+  "fields": [
+    {
+      "id": "organism",
+      "number": 1,
+      "label": {
+        "he": "שם האורגניזם",
+        "ar": "اسم الكائن الحي"
+      },
+      "example": "לדוגמה: שממית מדברית, גמל, קיפוד, דולפין..."
+    },
+    {
+      "id": "bioSystem",
+      "number": 2,
+      "label": {
+        "he": "מערכת ביולוגית",
+        "ar": "النظام الحيوي"
+      },
+      "choices": [
+        {
+          "he": "תנועה",
+          "ar": "الحركة"
+        },
+        {
+          "he": "שיווי משקל",
+          "ar": "التوازن"
+        },
+        {
+          "he": "הגנה",
+          "ar": "الحماية"
+        },
+        {
+          "he": "אחיזה",
+          "ar": "الإمساك"
+        },
+        {
+          "he": "הסוואה",
+          "ar": "التمويه"
+        },
+        {
+          "he": "ויסות חום",
+          "ar": "تنظيم الحرارة"
+        },
+        {
+          "he": "מבנה ותמיכה",
+          "ar": "البنية والدعم"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "ability",
+      "number": 3,
+      "label": {
+        "he": "יכולת מיוחדת",
+        "ar": "القدرة المميزة"
+      },
+      "choices": [
+        {
+          "he": "זז מהר",
+          "ar": "يتحرك بسرعة"
+        },
+        {
+          "he": "קופץ/נמתח",
+          "ar": "يقفز أو يتمدد"
+        },
+        {
+          "he": "מטפס",
+          "ar": "يتسلق"
+        },
+        {
+          "he": "חזק/עמיד",
+          "ar": "قوي أو متين"
+        },
+        {
+          "he": "נאחז",
+          "ar": "يتشبث"
+        },
+        {
+          "he": "יציב",
+          "ar": "مستقر"
+        },
+        {
+          "he": "חוסך אנרגיה",
+          "ar": "يوفر الطاقة"
+        },
+        {
+          "he": "משנה צבע",
+          "ar": "يغيّر لونه"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "problem",
+      "number": 4,
+      "label": {
+        "he": "בעיה קיימת",
+        "ar": "المشكلة القائمة"
+      },
+      "choices": [
+        {
+          "he": "נפילה",
+          "ar": "السقوط"
+        },
+        {
+          "he": "תנועה קשה",
+          "ar": "صعوبة الحركة"
+        },
+        {
+          "he": "חוסר הגנה",
+          "ar": "نقص الحماية"
+        },
+        {
+          "he": "סחיבה/מאמץ",
+          "ar": "الحمل أو المجهود"
+        },
+        {
+          "he": "חוסר נוחות",
+          "ar": "عدم الراحة"
+        },
+        {
+          "he": "בזבוז אנרגיה",
+          "ar": "هدر الطاقة"
+        },
+        {
+          "he": "התמצאות/ניווט",
+          "ar": "تحديد الاتجاه أو الملاحة"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "location",
+      "number": 5,
+      "label": {
+        "he": "איפה הבעיה",
+        "ar": "مكان حدوث المشكلة"
+      },
+      "choices": [
+        {
+          "he": "ביד",
+          "ar": "في اليد"
+        },
+        {
+          "he": "על משטח",
+          "ar": "على سطح"
+        },
+        {
+          "he": "על הגוף",
+          "ar": "على الجسم"
+        },
+        {
+          "he": "בתנועה/הליכה",
+          "ar": "أثناء الحركة أو المشي"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "problemDesc",
+      "number": 6,
+      "label": {
+        "he": "תיאור הבעיה",
+        "ar": "وصف المشكلة"
+      },
+      "example": "תאר את הבעיה במשפט קצר וברור..."
+    },
+    {
+      "id": "solutionType",
+      "number": 7,
+      "label": {
+        "he": "סוג הפתרון",
+        "ar": "نوع الحل"
+      },
+      "choices": [
+        {
+          "he": "עוזר",
+          "ar": "يساعد"
+        },
+        {
+          "he": "מגן",
+          "ar": "يحمي"
+        },
+        {
+          "he": "משפר פעולה",
+          "ar": "يحسّن عملية"
+        },
+        {
+          "he": "מחליף פעולה",
+          "ar": "يستبدل عملية"
+        },
+        {
+          "he": "חוסך מאמץ",
+          "ar": "يوفر المجهود"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "action",
+      "number": 8,
+      "label": {
+        "he": "הפעולה המרכזית",
+        "ar": "العملية الرئيسية"
+      },
+      "choices": [
+        {
+          "he": "מגן",
+          "ar": "يحمي"
+        },
+        {
+          "he": "עוזר לזוז",
+          "ar": "يساعد على الحركة"
+        },
+        {
+          "he": "תומך",
+          "ar": "يدعم"
+        },
+        {
+          "he": "מונע בעיה",
+          "ar": "يمنع مشكلة"
+        },
+        {
+          "he": "חוסך מאמץ",
+          "ar": "يوفر المجهود"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "productName",
+      "number": 9,
+      "label": {
+        "he": "שם המוצר",
+        "ar": "اسم المنتج"
+      },
+      "example": "לדוגמה: נעל-שממית, תיק-גמלון, מגן-קיפוד..."
+    },
+    {
+      "id": "productFunction",
+      "number": 10,
+      "label": {
+        "he": "מה המוצר עושה",
+        "ar": "وظيفة المنتج"
+      },
+      "example": "תאר בקצרה מה המוצר עושה..."
+    },
+    {
+      "id": "mechanism",
+      "number": 11,
+      "label": {
+        "he": "המנגנון הפיזי",
+        "ar": "الآلية الفيزيائية"
+      },
+      "choices": [
+        {
+          "he": "חיכוך",
+          "ar": "الاحتكاك"
+        },
+        {
+          "he": "קפיציות/אלסטיות",
+          "ar": "المرونة أو الارتداد"
+        },
+        {
+          "he": "בלימה",
+          "ar": "الكبح"
+        },
+        {
+          "he": "צורה מיוחדת",
+          "ar": "شكل خاص"
+        },
+        {
+          "he": "חלוקת משקל",
+          "ar": "توزيع الوزن"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "part",
+      "number": 12,
+      "label": {
+        "he": "החלק המבצע",
+        "ar": "الجزء الذي ينفذ العملية"
+      },
+      "choices": [
+        {
+          "he": "משטח",
+          "ar": "سطح"
+        },
+        {
+          "he": "מפרק",
+          "ar": "مفصل"
+        },
+        {
+          "he": "קפיץ",
+          "ar": "نابض"
+        },
+        {
+          "he": "בסיס",
+          "ar": "قاعدة"
+        },
+        {
+          "he": "כיסוי",
+          "ar": "غطاء"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "howItWorks",
+      "number": 13,
+      "label": {
+        "he": "איך הפעולה מתבצעת",
+        "ar": "كيفية تنفيذ العملية"
+      },
+      "example": "לדוגמה: כשהרגל לוחצת על המשטח החלק, אז מיליוני יציאות זעירות בסוליה נצמדות למשטח..."
+    },
+    {
+      "id": "usage",
+      "number": 14,
+      "label": {
+        "he": "אופן השימוש",
+        "ar": "طريقة الاستخدام"
+      },
+      "choices": [
+        {
+          "he": "לוחצים",
+          "ar": "نضغط"
+        },
+        {
+          "he": "מושכים",
+          "ar": "نسحب"
+        },
+        {
+          "he": "לובשים",
+          "ar": "نرتدي"
+        },
+        {
+          "he": "מרכיבים",
+          "ar": "نركّب"
+        },
+        {
+          "he": "מניחים",
+          "ar": "نضع"
+        },
+        {
+          "he": "מזיזים",
+          "ar": "نحرّك"
+        },
+        {
+          "he": "עובד לבד",
+          "ar": "يعمل تلقائيًا"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "user",
+      "number": 15,
+      "label": {
+        "he": "מי המשתמש",
+        "ar": "المستخدم"
+      },
+      "choices": [
+        {
+          "he": "ילדים",
+          "ar": "الأطفال"
+        },
+        {
+          "he": "בני נוער",
+          "ar": "المراهقون"
+        },
+        {
+          "he": "מבוגרים",
+          "ar": "البالغون"
+        },
+        {
+          "he": "ספורטאים",
+          "ar": "الرياضيون"
+        },
+        {
+          "he": "מטיילים",
+          "ar": "المتنزهون"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "where",
+      "number": 16,
+      "label": {
+        "he": "איפה משתמשים",
+        "ar": "بيئة الاستخدام"
+      },
+      "choices": [
+        {
+          "he": "בית",
+          "ar": "المنزل"
+        },
+        {
+          "he": "חוץ",
+          "ar": "الخارج"
+        },
+        {
+          "he": "עיר",
+          "ar": "المدينة"
+        },
+        {
+          "he": "טיול",
+          "ar": "الرحلة"
+        },
+        {
+          "he": "עבודה",
+          "ar": "العمل"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "when",
+      "number": 17,
+      "label": {
+        "he": "מתי משתמשים",
+        "ar": "وقت الاستخدام"
+      },
+      "choices": [
+        {
+          "he": "יום-יום",
+          "ar": "يوميًا"
+        },
+        {
+          "he": "לפעמים",
+          "ar": "أحيانًا"
+        },
+        {
+          "he": "מצב מיוחד",
+          "ar": "ظرف خاص"
+        },
+        {
+          "he": "חירום",
+          "ar": "طوارئ"
+        }
+      ]
+    },
+    {
+      "id": "size",
+      "number": 18,
+      "label": {
+        "he": "גודל המוצר",
+        "ar": "حجم المنتج"
+      },
+      "choices": [
+        {
+          "he": "קטן מאוד",
+          "ar": "صغير جدًا"
+        },
+        {
+          "he": "קטן",
+          "ar": "صغير"
+        },
+        {
+          "he": "בינוני",
+          "ar": "متوسط"
+        },
+        {
+          "he": "גדול",
+          "ar": "كبير"
+        }
+      ]
+    },
+    {
+      "id": "shape",
+      "number": 19,
+      "label": {
+        "he": "צורה כללית",
+        "ar": "الشكل العام"
+      },
+      "choices": [
+        {
+          "he": "צר וארוך",
+          "ar": "ضيّق وطويل"
+        },
+        {
+          "he": "קצר ועבה",
+          "ar": "قصير وسميك"
+        },
+        {
+          "he": "רחב ושטוח",
+          "ar": "عريض ومسطح"
+        },
+        {
+          "he": "סימטרי",
+          "ar": "متماثل"
+        },
+        {
+          "he": "לא סימטרי",
+          "ar": "غير متماثل"
+        },
+        {
+          "he": "אחר",
+          "ar": "أخرى"
+        }
+      ]
+    },
+    {
+      "id": "colorApproach",
+      "number": 20,
+      "label": {
+        "he": "צבעוניות",
+        "ar": "اختيار الألوان"
+      },
+      "choices": [
+        {
+          "he": "צבעי טבע",
+          "ar": "ألوان الطبيعة"
+        },
+        {
+          "he": "צבע אחד",
+          "ar": "لون واحد"
+        },
+        {
+          "he": "כמה צבעים",
+          "ar": "عدة ألوان"
+        },
+        {
+          "he": "צבעי אזהרה",
+          "ar": "ألوان تحذيرية"
+        },
+        {
+          "he": "צבעים שקטים",
+          "ar": "ألوان هادئة"
+        }
+      ]
+    },
+    {
+      "id": "colorDetails",
+      "number": 21,
+      "label": {
+        "he": "פירוט הצבעים",
+        "ar": "تفاصيل الألوان"
+      },
+      "example": "לדוגמה: ירוק זית כהה עם גוון חום בהיר"
+    },
+    {
+      "id": "material",
+      "number": 22,
+      "label": {
+        "he": "תחושה חומרית",
+        "ar": "ملمس المادة"
+      },
+      "choices": [
+        {
+          "he": "קשיח",
+          "ar": "صلب"
+        },
+        {
+          "he": "גמיש",
+          "ar": "مرن"
+        },
+        {
+          "he": "מחוספס",
+          "ar": "خشن"
+        },
+        {
+          "he": "חלק",
+          "ar": "أملس"
+        },
+        {
+          "he": "רך",
+          "ar": "ناعم"
+        }
+      ]
+    },
+    {
+      "id": "angles",
+      "number": 23,
+      "label": {
+        "he": "זוויות הצגה",
+        "ar": "زوايا العرض"
+      },
+      "choices": [
+        {
+          "he": "קדמי",
+          "ar": "أمامي"
+        },
+        {
+          "he": "צד",
+          "ar": "جانبي"
+        },
+        {
+          "he": "עליון",
+          "ar": "علوي"
+        },
+        {
+          "he": "אלכסוני (¾)",
+          "ar": "مائل (¾)"
+        },
+        {
+          "he": "תקריב",
+          "ar": "لقطة مقرّبة"
+        }
+      ]
+    },
+    {
+      "id": "bg",
+      "number": 24,
+      "label": {
+        "he": "רקע",
+        "ar": "خلفية الصورة"
+      },
+      "choices": [
+        {
+          "he": "לבן נקי",
+          "ar": "أبيض صافٍ"
+        },
+        {
+          "he": "אפור בהיר",
+          "ar": "رمادي فاتح"
+        },
+        {
+          "he": "טבעי מטושטש",
+          "ar": "طبيعي ضبابي"
+        }
+      ]
+    }
+  ],
+  "prompt": "🎯 BIOMIMETIC PRODUCT IMAGE GENERATOR\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n📌 PART A: BIOMIMICRY CONTEXT\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n• Organism studied: ${organism}\n• Biological system: ${bioSystem}\n• Special ability mimicked: ${ability}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n📌 PART B: PROBLEM & SOLUTION\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n• Real-world problem: ${problem}\n• Problem location: ${location}\n• Problem description: ${problemDesc}\n• Solution type: ${solutionType}\n• Main action: ${action}\n• Product name: ${productName}\n• What it does: ${productFunction}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n📌 PART C: PHYSICAL MECHANISM\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n• Physical mechanism: ${mechanism}\n• Performing part: ${part}\n• How it works: ${howItWorks}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n📌 PART D: USAGE CONTEXT\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n• How to use: ${usage}\n• User: ${user}\n• Where: ${where}\n• When: ${when}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n📌 PART E: VISUAL EXHIBITION REQUIREMENTS\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n📐 SIZE & SHAPE:\n• Product size: ${size}\n• General shape: ${shape}\n• Material feel: ${material}\n\n🎨 COLOR SCHEME (MANDATORY):\n• Color approach: ${colorApproach}\n• Specific colors: ${colorDetails}\n\n📷 VIEWING ANGLES (exactly 2 required):\n• Selected angles: ${angles}\n\n🖼 BACKGROUND:\n• Background type: ${bg}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🚫 STYLE RULES (CRITICAL):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n❌ FORBIDDEN:\n• NO text/labels/watermarks/captions on the image\n• NO people or hands holding the product\n• NO cluttered backgrounds or distracting elements\n• NO brand names or logos\n\n✅ MUST COMMUNICATE:\n• Product function through visual design alone\n• Nature inspiration clearly visible in the design\n• Professional 3D rendering or high-quality photography style\n• Clean, exhibition-ready appearance suitable for school display\n• Focus on the biomimetic features that solve the real-world problem\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🎨 COMPOSITION & STYLE GUIDELINES:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n• Composition: Center the product in frame with proper spacing\n• Lighting: Even, professional lighting that highlights key features\n• Rendering: Photorealistic 3D render or studio photography quality\n• Consistency: Maintain uniform visual style across all exhibition images\n• Detail level: Show sufficient detail to understand the mechanism\n• Scale indicators: Use subtle visual cues to convey product size\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+  "refinement": "${originalPrompt}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔄 REFINEMENT INSTRUCTIONS (VERSION 2)\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n⚠️ USER FEEDBACK - Issues to fix:\n${allDislikes}\n\n✅ REQUESTED CHANGES:\n${changeText}\n\n💡 ADDITIONAL IDEAS:\n${ideasText}\n\n🎯 PRIORITY: Address the feedback above while maintaining the original concept.\nMake sure the refined image fixes the issues mentioned and incorporates the requested changes.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+  "feedback": [
+    {
+      "he": "הצבעים לא מתאימים",
+      "ar": "الألوان غير مناسبة"
+    },
+    {
+      "he": "גודל המוצר לא נכון",
+      "ar": "حجم المنتج غير صحيح"
+    },
+    {
+      "he": "זווית לא ברורה",
+      "ar": "الزاوية غير واضحة"
+    },
+    {
+      "he": "רקע מבלבל",
+      "ar": "الخلفية مربكة"
+    },
+    {
+      "he": "לא רואים את ההשראה מהטבע",
+      "ar": "الإلهام من الطبيعة غير واضح"
+    },
+    {
+      "he": "פרטים חסרים",
+      "ar": "تفاصيل ناقصة"
+    }
+  ]
+}

@@ -103,3 +103,22 @@ test('an authorized shared school logo uses the same object for two programs', a
   const path = 'https://supabase.example.test/storage/v1/object/authenticated/central-posters/schools/shared/1/' + digest;
   assert.deepEqual(paths,[path,path]);
 });
+
+test('project images use separate authorization and the existing private media bucket', async () => {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push(url);
+    if (url.endsWith('/rpc/biomimicry_project_media')) {
+      assert.deepEqual(JSON.parse(options.body), {
+        p_action: 'media', p: { program: 'biomimicry-elementary', id, hash: digest, mode: 'read', session: 'synthetic', schoolId: null },
+      });
+      return Response.json({ allowed: true });
+    }
+    return new Response(bytes, { headers: { 'Content-Type': 'image/png' } });
+  };
+  const query = { program: 'biomimicry-elementary', id, image: digest, project: '1' };
+  assert.equal((await handler(request({ ...query, program: 'premium' }))).status, 400);
+  assert.equal(calls.length, 0);
+  assert.equal((await handler(request(query))).status, 200);
+  assert.match(calls[1], new RegExp('/central-posters/' + id + '/' + digest + '$'));
+});

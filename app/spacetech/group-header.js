@@ -2,8 +2,8 @@ import { moduleUrl } from '../core/base-path.js';
 import { element } from '../modules/contract.js';
 
 const labels = {
-  he: { research: 'שאלות חקר', poster: 'פוסטר חקר', prompt: 'פרומפט', pitch: 'פיץ׳', hub: 'בית', nav: 'מודולי SpaceTech', error: 'השמירה נכשלה. נסו שוב לפני המעבר.' },
-  ar: { research: 'أسئلة البحث', poster: 'ملصق البحث', prompt: 'الموجّه', pitch: 'العرض', hub: 'الرئيسية', nav: 'وحدات SpaceTech', error: 'تعذّر الحفظ. حاولوا مرة أخرى قبل الانتقال.' },
+  he: { research: 'שאלות חקר', product: 'הגדרת המוצר', poster: 'פוסטר חקר', prompt: 'פרומפט', pitch: 'פיץ׳', hub: 'בית', nav: 'מודולי SpaceTech', error: 'השמירה נכשלה. נסו שוב לפני המעבר.' },
+  ar: { research: 'أسئلة البحث', product: 'تحديد المنتج', poster: 'ملصق البحث', prompt: 'الموجّه', pitch: 'العرض', hub: 'الرئيسية', nav: 'وحدات SpaceTech', error: 'تعذّر الحفظ. حاولوا مرة أخرى قبل الانتقال.' },
 };
 export const groupModules = ['research', 'poster', 'prompt', 'pitch'];
 const icons = { research: '⌕', poster: '▤', prompt: '✦', pitch: '▸', hub: '⌂' };
@@ -22,7 +22,7 @@ export function groupGateUrl(moduleId, language, program = 'spacetech') {
   return url;
 }
 
-export function mountGroupHeader({ before, active, language, flush, switchLanguage, program = 'spacetech', brandName = 'SpaceTech', brandNameArabic, modules = groupModules }) {
+export function mountGroupHeader({ before, active, language, flush, switchLanguage, program = 'spacetech', brandName = 'SpaceTech', brandNameArabic, modules = groupModules, projectLinks }) {
   if (!document.querySelector('link[data-spacetech-header]')) {
     const link = element('link', { rel: 'stylesheet', href: stylesheet });
     link.dataset.spacetechHeader = '';
@@ -76,7 +76,7 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
     const nav = element('nav', { className: 'spacetech-header-nav', ariaLabel: copy.nav });
     nav.dataset.moduleCount=String(modules.length);
     for (const id of modules) {
-      const url = groupModuleUrl(id, language, program);
+      const url = projectLinks?.(id, language) ?? groupModuleUrl(id, language, program);
       const link = connect(element('a', { href: url.href }, linkContents(id, copy)), url);
       if (id === active) link.setAttribute('aria-current', 'page');
       nav.append(link);

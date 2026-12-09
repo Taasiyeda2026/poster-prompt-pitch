@@ -1,3 +1,4 @@
+import { projectModuleUrl } from '../base-path.js';
 import {professionalPdfLabel} from './direct-poster-pdf.js';
 import {
   classProfessionalPdfErrorMessage,
@@ -33,6 +34,7 @@ let lastActivity = Date.now();
 let idleClosing = false;
 let leaving = false;
 let groupHeader = null;
+let detachProjectSources;
 const profile = window.posterProfile;
 const sharedModules = profile.studentWorkspace?.modules ?? ['research','poster','prompt','pitch','presentation'].filter(id=>profile.modules?.[id]);
 const brandName = profile.brand.title.split('|')[0].trim();
@@ -295,7 +297,7 @@ function home() {
   actions.setAttribute('aria-label', t(homeTitle));
   button('יצירת פוסטר חדש', createEntry, actions, true);
   button('המשך עבודה על פוסטר', resumeEntry, actions, true);
-  if (profile.modules?.research) button('שאלות חקר', ()=>location.assign(groupGateUrl('research',arabic?'ar':'he',profile.program).href),actions,true);
+  if (profile.modules?.research) button('שאלות חקר', ()=>location.assign((projectModuleUrl(profile,'research',arabic?'ar':'he') ?? groupGateUrl('research',arabic?'ar':'he',profile.program)).href),actions,true);
   button('כניסת מדריכים', instructorEntry, actions);
 }
 
@@ -421,6 +423,7 @@ function openStaffModule(poster, moduleId, readOnly) {
   const url = new URL(moduleUrl(window.posterProfile.program, moduleId), location.origin);
   if (language === 'ar') url.searchParams.set('lang', 'ar');
   url.searchParams.set('mode', 'cloud');
+  if (profile.projectWorkspace?.enabled) url.searchParams.set('staff', '1');
   location.assign(url.pathname + url.search);
 }
 
@@ -616,7 +619,22 @@ function renderManagement(data, previous = null) {
           const progress = moduleProgressSummary(poster.modules || {});
           const moduleBar = element('div', '', card);
           moduleBar.className = 'pm-module-progress';
-          for (const [moduleId, label] of [['research', 'חקר'], ['prompt', 'פרומפט'], ['pitch', 'פיץ׳'], ...(profile.program==='rokhim-olam'?[['presentation','פרזנטציה']]:[])]) {
+          const projectModules = [['research', L('חקר','البحث')], ['product', L('הגדרת המוצר','تحديد المنتج')],
+            ['prompt', L('פרומפט','الموجّه')], ['poster', L('פוסטר','الملصق')], ['pitch', L('פיץ׳','العرض')]];
+          const statusCopy = { not_started: L('טרם החל','لم يبدأ'), in_progress: L('בתהליך','قيد العمل'),
+            completed: L('הושלם','مكتمل') };
+          if (profile.projectWorkspace?.enabled) for (const [moduleId, label] of projectModules) {
+            const statusName = statusCopy[poster.moduleStatus?.[moduleId]] ?? statusCopy.not_started;
+            if (!profile.modules?.[moduleId]) {
+              element('span', `${label} · ${statusName}`, moduleBar).className = 'pm-module-btn';
+              continue;
+            }
+            button(`${label} · ${statusName}`, () => {
+              if (moduleId === 'poster') return openFromManagement(poster.id, 'view', captureSelection()).catch(showError);
+              return openStaffModule(poster, moduleId, true);
+            }, moduleBar).className = 'pm-module-btn';
+          }
+          else for (const [moduleId, label] of [['research', 'חקר'], ['prompt', 'פרומפט'], ['pitch', 'פיץ׳'], ...(profile.program==='rokhim-olam'?[['presentation','פרזנטציה']]:[])]) {
             if (!window.posterProfile.modules?.[moduleId]) continue;
             const mark = progress[moduleId] ? '●' : '○';
             const moduleBtn = button(`${mark} ${t(label)}`, () => {
@@ -666,6 +684,7 @@ function renderManagement(data, previous = null) {
 async function openPoster(poster, access, back, readOnly = false, useCloud = false) {
   window.posterSubmit=null;
   window.posterOpenPrompt=null;
+  detachProjectSources?.();
   activePoster = { id: poster.id, access };
   lastActivity = Date.now();
   rememberGroupSession(poster, access);
@@ -798,7 +817,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       }
       try {
         if (conflicted) throw new Error('conflict');
-        const state = await encodePosterState({ ...snapshot, modules: modulesBag }, media);
+        const state = await encodePosterState({
+          ...snapshot, modules: profile.projectWorkspace?.enabled ? undefined : modulesBag,
+        }, media);
         if (leaving) return;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
         if (access.bearer) notifyManagementChanged();
@@ -890,9 +911,16 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     } finally {submitting=false;panel.inert=art.inert=false;document.getElementById('toolbar').inert=false;languageControl.disabled=false;submit.disabled=false;}
   };
   await editor.open({ id: poster.id, draft, save, defaults:access.bearer?null:defaults, readOnly: readOnly || poster.archived });
+  if (profile.projectWorkspace?.enabled) {
+    const { mountPosterSources } = await import('../../modules/biomimicry/editor-handoff.js');
+    detachProjectSources = mountPosterSources(poster.state, profile, {
+      readOnly: readOnly || poster.archived,
+      projectBinding: { poster, access: { ...access, program: profile.program }, runtime: window.posterCloudConfig },
+    });
+  }
   if (access.session && !access.bearer) {
     groupHeader?.remove();
-    groupHeader=mountGroupHeader({before:document.getElementById('toolbar'),active:'poster',language:arabic?'ar':'he',program:profile.program,brandName,brandNameArabic,modules:sharedModules,flush:async()=>{const ok=await editor.flush();await saveQueue;return ok&&!editor.hasUnsavedChanges()&&!conflicted;},switchLanguage:next=>{if((next==='ar')!==arabic)switchEditorLanguage();groupHeader.update('poster',next);}});
+    groupHeader=mountGroupHeader({before:document.getElementById('toolbar'),active:'poster',language:arabic?'ar':'he',program:profile.program,brandName,brandNameArabic,modules:sharedModules,projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang),flush:async()=>{const ok=await editor.flush();await saveQueue;return ok&&!editor.hasUnsavedChanges()&&!conflicted;},switchLanguage:next=>{if((next==='ar')!==arabic)switchEditorLanguage();groupHeader.update('poster',next);}});
     window.posterOpenPrompt=()=>groupHeader.navigate(new URL(moduleUrl(profile.program,'prompt')+'?mode=cloud&lang='+(arabic?'ar':'he'),location.origin).href);
   }
   await updateSchoolLogo();
@@ -925,6 +953,7 @@ async function openArchivedPosterFromUrl(token) {
   activePoster = null;
   window.posterSubmit = null;
   window.posterOpenPrompt = null;
+  detachProjectSources?.();
   window.refreshSchoolLogo = async () => editor.schoolLogo(result.schoolLogo);
   toolbar.replaceChildren();
   element('strong', arabic ? 'نسخة الأرشيف · للعرض فقط' : 'עותק בארכיון · תצוגה בלבד', toolbar);

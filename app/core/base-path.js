@@ -1,6 +1,6 @@
 /** Shared app base-path helpers for GitHub Pages and local static hosting. */
 
-const MODULE_SEGMENT = new Set(['research', 'prompt', 'presentation', 'pitch', 'hub']);
+const MODULE_SEGMENT = new Set(['research', 'product', 'prompt', 'presentation', 'pitch', 'hub']);
 
 export function appBasePath(pathname = location.pathname) {
   const parts = String(pathname || '').split('/').filter(Boolean);
@@ -60,4 +60,11 @@ export async function applyCourseUiTheme(profile) {
   if(document.querySelector('link[data-course-ui-theme]'))return;
   const link=document.createElement('link');link.rel='stylesheet';link.href=appUrl(themes[name]);link.dataset.courseUiTheme=name;
   await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=()=>reject(new Error('Course UI stylesheet unavailable'));document.head.append(link);});
+}
+
+export function projectModuleUrl(profile, moduleId, language) {
+  if (profile.program !== 'biomimicry-elementary' || !profile.projectWorkspace?.enabled || moduleId !== 'research') return null;
+  const url = new URL(profile.projectWorkspace.researchUrl);
+  url.searchParams.set('lang', language === 'ar' ? 'ar' : 'he');
+  return url;
 }

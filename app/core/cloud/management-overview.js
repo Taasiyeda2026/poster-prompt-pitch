@@ -227,6 +227,14 @@ export function mountManagementOverview(root, {
       paint();
     });
 
+    const showAllButton = el('button', '', toolbarActions, 'mgmt-btn mgmt-btn-outline');
+    showAllButton.type = 'button';
+    showAllButton.dataset.overviewFilter = 'showAllClasses';
+    showAllButton.addEventListener('click', () => {
+      selected.showAllClasses = !selected.showAllClasses;
+      paint();
+    });
+
     const refreshButton = el('button', label('רענון', 'تحديث'), toolbarActions, 'mgmt-btn mgmt-btn-ghost');
     refreshButton.type = 'button';
     refreshButton.addEventListener('click', async () => {
@@ -243,7 +251,8 @@ export function mountManagementOverview(root, {
         }
       }
       const posters = activity.posters ?? [];
-      const livePosters = posters.filter(poster => !poster.deleted);
+      const livePosters = posters.filter(poster => !poster.deleted && !poster.archived);
+      if (!selected.showAllClasses && !livePosters.length && !['empty', 'archive', 'deleted'].includes(statusFilter)) return null;
       if (statusFilter === 'empty' && livePosters.length > 0) return null;
 
       const contains = values => !query || values.some(value => text(value).toLocaleLowerCase().includes(query));
@@ -258,6 +267,7 @@ export function mountManagementOverview(root, {
       ]);
 
       const visiblePosters = posters.filter(poster => {
+        if (!statusFilter && (poster.archived || poster.deleted)) return false;
         if (!matchesPosterStatus(poster, statusFilter === 'empty' ? '' : statusFilter, scope.admin === true)) {
           return false;
         }
@@ -476,6 +486,10 @@ export function mountManagementOverview(root, {
       const statusFilter = selected.status ?? '';
       const hasFilters = Boolean(query || statusFilter || selected.authority || selected.school || selected.instructors);
       clearButton.hidden = !hasFilters;
+      showAllButton.textContent = selected.showAllClasses
+        ? label('הצגת כיתות פעילות בלבד', 'عرض الصفوف النشطة فقط')
+        : label('הצגת כל הכיתות', 'عرض جميع الصفوف');
+      showAllButton.setAttribute('aria-pressed', String(Boolean(selected.showAllClasses)));
 
       let renderedCourses = 0;
 
@@ -489,7 +503,7 @@ export function mountManagementOverview(root, {
           if (matched) matchedEntries.push(matched);
         }
 
-        if (hasFilters && !matchedEntries.length) continue;
+        if ((hasFilters || !selected.showAllClasses) && !matchedEntries.length) continue;
 
         renderedCourses++;
         const totalGroups = matchedEntries.length;

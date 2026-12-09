@@ -16,3 +16,6 @@
   .bio-summary, .bio-conflict { grid-template-columns: minmax(0, 1fr); }
   .bio-summary dd { margin-block-end: .5rem; }
 }
+.bio-photo img { display: block; max-width: min(100%, 30rem); max-height: 22rem; margin-block: .65rem; border-radius: .6rem; }
+.bio-prompt-cards, .bio-image-history { display: grid; gap: .7rem; }
+.bio-prompt-status { min-height: 1.4em; }

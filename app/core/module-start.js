@@ -72,7 +72,9 @@ async function start() {
 
   const content = await loadModuleContent(profile, moduleId);
   const isProjectModule = program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled;
-  const impl = await MODULE_LOADERS[moduleId]();
+  const impl = isProjectModule && moduleId === 'prompt'
+    ? await import('../modules/biomimicry/prompt.js')
+    : await MODULE_LOADERS[moduleId]();
   assertContract(impl, moduleId);
   await impl.validate(content);
 

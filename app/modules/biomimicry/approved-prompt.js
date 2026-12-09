@@ -63,6 +63,9 @@ export async function mountApprovedPrompt(root, ctx) {
   const { content, language, projectBinding } = ctx;
   const media = projectMedia(projectBinding);
   const uploads = new Set();
+  async function waitForUploads() {
+    while (uploads.size) await Promise.all(uploads);
+  }
   const draw = (body, { state, sources, t, readOnly, changed, finish }) => {
     const labels = id => labelFor(content.fields.find(field => field.id === id)?.label ?? {}, language) || id;
     const upstream = promptInputs(sources.research.state ?? {}, sources.product.state ?? {}, language);
@@ -255,6 +258,7 @@ export async function mountApprovedPrompt(root, ctx) {
         action(t('צור פרומפט משופר (V2)', 'إنشاء موجّه محسّن (V2)'), () => generate(true)),
       ]);
       body.append(refinement, action(t('סיום שלב ההדמיות', 'إنهاء مرحلة الصور'), async () => {
+        await waitForUploads();
         if (ANGLES.every(id => images[id]) && versions.length) await finish();
         else message.textContent = t('צרו פרומפט והעלו את שלוש ההדמיות.', 'أنشئوا موجّهًا وارفعوا الصور الثلاث.');
       }));
@@ -287,7 +291,7 @@ export async function mountApprovedPrompt(root, ctx) {
       mounted.dispose();
     },
     async flush() {
-      await Promise.all(uploads);
+      await waitForUploads();
       return mounted.flush();
     },
   };

@@ -1,7 +1,9 @@
 import { projectAnswers } from './project-inputs.js';
+import { projectMedia } from './media.js';
+import { SCENES } from './prompt-source.js';
 
 /** Attach source excerpts to the existing poster controls after their normal render. */
-export function mountPosterSources(state, profile, { readOnly = false } = {}) {
+export function mountPosterSources(state, profile, { readOnly = false, projectBinding } = {}) {
   const list = document.getElementById('fill-list');
   if (!list) return () => {};
   let active = true;
@@ -55,11 +57,67 @@ export function mountPosterSources(state, profile, { readOnly = false } = {}) {
     card.append(use, status);
   }
 
+  function addProductImages(t, language) {
+    const card = list.querySelector('.poster-image-question');
+    const images = state?.modules?.prompt?.state?.images;
+    if (!projectBinding || readOnly || !images || !card || card.querySelector('[data-project-renders]')) return;
+    const entries = Object.entries(SCENES).filter(([id]) => images[id]);
+    if (!entries.length) return;
+    const picker = document.createElement('details');
+    picker.dataset.projectSource = '';
+    picker.dataset.projectRenders = '';
+    const summary = document.createElement('summary');
+    summary.textContent = t('בחירת הדמיה מתיק הקבוצה', 'اختيار صورة من ملف المجموعة');
+    picker.append(summary);
+    const status = document.createElement('p');
+    status.role = 'status';
+    const media = projectMedia(projectBinding);
+    for (const [slot, label] of [['main', t('תמונה ראשית', 'الصورة الرئيسية')],
+      ['1', t('תמונה ראשונה', 'الصورة الأولى')], ['2', t('תמונה שנייה', 'الصورة الثانية')]]) {
+      const input = document.getElementById('img-' + slot + '-file');
+      const image = document.getElementById('img-' + slot);
+      const filled = () => image?.classList.contains('show') || input?.files.length;
+      if (!input || filled()) continue;
+      const row = document.createElement('label');
+      row.className = 'module-field';
+      row.append(label);
+      const select = document.createElement('select');
+      for (const [id, scene] of entries) select.add(new Option(scene[language], id));
+      const use = document.createElement('button');
+      use.className = 'pb sec';
+      use.type = 'button';
+      use.textContent = t('העברה לחריץ הריק', 'النقل إلى الخانة الفارغة');
+      use.addEventListener('click', async () => {
+        if (!active || filled() || imageRequest) return;
+        imageRequest = new AbortController();
+        const controller = imageRequest;
+        use.disabled = true;
+        try {
+          const blob = await media.read(images[select.value], controller.signal);
+          if (!active || !use.isConnected || filled()) return;
+          const files = new DataTransfer();
+          files.items.add(new File([blob], 'biomimicry-render', { type: blob.type }));
+          input.files = files.files;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        } catch {
+          if (active) status.textContent = t('לא ניתן לטעון את ההדמיה.', 'تعذّر تحميل الصورة.');
+        } finally {
+          imageRequest = null;
+          use.disabled = filled();
+        }
+      });
+      row.append(select, use);
+      picker.append(row);
+    }
+    if (picker.querySelector('button')) card.append(picker, status);
+  }
+
   const draw = () => {
     const language = document.documentElement.lang === 'ar' ? 'ar' : 'he';
     const t = (he, ar) => language === 'ar' ? ar : he;
     const answers = projectAnswers(state, language);
     addOrganismImage(t);
+    addProductImages(t, language);
     for (const question of profile.questions) {
       const control = document.getElementById('panel-' + question.id);
       const card = control?.closest('.edit-card');

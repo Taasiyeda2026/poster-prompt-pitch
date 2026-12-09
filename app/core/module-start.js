@@ -11,8 +11,10 @@ import {
   assertContract,
   enabledModules,
   loadModuleContent,
+  MODULE_LABELS,
 } from '../modules/contract.js';
 import { mountShell } from '../modules/shell.js';
+import { recheckProjectPageAfterBack } from './cloud/biomimicry-project.js';
 import { bindExistingSession, createModuleCloudApi } from './cloud/module-cloud.js';
 import { loadGroupSession, loadStaffModuleContext, endGroupSession, deferGroupIdle, isGroupIdle } from './cloud/group-session.js';
 
@@ -61,18 +63,33 @@ async function start() {
   }
   const profile = await loadProgramProfile(program, entry, readJson);
   await applyCourseUiTheme(profile);
+  const language = new URLSearchParams(location.search).get('lang') === 'ar' ? 'ar' : 'he';
   if (!profile.modules?.[moduleId]) {
-    status.textContent = 'המודול אינו מופעל בתוכנית.';
+    status.textContent = program === 'biomimicry-elementary' && language === 'ar'
+      ? 'هذه الوحدة غير مفعّلة في البرنامج.' : 'המודול אינו מופעל בתוכנית.';
     return;
   }
 
-  const language = new URLSearchParams(location.search).get('lang') === 'ar' ? 'ar' : 'he';
   document.documentElement.lang = language;
   document.documentElement.dir = 'rtl';
 
   const content = await loadModuleContent(profile, moduleId);
   const isProjectModule = program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled;
-  const impl = await MODULE_LOADERS[moduleId]();
+  if (isProjectModule) {
+    recheckProjectPageAfterBack(shellRoot);
+    document.title = MODULE_LABELS[moduleId]?.[language] ?? document.title;
+  }
+  if (isProjectModule && ['prompt','pitch'].includes(moduleId) && !content) {
+    status.textContent = language === 'ar' ? 'محتوى هذه الوحدة غير متاح.' : 'תוכן המודול אינו זמין.';
+    return;
+  }
+  const staffReview = isProjectModule && new URLSearchParams(location.search).get('staff') === '1';
+  if (isProjectModule && moduleId === 'research' && !staffReview) {
+    location.replace(projectModuleUrl(profile, moduleId, language).href);
+    return;
+  }
+  const impl = await (staffReview && moduleId === 'research'
+    ? import('../modules/biomimicry/research-review.js') : MODULE_LOADERS[moduleId]());
   assertContract(impl, moduleId);
   await impl.validate(content);
 
@@ -86,7 +103,7 @@ async function start() {
       // Keep staff context when navigating between modules of the same poster.
     }
     const studentSession = loadGroupSession(program)?.session;
-    const binding = await bindExistingSession(program, { allowStaff: !studentSession });
+    const binding = await bindExistingSession(program, { allowStaff: isProjectModule ? staffReview : !studentSession });
     if (binding) {
       if (isProjectModule) projectBinding = binding;
       cloud = createModuleCloudApi({
@@ -96,6 +113,10 @@ async function start() {
         moduleId,
         readOnly: binding.readOnly,
       });
+      if (isProjectModule && ['prompt', 'pitch'].includes(moduleId)) {
+        const { bindExistingProjectModule } = await import('../modules/biomimicry/existing-module-cloud.js');
+        cloud = bindExistingProjectModule(binding, moduleId, language);
+      }
       groupTitle = cloud.groupTitle;
       studentGroup = !binding.fromStaff && Boolean(binding.access.session);
     }
@@ -107,6 +128,11 @@ async function start() {
       new URLSearchParams(location.search).get('mode') === 'cloud') {
     const { groupGateUrl } = await import('../spacetech/group-header.js');
     location.replace(groupGateUrl('pitch', language).href);
+    return;
+  }
+
+  if (staffReview && !projectBinding?.fromStaff) {
+    status.textContent = language === 'ar' ? 'افتحوا المجموعة من شاشة الإدارة.' : 'פתחו את הקבוצה דרך ממשק הניהול.';
     return;
   }
 
@@ -148,6 +174,15 @@ async function start() {
     },
   };
 
+  if (staffReview) {
+    const back = document.createElement('a');
+    back.className = 'shell-btn';
+    back.textContent = language === 'ar' ? 'العودة إلى إدارة المجموعات' : 'חזרה לניהול הקבוצות';
+    const url = new URL(moduleUrl(program, 'poster'), location.origin);
+    url.search = new URLSearchParams({ mode: 'cloud', view: 'management', lang: language });
+    back.href = url.href;
+    main.before(back);
+  }
   const groupAtMount = studentGroup ? loadGroupSession(program) : null;
   const mounted = await impl.mount(main, ctx);
   if (studentGroup && mounted?.flush) {
@@ -176,7 +211,7 @@ async function start() {
   if (studentGroup && ((program === 'spacetech' && moduleId === 'pitch') || (program !== 'spacetech' && profile.studentWorkspace?.sharedGroupCode))) {
     const { mountGroupHeader } = await import('../spacetech/group-header.js');
     shellRoot.querySelector('.module-shell-header')?.remove();
-    mountGroupHeader({ before: main, active: moduleId, language, flush: mounted?.flush,program,brandName:profile.brand.title.split('|')[0].trim(),modules:profile.studentWorkspace?.modules?.filter(id=>profile.modules?.[id]),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
+    mountGroupHeader({ before: main, active: moduleId, language, flush: mounted?.flush,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),modules:profile.studentWorkspace?.modules?.filter(id=>profile.modules?.[id]),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
   }
   document.documentElement.dataset.ready = 'true';
 

@@ -40,7 +40,7 @@ const principles = {
 };
 
 const required = ['ideaReason', 'problem', 'need', 'audience', 'where', 'when', 'name',
-  'function', 'howWorks', 'usageSteps', 'natureLink', 'researchQuestion', 'shape', 'color', 'texture', 'size'];
+  'function', 'howWorks', 'usageSteps', 'natureLink', 'shape', 'color', 'texture', 'size'];
 
 export async function mount(root, ctx) {
   const draw = (body, { state, sources, t, readOnly, changed, finish }) => {
@@ -179,6 +179,7 @@ export async function mount(root, ctx) {
     .map(([key, labels]) => [labels[ctx.language === 'ar' ? 1 : 0], state[key]]);
   draw.isComplete = (state, { research }) =>
     required.every(key => productValue(state, key, ctx.language)?.trim()) &&
+    Boolean(state.researchQuestion?.trim() || research.state.researchQuestion?.trim()) &&
     (state.materialRows?.some(row => row.material?.trim() && row.property?.trim() && row.reason?.trim()) ||
       (state.materials?.trim() && state.materialsReason?.trim())) &&
     Object.entries(state.options ?? {}).every(([key,value]) => value !== 'other' || state[key]?.trim()) && state.parts?.some(part => part.name?.trim() && part.role?.trim()) &&

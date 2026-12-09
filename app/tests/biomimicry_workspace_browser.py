@@ -1,14 +1,19 @@
 """Isolated browser checks for the elementary group workspace and poster."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from hashlib import sha256
+from io import BytesIO
 import json
 import os
 from pathlib import Path
+import re
+import subprocess
 from threading import Thread
 from urllib.error import HTTPError
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,7 +21,51 @@ REST = os.environ.get("BIOMIMICRY_TEST_REST", "http://127.0.0.1:18640")
 assert urlsplit(REST).hostname == "127.0.0.1", "This test must use isolated PostgreSQL fixtures"
 
 
+def png(color):
+    stream = BytesIO()
+    Image.new("RGB", (32, 32), color=color).save(stream, format="PNG")
+    return stream.getvalue()
+
+
 class Fixture(SimpleHTTPRequestHandler):
+    images = {}
+
+    def media_args(self, mode):
+        params = {key: values[0] for key, values in parse_qs(urlsplit(self.path).query).items()}
+        assert re.fullmatch(r"[a-f0-9]{64}", params["image"])
+        assert re.fullmatch(r"[a-f0-9-]{36}", params["id"])
+        endpoint = "biomimicry_project_media" if params.get("project") == "1" else "central_poster"
+        payload = {"p_action": "media", "p": {
+            "program": params["program"], "id": params["id"], "hash": params["image"],
+            "session": self.headers["x-poster-session"], "mode": mode,
+        }}
+        request = Request(REST + "/rpc/" + endpoint, json.dumps(payload).encode(),
+                          headers={"Content-Type": "application/json"})
+        with urlopen(request, timeout=8) as response:
+            allowed = json.load(response).get("allowed", False)
+        return allowed, (params["id"], params["image"])
+
+    def do_PUT(self):
+        assert urlsplit(self.path).path == "/functions/v1/central-poster-media"
+        allowed, key = self.media_args("write")
+        if not allowed:
+            self.send_error(403)
+            return
+        data = self.rfile.read(int(self.headers["Content-Length"]))
+        assert key[1] == sha256(data).hexdigest()
+        object_name = "/".join(key)
+        # Only the local fixture is written. The authorization above is the actual PostgreSQL RPC.
+        fixture_db = os.environ["BIOMIMICRY_TEST_FIXTURE_CONTAINER"]
+        assert fixture_db.startswith("biomimicry-") and fixture_db.endswith("-db")
+        subprocess.run(["docker", "exec", fixture_db, "psql", "-X", "-U", "postgres",
+                        "-v", "ON_ERROR_STOP=1", "-c",
+                        f"insert into storage.objects (bucket_id,name) select 'central-posters','{object_name}' "
+                        f"where not exists (select from storage.objects where bucket_id='central-posters' and name='{object_name}')"],
+                       check=True, capture_output=True)
+        self.images[key] = (data, self.headers["Content-Type"])
+        self.send_response(200)
+        self.end_headers()
+
     def log_message(self, *_):
         pass
 
@@ -27,8 +76,18 @@ class Fixture(SimpleHTTPRequestHandler):
         self.wfile.write(json.dumps(value).encode())
 
     def do_GET(self):
-        if self.path == "/app/cloud-runtime.json":
-            self.json_response({"url": base, "publishableKey": "synthetic-key"})
+        if urlsplit(self.path).path == "/functions/v1/central-poster-media":
+            allowed, key = self.media_args("read")
+            if not allowed or key not in self.images:
+                self.send_error(403)
+                return
+            data, mime = self.images[key]
+            self.send_response(200)
+            self.send_header("Content-Type", mime)
+            self.end_headers()
+            self.wfile.write(data)
+        elif self.path == "/app/cloud-runtime.json":
+            self.json_response({"url": base, "publishableKey": "synthetic-key", "dashboardBridge": base + "/central-bridge/index.html"})
         elif self.path == "/app/programs/biomimicry-elementary.json":
             profile = json.loads((ROOT / self.path[1:]).read_bytes())
             profile["projectWorkspace"]["enabled"] = True
@@ -62,20 +121,110 @@ def product_check(page):
     expect(page.locator('textarea[name="ideaUpdate"]')).to_have_value("")
     expect(page.locator('textarea[name="ideaUpdate"]')).to_have_attribute("placeholder", "יציבות ברכב")
     expect(page.locator('input[type="file"]')).to_have_count(0)
-    page.locator('input[name="name"]').fill("מוצר משופר")
+    page.get_by_role("textbox", name="اسم المنتج", exact=True).fill("מוצר משופר")
     page.locator('textarea[name="problem"]').fill("حل مشكلة حقيقية")
-    page.get_by_role("button", name="إضافة جزء").click()
-    page.locator('.bio-part [name="name"]').fill("سطح")
-    page.locator('.bio-part [name="role"]').fill("للدعم")
+    page.locator('select[name="problemCategoryOption"]').select_option("fall")
+    if page.locator('.bio-parts [name="name"]').count() == 0:
+        page.get_by_role("button", name="إضافة جزء").click()
+    page.locator('.bio-parts [name="name"]').first.fill("سطح")
+    page.locator('.bio-parts [name="role"]').first.fill("للدعم")
     expect(page.get_by_role("checkbox")).to_have_count(4)
     page.get_by_role("checkbox").first.check()
     expect(page.locator(".module-shell-main [role=status]").first).to_have_text("حُفظ في السحابة")
     page.reload()
     expect(page.locator('textarea[name="problem"]')).to_have_value("حل مشكلة حقيقية")
-    expect(page.locator('.bio-part [name="role"]')).to_have_value("للدعم")
-    page.locator("summary").click()
+    expect(page.locator('.bio-parts [name="role"]').first).to_have_value("للدعم")
+    expect(page.locator('select[name="problemCategoryOption"]')).to_have_value("fall")
+    page.get_by_text("ملخّص مواصفات المنتج").click()
     expect(page.locator("details .bio-summary")).to_contain_text("حل مشكلة حقيقية")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def poster_handoff_check(page):
+    page.goto(base + "/app/biomimicry-elementary/?mode=cloud&lang=he")
+    expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה", timeout=15000)
+    page.locator('.sptab[data-tab="content"]').click()
+    project_card = page.locator("#panel-poster-project").locator("xpath=ancestor::div[contains(@class,'edit-card')][1]")
+    expect(project_card.locator("[data-project-source]")).to_contain_text("מוצר משופר")
+    expect(project_card.locator("[data-project-source] button")).to_have_count(0)
+    problem_card = page.locator("#panel-problem").locator("xpath=ancestor::div[contains(@class,'edit-card')][1]")
+    if not page.locator("#panel-problem").input_value():
+        problem_card.locator("summary").click()
+        problem_card.get_by_role("button", name="העברה לשדה הריק").click()
+    else:
+        expect(problem_card.locator("[data-project-source] button")).to_have_count(0)
+    expect(page.locator("#panel-problem")).to_have_value("حل مشكلة حقيقية")
+    page.evaluate("window.posterEditor.flush()")
+    page.reload()
+    expect(page.locator("#problem")).to_have_value("حل مشكلة حقيقية")
+    expect(page.locator("#elementary-legacy-answers")).to_contain_text("תשובה היסטורית")
+    expect(page.locator("#poster .image-box")).to_have_count(3)
+    expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה")
+
+
+def approved_sources_check(page):
+    page.goto(base + "/app/biomimicry-elementary/prompt/?mode=cloud&lang=he")
+    expect(page.get_by_role("heading", name="מחולל פרומפט AI – תוצר ביומימיקרי")).to_be_visible()
+    expect(page.get_by_text("9. שם המוצר", exact=True)).not_to_be_visible()
+    completion = page.get_by_role("heading", name="השלמות למידע מהחקר והאפיון").locator("..")
+    for select in completion.locator("select").all():
+        if not select.input_value():
+            select.select_option(index=1)
+    if completion.get_by_role("checkbox").count():
+        completion.get_by_role("checkbox").first.check()
+    for textarea in completion.locator("textarea:visible,input[type=text]:visible").all():
+        if not textarea.input_value():
+            textarea.fill("פתרון שימושי")
+    page.get_by_role("button", name="צור פרומפט", exact=True).click()
+    if not page.locator("textarea[readonly]").count():
+        print("Prompt statuses:", page.locator('[role=status]').all_text_contents(), flush=True)
+    expect(page.locator("textarea[readonly]")).to_have_count(3)
+    assert len({field.input_value() for field in page.locator("textarea[readonly]").all()}) == 3
+    for slot, color in zip(("overview", "usage", "inspiration"), ("red", "blue", "green")):
+        page.locator(f'input[name="{slot}"]').set_input_files(
+            {"name": slot + ".png", "mimeType": "image/png", "buffer": png(color)})
+    expect(page.locator("img.bio-render-image")).to_have_count(3)
+    page.locator('input[name="overview"]').set_input_files(
+        {"name": "replacement.png", "mimeType": "image/png", "buffer": png("purple")})
+    expect(page.locator(".bio-workspace span").get_by_text("החלפת תמונה")).to_have_count(3)
+    page.get_by_text("שיפור ועידון התמונה").click()
+    page.locator('textarea[name="changeText"]').fill("להגדיל את התקריב")
+    page.get_by_role("button", name="צור פרומפט משופר (V2)").click()
+    expect(page.locator('select[aria-label="גרסאות קודמות"] option')).to_have_count(2)
+    expect(page.locator("textarea[readonly]").first).to_have_value(re.compile("להגדיל את התקריב"))
+    page.get_by_role("button", name="סיום שלב ההדמיות").click()
+    expect(page.locator(".module-shell-main [role=status]").first).to_have_text("נשמר בענן")
+    page.reload()
+    expect(page.locator('select[aria-label="גרסאות קודמות"] option')).to_have_count(2)
+    expect(page.locator("img.bio-render-image")).to_have_count(3)
+    page.get_by_text("הדמיות קודמות", exact=True).click()
+    historical = page.get_by_role("button", name="בחירה בהדמיה זו")
+    expect(historical).to_have_count(1)
+    historical.click()
+    expect(page.locator(".module-shell-main [role=status]").first).to_have_text("נשמר בענן")
+
+    page.goto(base + "/app/biomimicry-elementary/?mode=cloud&lang=he")
+    page.locator('.sptab[data-tab="content"]').click()
+    page.get_by_text("בחירת הדמיה מתיק הקבוצה").click()
+    page.get_by_role("button", name="העברה לחריץ הריק").first.click()
+    expect(page.locator("#img-main")).to_have_class(re.compile("show"))
+    page.evaluate("window.posterEditor.flush()")
+    expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה")
+
+    page.goto(base + "/app/biomimicry-elementary/pitch/?mode=cloud&lang=he")
+    expect(page.get_by_role("heading", name=re.compile("תבנית נאום הפרזנטציה|תבנית נאום פרזנטציה"))).to_be_visible()
+    expect(page.get_by_role("heading", name="אור")).to_be_visible()
+    expect(page.get_by_role("heading", name="נור")).to_be_visible()
+    original = page.locator(".module-card textarea")
+    expect(original.first).to_have_value("שלום,")
+    expect(original.last).to_have_value("תודה על ההקשבה.")
+    original.first.fill("שלום לכיתה,")
+    page.get_by_role("button", name="שמירה וסיום").click()
+    expect(page.get_by_text("הנאום נשמר.")).to_be_visible()
+    page.goto(base + "/app/biomimicry-elementary/pitch/?mode=cloud&lang=ar")
+    expect(page.locator(".module-card textarea").first).to_have_value("مرحبًا،")
+    page.goto(base + "/app/biomimicry-elementary/pitch/?mode=cloud&lang=he")
+    expect(page.locator(".module-card textarea").first).to_have_value("שלום לכיתה,")
 
 
 if __name__ == "__main__":
@@ -87,4 +236,15 @@ if __name__ == "__main__":
                                              args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 375, "height": 820}, service_workers="block")
         product_check(page)
-    print("PASS protected product module, existing group code, Arabic mobile, reused research, and cloud restore")
+        poster_handoff_check(page)
+        if os.environ.get("BIOMIMICRY_TEST_FIXTURE_CONTAINER"):
+            approved_sources_check(page)
+            print("PASS approved prompt, three images and revision history, poster pick, bilingual speech and cloud restore")
+        page.goto(base + "/app/biomimicry-elementary/product/?lang=ar")
+        expect(page.get_by_role("heading", name="اللقاء ٧ · تحديد المنتج")).to_be_visible()
+        page.evaluate("sessionStorage.removeItem('central_group_session_v1')")
+        page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))")
+        expect(page.locator("#module-shell")).not_to_be_visible()
+        page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")
+        expect(page.locator("#group-code")).to_be_visible()
+    print("PASS protected product module, existing group code, Arabic mobile, reused research, cloud restore, existing poster handoff and historical answer preservation")

@@ -39,7 +39,7 @@ class Fixture(SimpleHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
             self.end_headers()
-            self.wfile.write(b"<html></html>")
+            self.wfile.write(b'<html><link rel="icon" href="data:,"></html>')
         elif self.path == "/fixture-runtime.json":
             self.json_response({"url": runtime, "publishableKey": "synthetic-key"})
         else:

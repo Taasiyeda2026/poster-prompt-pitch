@@ -80,3 +80,13 @@ test('management overview wires class print through the shared handoff, not a ne
   assert.ok(!home.includes('downloadProfessionalPoster'));
   assert.ok(!access.includes('posterPrintUrl'));
 });
+
+ test('confirmed class export is not blocked by the overview busy button', () => {
+  const home = readFileSync(new URL('../core/cloud/management-home.js', import.meta.url), 'utf8');
+  const overview = readFileSync(new URL('../core/cloud/management-overview.js', import.meta.url), 'utf8');
+  const callback = home.slice(home.indexOf('const printClass ='), home.indexOf('async function centralConfiguration'));
+  assert.match(overview, /classBtn\.disabled = true;\s*try \{\s*await onClassPrint/);
+  assert.doesNotMatch(callback, /if\s*\([^)]*button\.disabled/);
+  assert.match(callback, /if \(!token \|\| data\?\.professionalPrint !== true\) return/);
+  assert.match(callback, /openManagement\(/);
+});

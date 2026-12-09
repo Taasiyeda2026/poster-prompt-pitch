@@ -57,7 +57,8 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
   };
 
   const printClass = (button, item) => {
-    if (button.disabled || !token || data?.professionalPrint !== true) return;
+    // The overview disables the button before invoking this callback to prevent double clicks.
+    if (!token || data?.professionalPrint !== true) return;
     if (!item?.activityId || !item?.posterIds?.length) return;
     try {
       children.add(openManagement(

@@ -110,10 +110,10 @@ class Fixture(SimpleHTTPRequestHandler):
         self.wfile.write(response.read())
 
 
-def product_check(page):
+def product_check(page, code="١٢٣٤٥٦"):
     page.goto(base + "/app/biomimicry-elementary/product/?lang=ar")
     expect(page.locator("#group-code")).to_be_visible()
-    page.locator("#group-code").fill("١٢٣٤٥٦")
+    page.locator("#group-code").fill(code)
     page.locator("button[type=submit]").click()
     expect(page.get_by_role("heading", name="اللقاء ٧ · تحديد المنتج")).to_be_visible()
     expect(page.locator("html")).to_have_attribute("lang", "ar")

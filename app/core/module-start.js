@@ -3,6 +3,7 @@ import {
   applyCourseUiTheme,
   moduleUrl,
   parseAppRoute,
+  projectModuleUrl,
   serviceWorkerScope,
   serviceWorkerUrl,
 } from './base-path.js';
@@ -16,6 +17,7 @@ import { bindExistingSession, createModuleCloudApi } from './cloud/module-cloud.
 import { loadGroupSession, loadStaffModuleContext, endGroupSession, deferGroupIdle, isGroupIdle } from './cloud/group-session.js';
 
 const MODULE_LOADERS = {
+  product: () => import('../modules/biomimicry/product.js'),
   research: () => import('../modules/research/index.js'),
   prompt: () => import('../modules/prompt/index.js'),
   presentation: () => import('../modules/presentation/index.js'),
@@ -69,11 +71,13 @@ async function start() {
   document.documentElement.dir = 'rtl';
 
   const content = await loadModuleContent(profile, moduleId);
+  const isProjectModule = program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled;
   const impl = await MODULE_LOADERS[moduleId]();
   assertContract(impl, moduleId);
   await impl.validate(content);
 
   let cloud = null;
+  let projectBinding = null;
   let groupTitle = '';
   let studentGroup = false;
   try {
@@ -84,6 +88,7 @@ async function start() {
     const studentSession = loadGroupSession(program)?.session;
     const binding = await bindExistingSession(program, { allowStaff: !studentSession });
     if (binding) {
+      if (isProjectModule) projectBinding = binding;
       cloud = createModuleCloudApi({
         runtime: binding.runtime,
         access: binding.access,
@@ -106,7 +111,7 @@ async function start() {
   }
 
   // Cloud entry must never silently fall back to an unscoped local draft.
-  if (program !== 'spacetech' && !cloud && new URLSearchParams(location.search).get('mode') === 'cloud') {
+  if (program !== 'spacetech' && !cloud && (isProjectModule || new URLSearchParams(location.search).get('mode') === 'cloud')) {
     const url = new URL(moduleUrl(program, 'hub'), location.origin);
     url.search = new URLSearchParams({ mode: 'cloud', open: moduleId, lang: language });
     location.replace(url.href);
@@ -131,14 +136,15 @@ async function start() {
     language,
     content,
     cloud,
+    projectBinding,
     drafts: null,
     navigate(id) {
       const enabled = enabledModules(profile);
       if (!enabled.includes(id)) return;
-      const url = new URL(moduleUrl(program, id), location.origin);
+      const url = projectModuleUrl(profile, id, language) ?? new URL(moduleUrl(program, id), location.origin);
       if (language === 'ar') url.searchParams.set('lang', 'ar');
       if (cloud) url.searchParams.set('mode', 'cloud');
-      location.href = url.pathname + url.search;
+      location.href = url.href;
     },
   };
 
@@ -170,7 +176,7 @@ async function start() {
   if (studentGroup && ((program === 'spacetech' && moduleId === 'pitch') || (program !== 'spacetech' && profile.studentWorkspace?.sharedGroupCode))) {
     const { mountGroupHeader } = await import('../spacetech/group-header.js');
     shellRoot.querySelector('.module-shell-header')?.remove();
-    mountGroupHeader({ before: main, active: moduleId, language, flush: mounted?.flush,program,brandName:profile.brand.title.split('|')[0].trim(),modules:profile.studentWorkspace?.modules?.filter(id=>profile.modules?.[id]) });
+    mountGroupHeader({ before: main, active: moduleId, language, flush: mounted?.flush,program,brandName:profile.brand.title.split('|')[0].trim(),modules:profile.studentWorkspace?.modules?.filter(id=>profile.modules?.[id]),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
   }
   document.documentElement.dataset.ready = 'true';
 

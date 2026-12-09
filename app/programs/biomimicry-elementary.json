@@ -759,6 +759,11 @@
       ]
     }
   ],
+  "projectWorkspace": {
+    "enabled": false,
+    "researchUrl": "https://taasiyeda.work/Biomimicry/research.html",
+    "modules": ["research", "product", "poster"]
+  },
   "studentWorkspace": {
     "modules": [
       "poster"

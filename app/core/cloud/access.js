@@ -423,6 +423,7 @@ function openStaffModule(poster, moduleId, readOnly) {
   const url = new URL(moduleUrl(window.posterProfile.program, moduleId), location.origin);
   if (language === 'ar') url.searchParams.set('lang', 'ar');
   url.searchParams.set('mode', 'cloud');
+  if (profile.projectWorkspace?.enabled) url.searchParams.set('staff', '1');
   location.assign(url.pathname + url.search);
 }
 
@@ -618,7 +619,22 @@ function renderManagement(data, previous = null) {
           const progress = moduleProgressSummary(poster.modules || {});
           const moduleBar = element('div', '', card);
           moduleBar.className = 'pm-module-progress';
-          for (const [moduleId, label] of [['research', 'חקר'], ['prompt', 'פרומפט'], ['pitch', 'פיץ׳'], ...(profile.program==='rokhim-olam'?[['presentation','פרזנטציה']]:[])]) {
+          const projectModules = [['research', L('חקר','البحث')], ['product', L('הגדרת המוצר','تحديد المنتج')],
+            ['prompt', L('פרומפט','الموجّه')], ['poster', L('פוסטר','الملصق')], ['pitch', L('פיץ׳','العرض')]];
+          const statusCopy = { not_started: L('טרם החל','لم يبدأ'), in_progress: L('בתהליך','قيد العمل'),
+            completed: L('הושלם','مكتمل') };
+          if (profile.projectWorkspace?.enabled) for (const [moduleId, label] of projectModules) {
+            const statusName = statusCopy[poster.moduleStatus?.[moduleId]] ?? statusCopy.not_started;
+            if (!profile.modules?.[moduleId]) {
+              element('span', `${label} · ${statusName}`, moduleBar).className = 'pm-module-btn';
+              continue;
+            }
+            button(`${label} · ${statusName}`, () => {
+              if (moduleId === 'poster') return openFromManagement(poster.id, 'view', captureSelection()).catch(showError);
+              return openStaffModule(poster, moduleId, true);
+            }, moduleBar).className = 'pm-module-btn';
+          }
+          else for (const [moduleId, label] of [['research', 'חקר'], ['prompt', 'פרומפט'], ['pitch', 'פיץ׳'], ...(profile.program==='rokhim-olam'?[['presentation','פרזנטציה']]:[])]) {
             if (!window.posterProfile.modules?.[moduleId]) continue;
             const mark = progress[moduleId] ? '●' : '○';
             const moduleBtn = button(`${mark} ${t(label)}`, () => {

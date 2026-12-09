@@ -182,9 +182,16 @@ def main():
                 posters: [
                   {id: emptyDraftId, title: 'טיוטה בלבד', submittedAt: null, archived: false, deleted: false, updatedAt: '2026-12-01'},
                 ],
+              }, {
+                id: 'activity-class-zero',
+                school: 'בית ספר אלפא',
+                classGroup: 'ח׳ 5',
+                posters: [],
               }],
             }], {}, (program) => program === 'applied-ai' ? 'יישומי AI' : program, {role: 'admin'});
             root.querySelectorAll('.mgmt-course-toggle').forEach(button => button.click());
+            const activeClasses = [...root.querySelectorAll('.mgmt-group')].map(node => node.dataset.activityId);
+            root.querySelector('[data-overview-filter="showAllClasses"]').click();
             root.querySelectorAll('.mgmt-group-toggle').forEach(button => button.click());
             const buttons = [...root.querySelectorAll('.mgmt-class-print button')].map(button => ({
               text: button.textContent.trim(),
@@ -195,12 +202,15 @@ def main():
             await new Promise(resolve => setTimeout(resolve, 30));
             return {
               buttons,
+              activeClasses,
               hints: [...root.querySelectorAll('.mgmt-class-print-hint')].map(node => node.textContent.trim()),
               classPayload,
             };
         }""")
+        assert result['activeClasses'] == ['activity-class-1', 'activity-class-empty'], result
         assert result['buttons'] == [
             {'text': 'הפקת PDF כיתתי (1 פוסטרים)', 'disabled': False},
+            {'text': 'הפקת PDF כיתתי (0 פוסטרים)', 'disabled': True},
             {'text': 'הפקת PDF כיתתי (0 פוסטרים)', 'disabled': True},
         ], result['buttons']
         assert all('50×70' in hint for hint in result['hints'])

@@ -6,7 +6,8 @@ export async function loadProgramProfile(program, entry, readJson) {
     if (program === 'biomimicry-elementary' && template.projectWorkspace?.enabled) {
       const sources = template.projectWorkspace.existingModuleContent ?? {};
       const linked = ['prompt', 'pitch'].filter(id => typeof sources[id] === 'string' && sources[id].length);
-      const modules = [...template.projectWorkspace.modules, ...linked];
+      const modules = ['research', 'product', 'prompt', 'poster', 'pitch']
+        .filter(id => template.projectWorkspace.modules.includes(id) || linked.includes(id));
       return {
         ...template,
         modules: { ...template.modules, ...Object.fromEntries(modules.map(id => [id, true])) },

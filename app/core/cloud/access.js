@@ -913,7 +913,10 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   await editor.open({ id: poster.id, draft, save, defaults:access.bearer?null:defaults, readOnly: readOnly || poster.archived });
   if (profile.projectWorkspace?.enabled) {
     const { mountPosterSources } = await import('../../modules/biomimicry/editor-handoff.js');
-    detachProjectSources = mountPosterSources(poster.state, profile, { readOnly: readOnly || poster.archived });
+    detachProjectSources = mountPosterSources(poster.state, profile, {
+      readOnly: readOnly || poster.archived,
+      projectBinding: { poster, access: { ...access, program: profile.program }, runtime: window.posterCloudConfig },
+    });
   }
   if (access.session && !access.bearer) {
     groupHeader?.remove();

@@ -16,3 +16,5 @@
   .bio-summary, .bio-conflict { grid-template-columns: minmax(0, 1fr); }
   .bio-summary dd { margin-block-end: .5rem; }
 }
+.bio-render-image { display: block; max-width: 100%; max-height: 18rem; object-fit: contain; }
+.bio-workspace textarea[dir="ltr"] { display: block; width: 100%; margin-bottom: .75rem; }

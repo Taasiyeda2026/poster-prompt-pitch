@@ -154,7 +154,7 @@ export function clearGroupSession(program) {
 
 export function configureGroupRevocation(program, runtime) {
   revokers.set(program, runtime.revoke ?? ((posterId, session) => fetch(runtime.url + '/rest/v1/rpc/central_poster_end_session', {
-    method:'POST', cache:'no-store',
+    method:'POST', cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer',
     headers:{apikey:runtime.publishableKey, 'Content-Type':'application/json'},
     body:JSON.stringify({program_slug:program, poster_id:posterId, session_token:session}),
   })));

@@ -8,7 +8,7 @@ end $$;
 
 insert into public.activities(row_id,emp_id,school_id,school,gefen_number,activity_season)
 values ('bio-test',101,1,'Synthetic School','6089','school_2027');
-update central_poster_private.program_rollout set cloud_enabled=true, modules=modules || '{"poster":true}'
+update central_poster_private.program_rollout set cloud_enabled=true, modules=(modules-'research'-'product') || '{"poster":true}'
 where program='biomimicry-elementary';
 
 set local role authenticated;

@@ -28,7 +28,7 @@ class Fixture(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/app/cloud-runtime.json":
-            self.json_response({"url": base, "publishableKey": "synthetic-key"})
+            self.json_response({"url": base, "publishableKey": "synthetic-key", "dashboardBridge": base + "/central-bridge/index.html"})
         elif self.path == "/app/programs/biomimicry-elementary.json":
             profile = json.loads((ROOT / self.path[1:]).read_bytes())
             profile["projectWorkspace"]["enabled"] = True
@@ -62,20 +62,45 @@ def product_check(page):
     expect(page.locator('textarea[name="ideaUpdate"]')).to_have_value("")
     expect(page.locator('textarea[name="ideaUpdate"]')).to_have_attribute("placeholder", "יציבות ברכב")
     expect(page.locator('input[type="file"]')).to_have_count(0)
-    page.locator('input[name="name"]').fill("מוצר משופר")
+    page.get_by_role("textbox", name="اسم المنتج", exact=True).fill("מוצר משופר")
     page.locator('textarea[name="problem"]').fill("حل مشكلة حقيقية")
-    page.get_by_role("button", name="إضافة جزء").click()
-    page.locator('.bio-part [name="name"]').fill("سطح")
-    page.locator('.bio-part [name="role"]').fill("للدعم")
+    page.locator('select[name="problemCategoryOption"]').select_option("fall")
+    if page.locator('.bio-parts [name="name"]').count() == 0:
+        page.get_by_role("button", name="إضافة جزء").click()
+    page.locator('.bio-parts [name="name"]').first.fill("سطح")
+    page.locator('.bio-parts [name="role"]').first.fill("للدعم")
     expect(page.get_by_role("checkbox")).to_have_count(4)
     page.get_by_role("checkbox").first.check()
     expect(page.locator(".module-shell-main [role=status]").first).to_have_text("حُفظ في السحابة")
     page.reload()
     expect(page.locator('textarea[name="problem"]')).to_have_value("حل مشكلة حقيقية")
-    expect(page.locator('.bio-part [name="role"]')).to_have_value("للدعم")
-    page.locator("summary").click()
+    expect(page.locator('.bio-parts [name="role"]').first).to_have_value("للدعم")
+    expect(page.locator('select[name="problemCategoryOption"]')).to_have_value("fall")
+    page.get_by_text("ملخّص مواصفات المنتج").click()
     expect(page.locator("details .bio-summary")).to_contain_text("حل مشكلة حقيقية")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def poster_handoff_check(page):
+    page.goto(base + "/app/biomimicry-elementary/?mode=cloud&lang=he")
+    expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה", timeout=15000)
+    page.locator('.sptab[data-tab="content"]').click()
+    project_card = page.locator("#panel-poster-project").locator("xpath=ancestor::div[contains(@class,'edit-card')][1]")
+    expect(project_card.locator("[data-project-source]")).to_contain_text("מוצר משופר")
+    expect(project_card.locator("[data-project-source] button")).to_have_count(0)
+    problem_card = page.locator("#panel-problem").locator("xpath=ancestor::div[contains(@class,'edit-card')][1]")
+    if not page.locator("#panel-problem").input_value():
+        problem_card.locator("summary").click()
+        problem_card.get_by_role("button", name="העברה לשדה הריק").click()
+    else:
+        expect(problem_card.locator("[data-project-source] button")).to_have_count(0)
+    expect(page.locator("#panel-problem")).to_have_value("حل مشكلة حقيقية")
+    page.evaluate("window.posterEditor.flush()")
+    page.reload()
+    expect(page.locator("#problem")).to_have_value("حل مشكلة حقيقية")
+    expect(page.locator("#elementary-legacy-answers")).to_contain_text("תשובה היסטורית")
+    expect(page.locator("#poster .image-box")).to_have_count(3)
+    expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה")
 
 
 if __name__ == "__main__":
@@ -87,4 +112,12 @@ if __name__ == "__main__":
                                              args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 375, "height": 820}, service_workers="block")
         product_check(page)
-    print("PASS protected product module, existing group code, Arabic mobile, reused research, and cloud restore")
+        poster_handoff_check(page)
+        page.goto(base + "/app/biomimicry-elementary/product/?lang=ar")
+        expect(page.get_by_role("heading", name="اللقاء ٧ · تحديد المنتج")).to_be_visible()
+        page.evaluate("sessionStorage.removeItem('central_group_session_v1')")
+        page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))")
+        expect(page.locator("#module-shell")).not_to_be_visible()
+        page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")
+        expect(page.locator("#group-code")).to_be_visible()
+    print("PASS protected product module, existing group code, Arabic mobile, reused research, cloud restore, existing poster handoff and historical answer preservation")

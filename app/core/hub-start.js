@@ -2,7 +2,7 @@ import { loadProgramProfile } from './program-profile.js';
 import { groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
 import { applyCourseUiTheme, parseAppRoute, moduleUrl, projectModuleUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath, element } from '../modules/contract.js';
-import { parseGroupEntry } from './cloud/biomimicry-project.js';
+import { parseGroupEntry, recheckProjectPageAfterBack } from './cloud/biomimicry-project.js';
 import { mountShell } from '../modules/shell.js';
 import {
   clearGroupSession,
@@ -195,6 +195,7 @@ async function start() {
     return;
   }
   const profile = await loadProgramProfile(program, entry, readJson);
+  if (profile.projectWorkspace?.enabled) recheckProjectPageAfterBack(shellRoot);
   await applyCourseUiTheme(profile);
   const params = new URLSearchParams(location.search);
   const language = params.get('lang') === 'ar' ? 'ar' : 'he';

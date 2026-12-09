@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 concurrency:
   group: biomimicry-production-checks
@@ -37,17 +38,15 @@ jobs:
         run: python -m pip install Pillow==11.3.0 playwright==1.56.0
       - name: Generate a one-run pilot encryption key
         if: inputs.phase == 'pilot' || inputs.phase == 'active'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           umask 077
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$RUNNER_TEMP/pilot-key.pem" 2>/dev/null
           openssl pkey -in "$RUNNER_TEMP/pilot-key.pem" -pubout -out "$RUNNER_TEMP/pilot-public.pem"
-          printf '::notice file=.github/workflows/biomimicry-production-checks.yml,line=1,title=Pilot public key::%s\n' "$(base64 -w0 "$RUNNER_TEMP/pilot-public.pem")"
-      - uses: actions/upload-artifact@v4
-        if: inputs.phase == 'pilot' || inputs.phase == 'active'
-        with:
-          name: biomimicry-pilot-public-key
-          path: ${{ runner.temp }}/pilot-public.pem
-          retention-days: 1
+          public_key=$(base64 -w0 "$RUNNER_TEMP/pilot-public.pem")
+          gh api --method POST "repos/$GITHUB_REPOSITORY/issues/69/comments" \
+            --field "body=Biomimicry pilot public key ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT} $public_key" --jq .id
       - name: Read the sealed synthetic group code
         if: inputs.phase == 'pilot' || inputs.phase == 'active'
         env:

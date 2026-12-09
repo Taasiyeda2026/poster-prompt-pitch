@@ -1,0 +1,70 @@
+// The bilingual copy is the implementation draft from the pedagogical specification.
+const option = (id, he, ar) => [id, he, ar];
+
+export const PRODUCT_OPTIONS = {
+  problemCategory: [
+    option('fall','נפילה','السقوط'), option('movement','תנועה קשה','صعوبة الحركة'),
+    option('protection','חוסר הגנה','نقص الحماية'), option('carrying','סחיבה','الحمل'),
+    option('comfort','חוסר נוחות','عدم الراحة'), option('orientation','התמצאות','تحديد الاتجاه'),
+    option('energy','בזבוז אנרגיה','هدر الطاقة'),
+  ],
+  solutionType: [
+    option('assists','עוזר','يساعد'), option('protects','מגן','يحمي'), option('improves','משפר','يحسّن'),
+    option('replaces','מחליף פעולה','يستبدل عملًا'), option('saves','חוסך מאמץ','يوفّر الجهد'),
+  ],
+  audience: [
+    option('children','ילדים','الأطفال'), option('teens','בני נוער','المراهقون'), option('adults','מבוגרים','البالغون'),
+    option('athletes','ספורטאים','الرياضيون'), option('hikers','מטיילים','المتنزهون'), option('workers','אנשי מקצוע','أصحاب المهن'),
+    option('accessibility','אנשים עם מוגבלויות','الأشخاص ذوو الإعاقة'),
+  ],
+  where: [
+    option('home','בית','المنزل'), option('outside','חוץ','الخارج'), option('city','עיר','المدينة'),
+    option('trip','טיול','الرحلة'), option('work','עבודה','العمل'),
+  ],
+  when: [
+    option('daily','יום-יום','يوميًا'), option('sometimes','לפעמים','أحيانًا'),
+    option('special','מצב מיוחד','حالة خاصة'), option('emergency','חירום','طوارئ'),
+  ],
+  function: [
+    option('protects','מגן','يحمي'), option('movement','עוזר לזוז','يساعد على الحركة'), option('supports','תומך','يدعم'),
+    option('prevents','מונע בעיה','يمنع مشكلة'), option('saves','חוסך מאמץ','يوفّر الجهد'), option('improves','משפר פעולה','يحسّن عملًا'),
+  ],
+  natureLink: [
+    option('shape','בצורה','في الشكل'), option('structure','במבנה','في البنية'),
+    option('action','בפעולה','في الوظيفة'), option('idea','ברעיון','في الفكرة'),
+  ],
+  howWorks: [
+    option('push','לוחצים','نضغط'), option('pull','מושכים','نسحب'), option('assemble','מרכיבים','نركّب'),
+    option('wear','לובשים','نرتدي'), option('place','מניחים','نضع'), option('move','מזיזים','نحرّك'),
+    option('automatic','עובד לבד','يعمل تلقائيًا'),
+  ],
+  shape: [
+    option('round','עגול','دائري'), option('long','מוארך','طويل'), option('square','מרובע','مربّع'),
+    option('mixed','שילוב','مزيج'), option('organism','דומה לאורגניזם','يشبه الكائن الحي'),
+  ],
+  texture: [
+    option('smooth','חלק','أملس'), option('rough','מחוספס','خشن'), option('flexible','גמיש','مرن'),
+    option('rigid','קשיח','صلب'), option('soft','רך','ناعم'),
+  ],
+  color: [
+    option('one','צבע אחד','لون واحد'), option('multiple','כמה צבעים','عدة ألوان'),
+    option('nature','צבעי טבע','ألوان طبيعية'), option('warning','צבעי אזהרה','ألوان تحذيرية'), option('bright','בולטים','ألوان بارزة'),
+  ],
+  size: [
+    option('small','קטן (כיס)','صغير (بحجم الجيب)'), option('medium','בינוני (ידיים)','متوسط (بحجم اليدين)'),
+    option('large','גדול (רהיט)','كبير (بحجم قطعة أثاث)'),
+  ],
+};
+
+export function optionLabel(product, key, lang) {
+  const match = PRODUCT_OPTIONS[key]?.find(([id]) => id === product.options?.[key]);
+  return match?.[lang === 'ar' ? 2 : 1] || '';
+}
+
+export function productValue(product, key, lang) {
+  return product[key] || optionLabel(product, key, lang);
+}
+
+export function productIdea(product, research) {
+  return product.ideaUpdate || (research.ideas ?? []).find(idea => idea.id === (product.finalIdeaId || research.selectedIdea))?.idea;
+}

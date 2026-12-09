@@ -46,16 +46,26 @@ export function summary(items, missing) {
 }
 
 export function textField(label, target, key, changed, options = {}) {
-  const { lines = 3, max = 650, placeholder = '', readOnly = false } = options;
+  const { lines = 3, max = 650, placeholder = '', readOnly = false, languageTarget = target } = options;
   const control = element(lines === 1 ? 'input' : 'textarea', {
     name: key, value: target[key] || '', maxLength: max, placeholder, readOnly, dir: 'auto',
   });
   if (lines !== 1) control.rows = lines;
+  const limit = element('small');
+  const showLimit = () => {
+    limit.hidden = control.value.length < max * .9;
+    limit.textContent = document.documentElement.lang === 'ar'
+      ? `الحد التقني للحفظ: ${control.value.length} من ${max}`
+      : `מגבלת שמירה טכנית: ${control.value.length} מתוך ${max}`;
+  };
   control.addEventListener('input', () => {
     target[key] = control.value;
+    (languageTarget.inputLanguages ??= {})[key] = document.documentElement.lang;
+    showLimit();
     changed();
   });
-  return element('label', { className: 'module-field' }, [element('span', { textContent: label }), control]);
+  showLimit();
+  return element('label', { className: 'module-field' }, [element('span', { textContent: label }), control, limit]);
 }
 
 export function check(label, value, changed, readOnly = false) {

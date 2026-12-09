@@ -41,7 +41,7 @@ jobs:
           umask 077
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$RUNNER_TEMP/pilot-key.pem" 2>/dev/null
           openssl pkey -in "$RUNNER_TEMP/pilot-key.pem" -pubout -out "$RUNNER_TEMP/pilot-public.pem"
-          printf '::notice title=Pilot public key::%s\n' "$(base64 -w0 "$RUNNER_TEMP/pilot-public.pem")"
+          printf '::notice file=.github/workflows/biomimicry-production-checks.yml,line=1,title=Pilot public key::%s\n' "$(base64 -w0 "$RUNNER_TEMP/pilot-public.pem")"
       - uses: actions/upload-artifact@v4
         if: inputs.phase == 'pilot' || inputs.phase == 'active'
         with:

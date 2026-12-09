@@ -56,7 +56,7 @@ jobs:
           marker="Biomimicry pilot ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT} "
           for attempt in {1..44}; do
             packet=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/69/comments?per_page=100" |
-              jq -r --arg marker "$marker" --arg owner "$GITHUB_ACTOR_ID" '.[] | select((.user.id | tostring) == $owner and (.body | startswith($marker))) | .body | ltrimstr($marker)' | tail -n 1)
+              jq -r --arg marker "$marker" --arg owner "$GITHUB_ACTOR_ID" '.[] | select((.user.id | tostring) == $owner and (.body | startswith($marker))) | .body | ltrimstr($marker) | rtrimstr("\n")' | tail -n 1)
             if [[ "$packet" =~ ^[A-Za-z0-9+/]{342}==$ ]]; then break; fi
             sleep 10
           done

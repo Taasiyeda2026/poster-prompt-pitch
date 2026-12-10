@@ -51,6 +51,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "update central_poster_private.program_rollout set cloud_enabled=true where program in ('premium','spacetech');"
           psql -v ON_ERROR_STOP=1 -f supabase/tests/central_contract.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/activity_archive_contract.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/admin_sandbox_contract.sql
       - name: Verify Biomimicry project, staff progress and private media contracts
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/biomimicry_project_contract.sql
@@ -64,6 +65,8 @@ jobs:
         run: node --experimental-default-type=module app/tests/module_cloud_store.test.mjs
       - name: Verify archived poster handoff does not put tokens in URLs
         run: node --experimental-default-type=module app/tests/activity_archive_handoff.test.mjs
+      - name: Verify admin sandbox handoff keeps tokens out of URLs
+        run: node --experimental-default-type=module app/tests/admin_sandbox_handoff.test.mjs
 
       - name: Live Premium media preflight and anonymous denial (no data writes)
         if: ${{ github.event_name == 'workflow_dispatch' && (inputs.production_target != 'none' || vars.RUN_READONLY_PRODUCTION_PREFLIGHT == 'true') }}

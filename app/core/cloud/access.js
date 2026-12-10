@@ -20,6 +20,7 @@ import { groupGateUrl, mountGroupHeader } from '../../spacetech/group-header.js'
 import { receiveManagement, readManagementSelection, notifyManagementChanged } from './management-handoff.js';
 import { prepareArchivedPoster } from './activity-archive.js?v=3';
 import { filterActiveSeasonActivities, seasonLabel, ACTIVE_ACTIVITY_SEASON } from './active-season.js';
+import { mountSandboxBanner, removeSandboxBanner } from './sandbox-handoff.js';
 
 const root = document.getElementById('poster-access-content');
 const status = document.getElementById('poster-access-status');
@@ -397,6 +398,7 @@ function rememberGroupSession(poster, access) {
     session: access.session || null,
     bearer: null,
     code: poster.code || '',
+    sandbox: Boolean(poster.sandbox),
     title: poster.title || poster.state?.values?.['poster-project'] || '',
     revision: poster.revision || 0,
   });
@@ -685,7 +687,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   window.posterSubmit=null;
   window.posterOpenPrompt=null;
   detachProjectSources?.();
-  activePoster = { id: poster.id, access };
+  activePoster = { id: poster.id, access, sandbox: Boolean(poster.sandbox) };
+  if (poster.sandbox) mountSandboxBanner(arabic ? 'ar' : 'he');
+  else removeSandboxBanner();
   lastActivity = Date.now();
   rememberGroupSession(poster, access);
   if (!recovery.has(access)) recovery.set(access, new Map());

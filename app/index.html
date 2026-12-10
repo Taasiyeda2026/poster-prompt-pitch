@@ -448,6 +448,7 @@ a.module-action:hover{background:#dceefa;filter:none}
         <div id="management-language-slot"></div>
       </div>
       <div class="management-actions">
+        <button id="management-sandbox-toggle" type="button" class="secondary" hidden>סביבת בדיקה</button>
         <button id="management-codes-toggle" type="button" class="secondary" hidden>קודי מדריכים</button>
         <button id="management-logo-toggle" type="button" class="secondary" hidden>לוגואים</button>
         <button id="activity-archive-toggle" type="button" class="secondary" hidden>ארכיון שנמחקו</button>
@@ -456,6 +457,7 @@ a.module-action:hover{background:#dceefa;filter:none}
       </div>
     </header>
     <section id="management-overview"></section>
+    <section id="management-sandbox" hidden></section>
     <section id="management-codes" hidden></section>
     <div id="management-courses"></div>
     <div id="management-archive"></div>
@@ -464,7 +466,7 @@ a.module-action:hover{background:#dceefa;filter:none}
 </main>
 <script type="module">
   import { appBasePath } from './core/base-path.js';
-  import { mountManagementHome } from './core/cloud/management-home.js?v=41';
+  import { mountManagementHome } from './core/cloud/management-home.js?v=42';
 
   const PROGRAM_ORDER = [
     'spacetech',

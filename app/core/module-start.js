@@ -17,6 +17,7 @@ import { mountShell } from '../modules/shell.js';
 import { recheckProjectPageAfterBack } from './cloud/biomimicry-project.js';
 import { bindExistingSession, createModuleCloudApi } from './cloud/module-cloud.js';
 import { loadGroupSession, loadStaffModuleContext, endGroupSession, deferGroupIdle, isGroupIdle } from './cloud/group-session.js';
+import { mountSandboxBanner } from './cloud/sandbox-handoff.js';
 
 const MODULE_LOADERS = {
   product: () => import('../modules/biomimicry/product.js'),
@@ -184,6 +185,9 @@ async function start() {
     main.before(back);
   }
   const groupAtMount = studentGroup ? loadGroupSession(program) : null;
+  if (groupAtMount?.sandbox || projectBinding?.poster?.sandbox) {
+    mountSandboxBanner(language);
+  }
   const mounted = await impl.mount(main, ctx);
   if (studentGroup && mounted?.flush) {
     let closing = false;

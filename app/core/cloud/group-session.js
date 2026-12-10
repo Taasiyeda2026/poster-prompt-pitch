@@ -122,6 +122,7 @@ export function saveGroupSession(session) {
     session: session.session || null,
     bearer: session.bearer || null,
     code: session.code || '',
+    sandbox: Boolean(session.sandbox || (sameSession && previous?.sandbox)),
     title: session.title || '',
     revision: Number(session.revision) || 0,
     savedAt: Date.now(),

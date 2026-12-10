@@ -1,4 +1,4 @@
-const CACHE = 'taasiyeda-poster-pilot-static-v61';
+const CACHE = 'taasiyeda-poster-pilot-static-v62';
 const PREFIX = 'taasiyeda-poster-pilot-static-';
 const SCOPE = new URL('./', self.location.href).pathname;
 const STATIC_PATHS = new Set([
@@ -20,6 +20,8 @@ const STATIC_PATHS = new Set([
   'core/module-start.js',
   'core/hub-start.js',
   'core/cloud/group-session.js',
+  'core/cloud/sandbox-handoff.js',
+  'core/cloud/admin-sandbox-panel.js',
   'core/cloud/activity-archive.js',
   'core/cloud/active-season.js',
   'core/cloud/management-handoff.js',

@@ -51,8 +51,8 @@ def main():
                 failures.append(f'{path} -> {error}')
 
         sw = get('/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v61' not in sw:
-            failures.append('SW cache not v61')
+        if 'taasiyeda-poster-pilot-static-v62' not in sw:
+            failures.append('SW cache not v62')
         if "'/app/core/editor.js'" in sw or '"/app/core/editor.js"' in sw:
             failures.append('SW still hardcodes /app/ asset paths')
 

@@ -13,6 +13,7 @@ import { receiveManagement, readManagementSelection, notifyManagementChanged } f
 import { prepareArchivedPoster } from '../core/cloud/activity-archive.js?v=2';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
 import { clearGroupSession, loadGroupSession, saveGroupSession, endGroupSession, deferGroupIdle, isGroupIdle } from '../core/cloud/group-session.js';
+import { mountSandboxBanner, removeSandboxBanner } from '../core/cloud/sandbox-handoff.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=20261128-taasi-v1';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, recoveryKey, endPosterSession } from './poster-cloud.js?v=20261208-runtime-v1';
 
@@ -298,7 +299,7 @@ async function openGroupPoster(poster, access, research) {
   });
   idleGroup = {posterId:poster.id, session:access.session};
   saveGroupSession({ program: 'spacetech', posterId: poster.id, session: access.session,
-    code: poster.code, title: poster.state?.values?.['poster-project'], revision: poster.revision });
+    code: poster.code, sandbox: Boolean(poster.sandbox), title: poster.state?.values?.['poster-project'], revision: poster.revision });
   const workspace = new URL('hub/?mode=cloud', location.href);
   if (arabic) workspace.searchParams.set('lang', 'ar');
   editorHome.href = workspace.href;
@@ -326,6 +327,7 @@ async function openGroupPoster(poster, access, research) {
 
 window.addEventListener('poster:language-changed', () => {
   groupHeader?.update(document.body.classList.contains('research-active') ? 'research' : 'poster', arabic ? 'ar' : 'he');
+  if (document.getElementById('poster-sandbox-banner')) mountSandboxBanner(arabic ? 'ar' : 'he');
 });
 document.addEventListener('click', event => {
   const link = event.target.closest('#poster-visualization');
@@ -625,6 +627,8 @@ function renderManagement(data, previous = null) {
 
 async function openPoster(poster, access, back, readOnly = false, useCloud = false) {
   window.posterSubmit=null;
+  if (poster.sandbox) mountSandboxBanner(arabic ? 'ar' : 'he');
+  else removeSandboxBanner();
   let logoGeneration=0;
   async function updateSchoolLogo(current=poster) {
     const generation=++logoGeneration;

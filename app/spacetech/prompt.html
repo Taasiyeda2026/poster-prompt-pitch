@@ -304,12 +304,14 @@ render();
 </script>
 <script type="module">
 import { loadGroupSession } from '../core/cloud/group-session.js';
+import { mountSandboxBanner } from '../core/cloud/sandbox-handoff.js';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
 
 const group = loadGroupSession('spacetech');
 if (params.get('mode') === 'cloud' && !group?.session) {
   location.replace(groupGateUrl('prompt', state.lang).href);
 } else if (params.get('mode') === 'cloud') {
+  if (group?.sandbox) mountSandboxBanner(state.lang);
   const content = document.querySelector('main');
   const heading = content.querySelector('header');
   heading.classList.add('spacetech-prompt-heading');
@@ -323,6 +325,7 @@ if (params.get('mode') === 'cloud' && !group?.session) {
     switchLanguage(language) {
       document.getElementById('lang').click();
       header.update('prompt', language);
+      if (group?.sandbox) mountSandboxBanner(language);
     },
   });
 }

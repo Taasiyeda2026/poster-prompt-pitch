@@ -8,18 +8,18 @@ const fields = {
   solutionType: ['איזה סוג פתרון אנחנו מציעים?', 'ما نوع الحل الذي نقترحه؟'],
   ideaUpdate: ['האם תרצו לעדכן את הרעיון שבחרתם?', 'هل تريدون تعديل الفكرة التي اخترتموها؟'],
   ideaReason: ['למה בחרתם ברעיון הזה?', 'لماذا اخترتم هذه الفكرة؟'],
-  problem: ['מה הבעיה האמיתית שזיהיתם?', 'ما المشكلة الحقيقية التي حدّدتموها؟'],
-  need: ['מי נתקל בבעיה ומה צריך להשתפר?', 'من يواجه المشكلة، وما الذي يحتاج إلى تحسين؟'],
+  problem: ['מה הבעיה שנרצה לפתור?', 'ما المشكلة التي نريد حلّها؟'],
+  need: ['מה המשתמשים צריכים שהמוצר יעזור להם לעשות?', 'ما الذي يحتاج المستخدمون إلى أن يساعدهم المنتج على فعله؟'],
   audience: ['למי מיועד המוצר?', 'لمن صُمّم المنتج؟'],
   where: ['איפה משתמשים במוצר?', 'أين يُستخدم المنتج؟'],
   when: ['מתי משתמשים בו?', 'متى يُستخدم؟'],
   name: ['שם המוצר', 'اسم المنتج'],
   function: ['מה המוצר עושה?', 'ماذا يفعل المنتج؟'],
   howWorks: ['כיצד המוצר פועל?', 'كيف يعمل المنتج؟'],
-  usageSteps: ['איך משתמשים בו? כתבו כל שלב בשורה נפרדת.', 'كيف يُستخدم؟ اكتبوا كل خطوة في سطر منفصل.'],
+  usageSteps: ['איך משתמשים במוצר? כתבו כל פעולה בשורה.', 'كيف نستخدم المنتج؟ اكتبوا كل خطوة في سطر.'],
   natureLink: ['איך המוצר מחקה את המנגנון בטבע?', 'كيف يحاكي المنتج الآلية في الطبيعة؟'],
   materials: ['מאילו חומרים יהיה עשוי המוצר?', 'ما المواد التي سيُصنع منها المنتج؟'],
-  materialsReason: ['מדוע החומרים שבחרתם מתאימים לתפקיד שלהם?', 'لماذا تناسب المواد المختارة وظائفها؟'],
+  materialsReason: ['למה החומרים מתאימים?', 'لماذا تناسب المواد المنتج؟'],
   shape: ['צורה', 'الشكل'],
   color: ['צבע', 'اللون'],
   texture: ['מרקם', 'الملمس'],
@@ -39,15 +39,22 @@ const principles = {
   function: ['אנחנו יודעים להסביר כיצד ההמצאה פועלת.', 'نستطيع شرح طريقة عمل الاختراع.'],
 };
 
-const required = ['ideaReason', 'problem', 'need', 'audience', 'where', 'when', 'name',
+const required = ['problem', 'need', 'audience', 'name',
   'function', 'howWorks', 'usageSteps', 'natureLink', 'shape', 'color', 'texture', 'size'];
 
 export async function mount(root, ctx) {
   const draw = (body, { state, sources, t, readOnly, changed, finish }) => {
     const { research } = sources;
     const source = formatResearch(research.state, ctx.language);
+    const chosen = (research.state.ideas ?? []).find(idea => idea.id === (state.finalIdeaId || research.state.selectedIdea));
+    const suggestedQuestion = chosen?.problem && source.system && source.organism
+      ? t(`כיצד נוכל להשתמש במנגנון ${source.system} של ${source.organism} כדי לפתור את הבעיה: ${chosen.problem}?`, `كيف يمكننا استخدام آلية ${source.system} لدى ${source.organism} لحل المشكلة: ${chosen.problem}؟`)
+      : '';
+    if (!readOnly && !Object.hasOwn(state, 'problem') && chosen?.problem) state.problem = chosen.problem;
+    if (!readOnly && !Object.hasOwn(state, 'researchQuestion') && (source.researchQuestion || suggestedQuestion)) state.researchQuestion = source.researchQuestion || suggestedQuestion;
     const missing = t('טרם מולא במפגש 6', 'لم يُستكمل في اللقاء ٦');
-    const field = (key, options) => textField(t(...fields[key]), state, key, changed, { readOnly, ...options });
+    const field = (key, options) => textField(t(...fields[key]), state, key, changed, { readOnly, lines: 2, ...options });
+    const optional = (label, children) => element('details', { className: 'module-section' }, [element('summary', { textContent: label }), ...children]);
     state.parts ??= [];
     state.options ??= {};
     const finalIdea = element('select', { name: 'finalIdeaId', disabled: readOnly });
@@ -88,6 +95,8 @@ export async function mount(root, ctx) {
       rows.replaceChildren(...state.parts.map((entry, i) => element('div', { className: 'bio-part' }, [
         textField(names[0], entry, 'name', changed, { lines: 1, max: 100, readOnly }),
         textField(names[1], entry, 'role', changed, { lines: 2, max: 250, readOnly }),
+        textField(t('חומר', 'المادة'), entry, 'material', changed, { lines: 1, max: 100, readOnly }),
+        textField(t('למה החומר מתאים?', 'لماذا تناسب هذه المادة؟'), entry, 'materialReason', changed, { lines: 2, max: 250, readOnly }),
         ...(readOnly ? [] : [action(t('הסרת חלק', 'إزالة الجزء'), () => {
           state.parts.splice(i, 1);
           renderParts();
@@ -118,15 +127,17 @@ export async function mount(root, ctx) {
       ], missing), review]),
       section(t('בחירת ההמצאה', 'اختيار الاختراع'), [
         element('label', { className: 'module-field' }, [t('איזה רעיון בחרנו לפתח?', 'أي فكرة اخترنا تطويرها؟'), finalIdea]),
-        field('ideaUpdate', { placeholder: source.idea }), field('ideaReason'),
-        field('researchQuestion', { placeholder: source.researchQuestion }),
+        optional(t('עדכון הרעיון (רשות)', 'تعديل الفكرة (اختياري)'), [field('ideaUpdate', { placeholder: source.idea, lines: 3 }), field('ideaReason')]),
+        field('researchQuestion', { placeholder: source.researchQuestion || suggestedQuestion }),
         field('name', { lines: 1, max: 100 }),
       ]),
       section(t('בעיה וקהל יעד', 'المشكلة والفئة المستهدفة'), [
-        choice('problemCategory'), field('problem'), field('need'), choice('audience'), choice('where'), choice('when'),
+        field('problem'), field('need'), choice('audience'),
+        optional(t('פרטים נוספים על הבעיה והשימוש (רשות)', 'تفاصيل إضافية عن المشكلة والاستخدام (اختياري)'), [choice('problemCategory'), choice('where'), choice('when')]),
       ]),
       section(t('איך המוצר פועל?', 'كيف يعمل المنتج؟'), [
-        choice('solutionType'), choice('function'), choice('howWorks'), field('usageSteps'),
+        choice('function'), field('howWorks'), field('usageSteps'),
+        optional(t('סוג הפתרון (רשות)', 'نوع الحل (اختياري)'), [choice('solutionType')]),
       ]),
       section(t('חלקים וקשר למנגנון בטבע', 'الأجزاء وعلاقتها بالآلية في الطبيعة'), [
         rows, ...(readOnly ? [] : [action(t('הוספת חלק', 'إضافة جزء'), () => {
@@ -135,15 +146,16 @@ export async function mount(root, ctx) {
           changed();
         })]), choice('natureLink'),
       ]),
-      section(t('חומרים ומראה', 'المواد والمظهر'), [
-        ...table('materialRows', t('הוספת חומר', 'إضافة مادة'), [
-          ['material','חומר','المادة'], ['property','תכונה','الخاصية'], ['reason','מדוע מתאים?','لماذا يناسب المنتج؟'],
-        ]),
-        ...(state.materials || state.materialsReason ? [field('materials'), field('materialsReason')] : []),
+      section(t('מראה המוצר', 'مظهر المنتج'), [
+        ...(state.materialRows?.length || state.materials || state.materialsReason ? [optional(t('חומרים שנשמרו קודם', 'المواد المحفوظة سابقًا'), [
+          ...table('materialRows', t('הוספת חומר', 'إضافة مادة'), [
+            ['material','חומר','المادة'], ['property','תכונה','الخاصية'], ['reason','מדוע מתאים?','لماذا يناسب المنتج؟'],
+          ]), ...(state.materials || state.materialsReason ? [field('materials'), field('materialsReason')] : []),
+        ])] : []),
         ...['shape', 'color', 'texture', 'size'].map(key => choice(key)), field('appearanceOther'),
       ]),
-      section(t('משוב עמיתים', 'ملاحظات الزملاء'), [field('peerFeedback'), field('improvement')]),
-      section(t('סקר שוק', 'استطلاع السوق'), [
+      optional(t('משוב קצר על הרעיון (רשות)', 'ملاحظات قصيرة على الفكرة (اختياري)'), [field('peerFeedback'), field('improvement')]),
+      optional(t('סקר שוק (רשות)', 'استطلاع السوق (اختياري)'), [
         ...table('marketExamples', t('הוספת דוגמה', 'إضافة مثال'), [
           ['name','שם המוצר','اسم المنتج'], ['description','מה הוא עושה?','ماذا يفعل؟'], ['source','מקור (רשות)','المصدر (اختياري)'],
         ]),
@@ -167,8 +179,8 @@ export async function mount(root, ctx) {
     if (!readOnly) {
       body.append(action(t('סיימנו להגדיר את המוצר', 'أنهينا تحديد المنتج'), async () => {
         if (!draw.isComplete(state, sources)) {
-          completeMessage.textContent = t('השלימו את השדות באפיון, את תפקידי החלקים ואת הבדיקה העצמית.',
-            'أكملوا حقول المواصفات ووظائف الأجزاء والفحص الذاتي.');
+          completeMessage.textContent = t('השלימו את פרטי המוצר, את תפקיד החלקים ואת החומרים.',
+            'أكملوا تفاصيل المنتج ووظائف الأجزاء والمواد.');
           return;
         }
         if (await finish()) completeMessage.textContent = t('האפיון נשמר והושלם.', 'حُفظت المواصفات واكتمل العمل.');
@@ -180,10 +192,8 @@ export async function mount(root, ctx) {
   draw.isComplete = (state, { research }) =>
     required.every(key => productValue(state, key, ctx.language)?.trim()) &&
     Boolean(state.researchQuestion?.trim() || research.state.researchQuestion?.trim()) &&
-    (state.materialRows?.some(row => row.material?.trim() && row.property?.trim() && row.reason?.trim()) ||
-      (state.materials?.trim() && state.materialsReason?.trim())) &&
+    (state.parts?.some(row => row.material?.trim()) || state.materialRows?.some(row => row.material?.trim()) || state.materials?.trim()) &&
     Object.entries(state.options ?? {}).every(([key,value]) => value !== 'other' || state[key]?.trim()) && state.parts?.some(part => part.name?.trim() && part.role?.trim()) &&
-    Object.keys(principles).every(key => state.selfCheck?.[key]) &&
     Boolean(productIdea(state, research.state)?.trim() || formatResearch(research.state, ctx.language).idea) &&
     (!research.revision || state.researchReviewedRevision === research.revision);
   return mountProject(root, ctx, 'product', ['research'], draw);

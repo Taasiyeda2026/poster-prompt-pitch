@@ -71,10 +71,16 @@ export async function mount(root, ctx) {
       for (const [id, he, ar] of PRODUCT_OPTIONS[key]) select.append(new Option(t(he, ar), id));
       select.append(new Option(t('אחר – פרטו', 'أخرى – وضّحوا'), 'other'));
       select.value = state.options[key] ?? '';
-      select.addEventListener('change', () => { state.options[key] = select.value; changed(); });
+      const alwaysDetail = ['function', 'natureLink', 'color'].includes(key);
+      const detail = showDetail ? field(key, { placeholder: t('פירוט', 'التفاصيل') }) : null;
+      if (detail) detail.hidden = !(alwaysDetail || state[key] || select.value === 'other');
+      select.addEventListener('change', () => {
+        state.options[key] = select.value;
+        if (detail) detail.hidden = !(alwaysDetail || state[key] || select.value === 'other');
+        changed();
+      });
       return element('div', { className: 'bio-choice' }, [
-        element('label', { className: 'module-field' }, [t(...fields[key]), select]),
-        showDetail ? field(key, { placeholder: t('פירוט', 'التفاصيل') }) : null,
+        element('label', { className: 'module-field' }, [t(...fields[key]), select]), detail,
       ]);
     }
     function table(key, title, columns) {
@@ -126,17 +132,17 @@ export async function mount(root, ctx) {
         [t('שאלת החקר', 'سؤال البحث'), source.researchQuestion],
       ], missing), review]),
       section(t('בחירת ההמצאה', 'اختيار الاختراع'), [
-        element('label', { className: 'module-field' }, [t('איזה רעיון בחרנו לפתח?', 'أي فكرة اخترنا تطويرها؟'), finalIdea]),
-        optional(t('עדכון הרעיון (רשות)', 'تعديل الفكرة (اختياري)'), [field('ideaUpdate', { placeholder: source.idea, lines: 3 }), field('ideaReason')]),
+        optional(t('עדכון הרעיון (רשות)', 'تعديل الفكرة (اختياري)'), [element('label', { className: 'module-field' }, [t('איזה רעיון בחרנו לפתח?', 'أي فكرة اخترنا تطويرها؟'), finalIdea]), field('ideaUpdate', { placeholder: source.idea, lines: 3 }), field('ideaReason')]),
         field('researchQuestion', { placeholder: source.researchQuestion || suggestedQuestion }),
         field('name', { lines: 1, max: 100 }),
       ]),
       section(t('בעיה וקהל יעד', 'المشكلة والفئة المستهدفة'), [
-        field('problem'), field('need'), choice('audience'),
-        optional(t('פרטים נוספים על הבעיה והשימוש (רשות)', 'تفاصيل إضافية عن المشكلة والاستخدام (اختياري)'), [choice('problemCategory'), choice('where'), choice('when')]),
+        field('problem'), field('need'), choice('audience'), choice('where'), choice('when'),
+        optional(t('סוג הבעיה (רשות)', 'نوع المشكلة (اختياري)'), [choice('problemCategory')]),
       ]),
       section(t('איך המוצר פועל?', 'كيف يعمل المنتج؟'), [
         choice('function'), field('howWorks'), field('usageSteps'),
+        ...(state.options.howWorks ? [optional(t('אופן פעולה שנשמר קודם', 'طريقة العمل المحفوظة سابقًا'), [choice('howWorks', false)])] : []),
         optional(t('סוג הפתרון (רשות)', 'نوع الحل (اختياري)'), [choice('solutionType')]),
       ]),
       section(t('חלקים וקשר למנגנון בטבע', 'الأجزاء وعلاقتها بالآلية في الطبيعة'), [
@@ -152,7 +158,7 @@ export async function mount(root, ctx) {
             ['material','חומר','المادة'], ['property','תכונה','الخاصية'], ['reason','מדוע מתאים?','لماذا يناسب المنتج؟'],
           ]), ...(state.materials || state.materialsReason ? [field('materials'), field('materialsReason')] : []),
         ])] : []),
-        ...['shape', 'color', 'texture', 'size'].map(key => choice(key)), field('appearanceOther'),
+        ...['shape', 'color', 'texture', 'size'].map(key => choice(key)), optional(t('פרטים נוספים (רשות)', 'تفاصيل إضافية (اختياري)'), [field('appearanceOther'), textField(t('מידות משוערות', 'الأبعاد التقريبية'), state, 'dimensions', changed, { readOnly, lines: 1, max: 150 })]),
       ]),
       optional(t('משוב קצר על הרעיון (רשות)', 'ملاحظات قصيرة على الفكرة (اختياري)'), [field('peerFeedback'), field('improvement')]),
       optional(t('סקר שוק (רשות)', 'استطلاع السوق (اختياري)'), [
@@ -193,7 +199,7 @@ export async function mount(root, ctx) {
     required.every(key => productValue(state, key, ctx.language)?.trim()) &&
     Boolean(state.researchQuestion?.trim() || research.state.researchQuestion?.trim()) &&
     (state.parts?.some(row => row.material?.trim()) || state.materialRows?.some(row => row.material?.trim()) || state.materials?.trim()) &&
-    Object.entries(state.options ?? {}).every(([key,value]) => value !== 'other' || state[key]?.trim()) && state.parts?.some(part => part.name?.trim() && part.role?.trim()) &&
+    required.every(key => state.options?.[key] !== 'other' || state[key]?.trim()) && state.parts?.some(part => part.name?.trim() && part.role?.trim()) &&
     Boolean(productIdea(state, research.state)?.trim() || formatResearch(research.state, ctx.language).idea) &&
     (!research.revision || state.researchReviewedRevision === research.revision);
   return mountProject(root, ctx, 'product', ['research'], draw);

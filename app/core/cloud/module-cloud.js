@@ -116,6 +116,7 @@ export async function bindExistingSession(program, { allowStaff = true, runtimeU
       session: context.session,
       bearer: context.bearer,
       code: context.code || loaded.code || '',
+      sandbox: Boolean(context.sandbox || loaded.sandbox),
       title,
       revision: loaded.revision,
     });

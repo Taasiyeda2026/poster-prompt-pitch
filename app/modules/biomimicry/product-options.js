@@ -4,12 +4,12 @@ const option = (id, he, ar) => [id, he, ar];
 export const PRODUCT_OPTIONS = {
   problemCategory: [
     option('fall','נפילה','السقوط'), option('movement','תנועה קשה','صعوبة الحركة'),
-    option('protection','חוסר הגנה','نقص الحماية'), option('carrying','סחיבה','الحمل'),
-    option('comfort','חוסר נוחות','عدم الراحة'), option('orientation','התמצאות','تحديد الاتجاه'),
+    option('protection','חוסר הגנה','نقص الحماية'), option('carrying','סחיבה/מאמץ','الحمل أو المجهود'),
+    option('comfort','חוסר נוחות','عدم الراحة'), option('orientation','התמצאות/ניווט','تحديد الاتجاه أو الملاحة'),
     option('energy','בזבוז אנרגיה','هدر الطاقة'),
   ],
   solutionType: [
-    option('assists','עוזר','يساعد'), option('protects','מגן','يحمي'), option('improves','משפר','يحسّن'),
+    option('assists','עוזר','يساعد'), option('protects','מגן','يحمي'), option('improves','משפר פעולה','يحسّن عملية'),
     option('replaces','מחליף פעולה','يستبدل عملًا'), option('saves','חוסך מאמץ','يوفّر الجهد'),
   ],
   audience: [
@@ -41,6 +41,7 @@ export const PRODUCT_OPTIONS = {
   shape: [
     option('round','עגול','دائري'), option('long','מוארך','طويل'), option('square','מרובע','مربّع'),
     option('mixed','שילוב','مزيج'), option('organism','דומה לאורגניזם','يشبه الكائن الحي'),
+    option('narrow','צר וארוך','ضيّق وطويل'), option('thick','קצר ועבה','قصير وسميك'), option('flat','רחב ושטוח','عريض ومسطح'), option('symmetric','סימטרי','متماثل'), option('asymmetric','לא סימטרי','غير متماثل'),
   ],
   texture: [
     option('smooth','חלק','أملس'), option('rough','מחוספס','خشن'), option('flexible','גמיש','مرن'),
@@ -48,11 +49,10 @@ export const PRODUCT_OPTIONS = {
   ],
   color: [
     option('one','צבע אחד','لون واحد'), option('multiple','כמה צבעים','عدة ألوان'),
-    option('nature','צבעי טבע','ألوان طبيعية'), option('warning','צבעי אזהרה','ألوان تحذيرية'), option('bright','בולטים','ألوان بارزة'),
+    option('nature','צבעי טבע','ألوان طبيعية'), option('warning','צבעי אזהרה','ألوان تحذيرية'), option('bright','בולטים','ألوان بارزة'), option('quiet','צבעים שקטים','ألوان هادئة'),
   ],
   size: [
-    option('small','קטן (כיס)','صغير (بحجم الجيب)'), option('medium','בינוני (ידיים)','متوسط (بحجم اليدين)'),
-    option('large','גדול (רהיט)','كبير (بحجم قطعة أثاث)'),
+    option('tiny','קטן מאוד','صغير جدًا'), option('small','קטן','صغير'), option('medium','בינוני','متوسط'), option('large','גדול','كبير'),
   ],
 };
 

@@ -4,6 +4,8 @@ import test from 'node:test';
 import { buildApprovedPrompt, promptInputs, promptIssues, SCENES } from '../modules/biomimicry/prompt-source.js';
 import { speakerParts, speechInputs, speechSegments } from '../modules/biomimicry/speech-source.js';
 
+import { PRODUCT_OPTIONS } from '../modules/biomimicry/product-options.js';
+
 const read = name => JSON.parse(readFileSync(new URL(
   '../modules/content/biomimicry-elementary/' + name, import.meta.url), 'utf-8'));
 const content = read('approved-prompt.json');
@@ -64,4 +66,33 @@ test('speaker assignment preserves PDF order and gives 1–8 participants conten
     if (count === 4) assert.ok(assigned.every((speaker, i) => speaker.lines.every(line => Number(line.part) === i + 1)));
   }
   assert.equal(speechSegments(speech, {}, 'ar')[0].text, 'مرحبًا،');
+});
+
+test('simplified product options keep stable unique IDs and cover approved appearance choices', () => {
+  for (const choices of Object.values(PRODUCT_OPTIONS)) {
+    assert.equal(new Set(choices.map(choice => choice[0])).size, choices.length);
+    assert.ok(choices.every(choice => choice[1] && choice[2]));
+  }
+  for (const [source, product] of [['size','size'], ['shape','shape'], ['colorApproach','color'], ['material','texture']]) {
+    const labels = PRODUCT_OPTIONS[product].map(choice => choice[1]);
+    for (const choice of content.fields.find(field => field.id === source).choices) {
+      if (choice.he !== 'אחר') assert.ok(labels.includes(choice.he), choice.he);
+    }
+  }
+});
+
+test('prompt handoff never guesses a physical mechanism or performing part from unrelated data', () => {
+  const research = { selectedIdea: 'a', ideas: [{id:'a',problem:'החלקה'}] };
+  const product = { function:'עוזר ללכת בלי להחליק', howWorks:'לובשים', natureLink:'בהשראת השממית',
+    options:{function:'movement'}, parts:[{name:'סוליה',role:'אחיזה',material:'גומי'},{name:'שרוך',role:'סגירה'}] };
+  const values = promptInputs(research, product, 'he');
+  assert.equal(values.action, 'עוזר לזוז');
+  assert.equal(values.problem, 'החלקה');
+  assert.equal(values.mechanism, undefined);
+  assert.equal(values.part, '');
+  assert.equal(values.material, 'גומי');
+  const explicit = promptInputs(research, {...product, physicalMechanism:'חיכוך', performingPart:'סוליה'}, 'he');
+  assert.equal(explicit.mechanism, 'חיכוך');
+  assert.equal(explicit.part, 'סוליה');
+  assert.equal(promptInputs(research, {...product, parts:[product.parts[0]]}, 'he').part, 'סוליה');
 });

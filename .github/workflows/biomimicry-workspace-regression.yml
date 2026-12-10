@@ -1,0 +1,48 @@
+name: Biomimicry isolated workspace regression
+on:
+  pull_request:
+    paths:
+      - 'app/modules/biomimicry/**'
+      - 'app/tests/biomimicry_workspace_browser.py'
+      - '.github/workflows/biomimicry-workspace-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BIOMIMICRY_TEST_FIXTURE_CONTAINER: biomimicry-qa-db
+      BIOMIMICRY_TEST_REST: http://127.0.0.1:18640
+      CHROMIUM_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0 playwright==1.56.0
+      - name: Start disposable database and REST gateway
+        run: |
+          set -euo pipefail
+          docker network create biomimicry-qa
+          docker run -d --name biomimicry-qa-db --network biomimicry-qa -e POSTGRES_PASSWORD=fixture-password postgres:17-alpine
+          for i in $(seq 1 30); do
+            if docker exec biomimicry-qa-db pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 2
+          done
+          docker exec biomimicry-qa-db pg_isready -h 127.0.0.1 -U postgres
+          for file in supabase/tests/dashboard_fixture.sql supabase/migrations/*.sql supabase/tests/biomimicry_browser_fixture.sql; do
+            docker exec -i biomimicry-qa-db psql -X -U postgres -v ON_ERROR_STOP=1 < "$file"
+          done
+          docker run -d --name biomimicry-qa-rest --network biomimicry-qa -p 127.0.0.1:18640:3000 \
+            -e PGRST_DB_URI=postgres://postgres:fixture-password@biomimicry-qa-db:5432/postgres \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon postgrest/postgrest:v12.2.12
+          curl --fail --silent --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:18640/ -o /dev/null
+      - name: Verify saved answers, materials, prompt, poster and speech in Chromium
+        run: python app/tests/biomimicry_workspace_browser.py
+      - name: Dispose of synthetic data
+        if: always()
+        run: |
+          docker rm -f biomimicry-qa-rest biomimicry-qa-db || true
+          docker network rm biomimicry-qa || true

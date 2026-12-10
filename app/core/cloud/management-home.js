@@ -1,6 +1,7 @@
 import { canPrintProfessional } from './poster-print.js';
 import { mountManagementOverview } from './management-overview.js';
 import { mountInstructorCodesPanel } from './instructor-codes-panel.js';
+import { mountAdminSandboxPanel } from './admin-sandbox-panel.js';
 import { mountSharedLogoPanel } from './shared-logo-panel.js';
 import { dashboardLogin } from '../../spacetech/poster-dashboard-login.js';
 import { newToken, posterRequest, verifyPosterStaff, schoolLogoRequest } from '../../spacetech/poster-cloud.js';
@@ -17,6 +18,8 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
   const status = G('management-status');
   const courses = G('management-courses');
   const overview = G('management-overview');
+  const sandboxToggle = G('management-sandbox-toggle');
+  const sandboxContainer = G('management-sandbox');
   const codesToggle = G('management-codes-toggle');
   const codesContainer = G('management-codes');
   const archiveToggle = G('activity-archive-toggle');
@@ -180,12 +183,25 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
     onClose: () => showSubpanel('overview'),
   });
 
+  const sandboxPanel = mountAdminSandboxPanel({
+    container: sandboxContainer,
+    icons,
+    getLanguage,
+    getProgramName,
+    getRegistry: () => data?.registry,
+    callSandbox: (action, params = {}) => centralRpc(token, 'poster_admin_sandbox', { p_action: action, p: params }),
+    onChildOpened: child => { if (child) children.add(child); },
+    onClose: () => showSubpanel('overview'),
+  });
+
   function showSubpanel(target) {
     const showOverview = target === 'overview';
+    const showSandbox = target === 'sandbox';
     const showCodes = target === 'codes';
     const showLogos = target === 'logos';
     const showArchive = target === 'archive';
 
+    if (!showSandbox) sandboxPanel.hide();
     if (!showArchive) archive.hide();
     if (!showCodes) codesPanel.hide();
     if (!showLogos) {
@@ -199,6 +215,12 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
   }
 
   function syncToggleButtons() {
+    if (sandboxToggle) {
+      const open = !sandboxContainer.hidden;
+      sandboxToggle.classList.toggle('is-active', open);
+      sandboxToggle.setAttribute('aria-pressed', String(open));
+      sandboxToggle.textContent = L('סביבת בדיקה', 'بيئة اختبار');
+    }
     if (codesToggle) {
       const open = !codesContainer.hidden;
       codesToggle.classList.toggle('is-active', open);
@@ -225,6 +247,7 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
     syncToggleButtons();
     archive.refreshLabels();
     codesPanel.refreshLabels();
+    sandboxPanel.refreshLabels();
     if (data) render();
   }
 
@@ -259,11 +282,12 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
       status.textContent += L(' · חלק מהקורסים אינם זמינים כרגע.', ' · بعض البرامج غير متاحة الآن.');
     }
 
+    if (sandboxToggle) sandboxToggle.hidden = data.role !== 'admin';
     if (codesToggle) codesToggle.hidden = !canViewCodes;
     archiveToggle.hidden = !administrator;
     logoToggle.hidden = !data.logoSchools;
 
-    const anySubpanelOpen = !archive.section.hidden || !logoPanel.hidden || !codesContainer.hidden;
+    const anySubpanelOpen = !archive.section.hidden || !logoPanel.hidden || !codesContainer.hidden || !sandboxContainer.hidden;
     courses.hidden = overview.hidden = anySubpanelOpen;
     syncToggleButtons();
 
@@ -315,6 +339,7 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
       render();
       if (!archive.section.hidden) await archive.refresh();
       if (!codesContainer.hidden) await codesPanel.refresh();
+      if (!sandboxContainer.hidden) await sandboxPanel.refresh();
     } catch {
       status.textContent = L('לא ניתן לרענן את רשימת הפעילויות כרגע.', 'تعذّر تحديث قائمة الأنشطة حاليًا.');
     } finally {
@@ -330,6 +355,7 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
     renderOverview.reset();
     archive.hide();
     codesPanel.reset();
+    sandboxPanel.reset();
     logoPanel.hidden = true;
     logoPanel.replaceChildren();
     courses.hidden = overview.hidden = false;
@@ -383,6 +409,17 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
         toggle.disabled = false;
       }
     }
+  });
+
+  sandboxToggle?.addEventListener('click', async () => {
+    if (!token || data?.role !== 'admin') return;
+    if (!sandboxContainer.hidden) {
+      showSubpanel('overview');
+      return;
+    }
+    showSubpanel('sandbox');
+    await sandboxPanel.show();
+    syncToggleButtons();
   });
 
   codesToggle?.addEventListener('click', async () => {

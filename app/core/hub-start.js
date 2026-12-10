@@ -15,6 +15,12 @@ import {
   createModuleCloudApi,
   resumeWithCode,
 } from './cloud/module-cloud.js';
+import {
+  mountSandboxBanner,
+  openBiomimicrySandboxResearch,
+  receiveSandboxHandoff,
+  removeSandboxBanner,
+} from './cloud/sandbox-handoff.js';
 
 const status = document.getElementById('hub-status');
 const shellRoot = document.getElementById('module-shell');
@@ -248,6 +254,9 @@ async function start() {
       originalHeader.hidden = true;
       groupHeader = mountGroupHeader({ before: main, active: 'hub', language,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),modules:studentModules(profile),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
     }
+    const isSandbox = Boolean(binding.poster?.sandbox || loadGroupSession(program)?.sandbox);
+    if (isSandbox) mountSandboxBanner(language);
+    else removeSandboxBanner();
     const cloud = createModuleCloudApi({
       runtime: binding.runtime,
       access: binding.access,
@@ -270,10 +279,34 @@ async function start() {
       })) : cloud.progress(),
       async onLogout() {
         const active = loadGroupSession(program);
+        removeSandboxBanner();
         await endGroupSession(program, active);
         showLogin();
       },
     });
+    if (isSandbox && program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled) {
+      const researchHref = projectModuleUrl(profile, 'research', language)?.href;
+      if (researchHref) {
+        const attach = rootEl => {
+          rootEl?.querySelectorAll('a[href]').forEach(link => {
+            if (link.href === researchHref) {
+              link.addEventListener('click', event => {
+                event.preventDefault();
+                const current = loadGroupSession(program);
+                if (!current?.session) return;
+                try {
+                  openBiomimicrySandboxResearch(researchHref, current);
+                } catch {
+                  alert(language === 'ar' ? 'يرجى السماح بالنوافذ المنبثقة لفتح أسئلة البحث.' : 'יש לאפשר חלונות קופצים בדפדפן כדי לפתוח את שאלות החקר.');
+                }
+              });
+            }
+          });
+        };
+        attach(main);
+        attach(document.querySelector('.spacetech-group-header'));
+      }
+    }
   }
 
   function showLogin(errorText = '') {
@@ -316,6 +349,8 @@ async function start() {
   }
 
   try {
+    // Receive admin sandbox handoff (single-use postMessage, no tokens in URL) before binding.
+    await receiveSandboxHandoff(program);
     // Student hub never reuses leftover instructor staff context.
     const linkedGroup = new URLSearchParams(location.hash.slice(1)).has('group');
     const existing = linkedGroup ? null : await bindExistingSession(program, { allowStaff: false });

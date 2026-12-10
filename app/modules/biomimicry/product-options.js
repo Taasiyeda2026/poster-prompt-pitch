@@ -53,7 +53,6 @@ export const PRODUCT_OPTIONS = {
   ],
   size: [
     option('tiny','קטן מאוד','صغير جدًا'), option('small','קטן','صغير'), option('medium','בינוני','متوسط'), option('large','גדול','كبير'),
-    option('large','גדול (רהיט)','كبير (بحجم قطعة أثاث)'),
   ],
 };
 

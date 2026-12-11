@@ -164,3 +164,11 @@
 .bio-imaging-workspace .bio-prompt-completion [hidden] {display:none!important;}
 .bio-imaging-workspace > [role=status]:empty {display:none;}
 @media(max-width:600px){.bio-imaging-steps{grid-template-columns:1fr;}.bio-imaging-workspace .bio-summary{grid-template-columns:1fr;}}
+
+.bio-imaging-workspace .bio-prompt-ready {display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin-top:.8rem;padding:.8rem;border:1px solid #b9cdc2;border-radius:.65rem;background:#edf4ef;}
+.bio-imaging-workspace .bio-prompt-ready[hidden] {display:none;}
+.bio-imaging-workspace .bio-copy-ready {background:#347653;color:white;font-weight:700;}
+.bio-imaging-workspace .bio-gemini-link {background:white;color:#347653;border:1px solid #347653;text-decoration:none;}
+.bio-copy-message {flex-basis:100%;margin:0;color:#24573c;font-weight:600;}
+.bio-poster-image-frame {display:grid;place-items:center;width:100%;max-width:520px;margin:.75rem auto;background:#f5f8f5;border:1px dashed #a8bfae;border-radius:.6rem;overflow:hidden;color:#526b5a;}
+.bio-imaging-workspace .bio-poster-image-frame .bio-render-image {width:100%;height:100%;max-height:none;object-fit:contain;}

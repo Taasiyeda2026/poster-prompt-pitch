@@ -205,10 +205,10 @@ def approved_sources_check(page):
     page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.__copiedPrompt = text; } } })""")
     copy.click()
     copied = page.evaluate("window.__copiedPrompt")
-    for value in ["בית הספר", "ילדים", "ירוק", "שחור", "مطاط تجريبي", "לובשים", "במבנה", "357:271", "357:162", "THREE separate"]:
+    for value in ["בית הספר", "ילדים", "ירוק", "שחור", "مطاط تجريبي", "לובשים", "במבנה", "1024:1024", "357:162", "THREE separate"]:
         assert value in copied, value
     expect(page.locator(".bio-copy-message")).to_contain_text("הפרומפט הועתק")
-    for slot, color in zip(("overview", "usage", "inspiration"), ("red", "blue", "green")):
+    for slot, color in zip(("overview", "organism", "inspiration"), ("red", "blue", "green")):
         page.locator(f'input[name="{slot}"]').set_input_files(
             {"name": slot + ".png", "mimeType": "image/png", "buffer": png(color)})
     expect(page.locator("img.bio-render-image")).to_have_count(3)

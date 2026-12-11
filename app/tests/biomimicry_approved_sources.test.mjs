@@ -40,7 +40,7 @@ test('the same saved inputs produce three distinct views and keep the original r
   assert.ok(prompts.every(prompt => prompt.includes('NO people or hands holding the product')));
   assert.ok(prompts.every(prompt => !prompt.includes('exactly 2')));
   assert.match(buildApprovedPrompt(content, { values, feedback: { changeText: 'גוון בהיר' } }, 'usage'), /גוון בהיר/);
-  assert.match(prompts[2], /mechanism in nature/);
+  assert.match(prompts[2], /biomimetic connection/);
 });
 
 test('the input map covers all source fields and prefers the localized habitat even for a stored slug', () => {
@@ -139,18 +139,19 @@ test('combined prompt requests three separate consistent images matching the act
   const profile = JSON.parse(readFileSync(new URL('../programs/biomimicry-elementary.json', import.meta.url),'utf-8'));
   for (const format of Object.values(POSTER_IMAGE_FORMATS)) {
     const box = profile.boxes.find(box=>box.id===format.target);
-    assert.equal(format.width,box.width);
-    assert.equal(format.height,box.height);
+    assert.ok(box);
+    if (format.target === 'main-image-box') assert.equal(format.width,format.height);
+    else { assert.equal(format.width,box.width); assert.equal(format.height,box.height); }
   }
   const values = Object.fromEntries(content.fields.map(field=>[field.id,field.label.he]));
   values.productName = 'Gecko Shoes';
-  const version={values,camera:{overview:'אלכסוני (¾)',usage:'צד',inspiration:'תקריב'}};
+  const version={values,camera:{overview:'אלכסוני (¾)',organism:'צד',inspiration:'תקריב'}};
   const text=buildCombinedPrompt(content,version,'he');
   assert.match(text,/THREE separate high-resolution images/);
-  assert.match(text,/357:271/);
+  assert.match(text,/1024:1024/);
   assert.match(text,/357:162/);
   assert.match(text,/OVERVIEW/);
-  assert.match(text,/USAGE/);
+  assert.match(text,/ORGANISM/);
   assert.match(text,/INSPIRATION/);
   assert.match(text,/Gecko Shoes/);
   assert.match(text,/Do not combine into a collage/);
@@ -168,8 +169,8 @@ test('current product answers supersede historical completions and invalidate an
   assert.equal(values.part,'סיבי אחיזה');
   assert.equal(values.bg,'לבן נקי');
   assert.equal(resolvePromptValues(upstream,completions,['סוליה']).part,'');
-  const revisions={research:1,product:2},camera={overview:'a',usage:'b',inspiration:'c'};
-  const version={outputMode:'combined-v1',values,camera,revisions};
+  const revisions={research:1,product:2},camera={overview:'a',organism:'b',inspiration:'c'};
+  const version={outputMode:'poster-three-v2',values,camera,revisions};
   assert.equal(currentPromptVersion(version,values,camera,revisions),true);
   assert.equal(currentPromptVersion(version,values,camera,{...revisions,product:3}),false);
   assert.equal(currentPromptVersion(version,{...values,part:''},camera,revisions),false);

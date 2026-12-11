@@ -1,7 +1,7 @@
 import { element, labelFor } from '../contract.js';
 import { action, check, mountProject, section, summary, textField } from './workspace.js';
 import { projectMedia } from './media.js';
-import { buildCombinedPrompt, POSTER_IMAGE_FORMATS, promptInputs, promptIssues, SCENES, resolvePromptValues, currentPromptVersion } from './prompt-source.js';
+import { buildCombinedPrompt, POSTER_IMAGE_FORMATS, promptInputs, promptIssues, SCENES, LEGACY_SCENES, resolvePromptValues, currentPromptVersion } from './prompt-source.js';
 
 const ANGLES = Object.keys(SCENES);
 const FRAME = 'module-section';
@@ -79,10 +79,10 @@ export async function mountApprovedPrompt(root, ctx) {
     const versions = approved.versions ??= [];
     const camera = approved.camera ??= {};
     const angleOptions = content.fields.find(field => field.id === 'angles').choices;
-    const defaults = { overview: angleOptions[3].he, usage: angleOptions[1].he, inspiration: angleOptions[4].he };
+    const defaults = { overview: angleOptions[3].he, organism: angleOptions[1].he, inspiration: angleOptions[4].he };
     const cameraChoices = element('details', { className: FRAME + ' bio-camera-card' }, [
       element('summary', { textContent: t('זוויות צילום', 'زوايا التصوير') }),
-      element('p',{className:'bio-prompt-help',textContent:t('בחרו זווית לכל אחת משלוש ההדמיות. המוצר יישאר זהה בכל התמונות.','اختاروا زاوية لكل صورة من الصور الثلاث. سيظل المنتج نفسه في جميع الصور.')}),
+      element('p',{className:'bio-prompt-help',textContent:t('בחרו זווית לכל אחת משלוש ההדמיות. המוצר יישאר זהה בשתי תמונות המוצר.','اختاروا زاوية لكل صورة من الصور الثلاث. سيظل المنتج نفسه في صورتي المنتج.')}),
       ...Object.entries(SCENES).map(([id, scene]) => {
         const select = element('select', { disabled: readOnly }, angleOptions.map(option =>
           element('option', { value: option.he, textContent: option[language] })));
@@ -112,6 +112,7 @@ export async function mountApprovedPrompt(root, ctx) {
     const panels = element('div', { className: 'bio-workspace' });
     const previousRenders = element('details', { className: FRAME });
     const imageHistory = state.imageHistory ??= [];
+    if (images.usage && !imageHistory.some(entry=>entry.slot==='usage' && entry.hash===images.usage)) imageHistory.push({slot:'usage',hash:images.usage});
     function renderImagesHistory() {
       previousRenders.hidden = !imageHistory.length;
       previousRenders.replaceChildren(element('summary', {
@@ -119,8 +120,8 @@ export async function mountApprovedPrompt(root, ctx) {
       }));
       if (!previousRenders.open) return;
       for (const entry of imageHistory) {
-        if (images[entry.slot] === entry.hash) continue;
-        const scene = SCENES[entry.slot];
+        if (SCENES[entry.slot] && images[entry.slot] === entry.hash) continue;
+        const scene = SCENES[entry.slot] ?? LEGACY_SCENES[entry.slot];
         if (!scene) continue;
         const host = element('div');
         host.dataset.imageLabel = scene[language];
@@ -131,7 +132,7 @@ export async function mountApprovedPrompt(root, ctx) {
         });
         previousRenders.append(section(scene[language], [
           host,
-          ...(!readOnly ? [action(t('בחירה בהדמיה זו', 'اختيار هذه الصورة'), () => {
+          ...(!readOnly && SCENES[entry.slot] ? [action(t('בחירה בהדמיה זו', 'اختيار هذه الصورة'), () => {
             replaceImage(entry.slot, entry.hash);
             renderVersions();
           })] : []),
@@ -172,7 +173,7 @@ export async function mountApprovedPrompt(root, ctx) {
         imageHost.className='bio-poster-image-frame';
         imageHost.style.aspectRatio=format.width+' / '+format.height;
         if(!currentImage) imageHost.textContent=t('טרם הועלתה תמונה','لم تُرفع صورة بعد');
-        const contents=[element('p',{className:'bio-prompt-help',textContent:t('יחס תמונה לפוסטר: ','نسبة الصورة للملصق: ')+format.width+':'+format.height}),imageHost];
+        const contents=[element('p',{className:'bio-prompt-help',textContent:t('יחס תמונה לפוסטר: ','نسبة الصورة للملصق: ')+(id==='overview'?'1:1':format.width+':'+format.height)}),imageHost];
         if (!readOnly) {
           const imageLabel = element('span', { textContent: t(currentImage ? 'החלפת תמונה' : 'העלאת תמונה', currentImage ? 'استبدال الصورة' : 'رفع صورة') });
           const file = element('input', {
@@ -247,7 +248,7 @@ export async function mountApprovedPrompt(root, ctx) {
         return;
       }
       const version = {
-        outputMode:'combined-v1', createdAt: new Date().toISOString(), values: structuredClone(snapshot), language,
+        outputMode:'poster-three-v2', createdAt: new Date().toISOString(), values: structuredClone(snapshot), language,
         camera: refined ? versions[Number(activeVersion.value)].camera : { ...defaults, ...camera },
         revisions: refined ? versions[Number(activeVersion.value)].revisions : revisions,
       };
@@ -286,7 +287,7 @@ export async function mountApprovedPrompt(root, ctx) {
       }
     });
     body.append(cameraChoices, review, message);
-    const generation = section(t('יצירת פרומפט להדמיות','إنشاء موجّه للصور'),[element('p',{className:'bio-prompt-help',textContent:t('ניצור פרומפט אחד לשלוש תמונות נפרדות של אותו מוצר, ביחסי הממדים המתאימים לפוסטר.','سننشئ موجّهًا واحدًا لثلاث صور منفصلة للمنتج نفسه، بنسب أبعاد تناسب الملصق.')} )]);
+    const generation = section(t('יצירת פרומפט להדמיות','إنشاء موجّه للصور'),[element('p',{className:'bio-prompt-help',textContent:t('ניצור פרומפט אחד לשלוש תמונות נפרדות: אורגניזם, מוצר ריבועי ומוצר או שילוב עם האורגניזם במלבן.','سننشئ موجّهًا واحدًا لثلاث صور منفصلة: الكائن الحي، المنتج المربع، والمنتج أو دمجه مع الكائن الحي في مستطيل.')} )]);
     body.append(generation);
     generation.append(readyActions);
     const history = element('div',{className:FRAME+' bio-prompt-history'},[element('label',{className:'module-field'},[t('גרסאות פרומפט שמורות','إصدارات الموجّه المحفوظة'),activeVersion]),element('p',{className:'bio-prompt-help',textContent:t('בחירת גרסה מציגה פרומפט שנשמר בעבר. ליצירת גרסה מהאפיון העדכני לחצו על צור פרומפט.','يعرض اختيار الإصدار موجّهًا محفوظًا سابقًا. لإنشاء إصدار من المواصفات الحالية اضغطوا إنشاء موجّه.')} )]);
@@ -324,7 +325,7 @@ export async function mountApprovedPrompt(root, ctx) {
     const parts=(sources.product.state?.parts??[]).map(part=>part.name?.trim()).filter(Boolean);
     const values=resolvePromptValues(promptInputs(sources.research.state??{},sources.product.state??{},language),approved.completions,parts);
     const options=content.fields.find(field=>field.id==='angles').choices;
-    const camera={overview:options[3].he,usage:options[1].he,inspiration:options[4].he,...approved.camera};
+    const camera={overview:options[3].he,organism:options[1].he,inspiration:options[4].he,...approved.camera};
     return ANGLES.every(id=>state.images?.[id]) && currentPromptVersion(approved.versions?.at(-1),values,camera,{research:sources.research.revision,product:sources.product.revision});
   };
   draw.describe = draft => [

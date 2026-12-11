@@ -52,7 +52,7 @@ export async function mount(root, ctx) {
       : '';
     if (!readOnly && !Object.hasOwn(state, 'problem') && chosen?.problem) state.problem = chosen.problem;
     if (!readOnly && !Object.hasOwn(state, 'researchQuestion') && (source.researchQuestion || suggestedQuestion)) state.researchQuestion = source.researchQuestion || suggestedQuestion;
-    const missing = t('טרם מולא במפגש 6', 'لم يُستكمل في اللقاء ٦');
+    const missing = t('טרם מולא', 'لم يُستكمل');
     const field = (key, options) => textField(t(...fields[key]), state, key, changed, { readOnly, lines: 2, ...options });
     const optional = (label, children) => element('details', { className: 'module-section' }, [element('summary', { textContent: label }), ...children]);
     state.parts ??= [];
@@ -66,22 +66,23 @@ export async function mount(root, ctx) {
       changed();
     });
     function choice(key, showDetail = true) {
-      const select = element('select', { disabled: readOnly, name: key + 'Option' });
-      select.append(new Option(t('בחרו אפשרות', 'اختاروا خيارًا'), ''));
-      for (const [id, he, ar] of PRODUCT_OPTIONS[key]) select.append(new Option(t(he, ar), id));
-      select.append(new Option(t('אחר – פרטו', 'أخرى – وضّحوا'), 'other'));
-      select.value = state.options[key] ?? '';
+      const group = element('fieldset', { className: 'bio-choice-grid' }, [
+        element('legend', { textContent: t(...fields[key]) }),
+      ]);
       const alwaysDetail = ['function', 'natureLink', 'color'].includes(key);
       const detail = showDetail ? field(key, { placeholder: t('פירוט', 'التفاصيل') }) : null;
-      if (detail) detail.hidden = !(alwaysDetail || state[key] || select.value === 'other');
-      select.addEventListener('change', () => {
-        state.options[key] = select.value;
-        if (detail) detail.hidden = !(alwaysDetail || state[key] || select.value === 'other');
-        changed();
-      });
-      return element('div', { className: 'bio-choice' }, [
-        element('label', { className: 'module-field' }, [t(...fields[key]), select]), detail,
-      ]);
+      if (detail) detail.hidden = !(alwaysDetail || state[key] || state.options[key] === 'other');
+      for (const [id, he, ar] of [...PRODUCT_OPTIONS[key], ['other','אחר – פרטו','أخرى – وضّحوا']]) {
+        const radio = element('input', { type:'radio', name:key+'Option', value:id, checked:state.options[key]===id, disabled:readOnly });
+        radio.addEventListener('change', () => {
+          if (!radio.checked) return;
+          state.options[key] = id;
+          if (detail) detail.hidden = !(alwaysDetail || state[key] || id === 'other');
+          changed();
+        });
+        group.append(element('label', {}, [radio, element('span', {textContent:t(he,ar)})]));
+      }
+      return element('div', { className: 'bio-choice' }, [group, detail]);
     }
     function table(key, title, columns) {
       state[key] ??= [];
@@ -122,8 +123,8 @@ export async function mount(root, ctx) {
       })]),
     ]);
     body.append(
-      element('h1', { textContent: t('מפגש 7 · הגדרת המוצר', 'اللقاء ٧ · تحديد المنتج') }),
-      section(t('השראה מהטבע', 'الإلهام من الطبيعة'), [summary([
+      element('h1', { textContent: t('מפגש 8 · ממציא נולד', 'اللقاء ٨ · وُلد مخترع') }),
+      optional(t('השראה מהטבע', 'الإلهام من الطبيعة'), [summary([
         [t('האורגניזם', 'الكائن الحي'), source.organism],
         [t('המערכת', 'الجهاز'), source.system],
         [t('המנגנון', 'الآلية'), source.mechanism],

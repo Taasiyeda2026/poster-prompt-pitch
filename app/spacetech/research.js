@@ -30,7 +30,8 @@ function transferAnswers(){
  findings1:answer('q16-0'),findings2:answer('q16-1'),findings3:answer('q16-2'),
  question:joined('q20-0','q21-0'),
  requirements1:answer('q7-1'),requirements2:answer('q7-2'),requirements3:answer('q7-3'),
- solution:answer('q24-0'),
+ 'short-desc':joined('q20-0','q24-0'),
+ solution:joined('q25-1','q25-2','q25-3')||answer('q24-0'),
  use1:answer('q29-1'),use2:answer('q29-2'),use3:answer('q29-3'),
  feedback:answer('q31-0'),
  improvement:joined('q35-1','q35-2'),
@@ -65,7 +66,15 @@ async function finishToPoster(){
 const ar=()=>new URLSearchParams(location.search).get('lang')==='ar';
 const tr=(he,arabic)=>ar()?arabic:he;
 function node(tag,text,parent){const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.append(e);return e;}
-function changed(){window.posterEditor?.markChanged();}
+function changed(){window.posterEditor?.markChanged();updateProgress();}
+function updateProgress(){
+ for(const lesson of lessons){
+  const questions=[...content.querySelectorAll('.research-question')].filter(q=>lesson.stages.includes(Number(q.closest('.research-stage-body')?.id.split('-').at(-1))));
+  const answered=questions.filter(q=>[...q.querySelectorAll('textarea,input')].some(el=>el.tagName==='TEXTAREA'?el.value.trim():el.checked)).length;
+  const label=content.querySelector('[data-lesson-progress="'+lesson.number+'"]');
+  if(label)label.textContent=tr('נענו ','تمت الإجابة عن ')+answered+'/'+questions.length;
+ }
+}
 function field(parent,key,label,initial=''){
  const wrap=node('label','',parent);wrap.className='research-field';node('span',label,wrap);
  const input=node('textarea','',wrap);input.rows=1;input.value=typeof answers[key]==='string'?answers[key]:initial;input.readOnly=readonly;
@@ -92,7 +101,9 @@ function render(){
  node('h1',tr('מרחב החקר והפיתוח · SpaceTech','مساحة البحث والتطوير · SpaceTech'),content);
  const lessonNav=node('nav','',content);lessonNav.className='research-lesson-nav';lessonNav.setAttribute('aria-label',tr('מפגשי החקר','لقاءات البحث'));
  for(const lesson of lessons){
-  const button=node('button',lesson.number+' · '+tr(lesson.he,lesson.ar),lessonNav);button.type='button';
+  const button=node('button','',lessonNav);button.type='button';
+  node('span',lesson.number+' · '+tr(lesson.he,lesson.ar),button);
+  node('small','',button).dataset.lessonProgress=lesson.number;
   button.setAttribute('aria-pressed',String(lesson.number===activeLesson));
   button.onclick=()=>selectLesson(lesson.number);
  }
@@ -123,7 +134,9 @@ function render(){
   node('h3',first+'. '+parts.shift(),question);
   parts.forEach((part,i)=>{const key='q'+first+'-'+i;if(part[0]==='!')node('p',part.slice(1),question);else if(part[0]==='#'||part[0]==='%')choices(question,key,part);else field(question,key,part);});
  }
+ updateProgress();
  const bottom=node('div','',content);bottom.className='research-actions research-actions-bottom';
+ if(activeLesson===8){const finish=node('button',tr('מעבר לפוסטר חקר','الانتقال إلى ملصق البحث'),bottom);finish.type='button';finish.onclick=()=>void finishToPoster();}
  const pdf=node('button',tr('הפקת PDF','إنشاء PDF'),bottom);pdf.type='button';pdf.onclick=async()=>{pdf.disabled=true;try{if(!readonly&&!(await window.posterEditor.flush())){alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));return;}window.print();}finally{pdf.disabled=false;}};
 }
 function show(){if(!enabled)return;shown=true;openStages.clear();lessons.find(lesson=>lesson.number===activeLesson).stages.forEach(index=>openStages.add(index));panelWasOpen=document.body.classList.contains('panel-open');document.body.classList.add('research-active');document.body.classList.remove('panel-open');root.hidden=false;render();toggle.textContent=tr('פוסטר חקר','ملصق البحث');window.scrollTo(0,0);}

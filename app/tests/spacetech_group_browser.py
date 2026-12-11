@@ -64,6 +64,13 @@ with sync_playwright() as playwright:
 
     page.locator("main a[href*='/research/']").click()
     expect(page.locator("#research-sheet")).to_be_visible()
+    # A hidden poster pane must not lock scrolling on the research worksheet.
+    for width, height in ((1440, 900), (390, 740)):
+        page.set_viewport_size({"width": width, "height": height})
+        assert page.evaluate("getComputedStyle(document.body).overflowY") != "hidden"
+        page.locator("#research-sheet .research-stage-toggle").last.scroll_into_view_if_needed()
+        assert page.evaluate("window.scrollY > 0"), (width, height)
+    page.set_viewport_size({"width": 1440, "height": 900})
     page.goto(f"{BASE}/spacetech/?mode=cloud")
     expect(page.locator("#poster-project")).to_have_value("קבוצה ראשונה")
     page.locator("[data-tab=content]").click()

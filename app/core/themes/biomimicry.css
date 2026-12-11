@@ -208,3 +208,9 @@ html[data-program="biomimicry-elementary"] #sp #fill-list .panel-counter {line-h
 
 /* Only the student's organism name uses this independently saved color. */
 html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster [data-caption-field] {color:var(--organism-caption-color,#254f39)}
+
+@media screen {
+  html[data-ui-theme="biomimicry-elementary"] body:has(.bio-workspace, #wrap:not([hidden])) {
+    background: linear-gradient(#edf4e9ee, #edf4e9ee), var(--ui-artwork) center / cover fixed no-repeat;
+  }
+}

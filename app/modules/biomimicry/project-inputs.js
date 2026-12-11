@@ -1,6 +1,13 @@
 import { formatResearch } from './workspace.js';
 import { productIdea, productValue } from './product-options.js';
 
+export const PEER_FEEDBACK = [
+  ['purpose', 'להבהיר את מטרת המוצר', 'توضيح هدف المنتج'],
+  ['mechanism', 'להסביר את הקשר לטבע', 'شرح الصلة بالطبيعة'],
+  ['use', 'להקל את השימוש', 'تسهيل الاستخدام'],
+  ['design', 'לשפר את העיצוב', 'تحسين التصميم'],
+];
+
 function moduleState(state, id) {
   const entry = state?.modules?.[id];
   return entry?.state ?? entry ?? {};
@@ -12,6 +19,8 @@ export function projectAnswers(state, language) {
   const prompt = moduleState(state, 'prompt');
   const source = formatResearch(research, language);
   const value = field => productValue(product, field, language);
+  const peerFeedback = PEER_FEEDBACK.filter(([id]) => state?.biomimicryReview?.feedback?.[id])
+    .map(item => item[language === 'ar' ? 2 : 1]);
   return {
     'poster-project': [product.name],
     'short-desc': [productIdea(product, research), product.function],
@@ -23,8 +32,8 @@ export function projectAnswers(state, language) {
     function: [research.helps, source.abilities, research.advantage],
     question: [product.researchQuestion || source.researchQuestion],
     product: [value('function')],
-    solution: [value('natureLink'), product.howWorks, product.usageSteps],
-    feedback: [product.peerFeedback, prompt.approvedPrompt?.feedback?.dislikeText ?? prompt.feedback?.dislikeText ?? prompt.feedback],
+    solution: [product.natureLink, product.physicalMechanism, product.howWorks, product.usageSteps],
+    feedback: [peerFeedback.join(' · '), product.peerFeedback, prompt.approvedPrompt?.feedback?.dislikeText ?? prompt.feedback?.dislikeText ?? prompt.feedback],
     improvement: [state?.biomimicryReview?.improvements, product.improvement, prompt.approvedPrompt?.feedback?.changeText ?? prompt.feedback?.changeText],
     conclusion: [research.summary, research.principle],
   };

@@ -59,6 +59,8 @@ test('poster fills eligible blanks using whole sentences and keeps manually clea
   assert.equal(filled.values['poster-project'], 'existing poster title');
   assert.equal(filled.values.problem, '');
   assert.equal(filled.values.organism, 'وزغة');
+  const reviewed = { ...state, biomimicryReview: { feedback: { mechanism: true } } };
+  assert.equal(projectAnswers(reviewed, 'ar').feedback[0], 'شرح الصلة بالطبيعة');
   assert.equal(fitProjectAnswer(['החלקנו. ' + 'המשך '.repeat(100)], 10, 'he'), 'החלקנו.');
   assert.equal(fitProjectAnswer(['משפט '.repeat(50)], 10, 'he'), '');
 });

@@ -1,5 +1,5 @@
 import { formatResearch, fromResearch } from './workspace.js';
-import { productIdea, productValue } from './product-options.js';
+import { optionLabel, productIdea, productValue } from './product-options.js';
 
 const stripPeriod = value => value?.trim().replace(/[.。]$/, '') || '';
 
@@ -18,9 +18,9 @@ export function speechInputs(poster, research, product, language) {
     system: values.system || source.system,
     mechanism: values.mechanism || source.mechanism,
     function: values.function || research.helps || source.abilities,
-    solution: values.solution || product.natureLink,
+    solution: values.solution || product.natureLink || product.physicalMechanism,
     productType: values['solution-type'] || product.productType,
-    imitation: productValue(product, 'natureLink', language),
+    imitation: optionLabel(product, 'natureLink', language).replace(/^(?:ב|في )/, '') || product.natureLink,
     outcome: values.product || productValue(product, 'function', language),
     insight: values.conclusion || poster.state?.biomimicryReview?.improvements || research.summary || source.principle,
   };

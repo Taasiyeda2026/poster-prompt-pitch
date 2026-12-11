@@ -163,6 +163,10 @@ def poster_handoff_check(page):
     expect(page.get_by_label("אילו שיפורים ביצענו אחרי המשוב והבדיקה?")).to_have_value("הוספנו ידית")
     expect(page.locator("#elementary-legacy-answers")).to_contain_text("תשובה היסטורית")
     expect(page.locator("#poster .image-box")).to_have_count(3)
+    page.goto(base + "/app/biomimicry-elementary/?mode=cloud&lang=ar")
+    page.locator('.sptab[data-tab="content"]').click()
+    expect(page.locator("[data-project-review] h3")).to_have_text("الملاحظات والاختبار والتحسين")
+    expect(page.get_by_label("تسهيل الاستخدام")).to_be_checked()
     expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה")
 
 

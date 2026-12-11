@@ -1,4 +1,4 @@
-import { projectAnswers } from './project-inputs.js';
+import { PEER_FEEDBACK, projectAnswers } from './project-inputs.js';
 import { projectMedia } from './media.js';
 import { SCENES } from './prompt-source.js';
 
@@ -150,13 +150,8 @@ export function mountPosterSources(state, profile, { readOnly = false, projectBi
       host.append(label);
     }
     const feedback = group(t('מה הציעו העמיתים לשפר?', 'ما التحسينات التي اقترحها الزملاء؟'));
-    for (const [id, title] of [
-      ['purpose', t('להבהיר את מטרת המוצר', 'توضيح هدف المنتج')],
-      ['mechanism', t('להסביר את הקשר לטבע', 'شرح الصلة بالطبيعة')],
-      ['use', t('להקל את השימוש', 'تسهيل الاستخدام')],
-      ['design', t('לשפר את העיצוב', 'تحسين التصميم')],
-    ]) {
-      addChoice(feedback, 'peer-feedback', id, title, 'checkbox', Boolean(review.feedback?.[id]), checked => {
+    for (const [id, he, ar] of PEER_FEEDBACK) {
+      addChoice(feedback, 'peer-feedback', id, t(he, ar), 'checkbox', Boolean(review.feedback?.[id]), checked => {
         (review.feedback ??= {})[id] = checked;
       });
     }
@@ -190,7 +185,7 @@ export function mountPosterSources(state, profile, { readOnly = false, projectBi
   }
 
   const draw = () => {
-    const language = document.documentElement.lang === 'ar' ? 'ar' : 'he';
+    const language = new URLSearchParams(location.search).get('lang') === 'ar' ? 'ar' : 'he';
     const t = (he, ar) => language === 'ar' ? ar : he;
     addOrganismImage(t);
     addProductImages(t, language);

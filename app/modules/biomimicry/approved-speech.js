@@ -1,15 +1,14 @@
 import { element } from '../contract.js';
 import { action, check, mountProject, section } from './workspace.js';
 import { speakerParts, speechInputs, speechSegments } from './speech-source.js';
-import presentation from '../content/premium/presentation.json' with { type: 'json' };
-
+// Short bilingual adaptations of the six rules in the approved elementary specification.
 const PRACTICE = [
-  ['الصوت', 'تحدّثوا بصوت واضح وبسرعة مريحة وأبرزوا الكلمات المهمة.'],
-  ['الحركة', 'قفوا بثبات وتحركوا عندما تساعد الحركة على شرح الفكرة.'],
-  ['اليدان', 'استخدموا الإشارات لتوضيح الحجم أو للإشارة إلى جزء من الملصق.'],
-  ['النظر', 'وزّعوا نظراتكم بين الحاضرين أثناء الشرح.'],
-  ['الثقة', 'ابدؤوا بثبات وخذوا نفسًا قصيرًا قبل متابعة الحديث.'],
-  ['الحماس', 'اشرحوا بحماس ما الذي تعلّمتموه ولماذا يهمّ الاختراع.'],
+  ['voice', 'ק · קול', 'الصوت', 'דברו בקול ברור ובקצב נוח, בלי ללחוש או לקרוא מהדף.', 'تحدّثوا بوضوح وبوتيرة مريحة، دون همس أو قراءة من الورقة.'],
+  ['movement', 'ת · תנועה', 'الحركة', 'עמדו ביציבות ונועו מעט ובשליטה, כשהתנועה מסייעת להסבר.', 'قفوا بثبات وتحركوا باعتدال وبشكل مدروس.'],
+  ['hands', 'י · ידיים', 'اليدان', 'השתמשו בידיים להמחשת הרעיון ולהדגשת נקודות חשובות.', 'استخدموا حركات اليدين لتوضيح الفكرة وإبراز النقاط المهمة.'],
+  ['eyes', 'מ · מבט', 'النظر', 'הסתכלו על הקהל ושמרו על קשר עין.', 'انظروا إلى الجمهور وحافظوا على التواصل البصري.'],
+  ['confidence', 'ב · ביטחון', 'الثقة', 'תרגלו יחד, נשמו ברוגע ועמדו ביציבות.', 'تدرّبوا معًا، وتنفسوا بهدوء وقفوا بثبات.'],
+  ['energy', 'ה · התלהבות', 'الحماس', 'דברו באנרגיה והראו עניין ברעיון.', 'تحدّثوا بحيوية وأظهروا اهتمامكم بالفكرة.'],
 ];
 
 export function mountApprovedSpeech(root, ctx, pitchCard) {
@@ -58,10 +57,10 @@ export function mountApprovedSpeech(root, ctx, pitchCard) {
       element('summary', { textContent: 'ק.ת.י.מ.ב.ה · ' + t('תרגול ההצגה', 'التدرّب على العرض') }),
       element('p', { textContent: t('הציגו פעם אחת ברצף. בקשו מהקהל משוב על כל מיומנות ובחרו מה לתרגל שוב.',
         'قدّموا العرض مرة واحدة دون توقّف. اطلبوا ملاحظات حول كل مهارة واختاروا ما ستتدرّبون عليه مجددًا.') }),
-      ...presentation.rules.map((rule, index) => section(t(rule.title, PRACTICE[index][0]), [
-        element('p', { textContent: t(rule.lead, PRACTICE[index][1]) }),
-        check(t('תרגלנו', 'تدرّبنا'), practice[rule.key], value => {
-          practice[rule.key] = value;
+      ...PRACTICE.map(([key, title, titleAr, instruction, instructionAr]) => section(t(title, titleAr), [
+        element('p', { textContent: t(instruction, instructionAr) }),
+        check(t('תרגלנו', 'تدرّبنا'), practice[key], value => {
+          practice[key] = value;
           changed();
         }, readOnly),
       ])),

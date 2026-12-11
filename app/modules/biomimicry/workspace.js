@@ -85,9 +85,19 @@ export async function mountProject(root, ctx, moduleId, sources, draw) {
   let currentStatus = initial.status;
   let editor;
   const status = element('p', { role: 'status', ariaLive: 'polite', className: 'module-shell-status' });
+  const progress = element('p', { className: 'bio-module-progress' });
   const alerts = element('div', { className: 'bio-status' });
   const body = element('div', { className: 'bio-workspace' });
-  root.replaceChildren(status, alerts, body);
+  root.replaceChildren(progress, status, alerts, body);
+  function showProgress() {
+    progress.dataset.status = currentStatus;
+    progress.textContent = {
+      not_started: t('טרם התחלתם', 'لم تبدأوا بعد'),
+      in_progress: t('העבודה בתהליך', 'العمل قيد الإنجاز'),
+      completed: t('השלב הושלם', 'اكتملت المرحلة'),
+    }[currentStatus] ?? '';
+  }
+  showProgress();
 
   const describe = value => (draw.describe?.(value) ?? Object.entries(value).flatMap(([key, entry]) =>
     typeof entry === 'string' && entry ? [[key, entry]] : []));
@@ -123,6 +133,7 @@ export async function mountProject(root, ctx, moduleId, sources, draw) {
         action(t('טעינת התשובות מהענן', 'تحميل الإجابات من السحابة'), async () => {
           draft = structuredClone(latest.state);
           currentStatus = latest.status;
+          showProgress();
           await editor.resolve(latest);
           render();
         }),
@@ -142,6 +153,7 @@ export async function mountProject(root, ctx, moduleId, sources, draw) {
         : t('השמירה נכשלה. התשובות עדיין כאן.', 'تعذّر الحفظ. إجاباتكم ما زالت هنا.'),
       conflict: t('מישהו בקבוצה שמר גרסה חדשה. השוו את התשובות לפני שמירה.', 'حفظ أحد أفراد المجموعة نسخة جديدة. قارنوا الإجابات قبل الحفظ.'),
     }[phase];
+    if (phase === 'saved') showProgress();
     alerts.replaceChildren();
     if (phase === 'error') alerts.append(action(t('ניסיון חוזר', 'إعادة المحاولة'), editor.flush));
     if (phase === 'conflict') alerts.append(action(t('השוואת תשובות', 'مقارنة الإجابات'), compare));

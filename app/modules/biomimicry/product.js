@@ -195,7 +195,10 @@ export async function mount(root, ctx) {
         optional(t('סוג הבעיה (רשות)', 'نوع المشكلة (اختياري)'), [choice('problemCategory')]),
       ]),
       section(t('מתכננים את ההמצאה', 'نخطّط للاختراع'), [
-        field('name', { lines: 1, max: 100 }), choice('function'), choice('howWorks'), field('usageSteps'),
+        field('name', { lines: 1, max: 100 }),
+        textField(t('סוג המוצר (לדוגמה: נעל)', 'نوع المنتج (مثلًا: حذاء)'),
+          state, 'productType', changed, { readOnly, lines: 1, max: 60 }),
+        choice('function'), choice('howWorks'), field('usageSteps'),
         choice('where'), choice('when'), choice('solutionType'), choice('natureLink'),
         textField(t('מה גורם למוצר לפעול?', 'ما الذي يجعل المنتج يعمل؟'), state, 'physicalMechanism', changed, { readOnly, lines: 1 }),
         rows, ...(!readOnly ? [action(t('הוספת חלק', 'إضافة جزء'), () => {
@@ -216,6 +219,8 @@ export async function mount(root, ctx) {
           picker.addEventListener('input', () => { state.colorHex = picker.value; changed(); });
           return element('label', { className: 'module-field' }, [t('בחרו צבע מדויק', 'اختاروا لونًا محددًا'), picker]);
         })(),
+        textField(t('גוונים ומיקום הצבעים (רשות)', 'درجات الألوان ومواقعها (اختياري)'),
+          state, 'colorDetails', changed, { readOnly, lines: 1, max: 150 }),
         optional(t('פרטים נוספים (רשות)', 'تفاصيل إضافية (اختياري)'), [field('appearanceOther'), textField(t('מידות משוערות', 'الأبعاد التقريبية'), state, 'dimensions', changed, { readOnly, lines: 1, max: 150 })]),
       ]),
       ...(state.peerFeedback || state.improvement ? [optional(t('משוב שנשמר קודם', 'ملاحظات محفوظة سابقًا'),
@@ -243,6 +248,12 @@ export async function mount(root, ctx) {
     body.append(reviewSummary);
     const imaging = section(t('הופכים רעיון לתמונה', 'نحوّل الفكرة إلى صورة'));
     body.append(imaging);
+    const navigation = element('nav', { className: 'bio-steps-nav', ariaLabel: t('שלבי האפיון', 'مراحل المواصفات') });
+    body.querySelectorAll(':scope > section').forEach((step, index) => {
+      step.id = 'product-step-' + (index + 1);
+      navigation.append(element('a', { href: '#' + step.id, textContent: (index + 1) + ' · ' + step.querySelector('h2').textContent }));
+    });
+    body.querySelector('h1').after(navigation);
     if (!readOnly) {
       imaging.append(action(t('סיימנו להגדיר את המוצר', 'أنهينا تحديد المنتج'), async () => {
         if (!draw.isComplete(state, sources)) {

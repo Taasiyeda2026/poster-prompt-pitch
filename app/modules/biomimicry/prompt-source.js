@@ -40,7 +40,7 @@ export function promptInputs(research, product, language) {
     // The biological inspiration or user action is not necessarily the physical mechanism.
     mechanism: product.physicalMechanism,
     part: product.performingPart || ((product.parts ?? []).filter(part => part.name?.trim()).length === 1 ? (product.parts ?? []).find(part => part.name?.trim()).name : ''),
-    howItWorks: join(productField('howWorks'), product.natureLink),
+    howItWorks: join(product.physicalMechanism, productField('howWorks'), product.natureLink),
     usage: product.usageSteps || productField('howWorks'),
     user: productField('audience'),
     where: productField('where'),
@@ -48,7 +48,7 @@ export function promptInputs(research, product, language) {
     size: productField('size'),
     shape: productField('shape'),
     colorApproach: optionLabel(product, 'color', language),
-    colorDetails: join(product.color, product.colorHex),
+    colorDetails: join(product.colorDetails || product.color, product.colorHex),
     material: join(productField('texture'), (product.parts ?? []).map(material),
       (product.materialRows ?? []).map(row => join(row.material, row.property)), product.materials),
     angles: Object.keys(SCENES),

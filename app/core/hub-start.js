@@ -379,7 +379,7 @@ async function start() {
       allowPastedLink: Boolean(profile.projectWorkspace?.enabled),
       language,
       compact: program === 'spacetech' || Boolean(profile.studentWorkspace?.sharedGroupCode),
-      createUrl: profile.modules?.poster && !profile.projectWorkspace?.enabled ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true, profile), location.origin); url.searchParams.set('view', 'create'); return url.href; })() : null,
+      createUrl: profile.modules?.poster ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true, profile), location.origin); url.searchParams.set('view', 'create'); if (profile.projectWorkspace?.enabled) url.searchParams.set('from', 'hub'); return url.href; })() : null,
       errorText,
       async onSubmit(code, shortLink) {
         try {

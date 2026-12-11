@@ -5,9 +5,9 @@ const labels = {
   he: { research: 'שאלות חקר', product: 'הגדרת המוצר', poster: 'פוסטר חקר', prompt: 'פרומפט', pitch: 'פיץ׳', hub: 'בית', nav: 'מודולי SpaceTech', error: 'השמירה נכשלה. נסו שוב לפני המעבר.' },
   ar: { research: 'أسئلة البحث', product: 'تحديد المنتج', poster: 'ملصق البحث', prompt: 'الموجّه', pitch: 'العرض', hub: 'الرئيسية', nav: 'وحدات SpaceTech', error: 'تعذّر الحفظ. حاولوا مرة أخرى قبل الانتقال.' },
 };
-const elementaryLessons = {
-  he: { research: '7 · חוקרים את הטבע', product: '8 · ממציא נולד', prompt: '8 · הדמיות', poster: '9 · פוסטר חקר', pitch: '10 · פיץ׳ ופרזנטציה' },
-  ar: { research: '٧ · نبحث في الطبيعة', product: '٨ · وُلد مخترع', prompt: '٨ · الصور', poster: '٩ · ملصق البحث', pitch: '١٠ · العرض التقديمي' },
+export const elementaryLessons = {
+  he: { research: 'חקר הטבע', product: 'אפיון מוצר', prompt: 'יצירת הדמיה', poster: 'פוסטר חקר', pitch: 'פיץ׳ ופרזנטציה' },
+  ar: { research: 'بحث الطبيعة', product: 'توصيف المنتج', prompt: 'إنشاء تصوّر', poster: 'ملصق البحث', pitch: 'العرض التقديمي' },
 };
 export const groupModules = ['research', 'poster', 'prompt', 'pitch'];
 const icons = { research: '⌕', poster: '▤', prompt: '✦', pitch: '▸', hub: '⌂' };

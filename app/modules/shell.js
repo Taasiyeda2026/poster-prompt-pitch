@@ -1,3 +1,4 @@
+import { elementaryLessons } from '../spacetech/group-header.js';
 import {
   MODULE_LABELS,
   approvedReturnPath,
@@ -65,7 +66,7 @@ export function mountShell(root, {
     const labels = MODULE_LABELS[id] ?? { he: id };
     const link = element('a', {
       href: linkFor(program, id, language, cloud || Boolean(profile.studentWorkspace)),
-      textContent: labels[language] ?? labels.he,
+      textContent: program === 'biomimicry-elementary' ? (elementaryLessons[language]?.[id] ?? labels[language] ?? labels.he) : (labels[language] ?? labels.he),
     });
     if (id === moduleId) link.setAttribute('aria-current', 'page');
     nav.append(link);

@@ -9,9 +9,18 @@ const lessons=[
  {number:7,stages:[4,5],he:'אפיון ותכנון הפתרון',ar:'توصيف الحل وتخطيطه'},
  {number:8,stages:[6],he:'הדמיית AI ופוסטר חקר',ar:'تصوّر بالذكاء الاصطناعي وملصق البحث'}
 ];
-let activeLesson=5;
+const requestedLesson=()=>{const number=Number(new URLSearchParams(location.search).get('lesson'));return lessons.some(item=>item.number===number)?number:5;};
+let activeLesson=requestedLesson();
+const productTypes=[
+ ['physical','מוצר פיזי','منتج مادي','▣'],
+ ['smart','מוצר חכם','منتج ذكي','⚙'],
+ ['app','אפליקציה','تطبيق','▯'],
+ ['web','אתר אינטרנט','موقع إلكتروني','▤'],
+ ['digital','מערכת דיגיטלית','نظام رقمي','▦']
+];
 function selectLesson(number){
  activeLesson=number;
+ const url=new URL(location.href);url.searchParams.set('lesson',String(number));history.replaceState(history.state,'',url);
  const lesson=lessons.find(item=>item.number===number);
  openStages.clear();
  lesson.stages.forEach(index=>openStages.add(index));
@@ -23,8 +32,9 @@ function transferAnswers(){
  if(readonly||!enabled)return;
  const candidates={
  'poster-project':answer('q23-0'),
+ 'solution-type':productTypes.some(([id])=>id===answers.__productType)?answers.__productType:'',
  problem:answer('q1-0'),
- target:joined('q4-0','q5-0'),
+ target:joined('q2-0-other','q5-0')||joined('q4-0','q5-0'),
  research1:answer('q13-0'),
  research2:joined('q15-0','q15-1'),
  findings1:answer('q16-0'),findings2:answer('q16-1'),findings3:answer('q16-2'),
@@ -75,6 +85,34 @@ function updateProgress(){
   if(label)label.textContent=tr('נענו ','تمت الإجابة عن ')+answered+'/'+questions.length;
  }
 }
+function productBrief(parent){
+ const section=node('section','',parent);section.className='research-product-brief';
+ node('h2',tr('בסיס האפיון שלנו','أساس توصيف منتجنا'),section);
+ const grid=node('div','',section);grid.className='research-product-context';
+ for(const [he,arabic,value] of [
+  ['הבעיה','المشكلة',answer('q1-0')],
+  ['הצורך','الحاجة',answer('q5-0')],
+  ['השראה מהחלל','إلهام من الفضاء',joined('q8-0','q13-0')],
+  ['הרעיון שנבחר','الفكرة المختارة',answer('q20-0')]
+ ]){
+  const card=node('div','',grid);node('strong',tr(he,arabic),card);
+  node('p',value||tr('עדיין לא מולא','لم يُملأ بعد'),card);
+ }
+ const requirements=node('div','',section);requirements.className='research-product-requirements';
+ node('strong',tr('שלוש הדרישות שהגדרנו','المتطلبات الثلاثة التي حدّدناها'),requirements);
+ const list=node('ol','',requirements);
+ for(let index=1;index<=3;index++)node('li',answer('q7-'+index)||tr('עדיין לא מולא','لم يُملأ بعد'),list);
+ const type=node('fieldset','',section);type.className='research-product-types';
+ node('legend',tr('סוג הפתרון','نوع الحل'),type);
+ const existing=document.getElementById('solution-type')?.value;
+ const selected=Object.hasOwn(answers,'__productType')?answers.__productType:existing;
+ for(const [id,he,arabic,icon] of productTypes){
+  const label=node('label','',type),input=node('input','',label);input.type='radio';input.name='research-product-type';input.value=id;input.checked=selected===id;input.disabled=readonly;
+  const glyph=node('span',icon,label);glyph.className='research-type-icon';glyph.setAttribute('aria-hidden','true');
+  node('span',tr(he,arabic),label);
+  input.addEventListener('change',()=>{if(!readonly){answers.__productType=id;changed();}});
+ }
+}
 function field(parent,key,label,initial=''){
  const wrap=node('label','',parent);wrap.className='research-field';node('span',label,wrap);
  const input=node('textarea','',wrap);input.rows=1;input.value=typeof answers[key]==='string'?answers[key]:initial;input.readOnly=readonly;
@@ -115,6 +153,7 @@ function render(){
  const current=lessons.find(lesson=>lesson.number===activeLesson);
  const info=node('div','',content);info.className='research-identity';
  lines.shift().split('|').forEach((label,i)=>field(info,'identity-'+i,label,i===0?'':document.getElementById(['','poster-students','poster-school','poster-class'][i])?.value??''));
+ if(activeLesson===7)productBrief(content);
  let section, stageIndex=0;
  for(const line of lines){
   const parts=line.split('|'), first=parts.shift();
@@ -131,11 +170,17 @@ function render(){
    if(parts[0])node('p',parts[0],section);continue;
   }
   const question=node('article','',section);question.className='research-question';
+  question.dataset.question=first;
   node('h3',first+'. '+parts.shift(),question);
+  if(stageIndex===4&&['25','26','27','29'].includes(first))question.classList.add('research-planning-grid');
   parts.forEach((part,i)=>{const key='q'+first+'-'+i;if(part[0]==='!')node('p',part.slice(1),question);else if(part[0]==='#'||part[0]==='%')choices(question,key,part);else field(question,key,part);});
  }
  updateProgress();
  const bottom=node('div','',content);bottom.className='research-actions research-actions-bottom';
+ if(activeLesson===7&&!readonly){
+  const next=node('button',tr('שמירה ומעבר למפגש 8','حفظ والانتقال إلى اللقاء ٨'),bottom);next.type='button';
+  next.onclick=async()=>{next.disabled=true;try{transferAnswers();if(await window.posterEditor.flush())selectLesson(8);else alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));}catch{alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));}finally{next.disabled=false;}};
+ }
  if(activeLesson===8){const finish=node('button',tr('מעבר לפוסטר חקר','الانتقال إلى ملصق البحث'),bottom);finish.type='button';finish.onclick=()=>void finishToPoster();}
  const pdf=node('button',tr('הפקת PDF','إنشاء PDF'),bottom);pdf.type='button';pdf.onclick=async()=>{pdf.disabled=true;try{if(!readonly&&!(await window.posterEditor.flush())){alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));return;}window.print();}finally{pdf.disabled=false;}};
 }
@@ -143,5 +188,5 @@ function show(){if(!enabled||shown)return;shown=true;openStages.clear();lessons.
 function hide(){shown=false;root.hidden=true;document.body.classList.remove('research-active');if(panelWasOpen&&!readonly)document.body.classList.add('panel-open');toggle.textContent=tr('שאלות חקר','أسئلة الاستقصاء');window.dispatchEvent(new Event('resize'));}
 toggle.onclick=()=>shown?void finishToPoster():show();
 window.addEventListener('poster:language-changed',()=>{toggle.textContent=shown?tr('פוסטר חקר','ملصق البحث'):tr('שאלות חקר','أسئلة الاستقصاء');if(shown)render();});
-window.researchWorksheet={transferAnswers,snapshot:()=>structuredClone(answers),load(data,readOnly,allowed){hide();activeLesson=5;answers=data&&typeof data==='object'&&!Array.isArray(data)?structuredClone(data):{};readonly=readOnly;enabled=allowed;toggle.hidden=!enabled;},close(){hide();enabled=false;readonly=true;answers={};toggle.hidden=true;content.replaceChildren();},show};
+window.researchWorksheet={transferAnswers,snapshot:()=>structuredClone(answers),load(data,readOnly,allowed){hide();activeLesson=requestedLesson();answers=data&&typeof data==='object'&&!Array.isArray(data)?structuredClone(data):{};readonly=readOnly;enabled=allowed;toggle.hidden=!enabled;},close(){hide();enabled=false;readonly=true;answers={};toggle.hidden=true;content.replaceChildren();},show};
 })();

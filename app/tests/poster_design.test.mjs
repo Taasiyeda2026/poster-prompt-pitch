@@ -105,3 +105,21 @@ test('blur intensity is a continuous 0-100 scale; none always means off; legacy 
   assert.equal(glow.strength('dark', 40), 0.4);
   assert.equal(glow.strength('none', 100), 0);
 });
+
+test('title, description and logo area accept an extra opacity level above 100; the slogan stays capped', () => {
+  for (const kind of ['title', 'desc', 'logo']) assert.equal(glow.maxIntensity(kind), 125, kind);
+  assert.equal(glow.maxIntensity('slogan'), 100);
+  // Saved values up to 125 survive when the area allows them; everything else clamps to 100.
+  assert.equal(glow.clampIntensity(125, 100, glow.maxIntensity('title')), 125);
+  assert.equal(glow.clampIntensity(200, 100, glow.maxIntensity('desc')), 125);
+  assert.equal(glow.clampIntensity(125, 100, glow.maxIntensity('slogan')), 100);
+  // The slider keeps scaling the original look up to 100 and never exceeds it...
+  assert.equal(glow.strength('light', 125), 1);
+  assert.equal(glow.strength('dark', 40), 0.4);
+  // ...and the extra levels raise the shape's own opacity (0 at 100, 1 at 125); none stays off.
+  assert.equal(glow.boost('light', 100), 0);
+  assert.equal(glow.boost('dark', 50), 0);
+  assert.equal(glow.boost('dark', 125), 1);
+  assert.ok(Math.abs(glow.boost('light', 112.5) - 0.5) < 0.05);
+  assert.equal(glow.boost('none', 125), 0);
+});

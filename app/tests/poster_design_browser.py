@@ -189,6 +189,9 @@ def design_typography_and_glow(browser, program):
     assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
     page.locator("#typography-section [data-target=poster]").click()
 
+    # The "background behind text" section is collapsed by default; open it first.
+    assert page.locator("[data-section=glow] .dp-head").get_attribute("aria-expanded") == "false"
+    page.locator("[data-section=glow] .dp-head").click()
     # Legacy design values restore at full strength; the slider scales them.
     assert page.locator("#title-glow-light").get_attribute("aria-pressed") == "true"
     assert page.locator("#title-glow-intensity").input_value() == "100"
@@ -203,9 +206,20 @@ def design_typography_and_glow(browser, program):
     page.locator("#title-glow-intensity").fill("55")
     page.locator("#title-glow-none").click()
     assert glow_opacity(page, "#p-hdr") == 0
-    assert page.locator("#title-glow-intensity").is_disabled()
+    # The intensity slider only exists while white or black is chosen.
+    assert page.locator("#title-glow-intensity").count() == 0
     page.locator("#title-glow-dark").click()
     assert page.locator("#title-glow-intensity").input_value() == "55"
+    # Title, description and logo area accept an extra level above 100; the slogan does not.
+    assert page.locator("#title-glow-intensity").get_attribute("max") == "125"
+    page.locator("#title-glow-intensity").fill("125")
+    assert glow_opacity(page, "#p-hdr") == 1
+    assert page.locator("#p-hdr").evaluate("el => getComputedStyle(el).getPropertyValue('--glow-boost')").strip() == "1"
+    page.locator("#title-glow-intensity").fill("100")
+    assert page.locator("#p-hdr").evaluate("el => getComputedStyle(el).getPropertyValue('--glow-boost')").strip() == "0"
+    if page.locator("#slogan-glow-intensity").count():
+        assert page.locator("#slogan-glow-intensity").get_attribute("max") == "100"
+    page.locator("#title-glow-intensity").fill("55")
     for kind in ("desc", "slogan", "logo"):
         if page.locator(f"#{kind}-glow-light").count():
             page.locator(f"#{kind}-glow-light").click()
@@ -289,7 +303,7 @@ def arabic_fonts(browser, program):
         assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == ("700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400")
     assert "Cairo" in computed(page, "#poster-project", "fontFamily")
     tools = page.locator("#toolbar .tb-tool .tb-label").all_inner_texts()
-    assert tools == ["تحرير", "تصميم"], tools
+    assert tools == ["تحرير", "تصميم", "إرسال", "PDF"], tools
     context.close()
     assert not errors, (program, errors)
 

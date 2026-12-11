@@ -237,7 +237,8 @@ async function start() {
   }
   if (!profile.projectWorkspace?.enabled) mountModuleLinks(program, profile);
   await loadScript('core/drafts.js');
-  for (const module of ['fonts', 'typography', 'glow-controls', 'toolbar']) await loadScript(`core/design/${module}.js`);
+  for (const module of ['fonts', 'typography', 'glow-controls', 'panel-sections', 'toolbar']) await loadScript(`core/design/${module}.js`);
+  await loadScript('core/preview-scale.js');
   await loadScript('core/editor.js');
 
   const params = new URLSearchParams(location.search);

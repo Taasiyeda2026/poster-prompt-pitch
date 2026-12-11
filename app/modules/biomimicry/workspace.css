@@ -92,3 +92,23 @@
 }
 .bio-render-upload:has(input:focus-visible) { outline: 2px solid #347653; outline-offset: 2px; }
 .bio-render-upload:has(input:disabled) { opacity: .6; cursor: wait; }
+
+/* Elementary product acceptance fixes, preserve existing workspace width and type size. */
+.bio-invention-areas .bio-part { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.bio-invention-areas .bio-part > select { grid-column:1/-1; min-height:44px; width:100%; border:1px solid #b9cdc2; border-radius:.5rem; background:white; color:#244334; padding:.4rem; font:inherit; }
+.bio-invention-areas textarea { min-height:5rem; field-sizing:content; }
+.bio-material-control { min-width:0; }
+.bio-material-control select { min-height:44px; width:100%; font:inherit; border:1px solid #b9cdc2; border-radius:.5rem; padding:.4rem; background:white; color:#244334; }
+.bio-choice-symbol { color:#347653; font-size:1.4em; line-height:1; }
+.bio-size-tiny { font-size:.65em; }.bio-size-small{font-size:.9em}.bio-size-medium{font-size:1.15em}.bio-size-large{font-size:1.6em}
+.bio-palette { display:flex; flex-wrap:wrap; gap:.5rem; border:1px solid #b9cdc2; border-radius:.6rem; padding:.75rem; margin:.5rem 0; min-width:0; }
+.bio-palette label { display:flex; align-items:center; gap:.35rem; min-height:44px; padding:.25rem .45rem; border:1px solid #d8e2db; border-radius:.45rem; cursor:pointer; }
+.bio-palette label:has(input:checked) { background:#e3f0e6; border-color:#347653; }
+.bio-palette input { width:20px; height:20px; accent-color:#347653; margin:0; }
+.bio-swatch { width:24px; height:24px; border:1px solid #8c9990; border-radius:50%; flex:none; }
+.bio-workspace:has(.bio-invention-areas) .shell-btn { min-height:44px; border-radius:.5rem; padding:.45rem .8rem; font:inherit; }
+.bio-workspace:has(.bio-invention-areas) textarea { field-sizing:content; min-height:3rem; }
+.bio-workspace:has(.bio-invention-areas) .bio-steps-nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+.bio-workspace:has(.bio-invention-areas) .bio-steps-nav a { text-align:center; text-decoration:none; overflow-wrap:anywhere; }
+.bio-workspace:has(.bio-invention-areas) .bio-steps-nav a[aria-current="step"] { background:#347653; color:white; }
+@media(max-width:700px){ .bio-invention-areas .bio-part{grid-template-columns:minmax(0,1fr)} .bio-workspace:has(.bio-invention-areas) .bio-steps-nav{grid-template-columns:repeat(2,minmax(0,1fr))} }

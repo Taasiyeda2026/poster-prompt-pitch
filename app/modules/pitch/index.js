@@ -39,6 +39,9 @@ export async function mount(root, ctx) {
   localState = { roles: {}, sections: {}, ...(saved || {}) };
 
   const posterValues = await modulePosterValues(program, cloudApi);
+  const space = program === 'spacetech';
+  const t = (he,ar) => language === 'ar' ? ar : he;
+  if(space) localState.rehearsal ??= {};
 
   const sections = content?.sections?.length ? content.sections : null;
   const roles = content?.presenterRoles?.length ? content.presenterRoles : [
@@ -108,7 +111,7 @@ export async function mount(root, ctx) {
         textContent: labelFor(section.hint, language),
       }));
     }
-    const imported = section.mapToPoster ? posterValues[section.mapToPoster] : '';
+    const imported = space && section.id === 'use' ? ['use1','use2','use3'].map(key=>posterValues[key]).filter(Boolean).join('\n') : section.mapToPoster ? posterValues[section.mapToPoster] : '';
     const value = localState.sections[section.id] ?? imported ?? '';
     localState.sections[section.id] = value;
     const card = pitchCard(labelFor(section.title, language), value, readOnly,
@@ -167,7 +170,30 @@ export async function mount(root, ctx) {
     toolbar.append(saveBtn);
   }
 
-  root.append(roleBlock, sectionBlock, toolbar, status);
+  root.append(roleBlock, sectionBlock);
+  if(space){
+    const rehearsal=element('section',{className:'module-section spacetech-rehearsal'});
+    rehearsal.append(element('h2',{textContent:t('חזרה גנרלית לקראת SpaceTech Expo','تدريب نهائي استعدادًا لـ SpaceTech Expo')}));
+    const items=[
+      ['roles','כל חברי הצוות יודעים מה להציג','يعرف جميع أعضاء الفريق ما سيعرضونه'],
+      ['story','סיפור המיזם מסביר את הבעיה ואת הפתרון','توضح قصة المشروع المشكلة والحل'],
+      ['space','הסברנו כיצד טכנולוגיית החלל נתנה השראה','شرحنا كيف ألهمتنا تقنية الفضاء'],
+      ['poster','תרגלנו הצגה בעזרת פוסטר החקר','تدرّبنا على العرض باستخدام ملصق البحث'],
+      ['practice','תרגלנו את המעברים בין המציגים','تدرّبنا على الانتقال بين مقدّمي العرض']
+    ];
+    const progress=element('p',{className:'module-shell-status',role:'status'});
+    const update=()=>{progress.textContent=t('משימות תרגול שהושלמו: ','مهام التدريب المكتملة: ')+items.filter(([key])=>localState.rehearsal[key]===true).length+'/'+items.length;};
+    rehearsal.append(progress);
+    for(const [key,he,ar] of items){
+      const input=element('input',{type:'checkbox',id:'pitch-rehearsal-'+key,checked:localState.rehearsal[key]===true,disabled:readOnly});
+      const label=element('label',{className:'module-field'},[input,element('span',{textContent:t(he,ar)})]);
+      input.addEventListener('change',()=>{localState.rehearsal[key]=input.checked;update();});
+      rehearsal.append(label);
+    }
+    update();
+    root.append(rehearsal);
+  }
+  root.append(toolbar, status);
   return { flush };
 }
 

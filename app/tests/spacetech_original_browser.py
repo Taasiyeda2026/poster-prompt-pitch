@@ -40,6 +40,15 @@ def capture(browser, area, language, width, side):
         # Fixed controls (including the mobile overlay panel) must not obscure the artwork.
         # Keep the editor layout/zoom unchanged so the comparison measures the same poster geometry.
         page.add_style_tag(content="#poster-background-gallery button::after{display:none!important}#toolbar,.spacetech-group-header,#sp,#sp *,#design-typography-mount,#design-glow-mount{visibility:hidden!important}")
+        if width != 390:
+            # The editor workspace previews the poster scaled and scrolls it inside its own pane.
+            # This comparison measures the artwork itself, so lay it out at its natural 794×1123
+            # size in the normal document flow (screen-only preview styling; print is unaffected).
+            page.add_style_tag(content=(
+                "html body #wrap{position:static!important;overflow:visible!important;padding:0!important;"
+                "margin:0!important;display:block!important}"
+                "html body{height:auto!important;overflow:visible!important}"
+                "html body #poster{transform:none!important;margin:0 auto!important}"))
         element = page.locator("#poster")
         if width == 390:
             expect(element).to_be_visible()

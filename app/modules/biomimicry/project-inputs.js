@@ -34,9 +34,9 @@ export function projectAnswers(state, language) {
     product: [value('function'), value('audience'), value('where'), value('texture'), productColors(product, language),
       ...(product.parts ?? []).map(part => describeMaterial(part, language))],
     solution: [product.natureLink, product.physicalMechanism, product.howWorks, product.usageSteps, value('howWorks'), value('natureLink')],
-    feedback: [peerFeedback.join(' · '), product.peerFeedback, prompt.approvedPrompt?.feedback?.dislikeText ?? prompt.feedback?.dislikeText ?? prompt.feedback],
-    improvement: [state?.biomimicryReview?.improvements, product.improvement, prompt.approvedPrompt?.feedback?.changeText ?? prompt.feedback?.changeText],
-    conclusion: [research.summary, research.principle],
+    feedback: [peerFeedback.join(' · '), product.peerFeedback],
+    improvement: [state?.biomimicryReview?.improvements, product.improvement],
+    conclusion: [research.summary, research.principle, source.abilities, research.advantage],
   };
 }
 
@@ -72,13 +72,42 @@ export function fitProjectAnswer(entries, limit, language) {
 export function prefillPosterValues(draft, project, questions, language) {
   const answers = projectAnswers(project, language);
   const values = { ...draft.values };
+  const review = structuredClone(draft.biomimicryReview ?? {});
+  const imported = review.importedValues ??= {};
   let changed = false;
   for (const { id, maxLength } of questions) {
-    if (values[id] || draft.biomimicryReview?.edited?.[id]) continue;
+    if (review.edited?.[id] || (values[id] && values[id] !== imported[id])) continue;
     const suggestion = fitProjectAnswer(answers[id] ?? [], maxLength, language);
     if (!suggestion) continue;
+    if (values[id] === suggestion && imported[id] === suggestion) continue;
     values[id] = suggestion;
+    imported[id] = suggestion;
     changed = true;
   }
-  return changed ? { ...draft, values } : draft;
+  return changed ? { ...draft, values, biomimicryReview: review } : draft;
+}
+
+export const POSTER_IMAGE_ROLES = {main:'overview',one:'organism',two:'inspiration'};
+export async function syncPosterImages(draft, project, readImage, {sandbox=false} = {}) {
+  const source = moduleState(project,'prompt');
+  const review = structuredClone(draft.biomimicryReview ?? {});
+  const imported = review.importedImages ??= {};
+  const images = {...draft.images};
+  let changed=false;
+  const errors=[];
+  for (const [slot,role] of Object.entries(POSTER_IMAGE_ROLES)) {
+    const hash=source.images?.[role];
+    if (!hash || review.editedImages?.[slot]) continue;
+    const currentHash=project.media?.[slot];
+    if (currentHash===hash && images[slot]) continue;
+    // On older real posters with unknown provenance preserve authored images.
+    // Sandbox is a test group; its old untracked test images can be refreshed.
+    if (images[slot] && !sandbox && (!imported[slot] || currentHash!==imported[slot])) continue;
+    try {
+      images[slot]=await readImage(hash);
+      imported[slot]=hash;
+      changed=true;
+    } catch { errors.push(slot); }
+  }
+  return {draft:changed?{...draft,images,biomimicryReview:review}:draft,errors};
 }

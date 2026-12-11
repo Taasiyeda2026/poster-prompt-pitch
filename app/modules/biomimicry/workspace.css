@@ -69,3 +69,26 @@
   background: #e9f3eb;
   font-weight: 650;
 }
+
+.bio-render-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-end: .75rem; }
+.bio-render-upload {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block-start: .6rem;
+  padding-inline: .75rem;
+  border: 1px solid #a8bfae;
+  border-radius: .45rem;
+  color: #13482f;
+  cursor: pointer;
+}
+.bio-render-upload input {
+  clip-path: inset(50%);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.bio-render-upload:has(input:focus-visible) { outline: 2px solid #347653; outline-offset: 2px; }
+.bio-render-upload:has(input:disabled) { opacity: .6; cursor: wait; }

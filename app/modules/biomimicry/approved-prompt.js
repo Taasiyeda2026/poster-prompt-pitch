@@ -154,25 +154,27 @@ export async function mountApprovedPrompt(root, ctx) {
         }
         const contents = [
           element('textarea', { value: text, readOnly: true, dir: 'ltr', rows: 7, ariaLabel: scene[language] }),
-          action(t('העתק', 'نسخ'), async () => {
-            try {
-              await navigator.clipboard.writeText(text);
-              message.textContent = t('הפרומפט הועתק.', 'نُسخ الموجّه.');
-            } catch {
-              message.textContent = t('העתיקו את הטקסט ידנית.', 'انسخوا النص يدويًا.');
-            }
-          }),
-          element('a', {
-            href: 'https://gemini.google.com/', target: '_blank', rel: 'noopener noreferrer',
-            textContent: t('פתח בג׳מיני', 'افتح في Gemini'),
-          }),
+          element('div', { className: 'bio-render-actions' }, [
+            action(t('העתק', 'نسخ'), async () => {
+              try {
+                await navigator.clipboard.writeText(text);
+                message.textContent = t('הפרומפט הועתק.', 'نُسخ الموجّه.');
+              } catch {
+                message.textContent = t('העתיקו את הטקסט ידנית.', 'انسخوا النص يدويًا.');
+              }
+            }),
+            element('a', {
+              className: 'shell-btn', href: 'https://gemini.google.com/', target: '_blank', rel: 'noopener noreferrer',
+              textContent: t('פתח בג׳מיני', 'افتح في Gemini'),
+            }),
+          ]),
           imageHost,
         ];
         if (!readOnly) {
           const imageLabel = element('span', { textContent: t(currentImage ? 'החלפת תמונה' : 'העלאת תמונה', currentImage ? 'استبدال الصورة' : 'رفع صورة') });
           const file = element('input', {
             type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,image/avif',
-            ariaLabel: scene[language], name: id,
+            ariaLabel: t('בחירת קובץ עבור ', 'اختيار ملف لـ') + scene[language], name: id,
           });
           file.addEventListener('change', () => {
             const selected = file.files[0];
@@ -194,7 +196,7 @@ export async function mountApprovedPrompt(root, ctx) {
             uploads.add(upload);
             void upload.finally(() => uploads.delete(upload));
           });
-          contents.push(element('label', { className: 'module-field' }, [imageLabel, file]));
+          contents.push(element('label', { className: 'bio-render-upload' }, [imageLabel, file]));
         }
         panels.append(section(scene[language], contents));
       }

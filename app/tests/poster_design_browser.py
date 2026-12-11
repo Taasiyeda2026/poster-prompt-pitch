@@ -125,11 +125,15 @@ def design_typography_and_glow(browser, program):
             const y = el => (el.getBoundingClientRect().top - poster.getBoundingClientRect().top) / scale;
             return {titleTop:y(title), gap:y(desc)-y(title)-title.offsetHeight,
                     barGap:y(bar)-y(desc)-desc.offsetHeight,
-                    compactTop:parseFloat(title.style.top)};
+                    compactTop:parseFloat(title.style.top), compact: getComputedStyle(title).position === 'relative',
+                    descVisible: getComputedStyle(desc).display !== 'none' && !desc.hidden,
+                    descShift: new DOMMatrix(getComputedStyle(desc).transform).m42};
         }""")
         assert geometry["titleTop"] >= 0, (program, medium, geometry)
-        if program == "rokhim-olam":
+        if geometry["compact"]:
             assert geometry["compactTop"] == -19, (program, medium, geometry)
+            if geometry["descVisible"]:
+                assert geometry["descShift"] == -19, (program, medium, geometry)
         else:
             assert abs(geometry["gap"] - 4) < 2, (program, medium, geometry)
             assert 18 <= geometry["barGap"] <= 39, (program, medium, geometry)

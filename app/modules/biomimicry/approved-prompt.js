@@ -69,7 +69,7 @@ export async function mountApprovedPrompt(root, ctx) {
   async function waitForUploads() {
     while (uploads.size) await Promise.all(uploads);
   }
-  const draw = (body, { state, sources, t, readOnly, changed, finish }) => {
+  const draw = (body, { state, sources, t, readOnly, changed, finish, flush }) => {
     const labels = id => labelFor(content.fields.find(field => field.id === id)?.label ?? {}, language) || id;
     body.classList.add('bio-imaging-workspace');
     const upstream = promptInputs(sources.research.state ?? {}, sources.product.state ?? {}, language);
@@ -309,7 +309,11 @@ export async function mountApprovedPrompt(root, ctx) {
         action(t('צור פרומפט משופר (V2)', 'إنشاء موجّه محسّن (V2)'), () => generate(true)),
       ]);
       const finishStatus = element('p',{role:'status',ariaLive:'polite',className:'bio-finish-status'});
-      const finishButton = action(t('סיום שלב ההדמיות', 'إنهاء مرحلة الصور'), async () => {
+      const finishLabel = t('סיום שלב ההדמיות', 'إنهاء مرحلة الصور');
+      const finishButton = action(finishLabel, async () => {
+        finishButton.dataset.phase = 'saving';
+        finishButton.setAttribute('aria-busy','true');
+        finishButton.textContent = t('שומר ומסיים…','جارٍ الحفظ والإنهاء…');
         finishStatus.textContent=t('בודקים ושומרים את ההדמיות…','جارٍ التحقق من الصور وحفظها…');
         try {
           await waitForUploads();
@@ -328,12 +332,35 @@ export async function mountApprovedPrompt(root, ctx) {
             return;
           }
           finishStatus.textContent=t('✓ שלב ההדמיות הושלם ונשמר בענן. אפשר לעבור לפוסטר החקר.','✓ اكتملت مرحلة الصور وحُفظت في السحابة. يمكن الانتقال إلى ملصق البحث.');
-          const next = action(t('מעבר לפוסטר חקר','الانتقال إلى ملصق البحث'), () => ctx.navigate('poster'), {className:'shell-btn bio-finish-next'});
+          finishButton.dataset.phase = 'completed';
+          finishButton.textContent = t('✓ שלב ההדמיות הושלם','✓ اكتملت مرحلة الصور');
+          const next = action(t('מעבר לפוסטר חקר','الانتقال إلى ملصق البحث'), async () => {
+            next.dataset.phase = 'saving';
+            next.setAttribute('aria-busy','true');
+            next.textContent = t('פותח את פוסטר החקר…','جارٍ فتح ملصق البحث…');
+            try {
+              await waitForUploads();
+              if (!ANGLES.every(id=>images[id]) || !isCurrent(versions[Number(activeVersion.value)])) throw new Error('stale');
+              if (!(await flush())) throw new Error('save');
+              ctx.navigate('poster');
+            } catch {
+              next.dataset.phase = '';
+              next.removeAttribute('aria-busy');
+              next.textContent=t('מעבר לפוסטר חקר','الانتقال إلى ملصق البحث');
+              finishStatus.textContent=t('המעבר לא הושלם. נסו שוב לאחר השמירה.','لم يكتمل الانتقال. حاولوا مجددًا بعد الحفظ.');
+            }
+          }, {className:'shell-btn bio-finish-next'});
           if (!finishStatus.nextElementSibling?.matches('.bio-finish-next')) finishStatus.after(next);
         } catch {
           finishStatus.textContent=t('לא ניתן להשלים את השלב. נסו שוב.','تعذّر إكمال المرحلة. حاولوا مجددًا.');
+        } finally {
+          finishButton.removeAttribute('aria-busy');
+          if (finishButton.dataset.phase !== 'completed') {
+            finishButton.dataset.phase = '';
+            finishButton.textContent = finishLabel;
+          }
         }
-      });
+      }, {className:'shell-btn bio-finish-button'});
       body.append(history, panels, previousRenders, refinement, finishButton, finishStatus);
     }
     if (readOnly) body.append(history, panels, previousRenders);

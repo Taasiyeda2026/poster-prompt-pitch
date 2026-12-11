@@ -445,7 +445,7 @@ function mountCloudDraft(initial,localBefore){
  document.getElementById('lang').addEventListener('click',()=>show());
  onWizardSave=schedule;
  // Prefills after initialization are not a separate student draft until edited.
- return {flush,acceptPrefill(){if(!dirty){savedHash=wizardHash(wizardSnapshot());clearTimeout(timer);}},dispose(){clearTimeout(timer);onWizardSave=()=>{};}};
+ return {flush,canPrefill:()=>!conflicted,acceptPrefill(){if(!dirty){savedHash=wizardHash(wizardSnapshot());if(baseline!=='null')remember(savedHash);clearTimeout(timer);}},dispose(){clearTimeout(timer);onWizardSave=()=>{};}};
 }
 function mountImageHandoff(initial){
   const section=document.createElement('section');
@@ -480,7 +480,7 @@ function mountImageHandoff(initial){
     if(selected.some(({file})=>file.size>8*1024*1024||!['image/png','image/jpeg','image/webp','image/gif','image/avif'].includes(file.type))){
       status.textContent=T('בחרו תמונות נתמכות בגודל עד 8 MB.','اختاروا صورًا مدعومة بحجم حتى 8 ميغابايت.');return;
     }
-    busy=true;imageHandoffBusy=true;upload.disabled=true;section.setAttribute('aria-busy','true');
+    busy=true;imageHandoffBusy=true;upload.disabled=true;$('panel').inert=true;section.setAttribute('aria-busy','true');
     try{
       if(cloudDraft&&!await cloudDraft.flush())throw new Error('draft');
       const access={session:group.session};
@@ -501,7 +501,7 @@ function mountImageHandoff(initial){
       status.textContent=T('ההדמיות נשמרו בפוסטר.','تم حفظ التصوّرات في الملصق.');
     }catch(error){
       status.textContent=error.message==='conflict'||error.message==='occupied'?T('הפוסטר השתנה. רעננו את העמוד ובדקו את התמונות לפני ניסיון נוסף.','تغيّر الملصق. حدّثوا الصفحة وافحصوا الصور قبل المحاولة مجددًا.'):T('לא ניתן לשמור את התמונות. נסו שוב.','تعذّر حفظ الصور. حاولوا مجددًا.');
-    }finally{busy=false;imageHandoffBusy=false;upload.disabled=false;section.removeAttribute('aria-busy');}
+    }finally{busy=false;imageHandoffBusy=false;upload.disabled=false;$('panel').inert=false;section.removeAttribute('aria-busy');onWizardSave();}
   });
 }
 if (params.get('mode') === 'cloud' && !group?.session) {
@@ -518,7 +518,7 @@ if (params.get('mode') === 'cloud' && !group?.session) {
     before: content,
     active: 'prompt',
     language: state.lang,
-    flush: async()=>!imageHandoffBusy&&save()&&await cloudReady&&await cloudDraft.flush(),
+    flush: async()=>{if(imageHandoffBusy||!save())return false;await cloudReady;return cloudDraft?cloudDraft.flush():true;},
     switchLanguage(language) {
       document.getElementById('lang').click();
       header.update('prompt', language);
@@ -527,18 +527,19 @@ if (params.get('mode') === 'cloud' && !group?.session) {
   });
   const localBefore=wizardSnapshot();
   if(brief&&importProjectBrief(brief))render();
+  content.inert=true;
   cloudReady=(async()=>{try{
     const poster=await posterRequest('load',{id:group.posterId},{session:group.session});
     if(poster?.id!==group.posterId)throw new Error('denied');
     if(loadGroupSession('spacetech')?.posterId===group.posterId){
       cloudDraft=mountCloudDraft(poster,localBefore);
-      if(importProjectBrief(briefFromProject(poster.state))){cloudDraft.acceptPrefill();render();}
+      if(cloudDraft.canPrefill()&&importProjectBrief(briefFromProject(poster.state))){cloudDraft.acceptPrefill();render();}
       mountImageHandoff(poster);return true;
     }
   }catch(error){
     if(error.message==='denied')location.replace(groupGateUrl('prompt',state.lang).href);
     else $('status').textContent=T('לא ניתן לטעון את האפיון מהענן.','تعذّر تحميل توصيف المنتج من السحابة.');
-  }return false;})();
+  }finally{content.inert=false;}return false;})();
   await cloudReady;
 }
 </script></body></html>

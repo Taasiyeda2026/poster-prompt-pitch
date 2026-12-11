@@ -7,6 +7,10 @@ on:
       - 'app/tests/biomimicry_workspace_browser.py'
       - '.github/workflows/biomimicry-workspace-regression.yml'
   workflow_dispatch:
+concurrency:
+  group: poster-biomimicry-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

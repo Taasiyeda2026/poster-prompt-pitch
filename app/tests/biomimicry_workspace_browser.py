@@ -263,7 +263,9 @@ def approved_sources_check(page):
     historical.click()
     expect(page.locator(".module-shell-main [role=status]").first).to_have_text("נשמר בענן")
 
-    page.goto(base + "/app/biomimicry-elementary/?mode=cloud&lang=he")
+    page.get_by_role("button", name="סיום שלב ההדמיות").click()
+    page.get_by_role("button", name="מעבר לפוסטר חקר").click()
+    page.wait_for_url("**/biomimicry-elementary/?mode=cloud")
     page.locator('.sptab[data-tab="content"]').click()
     page.get_by_text("בחירת הדמיה מתיק הקבוצה").click()
     page.get_by_role("button", name="העברה לחריץ הריק").first.click()

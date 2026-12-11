@@ -81,3 +81,33 @@ body.research-active #sp,body.research-active #wrap,body.research-active #toolba
 @media print{#research-sheet .research-lesson-nav,#research-sheet .research-articles-link{display:none!important}}
 
 @media screen{#research-sheet .research-lesson-nav button{display:flex;flex-direction:column;align-items:center;gap:4px}#research-sheet .research-lesson-nav button small{font-size:11px;font-weight:400;color:#c4e9f5}}
+
+/* Lesson 7: prior research at a glance, followed by interactive design planning. */
+@media screen{
+ #research-sheet .research-product-brief{background:#0b243c;border:1px solid #409ab8;border-radius:10px;padding:12px;margin:8px 0}
+ #research-sheet .research-product-brief h2{color:#8beaff;font-size:16px;margin:0 0 8px}
+ #research-sheet .research-product-context{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #research-sheet .research-product-context>div,#research-sheet .research-product-requirements{background:#132e49;border:1px solid #345e78;border-radius:7px;padding:8px;overflow-wrap:anywhere}
+ #research-sheet .research-product-context strong,#research-sheet .research-product-requirements strong{color:#a3ecff;font-size:12px}
+ #research-sheet .research-product-context p{margin:4px 0 0;white-space:pre-wrap}
+ #research-sheet .research-product-requirements{margin:8px 0}
+ #research-sheet .research-product-requirements ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:5px 0;padding-inline-start:20px}
+ #research-sheet .research-product-types{min-width:0;border:0;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+ #research-sheet .research-product-types legend{font-weight:700;color:#a3ecff;margin-bottom:5px}
+ #research-sheet .research-product-types label{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0;gap:4px;padding:8px 4px;border:1px solid #456e86;border-radius:7px;background:#102a46;cursor:pointer}
+ #research-sheet .research-product-types label:has(input:checked){background:#154f6a;border-color:#8beaff}
+ #research-sheet .research-product-types input{position:absolute;inset-inline-start:6px;top:6px;margin:0;accent-color:#58d9f5}
+ #research-sheet .research-product-types label:has(input:focus-visible){outline:2px solid #8beaff;outline-offset:2px}
+ #research-sheet .research-type-icon{font-size:23px;line-height:1;color:#8beaff}
+ #research-sheet .research-planning-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px}
+ #research-sheet .research-planning-grid h3,#research-sheet .research-planning-grid>p{grid-column:1/-1}
+ #research-sheet .research-planning-grid[data-question="27"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #research-sheet .research-options label{padding:6px 9px;border:1px solid #456e86;border-radius:6px;background:#102a46;cursor:pointer}
+ #research-sheet .research-options label:has(input:checked){border-color:#8beaff;background:#154f6a}
+}
+@media screen and (max-width:760px){
+ #research-sheet .research-product-context{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #research-sheet .research-product-types{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #research-sheet .research-product-requirements ol,#research-sheet .research-planning-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media print{#research-sheet .research-product-brief{display:none!important}}

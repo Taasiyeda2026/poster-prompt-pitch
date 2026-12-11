@@ -112,3 +112,8 @@
 .bio-workspace:has(.bio-invention-areas) .bio-steps-nav a { text-align:center; text-decoration:none; overflow-wrap:anywhere; }
 .bio-workspace:has(.bio-invention-areas) .bio-steps-nav a[aria-current="step"] { background:#347653; color:white; }
 @media(max-width:700px){ .bio-invention-areas .bio-part{grid-template-columns:minmax(0,1fr)} .bio-workspace:has(.bio-invention-areas) .bio-steps-nav{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+.bio-product-part {position:relative;padding-block-start:2.8rem;}
+.bio-workspace .bio-product-part .bio-remove-part {position:absolute;inset-block-start:.4rem;inset-inline-end:.4rem;min-width:44px;min-height:36px;padding:.25rem;background:#fff;color:#7f3636;border:1px solid #d4b6b6;}
+.bio-product-part > details {grid-column:1/-1;}
+.bio-workspace .bio-product-part [hidden],.bio-workspace .bio-material-control [hidden],.bio-workspace .bio-invention-areas [hidden] {display:none !important;}

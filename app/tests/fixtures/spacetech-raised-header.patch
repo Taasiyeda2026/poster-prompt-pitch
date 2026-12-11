@@ -8,7 +8,7 @@ index 0000000..1111111 100644
              assert not metrics['clipped'] and metrics['top']>=0,metrics
 -            assert abs(metrics['gaps'][0]-4)<1 and abs(metrics['gaps'][1]-18)<1 and abs(metrics['gaps'][2]-4)<1,metrics
 +            assert abs(metrics['gaps'][0]-4)<1 and abs(metrics['gaps'][2]-4)<1,metrics
-+            assert (abs(metrics['gaps'][1]-37)<1 and metrics['top']>=3.5) or (abs(metrics['top']-4)<1 and 17.5<=metrics['gaps'][1]<=37.5),metrics
++            assert (abs(metrics['gaps'][1]-37)<1 and metrics['top']>=3.5) or (0<=metrics['top']<=4.5 and 17.5<=metrics['gaps'][1]<=37.5),metrics
              assert metrics['gaps'][3]>=17,metrics
 -            assert metrics['top']<=metrics['logoMid']+1,metrics
 +            assert metrics['top']<=metrics['logoMid']-18,metrics

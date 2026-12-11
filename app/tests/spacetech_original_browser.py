@@ -89,6 +89,7 @@ def capture(browser, area, language, width, side):
             return {
                 title: measure('poster-project'),
                 desc: measure('short-desc-box'),
+                descCounter: measure('desc-counter'),
                 bar: measure('p-bar'),
                 names: measure('p-names'),
                 logo: measure('logo-box'),
@@ -157,26 +158,34 @@ with sync_playwright() as playwright:
                         max_delta = max(channel_max for _, channel_max in difference.getextrema())
                         if desktop_poster:
                             assert source_rects and central_rects, (language, width)
-                            for key in ("title", "desc"):
+                            for key in ("title", "desc", "descCounter"):
                                 lift = source_rects[key]["top"] - central_rects[key]["top"]
                                 assert abs(lift - 19) < 1, (language, key, lift, source_rects[key], central_rects[key])
                             for key in ("bar", "names", "logo", "schoolLogo", "problem", "solution", "slogan"):
                                 assert abs(source_rects[key]["top"] - central_rects[key]["top"]) < 0.5, (language, key, source_rects[key], central_rects[key])
                                 assert abs(source_rects[key]["left"] - central_rects[key]["left"]) < 0.5, (language, key, source_rects[key], central_rects[key])
-                            # Mask only the approved title + description union band (with 2px AA margin);
-                            # every pixel outside this band must remain pixel-exact.
+                            # Mask only the approved title + description union band and #desc-counter
+                            # (with 2px AA margin); every pixel outside them must remain pixel-exact.
                             band = (
                                 max(0, int(min(source_rects["title"]["left"], central_rects["title"]["left"], source_rects["desc"]["left"], central_rects["desc"]["left"])) - 2),
                                 max(0, int(min(source_rects["title"]["top"], central_rects["title"]["top"])) - 2),
                                 min(original.width, int(max(source_rects["title"]["right"], central_rects["title"]["right"], source_rects["desc"]["right"], central_rects["desc"]["right"])) + 3),
                                 min(original.height, int(max(source_rects["desc"]["bottom"], central_rects["desc"]["bottom"])) + 3),
                             )
+                            counter_band = (
+                                max(0, int(min(source_rects["descCounter"]["left"], central_rects["descCounter"]["left"])) - 2),
+                                max(0, int(min(source_rects["descCounter"]["top"], central_rects["descCounter"]["top"])) - 2),
+                                min(original.width, int(max(source_rects["descCounter"]["right"], central_rects["descCounter"]["right"])) + 3),
+                                min(original.height, int(max(source_rects["descCounter"]["bottom"], central_rects["descCounter"]["bottom"])) + 3),
+                            )
                             assert changed > 0, (area, language, width, "expected raised title/description diff")
                             outside = difference.copy()
-                            ImageDraw.Draw(outside).rectangle(band, fill=(0, 0, 0))
+                            draw = ImageDraw.Draw(outside)
+                            draw.rectangle(band, fill=(0, 0, 0))
+                            draw.rectangle(counter_band, fill=(0, 0, 0))
                             out_hist = outside.getcolors(original.width * original.height)
                             changed_outside = sum(count for count, color in out_hist if color != (0, 0, 0))
-                            assert changed_outside == 0, (area, language, width, changed_outside, outside.getbbox(), band)
+                            assert changed_outside == 0, (area, language, width, changed_outside, outside.getbbox(), band, counter_band)
                         elif not mobile_poster:
                             assert changed == 0, (area, language, width, changed, difference.getbbox())
                     source_size, central_size = original.size, result.size

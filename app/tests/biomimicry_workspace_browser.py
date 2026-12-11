@@ -161,27 +161,22 @@ def poster_handoff_check(page):
     page.goto(base + "/app/biomimicry-elementary/?mode=cloud&lang=he")
     expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה", timeout=15000)
     page.locator('.sptab[data-tab="content"]').click()
-    expect(page.locator("details[data-project-excerpts]")).to_have_count(1)
-    expect(page.locator("details[data-project-excerpts]")).to_contain_text("מוצר משופר")
+    expect(page.locator("[data-project-excerpts], [data-project-review], #poster-visualization")).to_have_count(0)
     expect(page.locator("#panel-problem")).to_have_value("حل مشكلة حقيقية")
-    for value in ["בית הספר", "ילדים", "ירוק", "שחור", "مطاط تجريبي"]:
-        expect(page.locator("details[data-project-excerpts]")).to_contain_text(value)
-    page.get_by_label("להקל את השימוש").check()
-    page.locator('input[name="test-need"][value="partial"]').check()
-    page.get_by_label("אילו שיפורים ביצענו אחרי המשוב והבדיקה?").fill("הוספנו ידית")
-    page.evaluate("window.posterEditor.flush()")
+    page.locator("#panel-feedback").fill("משוב מהעמיתים")
+    page.locator("#panel-improvement").fill("הוספנו ידית")
+    assert page.evaluate("window.posterEditor.flush()")
     page.reload()
     expect(page.locator("#problem")).to_have_value("حل مشكلة حقيقية")
     page.locator('.sptab[data-tab="content"]').click()
-    expect(page.get_by_label("להקל את השימוש")).to_be_checked()
-    expect(page.locator('input[name="test-need"][value="partial"]')).to_be_checked()
-    expect(page.get_by_label("אילו שיפורים ביצענו אחרי המשוב והבדיקה?")).to_have_value("הוספנו ידית")
+    expect(page.locator("#panel-feedback")).to_have_value("משוב מהעמיתים")
+    expect(page.locator("#panel-improvement")).to_have_value("הוספנו ידית")
     expect(page.locator("#elementary-legacy-answers")).to_contain_text("תשובה היסטורית")
     expect(page.locator("#poster .image-box")).to_have_count(3)
+    expect(page.locator("#image-box-2 .exhibition-image-caption")).to_have_count(0)
     page.goto(base + "/app/biomimicry-elementary/?mode=cloud&lang=ar")
     page.locator('.sptab[data-tab="content"]').click()
-    expect(page.locator("[data-project-review] h3")).to_have_text("الملاحظات والاختبار والتحسين")
-    expect(page.get_by_label("تسهيل الاستخدام")).to_be_checked()
+    expect(page.locator("[data-project-excerpts], [data-project-review], #poster-visualization")).to_have_count(0)
     expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה")
 
 
@@ -269,8 +264,18 @@ def approved_sources_check(page):
     page.locator('.sptab[data-tab="content"]').click()
     for slot in ("main","1","2"):
         expect(page.locator("#img-" + slot)).to_have_class(re.compile("show"))
+    expect(page.locator(".poster-image-question .has-image")).to_have_count(3)
+    for slot in ("1","2"):
+        assert page.locator("#img-" + slot).evaluate("(el) => getComputedStyle(el).objectFit") == "cover"
+    for box in ("problem","need","feedback","improvement"):
+        assert page.locator("#c-" + box + " textarea").evaluate("(el) => getComputedStyle(el).textAlign") == "center"
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.evaluate("window.dispatchEvent(new Event('resize'))")
+    assert page.locator("#poster").evaluate("(el) => el.getBoundingClientRect().height") <= 900
+    page.emulate_media(media="print")
+    assert page.locator("#poster").evaluate("(el) => getComputedStyle(el).zoom") == "1"
+    page.emulate_media(media="screen")
     assert page.evaluate("window.posterEditor.flush()")
-    page.evaluate("window.posterEditor.flush()")
     expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה")
 
     page.goto(base + "/app/biomimicry-elementary/pitch/?mode=cloud&lang=he")

@@ -70,6 +70,15 @@ const STEP_ICONS = {
   pitch: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
 };
 
+// Programs without per-stage completion flags: a poster is "in progress" only once something was
+// actually written or uploaded (a freshly created group has revision 1 but no content), and
+// "completed" only when it was submitted.
+function posterHasContent(poster) {
+  const state = poster?.state ?? {};
+  const hasValue = value => (typeof value === 'string' ? value.trim() !== '' : Boolean(value));
+  return Object.values(state.values ?? {}).some(hasValue) || Object.keys(state.media ?? {}).length > 0;
+}
+
 function stepStatus(value) {
   // 'completed' | 'in_progress' | 'not_started' from project workspaces; true/false elsewhere.
   if (value === 'completed') return 'completed';
@@ -146,8 +155,8 @@ function renderWorkspace(main, {
     element('span', {
       className: 'hub-progress-text',
       textContent: arabic
-        ? `${counts.completed} من ${total} مكتملة${counts.in_progress ? ` · ${counts.in_progress} قيد العمل` : ''}`
-        : `${counts.completed} מתוך ${total} הושלמו${counts.in_progress ? ` · ${counts.in_progress} בתהליך` : ''}`,
+        ? `${counts.completed} مكتملة · ${counts.in_progress} قيد العمل · ${counts.not_started} لم تبدأ`
+        : `${counts.completed} הושלמו · ${counts.in_progress} בתהליך · ${counts.not_started} טרם החלו`,
     }),
   );
   main.append(meter);
@@ -322,7 +331,7 @@ async function start() {
         return [id, entry?.status ?? (entry ? 'in_progress' : 'not_started')];
       })) : {
         ...cloud.progress(),
-        poster: binding.poster?.submittedAt ? 'completed' : (binding.poster?.revision ? 'in_progress' : 'not_started'),
+        poster: binding.poster?.submittedAt ? 'completed' : (posterHasContent(binding.poster) ? 'in_progress' : 'not_started'),
       },
       async onLogout() {
         const active = loadGroupSession(program);

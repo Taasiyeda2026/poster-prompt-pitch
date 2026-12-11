@@ -29,8 +29,7 @@
 .poster-cloud-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mgmt-class-print-progress{position:fixed;inset:auto 16px 16px auto;z-index:40;max-width:min(320px,90vw);padding:10px 14px;border-radius:10px;border:1px solid #9ec3d6;background:#10384a;color:#eef8ff;font-size:.86rem;font-weight:700;box-shadow:0 10px 28px rgba(8,24,40,.28)}
 @media print { .poster-access, .poster-cloud-toolbar, .mgmt-class-print-progress { display: none !important; } }
-.poster-read-only button:not(#poster-editor-language):not(#poster-pdf) { display: none !important; }
-.poster-read-only #poster-submit { display: none !important; }
+.poster-read-only button:not(#poster-editor-language) { display: none !important; }
 .poster-access > a { display: inline-block; color: #a6eaff; margin-block-end: .65em; }
 .poster-access :is(#poster-access-content, article) > button { margin: 0 0 .45em .45em; }
 

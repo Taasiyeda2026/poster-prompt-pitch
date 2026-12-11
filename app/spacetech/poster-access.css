@@ -28,8 +28,7 @@
 .poster-access [role=status] { margin-block-start: 12px; }
 .poster-cloud-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 @media print { .poster-access, .poster-cloud-toolbar { display: none !important; } }
-.poster-read-only button:not(#poster-editor-language):not(#poster-pdf) { display: none !important; }
-.poster-read-only #poster-submit { display: none !important; }
+.poster-read-only button:not(#poster-editor-language) { display: none !important; }
 .poster-access > a { display: inline-block; color: #a6eaff; margin-block-end: .65em; }
 .poster-access :is(#poster-access-content, article) > button { margin: 0 0 .45em .45em; }
 

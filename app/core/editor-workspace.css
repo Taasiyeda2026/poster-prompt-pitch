@@ -66,10 +66,11 @@
   html:not(.poster-professional) body.panel-open .back-to-top { left: calc(var(--ew-panel-w) + 18px); }
   html[data-ew-panel="right"]:not(.poster-professional) body.panel-open .back-to-top { left: 18px; }
 
-  /* ---- Fill tab: questions side by side, answer boxes sized to their content ---- */
+  /* ---- Fill tab: questions side by side (never more than two columns, never narrower than 270px per answer
+   box - narrower panels fall back to one wide column), answer boxes sized to their content ---- */
   html:not(.poster-professional) body #sp #fill-list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(270px, calc(33.4% - 9px))), 1fr));
     column-gap: 14px;
     row-gap: 6px;
     align-items: start;
@@ -77,15 +78,17 @@
   html:not(.poster-professional) body #sp #fill-list > :is(.fill-question-group, .poster-image-question, h2, h3, p) { grid-column: 1 / -1; }
   html:not(.poster-professional) body #sp #fill-list .fill-question-group {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(270px, calc(33.4% - 9px))), 1fr));
     column-gap: 14px;
     row-gap: 6px;
     align-items: start;
+    /* The group frame extends 8px past the list on each side so its content box is exactly as wide as the list:
+       every answer box in every group gets the same width as a box in the plain list. */
     padding: 6px 8px;
-    margin: 0;
+    margin: 0 -8px;
   }
   html:not(.poster-professional) body #sp #fill-list .fill-question-group > .fill-question-heading { grid-column: 1 / -1; margin: 0; }
-  html:not(.poster-professional) body #sp #fill-list .fill-question-group > :is(.fill-project, .poster-image-question) { grid-column: 1 / -1; }
+  html:not(.poster-professional) body #sp #fill-list .fill-question-group > .poster-image-question { grid-column: 1 / -1; }
   html:not(.poster-professional) body #sp #fill-list .fill-question-group > .edit-card { padding-bottom: 4px; }
   html:not(.poster-professional) body #sp #fill-list .edit-card { gap: 3px; padding: 0 0 6px; min-width: 0; margin: 0; }
   html:not(.poster-professional) body #sp #fill-list .fill-problem-start,

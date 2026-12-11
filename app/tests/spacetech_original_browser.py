@@ -28,6 +28,17 @@ def capture(browser, area, language, width, side):
             G('solution-type').value = 'physical';
             updateSolutionTypeHeading();
         }""")
+        if side == "central" and width != 390:
+            # The editor workspace shows the poster scaled inside its own scrolling pane. This test measures
+            # the artwork itself, so before the layout is measured the central page is put back into the
+            # original screen flow: natural 794×1123 poster, same offsets as the released editor (screen-only
+            # styling; print and PDF rendering are untouched and covered by the print suites).
+            page.add_style_tag(content=(
+                "html body #wrap{position:static!important;overflow:visible!important;display:flex!important;"
+                "justify-content:center!important;margin:52px 0 0!important;padding:24px 344px 24px 24px!important;"
+                "min-height:calc(100vh - 52px)!important;height:auto!important}"
+                "html body{height:auto!important;overflow:visible!important}"
+                "html body #poster{transform:none!important;margin:0!important}"))
         # Compare the same historical artwork; new background choices are covered separately.
         if side == "central":
             assert page.evaluate("async () => await selectPosterBackground('bg1', false)")
@@ -40,15 +51,6 @@ def capture(browser, area, language, width, side):
         # Fixed controls (including the mobile overlay panel) must not obscure the artwork.
         # Keep the editor layout/zoom unchanged so the comparison measures the same poster geometry.
         page.add_style_tag(content="#poster-background-gallery button::after{display:none!important}#toolbar,.spacetech-group-header,#sp,#sp *,#design-typography-mount,#design-glow-mount{visibility:hidden!important}")
-        if width != 390:
-            # The editor workspace previews the poster scaled and scrolls it inside its own pane.
-            # This comparison measures the artwork itself, so lay it out at its natural 794×1123
-            # size in the normal document flow (screen-only preview styling; print is unaffected).
-            page.add_style_tag(content=(
-                "html body #wrap{position:static!important;overflow:visible!important;padding:0!important;"
-                "margin:0!important;display:block!important}"
-                "html body{height:auto!important;overflow:visible!important}"
-                "html body #poster{transform:none!important;margin:0 auto!important}"))
         element = page.locator("#poster")
         if width == 390:
             expect(element).to_be_visible()

@@ -434,8 +434,11 @@ a.module-action:hover{background:#dceefa;filter:none}
 .poster-guide-button svg{flex:none}
 .poster-guide-button.is-guide-pulsing{animation:posterGuideGlow 1.25s ease-in-out 4}
 .poster-guide-button.is-guide-pulsing svg{animation:posterGuideIcon 1.25s ease-in-out 4}
-@keyframes posterGuideGlow{0%,100%{box-shadow:0 2px 5px #153a6609}50%{box-shadow:0 0 0 4px #16b9cd30,0 0 14px #16b9cd55;border-color:#16a1b4}}
-@keyframes posterGuideIcon{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes posterGuideGlow{
+  0%,100%{background:#d1f5f5;color:#07515d;border-color:#009eae;box-shadow:0 0 0 2px #009eae80,0 0 10px #00a7b960}
+  50%{background:#40d9df;color:#063a46;border-color:#007b8a;box-shadow:0 0 0 5px #00b7c78c,0 0 0 10px #00b7c72e,0 0 25px #00aabd99}
+}
+@keyframes posterGuideIcon{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
 @media(prefers-reduced-motion:reduce){.poster-guide-button.is-guide-pulsing,.poster-guide-button.is-guide-pulsing svg{animation:none}}
 .poster-guide-button:focus-visible,.poster-guide-close:focus-visible,.poster-guide-fallback:focus-visible{outline:3px solid #008d99;outline-offset:3px}
 .poster-guide-dialog{width:min(960px,calc(100% - 28px),calc((100dvh - 108px) * 16 / 9));max-width:calc(100% - 28px);max-height:calc(100dvh - 28px);padding:14px;margin:auto;border:1px solid #d7e3ee;border-radius:20px;background:#f9fcfe;color:var(--ink);box-shadow:0 24px 70px #102f5452;overflow:auto}

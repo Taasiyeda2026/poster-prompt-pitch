@@ -69,7 +69,7 @@ with sync_playwright() as playwright:
         page.set_viewport_size({"width": width, "height": height})
         assert page.evaluate("getComputedStyle(document.body).overflowY") != "hidden"
         # Expand every section so even a tall desktop viewport requires scrolling.
-        for toggle in page.locator("#research-sheet .research-stage-toggle").all():
+        for toggle in page.locator("#research-sheet .research-stage-toggle:visible").all():
             if toggle.get_attribute("aria-expanded") == "false":
                 toggle.click()
         assert page.evaluate("document.scrollingElement.scrollHeight > innerHeight"), (width, height)
@@ -80,6 +80,21 @@ with sync_playwright() as playwright:
         page.locator("#research-sheet .research-actions-bottom").scroll_into_view_if_needed()
         assert page.evaluate("window.scrollY > 0"), (width, height)
     page.set_viewport_size({"width": 1440, "height": 900})
+    nav = page.locator(".research-lesson-nav")
+    expect(nav.locator("button")).to_have_count(4)
+    expect(page.locator(".research-stage:visible")).to_have_count(2)
+    expect(page.get_by_role("link", name="למאגר הכתבות")).to_have_attribute("target", "_blank")
+    page.locator(".research-question:visible").first.locator("textarea").fill("קושי בהשקיה")
+    nav.get_by_role("button", name=re.compile(r"^6 ·")).click()
+    expect(page.locator(".research-stage:visible")).to_have_count(1)
+    nav.get_by_role("button", name=re.compile(r"^7 ·")).click()
+    expect(page.locator(".research-stage:visible")).to_have_count(2)
+    page.locator(".research-question:visible").first.locator("textarea").fill("שם שלא ידרוס")
+    nav.get_by_role("button", name=re.compile(r"^8 ·")).click()
+    expect(page.locator(".research-stage:visible")).to_have_count(1)
+    page.locator(".spacetech-header-nav a").nth(1).click()
+    expect(page.locator("#problem")).to_have_value("קושי בהשקיה")
+    expect(page.locator("#poster-project")).to_have_value("קבוצה ראשונה")
     page.goto(f"{BASE}/spacetech/?mode=cloud")
     expect(page.locator("#poster-project")).to_have_value("קבוצה ראשונה")
     page.locator("[data-tab=content]").click()

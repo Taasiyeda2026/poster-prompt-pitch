@@ -118,25 +118,38 @@ def product_check(page, code="١٢٣٤٥٦"):
     expect(page.get_by_role("heading", name="اللقاء ٨ · وُلد مخترع")).to_be_visible()
     expect(page.locator("html")).to_have_attribute("lang", "ar")
     expect(page.locator(".bio-summary").first).to_contain_text("الضفدع")
-    expect(page.locator('.bio-parts input[name="idea"]').first).to_have_value("יציבות ברכב")
+    expect(page.locator('.bio-parts textarea[name="idea"]').first).to_have_value("יציבות ברכב")
     expect(page.locator('textarea[name="ideaUpdate"]')).to_have_value("")
     expect(page.locator('textarea[name="ideaUpdate"]')).to_have_attribute("placeholder", "יציבות ברכב")
     expect(page.locator('input[type="file"]')).to_have_count(0)
     page.get_by_role("textbox", name="اسم المنتج", exact=True).fill("מוצר משופר")
-    page.locator('textarea[name="problem"]').fill("حل مشكلة حقيقية")
+    page.locator('#product-step-2 textarea[name="problem"]').fill("حل مشكلة حقيقية")
     page.get_by_text("نوع المشكلة (اختياري)", exact=True).click()
     page.locator('input[name="problemCategoryOption"][value="fall"]').check()
     if page.locator('.bio-parts [name="name"]').count() == 0:
-        page.get_by_role("button", name="إضافة جزء").click()
+        page.get_by_role("button", name="إضافة جزء", exact=False).click()
     page.locator('.bio-parts [name="name"]').first.fill("سطح")
     page.locator('.bio-parts [name="role"]').first.fill("للدعم")
-    page.locator('.bio-parts [name="material"]').first.fill("مطاط")
+    part = page.locator('.bio-product-part').first
+    part.locator('select[name="materialChoice"]').select_option('__other')
+    part.locator('input[name="material"]').fill("مطاط تجريبي")
+    for key, values in {"audience": ["children", "adults"], "where": ["school", "home"],
+                        "texture": ["rough", "flexible"], "howWorks": ["wear", "push"],
+                        "natureLink": ["structure", "shape"]}.items():
+        for value in values:
+            page.locator(f'input[name="{key}Option"][value="{value}"]').check()
+    for color in ['green', 'black']:
+        page.locator(f'input[name="colorIds"][value="{color}"]').check()
     page.locator('.bio-parts input[type="checkbox"]').first.check()
     expect(page.locator(".module-shell-main [role=status]").first).to_have_text("حُفظ في السحابة")
     page.reload()
-    expect(page.locator('textarea[name="problem"]')).to_have_value("حل مشكلة حقيقية")
+    expect(page.locator('#product-step-2 textarea[name="problem"]')).to_have_value("حل مشكلة حقيقية")
     expect(page.locator('.bio-parts [name="role"]').first).to_have_value("للدعم")
-    expect(page.locator('.bio-parts [name="material"]').first).to_have_value("مطاط")
+    expect(page.locator('.bio-product-part select[name="materialChoice"]').first).to_have_value('__other')
+    expect(page.locator('.bio-product-part input[name="material"]').first).to_have_value("مطاط تجريبي")
+    expect(page.locator('input[name="whereOption"][value="school"]')).to_be_checked()
+    expect(page.locator('input[name="colorIds"][value="green"]')).to_be_checked()
+    expect(page.locator('input[name="colorIds"][value="black"]')).to_be_checked()
     expect(page.locator('.bio-parts input[type="checkbox"]').first).to_be_checked()
     expect(page.locator('input[name="problemCategoryOption"][value="fall"]')).to_be_checked()
     page.get_by_text("ملخّص مواصفات المنتج").click()
@@ -151,6 +164,8 @@ def poster_handoff_check(page):
     expect(page.locator("details[data-project-excerpts]")).to_have_count(1)
     expect(page.locator("details[data-project-excerpts]")).to_contain_text("מוצר משופר")
     expect(page.locator("#panel-problem")).to_have_value("حل مشكلة حقيقية")
+    for value in ["בית הספר", "ילדים", "ירוק", "שחור", "مطاط تجريبي"]:
+        expect(page.locator("details[data-project-excerpts]")).to_contain_text(value)
     page.get_by_label("להקל את השימוש").check()
     page.locator('input[name="test-need"][value="partial"]').check()
     page.get_by_label("אילו שיפורים ביצענו אחרי המשוב והבדיקה?").fill("הוספנו ידית")
@@ -187,6 +202,8 @@ def approved_sources_check(page):
     if not page.locator("textarea[readonly]").count():
         print("Prompt statuses:", page.locator('[role=status]').all_text_contents(), flush=True)
     expect(page.locator("textarea[readonly]")).to_have_count(3)
+    for value in ["בית הספר", "ילדים", "ירוק", "שחור", "مطاط تجريبي", "לובשים", "במבנה"]:
+        assert value in page.locator("textarea[readonly]").first.input_value(), value
     assert len({field.input_value() for field in page.locator("textarea[readonly]").all()}) == 3
     for slot, color in zip(("overview", "usage", "inspiration"), ("red", "blue", "green")):
         page.locator(f'input[name="{slot}"]').set_input_files(

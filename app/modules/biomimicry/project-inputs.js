@@ -1,5 +1,5 @@
 import { formatResearch } from './workspace.js';
-import { productIdea, productValue } from './product-options.js';
+import { describeMaterial, productColors, productIdea, productValue } from './product-options.js';
 
 export const PEER_FEEDBACK = [
   ['purpose', 'להבהיר את מטרת המוצר', 'توضيح هدف المنتج'],
@@ -31,8 +31,9 @@ export function projectAnswers(state, language) {
     mechanism: [source.mechanism],
     function: [research.helps, source.abilities, research.advantage],
     question: [product.researchQuestion || source.researchQuestion],
-    product: [value('function')],
-    solution: [product.natureLink, product.physicalMechanism, product.howWorks, product.usageSteps],
+    product: [value('function'), value('audience'), value('where'), value('texture'), productColors(product, language),
+      ...(product.parts ?? []).map(part => describeMaterial(part, language))],
+    solution: [product.natureLink, product.physicalMechanism, product.howWorks, product.usageSteps, value('howWorks'), value('natureLink')],
     feedback: [peerFeedback.join(' · '), product.peerFeedback, prompt.approvedPrompt?.feedback?.dislikeText ?? prompt.feedback?.dislikeText ?? prompt.feedback],
     improvement: [state?.biomimicryReview?.improvements, product.improvement, prompt.approvedPrompt?.feedback?.changeText ?? prompt.feedback?.changeText],
     conclusion: [research.summary, research.principle],

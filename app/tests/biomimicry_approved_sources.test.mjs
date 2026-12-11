@@ -96,3 +96,23 @@ test('prompt handoff never guesses a physical mechanism or performing part from 
   assert.equal(explicit.part, 'סוליה');
   assert.equal(promptInputs(research, {...product, parts:[product.parts[0]]}, 'he').part, 'סוליה');
 });
+
+test('Gecko Shoes forwards structured and older design answers without dropping choices', () => {
+  const product = {
+    name: 'Gecko Shoes', color: 'ירוק', colorIds: ['green', 'black'], colorDetails: 'פס בהיר',
+    usageSteps: 'נועלים והולכים', howWorks: 'לוחצים על הרצפה',
+    options: { audience: ['children', 'adults'], where: ['school', 'home'], texture: ['rough', 'flexible'],
+      howWorks: ['wear', 'push'], natureLink: ['shape', 'structure'] },
+    parts: [{ name: 'סוליה', material: 'גומי', materialReason: 'גמיש וחזק' },
+      { name: 'תוספת', material: 'סיליקון', properties: ['other'], propertyOther: 'דוחה אבק' }],
+  };
+  const values = promptInputs({}, product, 'he');
+  assert.match(values.user, /ילדים.*מבוגרים/);
+  assert.match(values.where, /בית הספר.*בית/);
+  assert.match(values.howItWorks, /בצורה.*במבנה/);
+  assert.match(values.usage, /נועלים והולכים.*לובשים.*לוחצים/);
+  assert.match(values.colorDetails, /ירוק.*שחור.*פס בהיר/);
+  assert.match(values.material, /מחוספס.*גומי.*חזק.*דוחה אבק/);
+  assert.equal(promptInputs({}, { options: { where: 'home' } }, 'ar').where, 'المنزل');
+  assert.equal(promptInputs({}, { parts: [{ material: 'גומי', materialReason: 'לא גמיש' }] }, 'he').material, 'גומי · לא גמיש');
+});

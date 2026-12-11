@@ -88,7 +88,10 @@ export function optionLabel(product, key, lang) {
 }
 
 export function productValue(product, key, lang) {
-  return product[key] || optionLabel(product, key, lang);
+  const saved = product.options?.[key];
+  const labeled = optionLabel(product, key, lang);
+  if (Array.isArray(saved)) return [...new Set([labeled, saved.includes('other') ? '' : product[key]].filter(Boolean))].join(' · ');
+  return product[key] || labeled;
 }
 
 export function productIdea(product, research) {
@@ -96,3 +99,33 @@ export function productIdea(product, research) {
 }
 
 export const productIdeas = (product, research) => product.ideas ?? research.ideas ?? [];
+
+export const PALETTE = [['red','אדום','أحمر','#e44b48'],['orange','כתום','برتقالي','#ed9538'],['yellow','צהוב','أصفر','#f2d44f'],['green','ירוק','أخضر','#398054'],['turquoise','טורקיז','فيروزي','#37b5ae'],['blue','כחול','أزرق','#4488ca'],['purple','סגול','بنفسجي','#9362bc'],['pink','ורוד','وردي','#e792b6'],['brown','חום','بني','#926744'],['gray','אפור','رمادي','#9b9b9b'],['black','שחור','أسود','#232323'],['white','לבן','أبيض','#ffffff']];
+
+export function paletteIds(product) {
+  return product.colorIds ?? PALETTE.filter(([, he, ar]) =>
+    product.color?.split(/[,،]/).some(value => [he, ar].includes(value.trim()))).map(([id]) => id);
+}
+
+export function productColors(product, language) {
+  const index = language === 'ar' ? 2 : 1;
+  const selected = PALETTE.filter(([id]) => paletteIds(product).includes(id)).map(option => option[index]);
+  const notes = product.color?.split(/[,،]/).map(value => value.trim()).filter(value =>
+    value && (product.color !== product.paletteSourceText || !PALETTE.some(([, he, ar]) => value === he || value === ar)));
+  return [...new Set([...selected, ...(notes ?? []), product.colorDetails, product.colorHex].filter(Boolean))].join(' · ');
+}
+
+export function materialPropertyIds(part) {
+  if (Array.isArray(part.properties)) return part.properties;
+  const tokens = part.materialReason?.trim().split(/[\s,،.]+/).filter(Boolean) ?? [];
+  const matched = tokens.map(word => MATERIAL_PROPERTIES.find(([id, he, ar]) =>
+    id !== 'other' && [he, 'ו' + he, ar, 'و' + ar].includes(word))?.[0]);
+  return matched.every(Boolean) ? [...new Set(matched)] : [];
+}
+
+export function describeMaterial(part, language) {
+  const index = language === 'ar' ? 2 : 1;
+  const properties = materialPropertyIds(part).map(id => id === 'other' ? part.propertyOther :
+    MATERIAL_PROPERTIES.find(([key]) => key === id)?.[index]);
+  return [part.material, ...properties, ...(properties.some(Boolean) ? [] : [part.materialReason])].filter(Boolean).join(' · ');
+}

@@ -1,7 +1,7 @@
 import { element } from '../contract.js';
 import { moduleUrl } from '../../core/base-path.js';
 import { action, check, formatResearch, mountProject, section, summary, textField } from './workspace.js';
-import { INVENTION_AREAS, MATERIAL_PROPERTIES, PRODUCT_OPTIONS, productIdea, productIdeas, productValue } from './product-options.js';
+import { INVENTION_AREAS, MATERIAL_PROPERTIES, PALETTE, PRODUCT_OPTIONS, paletteIds, materialPropertyIds, productIdea, productIdeas, productValue } from './product-options.js';
 export { validate, serialize, restore, renderPrint } from './workspace.js';
 
 const fields = {
@@ -83,15 +83,17 @@ export async function mount(root, ctx) {
         state.suggestedProblem = state.problem;
         problem.querySelector('textarea').value = state.problem;
       }
+      problem.hidden = Boolean(selected?.problem && state.problem === selected.problem);
       refreshQuestion(selected);
       changed();
     });
     const problem = field('problem');
+    problem.hidden = Boolean(chosen?.problem && state.problem === chosen.problem);
     const question = field('researchQuestion', { placeholder: suggestedQuestion });
     const questionInput = question.querySelector('input,textarea');
     function refreshQuestion(selected) {
       const next = suggest(selected);
-      if (!state.researchQuestion || state.researchQuestion === state.suggestedQuestion) {
+      if (!Object.hasOwn(state, 'researchQuestion') || state.researchQuestion === state.suggestedQuestion) {
         state.researchQuestion = next;
         state.suggestedQuestion = next;
         questionInput.value = next;
@@ -109,7 +111,7 @@ export async function mount(root, ctx) {
         area.addEventListener('change', () => { idea.area = area.value; other.hidden = area.value !== 'other'; changed(); });
         return element('div', { className: 'bio-part' }, [
           area, other,
-          textField(t('בעיה בתחום', 'مشكلة في المجال'), idea, 'problem', () => { if (idea.id === finalIdea.value) { if (!state.problem || state.problem === state.suggestedProblem) { state.problem = idea.problem; state.suggestedProblem = idea.problem; problem.querySelector('textarea').value = state.problem; } refreshQuestion(idea); } changed(); }, { readOnly, lines: 3, max: 350 }),
+          textField(t('בעיה בתחום', 'مشكلة في المجال'), idea, 'problem', () => { if (idea.id === finalIdea.value) { if (!state.problem || state.problem === state.suggestedProblem) { state.problem = idea.problem; state.suggestedProblem = idea.problem; problem.querySelector('textarea').value = state.problem; } problem.hidden = Boolean(idea.problem && state.problem === idea.problem); refreshQuestion(idea); } changed(); }, { readOnly, lines: 3, max: 350 }),
           textField(t('רעיון לפתרון בהשראת הטבע', 'فكرة لحل مستوحى من الطبيعة'), idea, 'idea', () => { refreshIdeas(); changed(); }, { readOnly, lines: 3, max: 350 }),
         ]);
       }));
@@ -165,17 +167,16 @@ export async function mount(root, ctx) {
     const names = [t('שם החלק', 'اسم الجزء'), t('תפקיד החלק', 'وظيفة الجزء')];
     function materialControl(entry) {
       const label = t('חומר','المادة');
-      const select = element('select',{disabled:readOnly,ariaLabel:label});
+      const select = element('select',{name:'materialChoice',disabled:readOnly,ariaLabel:label});
       const materials = ['פלסטיק','מתכת','עץ','גומי','סיליקון','בד','זכוכית','קרטון'];
       const arabic = ['بلاستيك','معدن','خشب','مطاط','سيليكون','قماش','زجاج','كرتون'];
       const values = materials.map((he,i)=>t(he,arabic[i]));
       select.append(new Option(t('בחרו חומר','اختاروا مادة'),''));
       values.forEach(value=>select.append(new Option(value,value)));
-      if(entry.material && !values.includes(entry.material)) select.append(new Option(entry.material,entry.material));
       select.append(new Option(t('אחר – פרטו','أخرى – وضّحوا'),'__other'));
-      select.value = entry.material || '';
+      select.value = entry.material && !values.includes(entry.material) ? '__other' : entry.material || '';
       const detail = textField(t('חומר נוסף','مادة أخرى'),entry,'material',changed,{readOnly,lines:1,max:100});
-      detail.hidden = true;
+      detail.hidden = select.value !== '__other';
       select.addEventListener('change',()=>{if(select.value==='__other'){detail.hidden=false;detail.querySelector('input,textarea').focus();}else{entry.material=select.value;detail.querySelector('input,textarea').value=entry.material;detail.hidden=true;changed();}});
       return element('div',{className:'bio-material-control'},[element('label',{className:'module-field'},[label,select]),detail]);
     }
@@ -189,8 +190,8 @@ export async function mount(root, ctx) {
         materialControl(entry),
         element('fieldset', { className: 'bio-choice-grid' }, [
           element('legend', { textContent: t('תכונות החומר', 'خصائص المادة') }),
-          ...MATERIAL_PROPERTIES.map(([id, he, ar]) => check(t(he, ar), (entry.properties ?? MATERIAL_PROPERTIES.filter(([,h,a]) => entry.materialReason?.split(/[ ,،]+/).some(word=>word===h || word==='ו'+h || word===a)).map(([key])=>key)).includes(id), selected => {
-            const properties = new Set(entry.properties ?? MATERIAL_PROPERTIES.filter(([,h,a]) => entry.materialReason?.split(/[ ,،]+/).some(word=>word===h || word==='ו'+h || word===a)).map(([key])=>key));
+          ...MATERIAL_PROPERTIES.map(([id, he, ar]) => check(t(he, ar), materialPropertyIds(entry).includes(id), selected => {
+            const properties = new Set(materialPropertyIds(entry));
             if (selected) properties.add(id);
             else properties.delete(id);
             entry.properties = [...properties];
@@ -266,18 +267,22 @@ export async function mount(root, ctx) {
         ])] : []),
       ]),
       section(t('מעצבים את המוצר', 'نصمّم المنتج'), [
-        ...['shape', 'size', 'color', 'texture'].map(key => choice(key, key !== 'color')),
+        ...['shape', 'size', 'texture'].map(key => choice(key)),
+        choice('color', false),
         (() => {
-          const palette = [['red','אדום','أحمر','#e44b48'],['orange','כתום','برتقالي','#ed9538'],['yellow','צהוב','أصفر','#f2d44f'],['green','ירוק','أخضر','#398054'],['turquoise','טורקיז','فيروزي','#37b5ae'],['blue','כחול','أزرق','#4488ca'],['purple','סגול','بنفسجي','#9362bc'],['pink','ורוד','وردي','#e792b6'],['brown','חום','بني','#926744'],['gray','אפור','رمادي','#9b9b9b'],['black','שחור','أسود','#232323'],['white','לבן','أبيض','#ffffff']];
           const colorField = field('color',{lines:1,placeholder:t('צבעים נוספים או גוונים','ألوان أخرى أو درجات')});
-          const colorInput = colorField.querySelector('input,textarea');
           const group = element('fieldset',{className:'bio-palette'},[element('legend',{textContent:t('בחרו את צבעי המוצר','اختاروا ألوان المنتج')})]);
-          const inferred = palette.filter(([,h,a])=>state.color?.split(/[ ,،]+/).some(w=>w===h||w==='ו'+h||w===a)).map(([id])=>id);
-          const chosen = () => state.colorIds ?? inferred;
-          palette.forEach(([id,he,ar,hex])=>{
-            const input = element('input',{type:'checkbox',checked:chosen().includes(id),disabled:readOnly});
+          PALETTE.forEach(([id,he,ar,hex])=>{
+            const input = element('input',{type:'checkbox',name:'colorIds',value:id,checked:paletteIds(state).includes(id),disabled:readOnly});
             const swatch = element('span',{className:'bio-swatch'}); swatch.style.backgroundColor=hex;
-            input.addEventListener('change',()=>{const ids=new Set(chosen()); if(input.checked)ids.add(id);else ids.delete(id);state.colorIds=[...ids];const old = state.color || ''; const known = palette.flatMap(([,h,a])=>[h,a,'ו'+h,'و'+a]); const extra = old.split(/[,،]+/).map(x=>x.trim()).filter(x=>x && !x.split(/\s+/).every(w=>known.includes(w))); state.color=[...palette.filter(([key])=>ids.has(key)).map(([,h,a])=>t(h,a)),...extra].join(', '); colorInput.value=state.color; changed();});
+            input.addEventListener('change',()=>{
+              const ids = new Set(paletteIds(state));
+              if (input.checked) ids.add(id);
+              else ids.delete(id);
+              if (state.colorIds === undefined) state.paletteSourceText = state.color ?? '';
+              state.colorIds = [...ids];
+              changed();
+            });
             group.append(element('label',{},[input,swatch,element('span',{textContent:t(he,ar)})]));
           });
           return element('div',{},[group,colorField]);
@@ -346,7 +351,8 @@ export async function mount(root, ctx) {
     Boolean(state.researchQuestion?.trim() || research.state.researchQuestion?.trim()) &&
 
     required.every(key => ![state.options?.[key]].flat().includes('other') || state[key]?.trim()) && state.parts?.length > 0 && state.parts.every(part => part.name?.trim() && part.role?.trim() &&
-      part.material?.trim() && (part.properties?.length || part.materialReason?.trim())) &&
+      part.material?.trim() && (materialPropertyIds(part).length || part.materialReason?.trim()) &&
+      (!part.properties?.includes('other') || part.propertyOther?.trim())) &&
     Boolean(productIdea(state, research.state)?.trim() || formatResearch(research.state, ctx.language).idea) &&
     (!research.revision || state.researchReviewedRevision === research.revision);
   return mountProject(root, ctx, 'product', ['research'], draw);

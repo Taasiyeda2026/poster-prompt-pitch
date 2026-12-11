@@ -82,7 +82,9 @@ export function mountPosterSources(state, profile, { readOnly = false, projectBi
       row.className = 'module-field';
       row.append(label);
       const select = document.createElement('select');
-      for (const [id, scene] of entries) select.add(new Option(scene[language], id));
+      const intended = { main:'overview', '1':'organism', '2':'inspiration' }[slot];
+      for (const [id, scene] of entries.filter(([id])=>id===intended)) select.add(new Option(scene[language], id));
+      if (!select.options.length) continue;
       const use = document.createElement('button');
       use.className = 'pb sec';
       use.type = 'button';

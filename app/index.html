@@ -432,6 +432,11 @@ a.module-action:hover{background:#dceefa;filter:none}
 .poster-guide-button{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:132px;min-height:38px;padding:6px 9px;font:inherit;font-size:12px;font-weight:700;line-height:1.2;color:#126579;border:1px solid #c6dce4;border-radius:10px;background:linear-gradient(155deg,#fff,#eaf5f6);box-shadow:0 2px 5px #153a6609;cursor:pointer;white-space:nowrap}
 .poster-guide-button:hover{background:#e2f2f4;border-color:#91bdc9}
 .poster-guide-button svg{flex:none}
+.poster-guide-button.is-guide-pulsing{animation:posterGuideGlow 1.25s ease-in-out 4}
+.poster-guide-button.is-guide-pulsing svg{animation:posterGuideIcon 1.25s ease-in-out 4}
+@keyframes posterGuideGlow{0%,100%{box-shadow:0 2px 5px #153a6609}50%{box-shadow:0 0 0 4px #16b9cd30,0 0 14px #16b9cd55;border-color:#16a1b4}}
+@keyframes posterGuideIcon{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.poster-guide-button.is-guide-pulsing,.poster-guide-button.is-guide-pulsing svg{animation:none}}
 .poster-guide-button:focus-visible,.poster-guide-close:focus-visible,.poster-guide-fallback:focus-visible{outline:3px solid #008d99;outline-offset:3px}
 .poster-guide-dialog{width:min(960px,calc(100% - 28px),calc((100dvh - 108px) * 16 / 9));max-width:calc(100% - 28px);max-height:calc(100dvh - 28px);padding:14px;margin:auto;border:1px solid #d7e3ee;border-radius:20px;background:#f9fcfe;color:var(--ink);box-shadow:0 24px 70px #102f5452;overflow:auto}
 .poster-guide-dialog::backdrop{background:rgba(11,27,51,.62);backdrop-filter:blur(5px)}
@@ -444,14 +449,14 @@ html.poster-guide-open{overflow:hidden}
 @media(max-width:600px){
  .language-bar{flex-wrap:wrap;justify-content:flex-end;gap:6px}
  .poster-guide-actions{order:1;width:100%;justify-content:center;margin:0}
- .poster-guide-button{width:min(132px,calc((100% - 7px)/2));min-height:34px;font-size:11px}
+ .poster-guide-button{width:min(132px,100%);min-height:34px;font-size:11px}
  .poster-guide-dialog{width:calc(100% - 20px);padding:10px;border-radius:15px}
 }
 </style>
 </head>
 <body>
 <main class="shell">
-  <div class="language-bar"><div class="poster-guide-actions" role="group" aria-label="סרטוני הדרכה"><button class="poster-guide-button" type="button" data-guide="he" lang="he" dir="rtl" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span>הדרכה בעברית</span></button><button class="poster-guide-button" type="button" data-guide="ar" lang="ar" dir="rtl" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span>شرح بالعربية</span></button></div><nav class="language-switch" aria-label="בחירת שפה"><button type="button" lang="he" data-lang="he" aria-pressed="true">עברית</button><button type="button" lang="ar" data-lang="ar" aria-pressed="false">العربية</button></nav><button id="management-toggle" type="button">ניהול</button></div>
+  <div class="language-bar"><div class="poster-guide-actions" role="group" aria-label="סרטוני הדרכה"><button class="poster-guide-button" type="button" data-guide="he" lang="he" dir="rtl" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span>הדרכה בעברית</span></button></div><nav class="language-switch" aria-label="בחירת שפה"><button type="button" lang="he" data-lang="he" aria-pressed="true">עברית</button><button type="button" lang="ar" data-lang="ar" aria-pressed="false">العربية</button></nav><button id="management-toggle" type="button">ניהול</button></div>
   <div id="student-panel"><h1 class="brand">פוסטר חקר</h1>
   <p id="picker-status" role="status">טוען תוכניות…</p>
   <ul id="program-nav" class="program-list" hidden></ul>
@@ -508,8 +513,22 @@ html.poster-guide-open{overflow:hidden}
     ar:{src:'videos/poster-guide-ar.mp4',title:'شرح بالعربية | ملصق البحث',close:'إغلاق',error:'تعذّر تشغيل الفيديو.',fallback:'فتح الفيديو في نافذة جديدة'}
   };
   let opener=null;
-  document.querySelectorAll('[data-guide]').forEach(button=>button.addEventListener('click',()=>{
+  const button=document.querySelector('.poster-guide-button');
+  const actions=document.querySelector('.poster-guide-actions');
+  const stopPulse=()=>button.classList.remove('is-guide-pulsing');
+  const startPulse=()=>{stopPulse();void button.offsetWidth;button.classList.add('is-guide-pulsing');};
+  button.addEventListener('animationend',event=>{if(event.animationName==='posterGuideGlow')stopPulse();});
+  function syncGuide(){
+    const lang=document.documentElement.lang==='ar'?'ar':'he';
+    button.dataset.guide=lang;
+    button.lang=lang;
+    button.querySelector('span').textContent=lang==='ar'?'شرح بالعربية':'הדרכה בעברית';
+    actions.setAttribute('aria-label',lang==='ar'?'فيديو إرشادي':'סרטון הדרכה');
+  }
+  button.addEventListener('click',()=>{
     if(dialog.open)return;
+    stopPulse();
+    syncGuide();
     const lang=button.dataset.guide;
     const guide=guides[lang];
     if(!guide)return;
@@ -525,7 +544,7 @@ html.poster-guide-open{overflow:hidden}
     document.documentElement.classList.add('poster-guide-open');
     video.src=guide.src;
     video.load();
-  }));
+  });
   close.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('click',event=>{
     if(event.target!==dialog)return;
@@ -543,10 +562,10 @@ html.poster-guide-open{overflow:hidden}
     opener?.focus();
     opener=null;
   });
-  const actions=document.querySelector('.poster-guide-actions');
-  function translateGroup(){actions.setAttribute('aria-label',document.documentElement.lang==='ar'?'فيديوهات إرشادية':'סרטוני הדרכה')}
-  new MutationObserver(translateGroup).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  translateGroup();
+  new MutationObserver(syncGuide).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  syncGuide();
+  startPulse();
+  window.addEventListener('pageshow',event=>{if(event.persisted){syncGuide();startPulse();}});
 })();
 </script>
 <script type="module">

@@ -93,6 +93,7 @@ jobs:
               cd spacetech-source
               # The central app aligns the new surface, including its bottom inset, to research.
               sed -i "s/rect('c-requirements').bottom/rect('app-ideas-surface').bottom/" tests/poster-header.browser.py
+              git apply ../app/tests/fixtures/spacetech-raised-header.patch
               python tests/poster-header.browser.py
               python ../app/tests/fixtures/adapt_spacetech_gallery.py layout
               python tests/poster-layout-design.browser.py

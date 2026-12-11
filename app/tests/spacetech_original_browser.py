@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
 from playwright.sync_api import expect, sync_playwright
 
 SOURCE = os.getenv("SPACETECH_SOURCE_URL", "http://127.0.0.1:8000")
@@ -70,6 +70,34 @@ def capture(browser, area, language, width, side):
         page.evaluate("document.fonts.ready")
         element = page.locator("body")
 
+    rects = None
+    if area == "poster" and width != 390:
+        rects = page.evaluate("""() => {
+            const p = G('poster'), pr = p.getBoundingClientRect();
+            const scale = pr.width / p.offsetWidth;
+            const measure = id => {
+                const el = G(id);
+                if (!el) return null;
+                const r = el.getBoundingClientRect();
+                return {
+                    left: (r.left - pr.left) / scale,
+                    top: (r.top - pr.top) / scale,
+                    right: (r.right - pr.left) / scale,
+                    bottom: (r.bottom - pr.top) / scale,
+                };
+            };
+            return {
+                title: measure('poster-project'),
+                desc: measure('short-desc-box'),
+                bar: measure('p-bar'),
+                names: measure('p-names'),
+                logo: measure('logo-box'),
+                schoolLogo: measure('school-logo-box'),
+                problem: measure('c-problem'),
+                solution: measure('c-solution'),
+                slogan: measure('c-slogan'),
+            };
+        }""")
     language_toggle = page.locator("#poster-editor-language" if area == "poster" else "#lang")
     expect(language_toggle).to_have_text("עברית" if language == "ar" else "العربية")
     filename = OUT / f"{area}-{language}-{width}-{side}.png"
@@ -96,7 +124,7 @@ def capture(browser, area, language, width, side):
             "chatgpt.com", "gemini.google.com", "copilot.microsoft.com"
         ]
     page.close()
-    return filename
+    return filename, rects
 
 
 with sync_playwright() as playwright:
@@ -108,30 +136,54 @@ with sync_playwright() as playwright:
     for area in ("poster", "prompt"):
         for language in ("he", "ar"):
             for width in (1400, 390):
-                source = capture(browser, area, language, width, "source")
-                central = capture(browser, area, language, width, "central")
+                source, source_rects = capture(browser, area, language, width, "source")
+                central, central_rects = capture(browser, area, language, width, "central")
                 mobile_poster = area == "poster" and width == 390
+                desktop_poster = area == "poster" and not mobile_poster
                 with Image.open(source) as original, Image.open(central) as result:
-                    # Desktop artwork and the prompt wizard remain pixel-exact.
-                    # Mobile poster rendering may differ; preserve its proportions and
-                    # retain the real screenshots/diff as evidence, not a pixel gate.
+                    # Desktop artwork outside the approved 19px title/description lift and
+                    # the prompt wizard remain pixel-exact. Mobile poster rendering may differ;
+                    # preserve its proportions and retain the screenshots as evidence.
                     if mobile_poster:
                         assert 0 < result.width <= width and result.height > 0, (language, result.size)
                         assert abs(result.width / result.height - 794 / 1123) < .015, (language, result.size)
                     else:
                         assert original.size == result.size, (area, language, width, original.size, result.size)
-                    changed = max_delta = None
+                    changed = max_delta = changed_outside = None
                     if original.size == result.size:
                         difference = ImageChops.difference(original.convert("RGB"), result.convert("RGB"))
                         histogram = difference.getcolors(original.width * original.height)
                         changed = sum(count for count, color in histogram if color != (0, 0, 0))
                         max_delta = max(channel_max for _, channel_max in difference.getextrema())
-                        if not mobile_poster:
+                        if desktop_poster:
+                            assert source_rects and central_rects, (language, width)
+                            for key in ("title", "desc"):
+                                lift = source_rects[key]["top"] - central_rects[key]["top"]
+                                assert abs(lift - 19) < 1, (language, key, lift, source_rects[key], central_rects[key])
+                            for key in ("bar", "names", "logo", "schoolLogo", "problem", "solution", "slogan"):
+                                assert abs(source_rects[key]["top"] - central_rects[key]["top"]) < 0.5, (language, key, source_rects[key], central_rects[key])
+                                assert abs(source_rects[key]["left"] - central_rects[key]["left"]) < 0.5, (language, key, source_rects[key], central_rects[key])
+                            # Mask only the approved title + description union band (with 2px AA margin);
+                            # every pixel outside this band must remain pixel-exact.
+                            band = (
+                                max(0, int(min(source_rects["title"]["left"], central_rects["title"]["left"], source_rects["desc"]["left"], central_rects["desc"]["left"])) - 2),
+                                max(0, int(min(source_rects["title"]["top"], central_rects["title"]["top"])) - 2),
+                                min(original.width, int(max(source_rects["title"]["right"], central_rects["title"]["right"], source_rects["desc"]["right"], central_rects["desc"]["right"])) + 3),
+                                min(original.height, int(max(source_rects["desc"]["bottom"], central_rects["desc"]["bottom"])) + 3),
+                            )
+                            assert changed > 0, (area, language, width, "expected raised title/description diff")
+                            outside = difference.copy()
+                            ImageDraw.Draw(outside).rectangle(band, fill=(0, 0, 0))
+                            out_hist = outside.getcolors(original.width * original.height)
+                            changed_outside = sum(count for count, color in out_hist if color != (0, 0, 0))
+                            assert changed_outside == 0, (area, language, width, changed_outside, outside.getbbox(), band)
+                        elif not mobile_poster:
                             assert changed == 0, (area, language, width, changed, difference.getbbox())
                     source_size, central_size = original.size, result.size
                 results.append({"interface": area, "language": language, "width": width,
-                                "comparison": "mobile-functional" if mobile_poster else "pixel-exact",
+                                "comparison": "mobile-functional" if mobile_poster else ("pixel-exact-outside-raised-header" if desktop_poster else "pixel-exact"),
                                 "sourceSize": source_size, "centralSize": central_size,
-                                "differentPixels": changed, "maxChannelDelta": max_delta})
+                                "differentPixels": changed, "differentPixelsOutsideHeader": changed_outside,
+                                "maxChannelDelta": max_delta})
     (OUT / "comparison.json").write_text(json.dumps(results, indent=2) + "\n")
-    print(f"PASS {len(results)} Chromium checks (6 pixel-exact, 2 mobile poster render checks)")
+    print(f"PASS {len(results)} Chromium checks (4 pixel-exact prompt, 2 desktop poster exact outside 19px title/desc lift, 2 mobile poster render checks)")

@@ -557,6 +557,9 @@ function layoutPosterHeader(){
  layoutLogoHeader();
  if(posterProfile.headerMode==='compact-legacy'){
   title.style.position='relative';title.style.top='-19px';title.style.height='0px';title.style.height=Math.min(70,title.scrollHeight)+'px';
+  // Compact templates retain their fixed CSS layout; move the visible subtitle with the title.
+  if(desc && getComputedStyle(desc).display!=='none' && !desc.hidden){desc.style.transform='translateY(-19px)';}
+  measureGlow('title');
   names.style.height='0px';names.style.height=Math.min(48,names.scrollHeight)+'px';
   return;
  }

@@ -395,3 +395,15 @@ html[data-poster-template="artificial-intelligence"] #poster #slogan-output {
 }
 [data-project-review] fieldset:has(input[type=checkbox]) { flex-direction: column; }
 [data-project-review] textarea { box-sizing: border-box; width: 100%; }
+
+/* Elementary biomimicry only: same artwork in preview and print. */
+html[data-program="biomimicry-elementary"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) .bi{justify-content:center;align-items:stretch;}
+html[data-program="biomimicry-elementary"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) .bq{justify-content:center;text-align:center;}
+html[data-program="biomimicry-elementary"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) textarea{text-align:center;}
+html[data-program="biomimicry-elementary"] #poster :is(#image-box-1,#image-box-2) .iw img.show{object-fit:cover!important;object-position:center;mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(to bottom,transparent,#000 3%,#000 97%,transparent);mask-composite:intersect;}
+html[data-program="biomimicry-elementary"] #poster #main-image-box .iw img.show{object-fit:contain!important;mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(to bottom,transparent,#000 3%,#000 97%,transparent);mask-composite:intersect;}
+html[data-program="biomimicry-elementary"] #poster #image-box-2 .iw{height:100%!important;flex:1 1 auto;}
+html[data-program="biomimicry-elementary"] #poster #image-box-2 .exhibition-image-caption{display:none!important;}
+.poster-image-question [data-image-input]{position:relative;}
+.poster-image-check{display:none;position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);font-size:15px;color:white;}
+.poster-image-question .has-image .poster-image-check{display:block;}

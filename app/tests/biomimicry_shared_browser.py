@@ -59,7 +59,7 @@ with sync_playwright() as pw:
         expect(page.locator("#poster-project")).to_have_value("מיזם בהשראת הטבע")
         expect(page.locator("#poster .exhibition-section-heading")).to_have_count(2)
         expect(page.locator("#poster .image-box")).to_have_count(3)
-        expect(page.locator("#poster .exhibition-image-caption")).to_have_count(3)
+        expect(page.locator("#poster .exhibition-image-caption")).to_have_count(2 if level=="elementary" else 3)
         expected=["white"]+["shared-bg"+str(n) for n in ([43,44,45,46,47,48,49] if level=="elementary" else [43,44,45,48,46,19,30,37])]
         assert page.locator("#poster-background-gallery [data-background-id]").evaluate_all("(nodes)=>nodes.map(n=>n.dataset.backgroundId)")==expected
         expect(page.locator("[data-background-id=white]")).to_have_attribute("aria-pressed","true")

@@ -1,4 +1,3 @@
-import { PEER_FEEDBACK, projectAnswers } from './project-inputs.js';
 import { projectMedia } from './media.js';
 import { SCENES } from './prompt-source.js';
 
@@ -135,96 +134,11 @@ export function mountPosterSources(state, profile, { readOnly = false, projectBi
     document.addEventListener('change', trackImageEdits, true);
   }
 
-  function addReview(t) {
-    if (list.querySelector('[data-project-review]')) return;
-    const section = document.createElement('section');
-    section.className = 'fill-question-group';
-    section.dataset.projectSource = '';
-    section.dataset.projectReview = '';
-    const heading = document.createElement('h3');
-    heading.className = 'fill-question-heading';
-    heading.textContent = t('משוב, בדיקה ושיפור', 'الملاحظات والاختبار والتحسين');
-    section.append(heading);
-    function group(title) {
-      const fieldset = document.createElement('fieldset');
-      const legend = document.createElement('legend');
-      legend.textContent = title;
-      fieldset.append(legend);
-      section.append(fieldset);
-      return fieldset;
-    }
-    function addChoice(host, name, id, title, type, checked, update) {
-      const label = document.createElement('label');
-      label.className = 'project-review-choice';
-      const input = document.createElement('input');
-      Object.assign(input, { type, name, value: id, checked, disabled: readOnly });
-      input.addEventListener('change', () => { update(input.checked); markChanged(); });
-      label.append(input, title);
-      host.append(label);
-    }
-    const feedback = group(t('מה הציעו העמיתים לשפר?', 'ما التحسينات التي اقترحها الزملاء؟'));
-    for (const [id, he, ar] of PEER_FEEDBACK) {
-      addChoice(feedback, 'peer-feedback', id, t(he, ar), 'checkbox', Boolean(review.feedback?.[id]), checked => {
-        (review.feedback ??= {})[id] = checked;
-      });
-    }
-    for (const [key, title] of [
-      ['need', t('המוצר נותן מענה לצורך?', 'هل يلبي المنتج الحاجة؟')],
-      ['mechanism', t('המנגנון פועל כמתוכנן?', 'هل تعمل الآلية كما خُطّط لها؟')],
-      ['use', t('קל להשתמש במוצר?', 'هل استخدام المنتج سهل؟')],
-    ]) {
-      const host = group(title);
-      for (const [id, label] of [['yes', t('כן', 'نعم')], ['partial', t('חלקית', 'جزئيًا')], ['no', t('לא', 'لا')]]) {
-        addChoice(host, 'test-' + key, id, label, 'radio', review.tests?.[key] === id, checked => {
-          if (checked) (review.tests ??= {})[key] = id;
-        });
-      }
-    }
-    const improve = document.createElement('label');
-    improve.className = 'module-field';
-    improve.textContent = t('אילו שיפורים ביצענו אחרי המשוב והבדיקה?', 'ما التحسينات التي أجريناها بعد الملاحظات والاختبار؟');
-    const text = document.createElement('textarea');
-    Object.assign(text, { value: review.improvements ?? '', maxLength: 650, rows: 2, readOnly, dir: 'auto' });
-    text.addEventListener('input', () => { review.improvements = text.value; markChanged(); });
-    improve.append(text);
-    section.append(improve);
-    if (!readOnly && openPrompt) {
-      const button = document.createElement('button');
-      Object.assign(button, { type: 'button', className: 'pb sec', textContent: t('שיפור ההדמיה במחולל הפרומפט', 'تحسين الصورة في منشئ الموجّهات') });
-      button.addEventListener('click', openPrompt);
-      section.append(button);
-    }
-    list.append(section);
-  }
-
   const draw = () => {
     const language = new URLSearchParams(location.search).get('lang') === 'ar' ? 'ar' : 'he';
     const t = (he, ar) => language === 'ar' ? ar : he;
     addOrganismImage(t);
     addProductImages(t, language);
-    addReview(t);
-    if (list.querySelector('[data-project-excerpts]')) return;
-    const answers = projectAnswers(state, language);
-    const details = document.createElement('details');
-    details.dataset.projectExcerpts = '';
-    details.dataset.projectSource = '';
-    const heading = document.createElement('summary');
-    heading.textContent = t('תשובות מהחקר ומהאפיון', 'إجابات من البحث ومواصفات المنتج');
-    details.append(heading);
-    for (const question of profile.questions) {
-      const entries = [...new Set((answers[question.id] ?? []).filter(value => typeof value === 'string' && value.trim()))];
-      if (!entries.length) continue;
-      const label = document.createElement('strong');
-      label.textContent = question.label[language];
-      details.append(label);
-      for (const value of entries) {
-        const excerpt = document.createElement('p');
-        excerpt.dir = 'auto';
-        excerpt.textContent = value;
-        details.append(excerpt);
-      }
-    }
-    if (details.childElementCount > 1) list.append(details);
   };
   const observer = new MutationObserver(draw);
   observer.observe(list, { childList: true });

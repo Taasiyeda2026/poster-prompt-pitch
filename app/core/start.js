@@ -202,7 +202,7 @@ async function start() {
         caption.textContent = '';
         caption.dataset.captionField = profile.captionField.id;
       }
-      item.append(caption);
+      if (!(program === 'biomimicry-elementary' && id === 'image-box-2')) item.append(caption);
       const note=item.querySelector('.iph small');if(note)note.hidden=true;
     }
     if (profile.feedbackArrow) {

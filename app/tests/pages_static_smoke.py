@@ -51,8 +51,8 @@ def main():
                 failures.append(f'{path} -> {error}')
 
         sw = get('/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v63' not in sw:
-            failures.append('SW cache not v63')
+        if 'taasiyeda-poster-pilot-static-v64' not in sw:
+            failures.append('SW cache not v64')
         if "'/app/core/editor.js'" in sw or '"/app/core/editor.js"' in sw:
             failures.append('SW still hardcodes /app/ asset paths')
 
@@ -76,22 +76,21 @@ def main():
             expect(page.locator('#management-toggle')).to_have_text('الإدارة')
             page.locator('[data-lang=he]').click()
             expect(page.locator('#management-toggle')).to_have_text('ניהול')
-            # Poster-only programs expose just one cloud entry.
-            for program in ['biomimicry-elementary','biomimicry-middle','artificial-intelligence','applied-ai']:
-                page.locator(f'.program-card[data-program="{program}"]').click()
-                links = page.locator('#module-row a.deep-link')
-                expect(links).to_have_count(1)
-                assert f'/{program}/' in links.first.get_attribute('href')
-                assert 'mode=cloud' in links.first.get_attribute('href')
-            page.locator('.program-card[data-program="biomimicry-elementary"]').click()
-            link = page.locator('#module-row a.deep-link')
-            expect(link).to_have_text('מרחב החקר')
-            assert '/biomimicry-elementary/hub/' in link.get_attribute('href')
+            # All 8 course cards link directly to each course's research hub with no secondary tool picker.
+            expect(page.locator('#module-panel')).to_have_count(0)
+            expect(page.locator('#module-row')).to_have_count(0)
+            expect(page.locator('#program-nav a.program-card')).to_have_count(8)
+            for program in ['spacetech','premium','rokhim-olam','biomimicry-elementary','biomimicry-middle','artificial-intelligence','applied-ai']:
+                card = page.locator(f'#program-nav a.program-card[data-program="{program}"]')
+                href = card.get_attribute('href')
+                assert f'/{program}/hub/' in href and 'mode=cloud' in href and 'lang=he' in href, (program, href)
+            portzot_card = page.locator('#program-nav a.program-card[data-program="portzot-derech"]')
+            portzot_href = portzot_card.get_attribute('href')
+            assert '/portzot-derech/hub/' in portzot_href and 'mode=cloud' not in portzot_href and 'lang=he' in portzot_href, portzot_href
             page.locator('[data-lang=ar]').click()
-            expect(link).to_have_text('مساحة البحث')
-            assert 'lang=ar' in link.get_attribute('href')
+            assert 'lang=ar' in page.locator('#program-nav a.program-card[data-program="biomimicry-elementary"]').get_attribute('href')
             page.locator('[data-lang=he]').click()
-            link.click()
+            page.locator('#program-nav a.program-card[data-program="biomimicry-elementary"]').click()
             expect(page.locator('#group-code')).to_be_visible()
             create = page.locator('.new-poster-link')
             expect(create).to_be_visible()
@@ -100,13 +99,11 @@ def main():
             expect(page.get_by_text('קוד מדריך', exact=True)).to_be_visible()
             page.goto(f'{BASE}/')
             expect(page.locator('#program-nav')).to_be_visible()
-            assert page.locator('a.deep-link[href*="portzot"]').count() == 0
-
-            page.locator('.program-card[data-program="rokhim-olam"]').click()
-            links = page.locator('#module-row a.deep-link')
-            expect(links).to_have_count(3)
-            for url in links.evaluate_all("(nodes)=>nodes.map(n=>n.href)"):
-                assert '/rokhim-olam/' in url and 'mode=cloud' in url, url
+            page.locator('#program-nav a.program-card[data-program="portzot-derech"]').click()
+            expect(page.get_by_text('מרחב החקר של קורס זה טרם נפתח לכניסת תלמידים.')).to_be_visible()
+            expect(page.locator('#group-code')).to_have_count(0)
+            page.goto(f'{BASE}/')
+            expect(page.locator('#program-nav')).to_be_visible()
 
             registry = json.loads(get('/programs/registry.json')[1])
             for program in registry:

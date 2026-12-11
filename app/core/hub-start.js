@@ -1,7 +1,7 @@
 import { elementaryLessons } from '../spacetech/group-header.js';
 import { loadProgramProfile } from './program-profile.js';
 import { groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
-import { applyCourseUiTheme, parseAppRoute, moduleUrl, projectModuleUrl } from './base-path.js';
+import { applyCourseUiTheme, appBasePath, parseAppRoute, moduleUrl, projectModuleUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath, element } from '../modules/contract.js';
 import { parseGroupEntry, recheckProjectPageAfterBack } from './cloud/biomimicry-project.js';
 import { mountShell } from '../modules/shell.js';
@@ -404,6 +404,31 @@ async function start() {
     });
   }
 
+  function showUnavailable() {
+    groupHeader?.remove();
+    groupHeader = null;
+    originalHeader.hidden = false;
+    shellRoot.classList.remove('spacetech-group-login');
+    main.replaceChildren();
+    main.append(element('h1', {
+      textContent: language === 'ar' ? 'مساحة البحث غير متاحة بعد' : 'מרחב החקר טרם נפתח',
+    }));
+    main.append(element('p', {
+      className: 'module-shell-status',
+      role: 'status',
+      textContent: language === 'ar'
+        ? 'مساحة البحث لهذا البرنامج لم تُفتح لدخول الطلاب بعد.'
+        : 'מרחב החקר של קורס זה טרם נפתח לכניסת תלמידים.',
+    }));
+    const homeUrl = new URL(appBasePath(), location.origin);
+    homeUrl.searchParams.set('lang', language);
+    main.append(element('a', {
+      className: 'shell-btn',
+      href: homeUrl.href,
+      textContent: language === 'ar' ? 'العودة إلى جميع البرامج' : 'חזרה לכל הקורסים',
+    }));
+  }
+
   try {
     // Receive admin sandbox handoff (single-use postMessage, no tokens in URL) before binding.
     await receiveSandboxHandoff(program);
@@ -411,6 +436,7 @@ async function start() {
     const linkedGroup = new URLSearchParams(location.hash.slice(1)).has('group');
     const existing = linkedGroup ? null : await bindExistingSession(program, { allowStaff: false });
     if (existing) await showWorkspace(existing);
+    else if (entry.publicEntry !== true) showUnavailable();
     else showLogin();
   } catch (error) {
     if (['denied', 'login'].includes(error.message)) {

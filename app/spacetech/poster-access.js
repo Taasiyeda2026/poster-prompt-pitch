@@ -311,6 +311,7 @@ async function openGroupPoster(poster, access, research) {
     active: activeModule(),
     language: arabic ? 'ar' : 'he',
     flush: async () => {
+      if (activeModule() === 'research') window.researchWorksheet?.transferAnswers();
       await editor.flush();
       await waitForPosterSave();
       return !editor.hasUnsavedChanges();

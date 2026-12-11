@@ -117,6 +117,7 @@ def design_typography_and_glow(browser, program):
     assert has_desc == (program != "rokhim-olam")
     assert desc.is_visible() == has_desc
     assert slogan.is_visible() == (page.locator("#slogan-output").count() > 0)
+    expect(page.locator(".text-color-reset")).to_have_count(0)
     if has_desc:
         original_color = desc.input_value()
         title_color = computed(page, "#poster-project", "color")
@@ -127,7 +128,8 @@ def design_typography_and_glow(browser, program):
         assert computed(page, "#poster-project", "color") == title_color
         assert computed(page, "#poster .box textarea:not([hidden]), #poster .numbered-answer", "color") == answer_color
         assert computed(page, "#poster .bq", "color") == question_color
-        page.locator("#description-color-reset").click()
+        expect(page.locator("#description-color-reset")).to_have_count(0)
+        desc.fill(original_color)
         assert desc.input_value() == original_color
         desc.fill("#c12570")
     if program == "biomimicry-elementary":
@@ -136,7 +138,8 @@ def design_typography_and_glow(browser, program):
         initial = caption.input_value()
         caption.fill("#3568a1")
         assert computed(page, "[data-caption-field]", "color") == "rgb(53, 104, 161)"
-        page.locator("#organism-caption-color-reset").click()
+        expect(page.locator("#organism-caption-color-reset")).to_have_count(0)
+        caption.fill(initial)
         assert caption.input_value() == initial
         caption.fill("#3568a1")
     gallery_top = page.evaluate("document.querySelector('#poster-background-gallery').getBoundingClientRect().top")
@@ -315,9 +318,10 @@ def arabic_fonts(browser, program):
     context, page, errors = open_editor(browser, program, group, "ar")
     check_header(page, program + " (ar)", (1440, 900))
     page.locator("[data-tab=design]").first.click()
+    expect(page.locator(".text-color-reset")).to_have_count(0)
     if program != "rokhim-olam":
         expect(page.locator("#description-color")).to_be_visible()
-        expect(page.locator("#description-color-reset")).to_have_text("إعادة ضبط")
+        expect(page.locator("#description-color-reset")).to_have_count(0)
     if program == "biomimicry-elementary":
         expect(page.locator("label[for=description-color]")).to_have_text("لون وصف المنتج")
         expect(page.locator("label[for=organism-caption-color]")).to_have_text("لون اسم الكائن الحي")

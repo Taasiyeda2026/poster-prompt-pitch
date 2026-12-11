@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { buildApprovedPrompt, promptInputs, promptIssues, SCENES } from '../modules/biomimicry/prompt-source.js';
+import { buildCombinedPrompt, POSTER_IMAGE_FORMATS, buildApprovedPrompt, promptInputs, promptIssues, SCENES } from '../modules/biomimicry/prompt-source.js';
 import { speakerParts, speechInputs, speechSegments } from '../modules/biomimicry/speech-source.js';
 
 import { PRODUCT_OPTIONS, materialSummary, suggestResearchQuestion, productValue } from '../modules/biomimicry/product-options.js';
@@ -133,4 +133,27 @@ test('generated research question is concise in both supported languages', () =>
   assert.ok(he.length <= 75);
   const ar = suggestResearchQuestion({problem:'ينزلق الأطفال في المدرسة'},{system:'grip'},{organism:'الوزغة المنزلية',system:'الالتصاق'},'ar');
   assert.ok(ar.length <= 75 && ar.endsWith('؟'));
+});
+
+test('combined prompt requests three separate consistent images matching the actual poster frames', () => {
+  const profile = JSON.parse(readFileSync(new URL('../programs/biomimicry-elementary.json', import.meta.url),'utf-8'));
+  for (const format of Object.values(POSTER_IMAGE_FORMATS)) {
+    const box = profile.boxes.find(box=>box.id===format.target);
+    assert.equal(format.width,box.width);
+    assert.equal(format.height,box.height);
+  }
+  const values = Object.fromEntries(content.fields.map(field=>[field.id,field.label.he]));
+  values.productName = 'Gecko Shoes';
+  const version={values,camera:{overview:'אלכסוני (¾)',usage:'צד',inspiration:'תקריב'}};
+  const text=buildCombinedPrompt(content,version,'he');
+  assert.match(text,/THREE separate high-resolution images/);
+  assert.match(text,/357:271/);
+  assert.match(text,/357:162/);
+  assert.match(text,/OVERVIEW/);
+  assert.match(text,/USAGE/);
+  assert.match(text,/INSPIRATION/);
+  assert.match(text,/Gecko Shoes/);
+  assert.match(text,/Do not combine into a collage/);
+  assert.equal((text.match(/Product name:/g)||[]).length,1);
+  assert.match(buildCombinedPrompt(content,{...version,feedback:{changeText:'שינוי צבע'}},'he'),/שינוי צבע/);
 });

@@ -187,7 +187,7 @@ def poster_handoff_check(page):
 
 def approved_sources_check(page):
     page.goto(base + "/app/biomimicry-elementary/prompt/?mode=cloud&lang=he")
-    expect(page.get_by_role("heading", name="מחולל פרומפט AI – תוצר ביומימיקרי")).to_be_visible()
+    expect(page.get_by_role("heading", name="מרעיון להדמיה")).to_be_visible()
     expect(page.get_by_text("9. שם המוצר", exact=True)).not_to_be_visible()
     completion = page.get_by_role("heading", name="השלמות למידע מהחקר והאפיון").locator("..")
     for select in completion.locator("select").all():
@@ -199,12 +199,15 @@ def approved_sources_check(page):
         if not textarea.input_value():
             textarea.fill("פתרון שימושי")
     page.get_by_role("button", name="צור פרומפט", exact=True).click()
-    if not page.locator("textarea[readonly]").count():
-        print("Prompt statuses:", page.locator('[role=status]').all_text_contents(), flush=True)
-    expect(page.locator("textarea[readonly]")).to_have_count(3)
-    for value in ["בית הספר", "ילדים", "ירוק", "שחור", "مطاط تجريبي", "לובשים", "במבנה"]:
-        assert value in page.locator("textarea[readonly]").first.input_value(), value
-    assert len({field.input_value() for field in page.locator("textarea[readonly]").all()}) == 3
+    expect(page.locator("textarea[readonly]")).to_have_count(0)
+    copy = page.get_by_role("button", name="העתקת הפרומפט המוכן")
+    expect(copy).to_have_count(1)
+    page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.__copiedPrompt = text; } } })""")
+    copy.click()
+    copied = page.evaluate("window.__copiedPrompt")
+    for value in ["בית הספר", "ילדים", "ירוק", "שחור", "مطاط تجريبي", "לובשים", "במבנה", "357:271", "357:162", "THREE separate"]:
+        assert value in copied, value
+    expect(page.locator(".bio-copy-message")).to_contain_text("הפרומפט הועתק")
     for slot, color in zip(("overview", "usage", "inspiration"), ("red", "blue", "green")):
         page.locator(f'input[name="{slot}"]').set_input_files(
             {"name": slot + ".png", "mimeType": "image/png", "buffer": png(color)})
@@ -213,7 +216,9 @@ def approved_sources_check(page):
     page.locator('textarea[name="changeText"]').fill("להגדיל את התקריב")
     page.get_by_role("button", name="צור פרומפט משופר (V2)").click()
     expect(page.locator('select[aria-label="גרסאות קודמות"] option')).to_have_count(2)
-    expect(page.locator("textarea[readonly]").first).to_have_value(re.compile("להגדיל את התקריב"))
+    copy.click()
+    assert "להגדיל את התקריב" in page.evaluate("window.__copiedPrompt")
+    expect(page.locator("textarea[readonly]")).to_have_count(0)
     saved = page.locator(".module-shell-main [role=status]").first
     expect(saved).to_have_text("נשמר בענן")
 

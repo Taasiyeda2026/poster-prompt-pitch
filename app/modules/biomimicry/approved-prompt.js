@@ -308,11 +308,33 @@ export async function mountApprovedPrompt(root, ctx) {
         textField(t('יש לך רעיונות נוספים?', 'هل لديك أفكار إضافية؟'), feedback, 'ideasText', update),
         action(t('צור פרומפט משופר (V2)', 'إنشاء موجّه محسّن (V2)'), () => generate(true)),
       ]);
-      body.append(history, panels, previousRenders, refinement, action(t('סיום שלב ההדמיות', 'إنهاء مرحلة الصور'), async () => {
-        await waitForUploads();
-        if (ANGLES.every(id => images[id]) && isCurrent(versions[Number(activeVersion.value)])) await finish();
-        else message.textContent = t('צרו פרומפט והעלו את שלוש ההדמיות.', 'أنشئوا موجّهًا وارفعوا الصور الثلاث.');
-      }));
+      const finishStatus = element('p',{role:'status',ariaLive:'polite',className:'bio-finish-status'});
+      const finishButton = action(t('סיום שלב ההדמיות', 'إنهاء مرحلة الصور'), async () => {
+        finishStatus.textContent=t('בודקים ושומרים את ההדמיות…','جارٍ التحقق من الصور وحفظها…');
+        try {
+          await waitForUploads();
+          const absent = ANGLES.filter(id=>!images[id]);
+          if (absent.length) {
+            finishStatus.textContent=t('חסרות תמונות: ','الصور الناقصة: ')+absent.map(id=>SCENES[id][language]).join(' · ');
+            return;
+          }
+          if (!isCurrent(versions[Number(activeVersion.value)])) {
+            finishStatus.textContent=t('הפרומפט אינו עדכני. צרו פרומפט מהאפיון הנוכחי לפני סיום. התמונות שלכם נשמרות.','الموجّه غير محدّث. أنشئوا موجّهًا من المواصفات الحالية قبل الإنهاء. ستبقى صوركم محفوظة.');
+            return;
+          }
+          const saved = await finish();
+          if (!saved) {
+            finishStatus.textContent=t('לא ניתן להשלים את השמירה. נסו שוב ובדקו את הודעת השמירה בראש העמוד.','تعذّر إكمال الحفظ. حاولوا مجددًا وتحققوا من رسالة الحفظ أعلى الصفحة.');
+            return;
+          }
+          finishStatus.textContent=t('✓ שלב ההדמיות הושלם ונשמר בענן. אפשר לעבור לפוסטר החקר.','✓ اكتملت مرحلة الصور وحُفظت في السحابة. يمكن الانتقال إلى ملصق البحث.');
+          const link=element('a',{className:'shell-btn',href:'../?mode=cloud&lang='+encodeURIComponent(language),textContent:t('מעבר לפוסטר חקר','الانتقال إلى ملصق البحث')});
+          if (!finishStatus.nextElementSibling?.matches('a.bio-finish-next')) { link.classList.add('bio-finish-next'); finishStatus.after(link); }
+        } catch {
+          finishStatus.textContent=t('לא ניתן להשלים את השלב. נסו שוב.','تعذّر إكمال المرحلة. حاولوا مجددًا.');
+        }
+      });
+      body.append(history, panels, previousRenders, refinement, finishButton, finishStatus);
     }
     if (readOnly) body.append(history, panels, previousRenders);
     renderImagesHistory();

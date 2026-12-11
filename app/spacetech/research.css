@@ -62,3 +62,20 @@ body.research-active #sp,body.research-active #wrap,body.research-active #toolba
  #research-sheet .research-identity{grid-template-columns:minmax(0,1fr)}
  #research-sheet .research-field textarea{font-size:16px}
 }
+
+/* Lesson navigation changes screen presentation only; PDF retains the full worksheet. */
+@media screen{
+ body.research-active #research-sheet{max-width:960px;margin:calc(var(--editor-toolbar-height,72px) + 4px) auto 16px}
+ #research-sheet .research-other-lesson{display:none!important}
+ #research-sheet .research-lesson-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+ #research-sheet .research-lesson-nav button{font:inherit;font-weight:600;color:#d5e8fa;background:#102a46;border:1px solid #456e86;border-radius:8px;padding:9px 6px;cursor:pointer}
+ #research-sheet .research-lesson-nav button[aria-pressed=true]{background:#154f6a;border-color:#8beaff;color:white}
+ #research-sheet .research-lesson-nav button:focus-visible,#research-sheet .research-articles-link:focus-visible{outline:2px solid #8beaff;outline-offset:2px}
+ #research-sheet .research-articles-link{display:block;width:max-content;max-width:100%;padding:7px 14px;margin:8px auto;color:#eaf7ff;background:#103c66;border:1px solid #58d9f5;border-radius:6px;text-decoration:none}
+ #research-sheet .research-identity{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media screen and (max-width:760px){
+ #research-sheet .research-lesson-nav,#research-sheet .research-identity{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (max-width:420px){#research-sheet .research-identity{grid-template-columns:minmax(0,1fr)}}
+@media print{#research-sheet .research-lesson-nav,#research-sheet .research-articles-link{display:none!important}}

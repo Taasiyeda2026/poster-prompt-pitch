@@ -319,6 +319,8 @@ body:has(.poster-access.is-home:not([hidden])) {
 #sp #fill-list .edit-card > select{width:100%;min-width:0;padding:8px 9px;border:1px solid #b4c4d9;border-radius:7px;background:white;color:#142641;font:400 13px/1.5 Heebo,Arial,sans-serif;text-align:right;direction:rtl}
 
 .iw img{object-fit:contain}
+/* Model artwork fills its frame; preserve the existing fit of secondary images. */
+#poster #main-image-box .iw img{object-fit:cover;object-position:center}
 
 /* One shared header; editing actions only when a poster is open. */
 @media screen{

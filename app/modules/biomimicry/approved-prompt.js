@@ -1,7 +1,7 @@
 import { element, labelFor } from '../contract.js';
 import { action, check, mountProject, section, summary, textField } from './workspace.js';
 import { projectMedia } from './media.js';
-import { buildApprovedPrompt, promptInputs, promptIssues, SCENES } from './prompt-source.js';
+import { buildCombinedPrompt, POSTER_IMAGE_FORMATS, promptInputs, promptIssues, SCENES } from './prompt-source.js';
 
 const ANGLES = Object.keys(SCENES);
 const FRAME = 'module-section';
@@ -18,7 +18,7 @@ function promptCompletion(field, values, update, language, t, parts = []) {
   const row = element('fieldset', { className: FRAME }, [element('legend', { textContent: label })]);
   const originalOptions = field.choices.filter(choice => choice.he !== 'אחר');
   const options = field.id === 'part' && parts.length ? parts.map(name => ({he:name,ar:name})) : originalOptions;
-  const other = field.choices.length !== options.length;
+  const other = field.choices.some(choice => choice.he === 'אחר');
   if (field.id === 'usage') {
     const chosen = new Set((values.usage ?? '').split(', ').filter(Boolean));
     for (const choice of options) {
@@ -99,6 +99,16 @@ export async function mountApprovedPrompt(root, ctx) {
       angles: ANGLES,
     });
     const message = element('p', { role: 'status', ariaLive: 'polite' });
+    const copyMessage = element('p',{role:'status',ariaLive:'polite',className:'bio-copy-message'});
+    const copy = action(t('העתקת הפרומפט המוכן','نسخ الموجّه الجاهز'), async () => {
+      const current = versions[Number(activeVersion.value)]; if(!current)return;
+      const text = buildCombinedPrompt(content,current,current.language??language);
+      try { await navigator.clipboard.writeText(text); }
+      catch { const field = element('textarea',{value:text,readOnly:true});field.style.cssText='position:fixed;inset-inline-start:-9999px;top:0;opacity:0';document.body.append(field);field.select();let ok=false;try{ok=document.execCommand('copy');}finally{field.remove();}if(!ok){copyMessage.textContent=t('ההעתקה נכשלה. נסו שוב.','تعذّر النسخ. حاولوا مجددًا.');return;} }
+      copyMessage.textContent=t('✓ הפרומפט הועתק! פתחו את ג׳מיני והדביקו אותו.','✓ نُسخ الموجّه! افتحوا Gemini وألصقوه.');
+    },{className:'shell-btn bio-copy-ready'});
+    const gemini=element('a',{className:'shell-btn bio-gemini-link',href:'https://gemini.google.com/',target:'_blank',rel:'noopener noreferrer',textContent:t('פתיחת ג׳מיני','فتح Gemini')});
+    const readyActions=element('div',{className:'bio-prompt-ready',hidden:true},[copy,gemini,copyMessage]);
     const panels = element('div', { className: 'bio-workspace' });
     const previousRenders = element('details', { className: FRAME });
     const imageHistory = state.imageHistory ??= [];
@@ -145,9 +155,10 @@ export async function mountApprovedPrompt(root, ctx) {
     function renderVersions() {
       const current = versions[Number(activeVersion.value)];
       panels.replaceChildren();
+      readyActions.hidden = !current;
+      copyMessage.textContent = current ? t('הפרומפט מוכן להעתקה','الموجّه جاهز للنسخ') : '';
       if (!current) return;
       for (const [id, scene] of Object.entries(SCENES)) {
-        const text = buildApprovedPrompt(content, current, id, current.language ?? language);
         const imageHost = element('div');
         imageHost.dataset.imageLabel = scene[language];
         const currentImage = images[id];
@@ -158,24 +169,11 @@ export async function mountApprovedPrompt(root, ctx) {
             imageHost.textContent = t('לא ניתן לטעון את ההדמיה.', 'تعذّر تحميل الصورة.');
           });
         }
-        const contents = [
-          element('textarea', { value: text, readOnly: true, dir: 'ltr', rows: 7, ariaLabel: scene[language] }),
-          element('div', { className: 'bio-render-actions' }, [
-            action(t('העתק', 'نسخ'), async () => {
-              try {
-                await navigator.clipboard.writeText(text);
-                message.textContent = t('הפרומפט הועתק.', 'نُسخ الموجّه.');
-              } catch {
-                message.textContent = t('העתיקו את הטקסט ידנית.', 'انسخوا النص يدويًا.');
-              }
-            }),
-            element('a', {
-              className: 'shell-btn', href: 'https://gemini.google.com/', target: '_blank', rel: 'noopener noreferrer',
-              textContent: t('פתח בג׳מיני', 'افتح في Gemini'),
-            }),
-          ]),
-          imageHost,
-        ];
+        const format=POSTER_IMAGE_FORMATS[id];
+        imageHost.className='bio-poster-image-frame';
+        imageHost.style.aspectRatio=format.width+' / '+format.height;
+        if(!currentImage) imageHost.textContent=t('טרם הועלתה תמונה','لم تُرفع صورة بعد');
+        const contents=[element('p',{className:'bio-prompt-help',textContent:t('יחס תמונה לפוסטר: ','نسبة الصورة للملصق: ')+format.width+':'+format.height}),imageHost];
         if (!readOnly) {
           const imageLabel = element('span', { textContent: t(currentImage ? 'החלפת תמונה' : 'העלאת תמונה', currentImage ? 'استبدال الصورة' : 'رفع صورة') });
           const file = element('input', {
@@ -204,7 +202,7 @@ export async function mountApprovedPrompt(root, ctx) {
           });
           contents.push(element('label', { className: 'bio-render-upload' }, [imageLabel, file]));
         }
-        const sceneCard=section(scene[language], [element('p',{className:'bio-prompt-help',textContent:t('העתיקו את הפרומפט לג׳מיני ולאחר יצירת התמונה העלו אותה כאן.','انسخوا الموجّه إلى Gemini ثم ارفعوا الصورة الناتجة هنا.')}),...contents]);
+        const sceneCard=section(scene[language], [element('p',{className:'bio-prompt-help',textContent:t('לאחר יצירת שלוש התמונות בג׳מיני, העלו כאן את התמונה המתאימה.','بعد إنشاء الصور الثلاث في Gemini، ارفعوا الصورة المناسبة هنا.')}),...contents]);
         sceneCard.classList.add('bio-scene-card');panels.append(sceneCard);
       }
     }
@@ -255,14 +253,14 @@ export async function mountApprovedPrompt(root, ctx) {
       dates();
       activeVersion.value = String(versions.length - 1);
       renderVersions();
-      message.textContent = t('נוצרו שלושה פרומפטים.', 'أُنشئت ثلاثة موجّهات.');
+      message.textContent = t('הפרומפט לשלוש ההדמיות מוכן להעתקה.', 'الموجّه للصور الثلاث جاهز للنسخ.');
     }
 
     body.append(element('div',{className:'bio-imaging-intro'},[element('h1',{textContent:t('מרעיון להדמיה','من الفكرة إلى الصورة')}),element('p',{textContent:t('הופכים את ההמצאה שלנו לתמונה באמצעות בינה מלאכותית.','نحوّل اختراعنا إلى صورة باستخدام الذكاء الاصطناعي.')}),element('div',{className:'bio-imaging-steps'},[t('1 · משלימים מידע','١ · نستكمل المعلومات'),t('2 · יוצרים פרומפט','٢ · ننشئ الموجّه'),t('3 · יוצרים ומעלים תמונות','٣ · ننشئ الصور ونرفعها')].map(value=>element('span',{textContent:value})))]));
     if (!readOnly && missing.length) body.append(section(t('השלמות למידע מהחקר והאפיון', 'استكمال المعلومات من البحث والمواصفات'), [element('p',{className:'bio-prompt-help',textContent:t('המידע שכבר מילאתם נקלט מהחקר ומאפיון המוצר. השלימו רק את הפרטים הבאים.','تم استيراد المعلومات من البحث ومواصفات المنتج. أكملوا التفاصيل التالية فقط.')}),completion]));
     else if (!readOnly) body.append(element('p',{className:'bio-review',textContent:t('כל הפרטים הדרושים נקלטו. אפשר ליצור פרומפט.','تم استيراد جميع التفاصيل المطلوبة. يمكن إنشاء الموجّه.')}));
     const review = element('details', {className:FRAME}, [
-      element('summary', { textContent: t('כל פרטי הפרומפט', 'جميع تفاصيل الموجّه') }),
+      element('summary', { textContent: t('מידע שנקלט מהחקר והאפיון', 'المعلومات المستوردة من البحث والمواصفات') }),
     ]);
     review.addEventListener('toggle', () => {
       if (!review.open) return;
@@ -284,12 +282,13 @@ export async function mountApprovedPrompt(root, ctx) {
       }
     });
     body.append(cameraChoices, review, message);
-    const generation = section(t('יצירת פרומפט להדמיות','إنشاء موجّه للصور'),[element('p',{className:'bio-prompt-help',textContent:t('ניצור שלושה פרומפטים לאותו מוצר: מבט כללי, סביבת השימוש ותקריב המנגנון.','سننشئ ثلاثة موجّهات للمنتج نفسه: نظرة عامة، بيئة الاستخدام ولقطة مقرّبة للآلية.')} )]);
+    const generation = section(t('יצירת פרומפט להדמיות','إنشاء موجّه للصور'),[element('p',{className:'bio-prompt-help',textContent:t('ניצור פרומפט אחד לשלוש תמונות נפרדות של אותו מוצר, ביחסי הממדים המתאימים לפוסטר.','سننشئ موجّهًا واحدًا لثلاث صور منفصلة للمنتج نفسه، بنسب أبعاد تناسب الملصق.')} )]);
     body.append(generation);
+    generation.append(readyActions);
     const history = element('div',{className:FRAME+' bio-prompt-history'},[element('label',{className:'module-field'},[t('גרסאות פרומפט שמורות','إصدارات الموجّه المحفوظة'),activeVersion]),element('p',{className:'bio-prompt-help',textContent:t('בחירת גרסה מציגה פרומפט שנשמר בעבר. ליצירת גרסה מהאפיון העדכני לחצו על צור פרומפט.','يعرض اختيار الإصدار موجّهًا محفوظًا سابقًا. لإنشاء إصدار من المواصفات الحالية اضغطوا إنشاء موجّه.')} )]);
     history.hidden = !versions.length;
     if (!readOnly) {
-      generation.append(action(t('צור פרומפט', 'إنشاء موجّه'), () => {generate(false);history.hidden=!versions.length;}));
+      generation.prepend(action(t('צור פרומפט', 'إنشاء موجّه'), () => {generate(false);history.hidden=!versions.length;}));
       const refinement = element('details', {
         className: FRAME,
         open: versions.length > 0 && new URLSearchParams(location.search).get('refine') === '1',

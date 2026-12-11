@@ -247,9 +247,9 @@ body[hidden],#wrap[hidden]{display:none!important}
   #poster .logo-area .logo-header-svg{filter:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
-<link rel="stylesheet" href="research.css?v=20261128-print-pages-v1">
+<link rel="stylesheet" href="research.css?v=20261212-lesson-workspace-v1">
 <script defer src="research-data.js?v=1"></script>
-<script defer src="research.js?v=4"></script>
+<script defer src="research.js?v=20261212-lesson-workspace-v1"></script>
 <style id="poster-home-grid-2x2">
 .poster-access.is-home .poster-home-actions{grid-template-columns:repeat(2,minmax(0,1fr));max-width:420px;gap:10px;direction:rtl}
 .poster-access.is-home .poster-home-actions>button{width:100%;min-width:0;min-height:44px;margin:0}
@@ -1132,6 +1132,7 @@ window.posterEditor = {
     if(source){image.src=source;await image.decode();box.hidden=false;}
     layoutLogoHeader();applyGlow('logo');layoutPosterHeader();
   },
+  refreshResearchImport() { updateAllCombinedFields(); renderFillPanel(); scheduleAutosave(); },
   markChanged: scheduleAutosave,
   hasUnsavedChanges: () => draftDirty || pendingImageReads.size > 0,
 };

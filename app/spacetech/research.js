@@ -56,7 +56,7 @@ function transferAnswers(){
 async function finishToPoster(){
  if(!readonly){
   transferAnswers();
-  if(!await window.posterEditor.flush()){
+  if(!await window.posterEditor.flush().catch(()=>false)){
    alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));return;
   }
  }
@@ -87,8 +87,6 @@ function render(){
  if(!enabled)return;
  content.replaceChildren();root.lang=ar()?'ar':'he';root.dir='rtl';
  const lines=window.researchSource[ar()?'ar':'he'].split('\n');
- const actions=node('div','',content);actions.className='research-actions';
- const print=node('button',tr('הפקת PDF','إنشاء PDF'),actions);print.type='button';print.onclick=async()=>{print.disabled=true;try{if(!readonly&&!(await window.posterEditor.flush())){alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));return;}window.print();}finally{print.disabled=false;}};
 
  lines.shift();
  node('h1',tr('מרחב החקר והפיתוח · SpaceTech','مساحة البحث والتطوير · SpaceTech'),content);
@@ -132,5 +130,5 @@ function show(){if(!enabled)return;shown=true;openStages.clear();lessons.find(le
 function hide(){shown=false;root.hidden=true;document.body.classList.remove('research-active');if(panelWasOpen&&!readonly)document.body.classList.add('panel-open');toggle.textContent=tr('שאלות חקר','أسئلة الاستقصاء');window.dispatchEvent(new Event('resize'));}
 toggle.onclick=()=>shown?void finishToPoster():show();
 window.addEventListener('poster:language-changed',()=>{toggle.textContent=shown?tr('פוסטר חקר','ملصق البحث'):tr('שאלות חקר','أسئلة الاستقصاء');if(shown)render();});
-window.researchWorksheet={snapshot:()=>structuredClone(answers),load(data,readOnly,allowed){hide();activeLesson=5;answers=data&&typeof data==='object'&&!Array.isArray(data)?structuredClone(data):{};readonly=readOnly;enabled=allowed;toggle.hidden=!enabled;},close(){hide();enabled=false;readonly=true;answers={};toggle.hidden=true;content.replaceChildren();},show};
+window.researchWorksheet={transferAnswers,snapshot:()=>structuredClone(answers),load(data,readOnly,allowed){hide();activeLesson=5;answers=data&&typeof data==='object'&&!Array.isArray(data)?structuredClone(data):{};readonly=readOnly;enabled=allowed;toggle.hidden=!enabled;},close(){hide();enabled=false;readonly=true;answers={};toggle.hidden=true;content.replaceChildren();},show};
 })();

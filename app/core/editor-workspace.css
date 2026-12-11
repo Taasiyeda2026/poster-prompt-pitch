@@ -37,7 +37,7 @@
   }
 
   /* The page itself never scrolls while the editor is open: the poster pane and the panel do. */
-  html:not(.poster-professional) body:has(> #wrap:not([hidden])) { height: 100vh; height: 100dvh; overflow: hidden; }
+  html:not(.poster-professional) body:not(.research-active):has(> #wrap:not([hidden])) { height: 100vh; height: 100dvh; overflow: hidden; }
 
   /* ---- Poster pane: its own scroll container below the fixed headers ---- */
   html:not(.poster-professional) body #wrap {

@@ -14,6 +14,10 @@ on:
         default: none
         options: [none, preflight, posters, both]
 
+concurrency:
+  group: poster-premium-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -39,10 +43,38 @@ jobs:
       PGPASSWORD: fixture-password
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Classify strictly visual-only changes
+        id: sql-scope
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          visual=false
+          if [[ "$EVENT_NAME" == pull_request && -n "$HEAD_SHA" && "$(git rev-parse --verify HEAD^2 2>/dev/null || true)" == "$HEAD_SHA" ]]; then
+            git diff --name-status --no-renames -z HEAD^1 HEAD > "$RUNNER_TEMP/poster-sql-scope"
+            count=0
+            eligible=true
+            while IFS= read -r -d '' status && IFS= read -r -d '' file; do
+              count=$((count + 1))
+              if [[ "$status" != M ]]; then eligible=false; fi
+              case "$file" in
+                app/core/editor.css|app/modules/shell.css|app/modules/biomimicry/workspace.css|app/README.md) ;;
+                *) eligible=false ;;
+              esac
+            done < "$RUNNER_TEMP/poster-sql-scope"
+            if [[ "$count" -gt 0 && "$eligible" == true ]]; then visual=true; fi
+          fi
+          echo "visual_only=$visual" >> "$GITHUB_OUTPUT"
+          echo "Visual-only change: $visual"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Apply central migrations to disposable synthetic database
+        if: steps.sql-scope.outputs.visual_only != 'true'
         run: |
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -f supabase/tests/dashboard_fixture.sql
@@ -53,6 +85,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/activity_archive_contract.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/admin_sandbox_contract.sql
       - name: Verify Biomimicry project, staff progress and private media contracts
+        if: steps.sql-scope.outputs.visual_only != 'true'
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/biomimicry_project_contract.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/biomimicry_progress_contract.sql

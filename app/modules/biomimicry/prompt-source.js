@@ -85,3 +85,25 @@ export function buildApprovedPrompt(content, version, scene, language = 'he') {
     ideasText: feedback.ideasText || unspecified,
   });
 }
+
+/** One request for three separate files; ratios match the elementary poster product boxes.
+ * The usage image is an alternative for the main product box; the organism box is reserved for research.
+ */
+export const POSTER_IMAGE_FORMATS = {
+  overview: { width:357, height:271, target:'main-image-box' },
+  usage: { width:357, height:271, target:'main-image-box' },
+  inspiration: { width:357, height:162, target:'image-box-2' },
+};
+export function buildCombinedPrompt(content, version, language = 'he') {
+  const { values, feedback } = version;
+  const views = Object.entries(SCENES).map(([id, scene], index) => {
+    const format = POSTER_IMAGE_FORMATS[id];
+    const angle = content.fields.find(field=>field.id==='angles')?.choices?.find(choice=>choice.he===version.camera?.[id]);
+    return `${index+1}. ${id.toUpperCase()} — landscape aspect ratio ${format.width}:${format.height} (poster frame proportions, use high resolution). ${scene.instruction} Camera: ${angle?.[language] ?? 'appropriate to the requested view'}.`;
+  }).join('\n');
+  const original = applyTemplate(content.prompt.replace('VIEWING ANGLES (exactly 2 required)', 'THREE SEPARATE OUTPUT IMAGES').replace('Selected angles:', 'Required image set:'), {...values,angles:views});
+  const combined = original + '\n\nOUTPUT CONTRACT:\nGenerate exactly THREE separate high-resolution images in one request, one image per view above. Do not combine into a collage, grid, contact sheet, or split panel. All three show exactly the same product design, silhouette, proportions, colors, materials and mechanism. Keep generous safe margins so the product fits its poster frame without stretching or cropping important details. The overview and usage views are alternative images for the main product frame. The mechanism close-up is intended for the wide mechanism frame. Do not generate an organism-only image. If the interface cannot return three images at once, generate the three requested views consecutively in the same conversation using the same design reference.';
+  if (!feedback) return combined;
+  const unspecified = language==='ar'?'غير محدد':'לא צוין';
+  return applyTemplate(content.refinement,{originalPrompt:combined,allDislikes:[...(feedback.options??[]).map(index=>content.feedback[index]?.[language]),feedback.dislikeText].filter(Boolean).join('; ')||unspecified,changeText:feedback.changeText||unspecified,ideasText:feedback.ideasText||unspecified})+'\nApply the changes consistently to all three separate images.';
+}

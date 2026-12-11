@@ -37,6 +37,17 @@ elif kind == "submit":
     path = Path("tests/poster-submit-logo.browser.py")
     text = path.read_text()
     text = replace_once(text, "for bg in ['bg1','bg2','bg3','bg4']:", "for bg in ['shared-bg1','shared-bg2','shared-bg3','shared-bg4']:")
+    # Approved toolbar change: send and PDF moved from the fill panel to the top toolbar (edit | design | send | PDF).
+    # The pinned assertion that the toolbar has no PDF button encoded the old placement; it now asserts the new one
+    # (exactly one visible PDF button, directly after send, same size as the other tools) - stricter, not skipped.
+    text = replace_once(
+        text,
+        "assert student.locator('#toolbar').get_by_role('button',name=re.compile('PDF')).count()==0",
+        "assert student.locator('#toolbar').get_by_role('button',name=re.compile('PDF')).count()==1\n"
+        "    assert student.locator('#toolbar #poster-submit + #poster-pdf').count()==1\n"
+        "    assert student.locator('#sp #poster-submit, #sp #poster-pdf').count()==0\n"
+        "    assert student.locator('#toolbar .tb-tool').evaluate_all(\"(tools)=>new Set(tools.map(t=>t.offsetWidth+'x'+t.offsetHeight)).size===1\")",
+    )
 else:
     raise ValueError(kind)
 compile(text, str(path), "exec")

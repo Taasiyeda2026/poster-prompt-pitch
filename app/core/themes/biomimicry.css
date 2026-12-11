@@ -156,14 +156,14 @@ html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #pos
   font-size:24px;font-weight:700;line-height:1;pointer-events:none;direction:ltr
 }
 html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) .bi {
-  padding:7px 8px!important;gap:4px!important;justify-content:flex-start
+  padding:7px 8px!important;gap:4px!important;justify-content:center
 }
 html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) .bq {
   justify-content:center;text-align:center;font-size:14px!important;flex-shrink:0
 }
 html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) textarea {
   flex:1 1 auto;min-height:0;height:auto;field-sizing:fixed;font-size:var(--elementary-answer-size,14px)!important;line-height:1.32!important;
-  text-align:right;overflow-wrap:anywhere
+  text-align:center;overflow-wrap:anywhere
 }
 html[data-program="biomimicry-elementary"][data-poster-layout="exhibition"] #poster #c-question .bi {
   padding:8px 12px!important;gap:0!important;justify-content:center

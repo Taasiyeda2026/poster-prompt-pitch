@@ -360,7 +360,7 @@ html[data-poster-template="artificial-intelligence"] #poster .na-line span {
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-html[data-poster-template="artificial-intelligence"] #poster #img-main { object-fit: contain; }
+html[data-poster-template="artificial-intelligence"] #poster #img-main { object-fit: cover; object-position: center; }
 html[data-poster-template="artificial-intelligence"] #poster #c-slogan { border-top: 3px solid var(--title) !important; }
 html[data-poster-template="artificial-intelligence"] #poster { background: var(--poster-bg); }
 html[data-poster-template="artificial-intelligence"] #poster .box .bi { background: none; }
@@ -401,7 +401,7 @@ html[data-program="biomimicry-elementary"] #poster :is(#c-problem,#c-need,#c-fee
 html[data-program="biomimicry-elementary"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) .bq{justify-content:center;text-align:center;}
 html[data-program="biomimicry-elementary"] #poster :is(#c-problem,#c-need,#c-feedback,#c-improvement) textarea{text-align:center;}
 html[data-program="biomimicry-elementary"] #poster :is(#image-box-1,#image-box-2) .iw img.show{object-fit:cover!important;object-position:center;mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(to bottom,transparent,#000 3%,#000 97%,transparent);mask-composite:intersect;}
-html[data-program="biomimicry-elementary"] #poster #main-image-box .iw img.show{object-fit:contain!important;mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(to bottom,transparent,#000 3%,#000 97%,transparent);mask-composite:intersect;}
+html[data-program="biomimicry-elementary"] #poster #main-image-box .iw img.show{object-fit:cover!important;object-position:center;mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(to bottom,transparent,#000 3%,#000 97%,transparent);mask-composite:intersect;}
 html[data-program="biomimicry-elementary"] #poster #image-box-2 .iw{height:100%!important;flex:1 1 auto;}
 html[data-program="biomimicry-elementary"] #poster #image-box-2 .exhibition-image-caption{display:none!important;}
 .poster-image-question [data-image-input]{position:relative;}

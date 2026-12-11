@@ -325,6 +325,8 @@ body:has(.poster-access.is-home:not([hidden])) {
 #poster-visualization{text-decoration:none;margin-top:6px}
 
 .iw img{object-fit:contain}
+/* Model artwork fills its frame; preserve the existing fit of secondary images. */
+#poster #main-image-box .iw img{object-fit:cover;object-position:center}
 
 /* One shared header; editing actions only when a poster is open. */
 @media screen{

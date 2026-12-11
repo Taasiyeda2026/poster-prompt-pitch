@@ -436,6 +436,13 @@ def workspace_layout_and_controls(browser, program):
     assert metrics["centred"] < 24 and metrics["hscroll"] <= 0, (program, metrics)
     assert metrics["layout"] == [794, 1123] and metrics["zoom"] == "1", (program, metrics)  # source size untouched
     assert abs(metrics["ratio"] - 794 / 1123) < .01, (program, metrics)
+    # Product artwork fills its existing image slot, without stretching, in both media.
+    for medium in ("screen", "print"):
+        page.emulate_media(media=medium)
+        assert computed(page, "#poster #img-main", "objectFit") == "cover", (program, medium)
+        assert computed(page, "#poster #img-main", "objectPosition") == "50% 50%", (program, medium)
+        assert computed(page, "#poster #logo-box img", "objectFit") == "contain", (program, medium)
+    page.emulate_media(media="screen")
     # Independent scrolling: the panel and the poster pane scroll on their own, the page never does.
     page.locator("[data-tab=content]").click()
     panel_box = page.locator("#sp .spb").bounding_box()

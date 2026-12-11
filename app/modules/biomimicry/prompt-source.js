@@ -2,19 +2,11 @@ import { formatResearch } from './workspace.js';
 import { describeMaterial, productColors, optionLabel, productIdeas, productValue } from './product-options.js';
 
 export const SCENES = {
-  overview: {
-    he: 'המוצר שלנו – ריבוע', ar: 'منتجنا – مربع',
-    instruction: 'Show the complete product and its main features.',
-  },
-  usage: {
-    he: 'האורגניזם בטבע', ar: 'الكائن الحي في الطبيعة',
-    instruction: 'Show only the studied organism, anatomically accurate, in its natural habitat; no product.',
-  },
-  inspiration: {
-    he: 'המוצר או המוצר והאורגניזם – מלבן', ar: 'المنتج أو المنتج والكائن الحي – مستطيل',
-    instruction: 'Show the product in use or together with the studied organism, clearly illustrating the biomimetic connection.',
-  },
+  organism: { he:'האורגניזם בטבע', ar:'الكائن الحي في الطبيعة', instruction:'Show only the studied organism, anatomically accurate, in its natural habitat; no product.' },
+  overview: { he:'המוצר שלנו – ריבוע', ar:'منتجنا – مربع', instruction:'Show the complete product only, centered in a square image, with clean background and generous margins.' },
+  inspiration: { he:'המוצר או המוצר והאורגניזם – מלבן', ar:'المنتج أو المنتج والكائن الحي – مستطيل', instruction:'Show the product in use or together with the studied organism, clearly illustrating the biomimetic connection.' },
 };
+export const LEGACY_SCENES = { usage:{he:'הדמיית שימוש קודמת',ar:'صورة استخدام سابقة',instruction:'Show the product in its intended setting.'} };
 
 function join(...values) {
   return values.flat().filter(value => typeof value === 'string' && value.trim()).join(' · ');
@@ -74,7 +66,7 @@ export function buildApprovedPrompt(content, version, scene, language = 'he') {
     ?.find(choice => choice.he === camera);
   const identity = 'Keep the same product identity across all three images: preserve its silhouette, proportions, colors, materials, part placement and mechanism. Use the overview image as a visual reference when provided.';
   const original = applyTemplate(content.prompt.replace('VIEWING ANGLES (exactly 2 required)', 'PRODUCT VIEW')
-    .replace('Selected angles:', 'Image objective:'), { ...values, angles: join(SCENES[scene].instruction, viewpoint?.[language], identity) });
+    .replace('Selected angles:', 'Image objective:'), { ...values, angles: join((SCENES[scene] ?? LEGACY_SCENES[scene]).instruction, viewpoint?.[language], identity) });
   if (!feedback) return original;
   const unspecified = language === 'ar' ? 'غير محدد' : 'לא צוין';
   return applyTemplate(content.refinement, {
@@ -86,17 +78,15 @@ export function buildApprovedPrompt(content, version, scene, language = 'he') {
   });
 }
 
-/** One request for three separate files; ratios match the elementary poster product boxes.
- * The usage image is an alternative for the main product box; the organism box is reserved for research.
- */
+/** Three output images; square product source is intentionally independent of the wider poster frame. */
 export const POSTER_IMAGE_FORMATS = {
   overview: { width:1024, height:1024, target:'main-image-box' },
-  usage: { width:357, height:285, target:'image-box-1' },
+  organism: { width:357, height:285, target:'image-box-1' },
   inspiration: { width:357, height:162, target:'image-box-2' },
 };
 export function buildCombinedPrompt(content, version, language = 'he') {
   const { values, feedback } = version;
-  const views = ['usage','overview','inspiration'].map((id, index) => {
+  const views = Object.keys(SCENES).map((id, index) => {
     const scene = SCENES[id];
     const format = POSTER_IMAGE_FORMATS[id];
     const angle = content.fields.find(field=>field.id==='angles')?.choices?.find(choice=>choice.he===version.camera?.[id]);

@@ -556,7 +556,7 @@ function layoutPosterHeader(){
  if(!poster.offsetWidth)return;
  layoutLogoHeader();
  if(posterProfile.headerMode==='compact-legacy'){
-  title.style.position='relative';title.style.top='0px';title.style.height='0px';title.style.height=Math.min(70,title.scrollHeight)+'px';
+  title.style.position='relative';title.style.top='-19px';title.style.height='0px';title.style.height=Math.min(70,title.scrollHeight)+'px';
   names.style.height='0px';names.style.height=Math.min(48,names.scrollHeight)+'px';
   return;
  }
@@ -596,9 +596,11 @@ function layoutPosterHeader(){
   else packed={titleTop,descTop,barTop,namesTop,contentTop,contentGap};
  }
  const {titleTop,descTop,barTop,namesTop,contentTop}=packed;
+ // Raise only title and description by 5 mm at A4 scale; keep the original body geometry.
+ const headerLift=Math.min(19,Math.max(0,titleTop-4));
  // The header host stays in place so the approved logo coordinates do too.
- Object.assign(title.style,{position:'absolute',top:(titleTop-hdr.offsetTop)+'px'});
- Object.assign(desc.style,{top:descTop+'px',height:descHeight+'px'});
+ Object.assign(title.style,{position:'absolute',top:(titleTop-headerLift-hdr.offsetTop)+'px'});
+ Object.assign(desc.style,{top:(descTop-headerLift)+'px',height:descHeight+'px'});
  Object.assign(G('p-bar').style,{top:barTop+'px',height:barHeight+'px'});
  Object.assign(G('p-names').style,{top:namesTop+'px',height:namesBoxHeight+'px'});
  reflowPosterBody(contentTop,contentBottom);

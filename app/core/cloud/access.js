@@ -739,14 +739,27 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     if(arCount||heCount)setPosterLanguage(arCount>heCount);
   }
   const projectEnabled = profile.projectWorkspace?.enabled;
-  const projectReview = projectEnabled ? structuredClone(draft.biomimicryReview ?? {}) : null;
   let projectPrefilled = false;
+  let projectImageErrors = [];
   if (projectEnabled && !readOnly && !poster.archived) {
-    const { prefillPosterValues } = await import('../../modules/biomimicry/project-inputs.js');
+    const { prefillPosterValues, syncPosterImages } = await import('../../modules/biomimicry/project-inputs.js');
+    const { projectMedia } = await import('../../modules/biomimicry/media.js');
+    const sourceMedia = projectMedia({poster,access:{...access,program:profile.program},runtime:window.posterCloudConfig});
     const filled = prefillPosterValues(draft, poster.state, profile.questions, arabic ? 'ar' : 'he');
-    projectPrefilled = filled !== draft;
-    draft = filled;
+    const synced = await syncPosterImages(filled, poster.state, async hash => {
+      const blob = await sourceMedia.read(hash);
+      return new Promise((resolve,reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+    }, {sandbox:Boolean(poster.sandbox) && !pendingBackup});
+    projectPrefilled = synced.draft !== draft;
+    projectImageErrors = synced.errors;
+    draft = synced.draft;
   }
+  const projectReview = projectEnabled ? structuredClone(draft.biomimicryReview ?? {}) : null;
   language.disabled=Boolean(readOnly||poster.archived);
   toolbar.replaceChildren();
   const indicator = toolbarKit.posterIdBox(toolbar, poster.code);
@@ -947,6 +960,12 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     };
   }
   await updateSchoolLogo();
+  if (projectImageErrors.length) {
+    const warning=document.createElement('span');
+    warning.textContent=arabic?'تعذّر تحميل بعض صور المشروع. أعيدوا فتح الملصق للمحاولة مجددًا.':'חלק מההדמיות לא נטענו. פתחו מחדש את הפוסטר כדי לנסות שוב.';
+    warning.setAttribute('role','status');
+    toolbar.append(warning);
+  }
   if (projectPrefilled || pendingBackup || (!access.bearer && !poster.archived && !readOnly && !savedLanguage)) editor.markChanged();
 }
 

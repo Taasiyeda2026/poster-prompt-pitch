@@ -122,7 +122,18 @@ export function mountPosterSources(state, profile, { readOnly = false, projectBi
     const id = event.target.id?.replace(/^panel-/, '');
     if (profile.questions.some(question => question.id === id)) (review.edited ??= {})[id] = true;
   }
-  if (!readOnly) list.addEventListener('input', trackEdits, true);
+  function trackImageEdits(event) {
+    const slot = {'img-main-file':'main','img-1-file':'one','img-2-file':'two'}[event.target.id];
+    if (slot && event.target.files?.length) (review.editedImages ??= {})[slot] = true;
+  }
+  function trackDirectEdits(event) {
+    if (!list.contains(event.target)) trackEdits(event);
+  }
+  if (!readOnly) {
+    list.addEventListener('input', trackEdits, true);
+    document.addEventListener('input', trackDirectEdits, true);
+    document.addEventListener('change', trackImageEdits, true);
+  }
 
   function addReview(t) {
     if (list.querySelector('[data-project-review]')) return;
@@ -223,6 +234,8 @@ export function mountPosterSources(state, profile, { readOnly = false, projectBi
     imageRequest?.abort();
     observer.disconnect();
     list.removeEventListener('input', trackEdits, true);
+    document.removeEventListener('input', trackDirectEdits, true);
+    document.removeEventListener('change', trackImageEdits, true);
     list.querySelectorAll('[data-project-source]').forEach(details => details.remove());
   };
 }

@@ -180,7 +180,10 @@ export async function mount(root, ctx) {
       return element('div',{className:'bio-material-control'},[element('label',{className:'module-field'},[label,select]),detail]);
     }
     function renderParts() {
-      rows.replaceChildren(...state.parts.map((entry, i) => element('div', { className: 'bio-part' }, [
+      rows.replaceChildren(...state.parts.map((entry, i) => {
+      const extraProperty = textField(t('תכונה נוספת','خاصية إضافية'),entry,'propertyOther',changed,{readOnly,lines:1,max:100});
+      extraProperty.hidden = !entry.properties?.includes('other') && !entry.propertyOther;
+      return element('div', { className: 'bio-part bio-product-part' }, [
         textField(names[0], entry, 'name', changed, { lines: 1, max: 100, readOnly }),
         textField(names[1], entry, 'role', changed, { lines: 2, max: 250, readOnly }),
         materialControl(entry),
@@ -191,17 +194,19 @@ export async function mount(root, ctx) {
             if (selected) properties.add(id);
             else properties.delete(id);
             entry.properties = [...properties];
+            extraProperty.hidden = !properties.has('other') && !entry.propertyOther;
             changed();
           }, readOnly)),
         ]),
         ...(entry.materialReason ? [optional(t('הסבר שנשמר בעבר (רשות)', 'شرح محفوظ سابقًا (اختياري)'), [textField(t('התאמת החומר', 'ملاءمة المادة'), entry, 'materialReason', changed, { lines: 1, max: 250, readOnly })])] : []),
-        textField(t('תכונה נוספת (רשות)','خاصية إضافية (اختياري)'),entry,'propertyOther',changed,{readOnly,lines:1,max:100}),
-        ...(readOnly ? [] : [action(t('הסרת חלק', 'إزالة الجزء'), () => {
+        extraProperty,
+        ...(readOnly ? [] : [action('🗑', () => {
+          if (!window.confirm(t('להסיר את החלק הזה?', 'هل تريدون إزالة هذا الجزء؟'))) return;
           state.parts.splice(i, 1);
           renderParts();
           changed();
-        })]),
-      ])));
+        }, {className:'shell-btn bio-remove-part',title:t('הסרת חלק','إزالة الجزء'),ariaLabel:t('הסרת חלק','إزالة الجزء')})]),
+      ]); }));
     }
     renderParts();
     const completeMessage = element('p', { role: 'status' });
@@ -237,6 +242,7 @@ export async function mount(root, ctx) {
         ...(!readOnly ? [action(t('הציעו שאלת חקר לפי הרעיון', 'اقترحوا سؤال بحث حسب الفكرة'), () => {
           const next = suggest(ideas.find(idea => idea.id === finalIdea.value));
           if (!next) return;
+          if (state.researchQuestion && state.researchQuestion !== state.suggestedQuestion && !window.confirm(t('להחליף את שאלת החקר הקיימת בהצעה חדשה?', 'هل تريدون استبدال سؤال البحث الحالي باقتراح جديد؟'))) return;
           state.researchQuestion = next; state.suggestedQuestion = next; questionInput.value = next; changed();
         })] : []),
         optional(t('סוג הבעיה (רשות)', 'نوع المشكلة (اختياري)'), [choice('problemCategory')]),
@@ -248,7 +254,7 @@ export async function mount(root, ctx) {
         choice('function'), choice('howWorks'), field('usageSteps'),
         choice('where'), choice('when'), choice('solutionType'), choice('natureLink'),
         textField(t('מה גורם למוצר לפעול?', 'ما الذي يجعل المنتج يعمل؟'), state, 'physicalMechanism', changed, { readOnly, lines: 1 }),
-        rows, ...(!readOnly ? [action(t('הוספת חלק', 'إضافة جزء'), () => {
+        rows, ...(!readOnly ? [action(t('＋ הוספת חלק', '＋ إضافة جزء'), () => {
           state.parts.push({});
           renderParts();
           changed();

@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     expect(page.locator("#poster-school")).to_have_value("בית ספר לבדיקה")
     page.locator("[data-tab=content]").click()
     expect(page.locator("#fill-list #panel-poster-school")).to_have_count(0)
-    expect(page.locator("#poster-submit")).to_have_text("שמירה ושליחה")
+    expect(page.locator("#poster-submit")).to_have_text("שליחה")
     expect(page.locator("#poster-background-gallery button")).to_have_count(7)
     expect(page.locator("#poster-project")).to_have_attribute("maxlength","40")
     page.locator("#poster-visualization").click()

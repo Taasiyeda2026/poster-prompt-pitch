@@ -79,9 +79,9 @@ body[hidden],#wrap[hidden]{display:none!important}
 #p-hdr::before{left:50%;top:50%;width:430px;height:40px;transform:translate(-50%,-50%);border-radius:999px;filter:blur(12px)}
 #short-desc-box::before{left:50%;top:calc(50% - 11px);width:210px;height:14px;transform:translate(-50%,-50%);border-radius:999px;filter:blur(7px)}
 .logo-box::before{left:50%;top:50%;width:86px;height:86px;transform:translate(-50%,-50%);border-radius:999px;filter:blur(10px)}
-#p-hdr.glow-dark::before,#short-desc-box.glow-dark::before,.logo-box.glow-dark::before{background:rgba(0,0,0,.45);opacity:var(--glow-strength,1)}
-#p-hdr.glow-light::before,#short-desc-box.glow-light::before,.logo-box.glow-light::before{background:rgba(255,255,255,.82);opacity:var(--glow-strength,1)}
-#short-desc-box.glow-dark::before{background:rgba(0,0,0,.26);opacity:var(--glow-strength,1)}#short-desc-box.glow-light::before{background:rgba(255,255,255,.72);opacity:var(--glow-strength,1)}
+#p-hdr.glow-dark::before,#short-desc-box.glow-dark::before,.logo-box.glow-dark::before{background:rgba(0,0,0,calc(.45 + .45*var(--glow-boost,0)));opacity:var(--glow-strength,1)}
+#p-hdr.glow-light::before,#short-desc-box.glow-light::before,.logo-box.glow-light::before{background:rgba(255,255,255,calc(.82 + .18*var(--glow-boost,0)));opacity:var(--glow-strength,1)}
+#short-desc-box.glow-dark::before{background:rgba(0,0,0,calc(.26 + .5*var(--glow-boost,0)));opacity:var(--glow-strength,1)}#short-desc-box.glow-light::before{background:rgba(255,255,255,calc(.72 + .28*var(--glow-boost,0)));opacity:var(--glow-strength,1)}
 .glow-controls{display:flex;gap:6px;margin-top:4px}.glow-controls .pb{flex:1}
 #p-bar{position:absolute;left:190px;right:190px;top:132px;height:38px;z-index:2;background:rgba(9,21,48,.58);border:1px solid rgba(88,231,255,.62);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;box-shadow:0 0 12px rgba(88,231,255,.18),0 0 24px rgba(179,102,255,.10);backdrop-filter:blur(8px)}
 .bar-mf{display:flex;align-items:center;gap:5px}.bar-mf label{font-weight:900;color:var(--title);white-space:nowrap}.bar-mf input{border:none;border-bottom:1px solid rgba(116,223,255,.35);background:transparent;color:#eefbff;outline:none;font-size:14px;text-align:right}.bar-div{width:1px;height:20px;background:linear-gradient(180deg,rgba(88,231,255,.15),rgba(88,231,255,.95),rgba(179,102,255,.75))}
@@ -315,8 +315,8 @@ body[hidden],#wrap[hidden]{display:none!important}
 #poster #school-logo-box{isolation:isolate}
 #poster #school-logo-img{position:relative;z-index:2}
 #poster #school-logo-box::before{filter:blur(10px)}
-#poster .logo-box.glow-light::before,#poster #school-logo-box.glow-light::before{background:rgba(255,255,255,.82);opacity:var(--glow-strength,1)}
-#poster .logo-box.glow-dark::before,#poster #school-logo-box.glow-dark::before{background:rgba(0,0,0,.45);opacity:var(--glow-strength,1)}
+#poster .logo-box.glow-light::before,#poster #school-logo-box.glow-light::before{background:rgba(255,255,255,calc(.82 + .18*var(--glow-boost,0)));opacity:var(--glow-strength,1)}
+#poster .logo-box.glow-dark::before,#poster #school-logo-box.glow-dark::before{background:rgba(0,0,0,calc(.45 + .45*var(--glow-boost,0)));opacity:var(--glow-strength,1)}
 #poster .glow-empty::before{opacity:0!important}
 
 

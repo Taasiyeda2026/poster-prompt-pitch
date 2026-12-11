@@ -60,6 +60,32 @@ function moduleHref(program, id, language, cloud, profile) {
   return cloud ? withSessionParams(path, language) : path + (language === 'ar' ? '?lang=ar' : '');
 }
 
+// Step icons (stroke only, 24x24). The label and the status carry the meaning; icons are decorative.
+const STEP_ICONS = {
+  poster: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  research: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2"/>',
+  product: '<path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  prompt: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 9"/>',
+  presentation: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  pitch: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+};
+
+// Programs without per-stage completion flags: a poster is "in progress" only once something was
+// actually written or uploaded (a freshly created group has revision 1 but no content), and
+// "completed" only when it was submitted.
+function posterHasContent(poster) {
+  const state = poster?.state ?? {};
+  const hasValue = value => (typeof value === 'string' ? value.trim() !== '' : Boolean(value));
+  return Object.values(state.values ?? {}).some(hasValue) || Object.keys(state.media ?? {}).length > 0;
+}
+
+function stepStatus(value) {
+  // 'completed' | 'in_progress' | 'not_started' from project workspaces; true/false elsewhere.
+  if (value === 'completed') return 'completed';
+  if (value === 'in_progress' || value === true) return 'in_progress';
+  return 'not_started';
+}
+
 function renderWorkspace(main, {
   program,
   profile,
@@ -70,50 +96,76 @@ function renderWorkspace(main, {
   onLogout,
 }) {
   main.replaceChildren();
+  main.classList.add('hub-workspace');
+  const arabic = language === 'ar';
   main.append(element('h1', {
-    textContent: language === 'ar' ? 'مساحة عمل المجموعة' : 'מרחב העבודה הקבוצתי',
+    textContent: arabic ? 'مساحة عمل المجموعة' : 'מרחב העבודה הקבוצתי',
   }));
-  const meta = element('p', {
-    className: 'module-shell-status',
-    textContent: [
-      groupTitle || (language === 'ar' ? 'مجموعة بدون اسم' : 'קבוצה ללא שם'),
-      code ? `${language === 'ar' ? 'الرمز' : 'קוד'}: ${code}` : '',
-    ].filter(Boolean).join(' · '),
-  });
-  main.append(meta);
+  main.append(element('p', { className: 'module-shell-status hub-meta' }, [
+    element('strong', { className: 'hub-project', textContent: groupTitle || (arabic ? 'مجموعة بدون اسم' : 'קבוצה ללא שם') }),
+    code ? element('span', { className: 'hub-code', textContent: `${arabic ? 'الرمز' : 'קוד'}: ${code}` }) : null,
+  ]));
 
-  const list = element('nav', { className: 'module-card-grid', ariaLabel: 'מודולים' });
-  for (const id of studentModules(profile)) {
+  const statusText = {
+    completed: arabic ? 'مكتمل' : 'הושלם',
+    in_progress: arabic ? 'قيد العمل' : 'בתהליך',
+    not_started: arabic ? 'لم يبدأ' : 'טרם החל',
+  };
+  const ids = studentModules(profile);
+  const counts = { completed: 0, in_progress: 0, not_started: 0 };
+  const list = element('nav', { className: 'module-card-grid hub-steps', ariaLabel: arabic ? 'المراحل' : 'שלבי העבודה' });
+  list.style.setProperty('--hub-steps', String(ids.length));
+  for (const id of ids) {
     const labels = MODULE_LABELS[id] ?? { he: id };
+    const state = stepStatus(progress?.[id]);
+    counts[state] += 1;
+    const label = program === 'biomimicry-elementary' ? (elementaryLessons[language]?.[id] ?? labels[language] ?? labels.he) : (labels[language] ?? labels.he);
     const card = element('a', {
-      className: 'module-card',
+      className: 'module-card hub-step',
       href: moduleHref(program, id, language, true, profile),
     });
-    card.append(element('strong', {
-      textContent: program === 'biomimicry-elementary' ? (elementaryLessons[language]?.[id] ?? labels[language] ?? labels.he) : (labels[language] ?? labels.he),
-    }));
-    const done = progress?.[id];
-    const projectStatus = profile.projectWorkspace?.enabled
-      ? ({
-        completed: language === 'ar' ? 'مكتمل' : 'הושלם',
-        in_progress: language === 'ar' ? 'قيد العمل' : 'בתהליך',
-        not_started: language === 'ar' ? 'لم يبدأ' : 'טרם החל',
-      })[done]
-      : null;
-    card.append(element('small', {
-      textContent: projectStatus ?? (done
-        ? (language === 'ar' ? 'هناك محتوى محفوظ' : 'יש תוכן שמור')
-        : (language === 'ar' ? 'لم يبدأ بعد' : 'טרם התחילו')),
-    }));
+    card.dataset.step = id;
+    card.dataset.status = state;
+    const icon = element('span', { className: 'hub-step-icon' });
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${STEP_ICONS[id] ?? STEP_ICONS.poster}</svg>`;
+    card.append(
+      icon,
+      element('strong', { className: 'hub-step-name', textContent: label }),
+      element('small', { className: 'hub-step-status', textContent: statusText[state] }),
+    );
     list.append(card);
   }
   main.append(list);
+
+  // Progress is computed from the same completion data the cards use.
+  const total = ids.length;
+  const meter = element('div', { className: 'hub-progress' });
+  meter.setAttribute('role', 'progressbar');
+  meter.setAttribute('aria-valuemin', '0');
+  meter.setAttribute('aria-valuemax', String(total));
+  meter.setAttribute('aria-valuenow', String(counts.completed));
+  meter.setAttribute('aria-valuetext', `${counts.completed}/${total}`);
+  meter.setAttribute('aria-label', arabic ? 'التقدم في المراحل' : 'התקדמות בשלבים');
+  const track = element('span', { className: 'hub-progress-track' });
+  for (const id of ids) track.append(element('span', { className: 'hub-progress-seg' }));
+  [...track.children].forEach((segment, index) => { segment.dataset.status = stepStatus(progress?.[ids[index]]); });
+  meter.append(
+    track,
+    element('span', {
+      className: 'hub-progress-text',
+      textContent: arabic
+        ? `${counts.completed} مكتملة · ${counts.in_progress} قيد العمل · ${counts.not_started} لم تبدأ`
+        : `${counts.completed} הושלמו · ${counts.in_progress} בתהליך · ${counts.not_started} טרם החלו`,
+    }),
+  );
+  main.append(meter);
 
   const actions = element('div', { className: 'module-toolbar-row' });
   const logout = element('button', {
     type: 'button',
     className: 'shell-btn',
-    textContent: language === 'ar' ? 'خروج من المجموعة' : 'יציאה מהקבוצה',
+    textContent: arabic ? 'خروج من المجموعة' : 'יציאה מהקבוצה',
   });
   logout.addEventListener('click', onLogout);
   actions.append(logout);
@@ -277,7 +329,10 @@ async function start() {
         }
         const entry = binding.poster.state.modules?.[id];
         return [id, entry?.status ?? (entry ? 'in_progress' : 'not_started')];
-      })) : cloud.progress(),
+      })) : {
+        ...cloud.progress(),
+        poster: binding.poster?.submittedAt ? 'completed' : (posterHasContent(binding.poster) ? 'in_progress' : 'not_started'),
+      },
       async onLogout() {
         const active = loadGroupSession(program);
         removeSandboxBanner();

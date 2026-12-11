@@ -575,3 +575,59 @@ body:has(.spacetech-group-login) #hub-status:not([hidden]) {
 .shared-research .module-other-input{box-sizing:border-box}
 .shared-research .research-print-value{display:none}
 @media print{.module-shell-main.shared-research{max-width:none;padding:0}.shared-research .research-stage{overflow:visible;background:white;color:#111;border-color:#777;box-shadow:none;break-inside:auto}.shared-research .research-stage-toggle{color:#111}.shared-research .research-stage-toggle::after{display:none}.shared-research .research-stage-body{display:block!important}.shared-research .module-field{break-inside:avoid}.shared-research .module-field textarea{display:none}.shared-research .research-print-value{display:block;white-space:pre-wrap;border:1px solid #aaa;padding:4px;min-height:20px}.shared-research .module-chip{background:white;color:#111;border-color:#aaa}}
+
+/* ---- Group workspace hub: one compact row of identical step squares ---- */
+.module-shell-main.hub-workspace { max-width: 76rem; text-align: center; }
+.hub-workspace > h1 { margin: 0.4rem 0 0.35rem; font-size: 1.6rem; }
+.hub-workspace .hub-meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.4rem 0.9rem; margin: 0 0 1.1rem; }
+.hub-workspace .hub-project { color: var(--shell-text); font-size: 1.1rem; }
+.hub-workspace .hub-code { padding: 0.1rem 0.7rem; border: 1px solid color-mix(in srgb, var(--shell-border) 45%, transparent); border-radius: 999px; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+
+.module-card-grid.hub-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 8.5rem));
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0 auto;
+}
+@media (min-width: 900px) {
+  .module-card-grid.hub-steps { grid-template-columns: repeat(var(--hub-steps, 6), minmax(0, 9.5rem)); direction: rtl; }
+}
+.hub-step {
+  --step-accent: var(--shell-muted);
+  aspect-ratio: 1 / 1;
+  box-sizing: border-box;
+  padding: 0.6rem 0.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  text-align: center;
+  transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+.hub-step:hover, .hub-step:focus-visible { transform: translateY(-2px); border-color: var(--step-accent); box-shadow: 0 4px 14px color-mix(in srgb, var(--step-accent) 28%, transparent); outline: none; }
+.hub-step-icon { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; color: var(--step-accent); background: color-mix(in srgb, var(--step-accent) 14%, transparent); }
+.hub-step-name { font-size: 1rem; line-height: 1.2; overflow-wrap: anywhere; }
+.hub-step-status { font-size: 0.78rem; font-weight: 700; color: var(--step-accent); }
+.hub-step[data-status="completed"] { --step-accent: #2fb67c; border-color: #2fb67c; }
+.hub-step[data-status="in_progress"] { --step-accent: #e2a21a; border-color: #e2a21a; }
+.hub-step[data-status="not_started"] { border-style: dashed; opacity: .88; }
+.hub-step[data-status="completed"] .hub-step-status::before { content: "✓ "; }
+
+.hub-progress { display: grid; justify-items: center; gap: 0.4rem; max-width: 34rem; margin: 1.1rem auto 0; }
+.hub-progress-track { display: flex; gap: 4px; width: 100%; direction: rtl; }
+.hub-progress-seg { flex: 1; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--shell-muted) 30%, transparent); }
+.hub-progress-seg[data-status="completed"] { background: #2fb67c; }
+.hub-progress-seg[data-status="in_progress"] { background: linear-gradient(90deg, #e2a21a 50%, color-mix(in srgb, var(--shell-muted) 30%, transparent) 50%); }
+.hub-progress-text { font-size: 0.85rem; color: var(--shell-muted); }
+.hub-workspace .module-toolbar-row { justify-content: center; margin-top: 0.9rem; }
+@media print { .hub-step { break-inside: avoid; } }
+.hub-workspace > h1,
+.hub-workspace .hub-meta,
+.hub-workspace .hub-progress { text-shadow: 0 1px 2px color-mix(in srgb, var(--shell-bg) 70%, transparent); }
+.hub-workspace .hub-meta { width: fit-content; max-width: 100%; margin-inline: auto; padding: 0.3rem 0.9rem; border-radius: 999px; background: color-mix(in srgb, var(--shell-bg) 62%, transparent); }
+.hub-workspace .hub-progress { width: fit-content; min-width: min(100%, 24rem); padding: 0.55rem 0.9rem; border-radius: 0.8rem; background: color-mix(in srgb, var(--shell-bg) 62%, transparent); }
+.hub-workspace .hub-progress-text { color: var(--shell-text); }
+.hub-workspace .module-toolbar-row .shell-btn { padding: 0.35rem 1rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--shell-border) 55%, transparent); background: var(--shell-surface); color: var(--shell-text); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.hub-workspace .module-toolbar-row .shell-btn:hover, .hub-workspace .module-toolbar-row .shell-btn:focus-visible { border-color: var(--shell-border); outline: none; }

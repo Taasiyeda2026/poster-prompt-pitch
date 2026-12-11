@@ -69,7 +69,7 @@ def main() -> int:
                 poster = page.locator('#poster')
                 expect(poster).to_be_visible()
                 box = poster.bounding_box()
-                assert box and box['width'] > 700 and box['height'] > 900
+                assert box and box['width'] > 500 and abs(box['width'] / box['height'] - 794 / 1123) < .01, box  # scaled on-screen preview keeps the A4 ratio
                 shot = OUT / f'{program}-editor.png'
                 poster.screenshot(path=str(shot))
                 pdf_path = OUT / f'{program}.pdf'

@@ -271,9 +271,12 @@ def approved_sources_check(page):
         assert page.locator("#c-" + box + " textarea").evaluate("(el) => getComputedStyle(el).textAlign") == "center"
     page.set_viewport_size({"width": 1440, "height": 900})
     page.evaluate("window.dispatchEvent(new Event('resize'))")
-    assert page.locator("#poster").evaluate("(el) => el.getBoundingClientRect().height") <= 900
+    # The editor workspace scrolls vertically instead of shrinking the poster to the viewport
+    # height, and the poster is never wider than its pane (no horizontal scrolling).
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.emulate_media(media="print")
     assert page.locator("#poster").evaluate("(el) => getComputedStyle(el).zoom") == "1"
+    assert page.locator("#poster").evaluate("(el) => getComputedStyle(el).transform") == "none"
     page.emulate_media(media="screen")
     assert page.evaluate("window.posterEditor.flush()")
     expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה")

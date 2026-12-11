@@ -189,6 +189,9 @@ def design_typography_and_glow(browser, program):
     assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
     page.locator("#typography-section [data-target=poster]").click()
 
+    # The "background behind text" section is collapsed by default; open it first.
+    assert page.locator("[data-section=glow] .dp-head").get_attribute("aria-expanded") == "false"
+    page.locator("[data-section=glow] .dp-head").click()
     # Legacy design values restore at full strength; the slider scales them.
     assert page.locator("#title-glow-light").get_attribute("aria-pressed") == "true"
     assert page.locator("#title-glow-intensity").input_value() == "100"
@@ -203,9 +206,57 @@ def design_typography_and_glow(browser, program):
     page.locator("#title-glow-intensity").fill("55")
     page.locator("#title-glow-none").click()
     assert glow_opacity(page, "#p-hdr") == 0
-    assert page.locator("#title-glow-intensity").is_disabled()
+    # The intensity slider only exists while white or black is chosen.
+    assert page.locator("#title-glow-intensity").count() == 0
     page.locator("#title-glow-dark").click()
     assert page.locator("#title-glow-intensity").input_value() == "55"
+    # Title, description and logo area accept an extra level above 100; the slogan does not.
+    assert page.locator("#title-glow-intensity").get_attribute("max") == "125"
+    def backing_alpha():
+        page.wait_for_timeout(260)
+        color = page.evaluate("getComputedStyle(document.querySelector('#p-hdr'), '::before').backgroundColor")
+        channels = [float(part) for part in color[color.index("(") + 1:-1].split(",")]
+        return channels[3] if len(channels) == 4 else 1.0
+    alpha_100 = backing_alpha()
+    page.locator("#title-glow-intensity").fill("125")
+    assert glow_opacity(page, "#p-hdr") == 1
+    assert backing_alpha() > alpha_100 + .2, (alpha_100, backing_alpha())  # dark backing is really denser
+    page.locator("#title-glow-light").click()
+    assert backing_alpha() > .82, backing_alpha()  # white backing passes the previous 0.82 ceiling
+    page.locator("#title-glow-dark").click()
+
+    def pdf_brightness():
+        import fitz
+        page.wait_for_timeout(500)  # let the backing's opacity transition settle
+        with fitz.open(stream=page.pdf(prefer_css_page_size=True, print_background=True), filetype="pdf") as doc:
+            pixels = doc[0].get_pixmap(dpi=40, colorspace=fitz.csGRAY).samples
+        return sum(pixels)
+    # The stronger backing must reach the printed A4 PDF as well (darker for black, brighter for white).
+    page.locator("#title-glow-intensity").fill("100")
+    dark_100 = pdf_brightness()
+    page.locator("#title-glow-intensity").fill("125")
+    assert pdf_brightness() < dark_100, "125% black backing missing from the PDF"
+    # White is only visible on darker artwork, so for white the print stylesheet itself is checked:
+    # the printed backing must be denser at 125% than at 100% (which is what the PDF is rendered from).
+    def print_alpha(mode, level):
+        page.locator(f"#title-glow-{mode}").click()
+        page.locator("#title-glow-intensity").fill(str(level))
+        page.wait_for_timeout(500)
+        page.emulate_media(media="print")
+        color = page.evaluate("getComputedStyle(document.querySelector('#p-hdr'), '::before').backgroundColor")
+        page.emulate_media(media="screen")
+        channels = [float(part) for part in color[color.index("(") + 1:-1].split(",")]
+        return channels[3] if len(channels) == 4 else 1.0
+    for mode in ("light", "dark"):
+        assert print_alpha(mode, 125) > print_alpha(mode, 100), f"125% {mode} backing is not denser in print"
+    page.locator("#title-glow-dark").click()
+    page.locator("#title-glow-intensity").fill("125")
+    assert page.locator("#p-hdr").evaluate("el => getComputedStyle(el).getPropertyValue('--glow-boost')").strip() == "1"
+    page.locator("#title-glow-intensity").fill("100")
+    assert page.locator("#p-hdr").evaluate("el => getComputedStyle(el).getPropertyValue('--glow-boost')").strip() == "0"
+    if page.locator("#slogan-glow-intensity").count():
+        assert page.locator("#slogan-glow-intensity").get_attribute("max") == "100"
+    page.locator("#title-glow-intensity").fill("55")
     for kind in ("desc", "slogan", "logo"):
         if page.locator(f"#{kind}-glow-light").count():
             page.locator(f"#{kind}-glow-light").click()
@@ -289,7 +340,7 @@ def arabic_fonts(browser, program):
         assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == ("700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400")
     assert "Cairo" in computed(page, "#poster-project", "fontFamily")
     tools = page.locator("#toolbar .tb-tool .tb-label").all_inner_texts()
-    assert tools == ["تحرير", "تصميم"], tools
+    assert tools == ["تحرير", "تصميم", "إرسال", "PDF"], tools
     context.close()
     assert not errors, (program, errors)
 
@@ -365,6 +416,105 @@ def historical_background(browser, program):
     context.close()
 
 
+def workspace_layout_and_controls(browser, program):
+    """Shared editor workspace: pane sizes, independent scrolling, fill/design density, toolbar actions,
+    the unchanged content-clear guard and read-only behaviour. The poster itself is never resized."""
+    group = make_group("מיזם בדיקה", "he", {})
+    context, page, errors = open_editor(browser, program, group, viewport=(1440, 900))
+    metrics = page.evaluate("""() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        const poster = document.querySelector('#poster'), wrap = document.querySelector('#wrap');
+        const panel = rect('#sp'), art = poster.getBoundingClientRect(), pane = wrap.getBoundingClientRect();
+        return {panel: panel.width / innerWidth, poster: art.width / innerWidth,
+                centred: Math.abs((art.left + art.right) / 2 - (pane.left + pane.right) / 2),
+                hscroll: document.documentElement.scrollWidth - innerWidth,
+                layout: [poster.offsetWidth, poster.offsetHeight], zoom: getComputedStyle(poster).zoom,
+                ratio: art.width / art.height};
+    }""")
+    assert .42 <= metrics["panel"] <= .44, (program, metrics)
+    assert .45 <= metrics["poster"] <= .47, (program, metrics)
+    assert metrics["centred"] < 24 and metrics["hscroll"] <= 0, (program, metrics)
+    assert metrics["layout"] == [794, 1123] and metrics["zoom"] == "1", (program, metrics)  # source size untouched
+    assert abs(metrics["ratio"] - 794 / 1123) < .01, (program, metrics)
+    # Independent scrolling: the panel and the poster pane scroll on their own, the page never does.
+    page.locator("[data-tab=content]").click()
+    panel_box = page.locator("#sp .spb").bounding_box()
+    page.mouse.move(panel_box["x"] + panel_box["width"] / 2, panel_box["y"] + panel_box["height"] / 2)
+    page.mouse.wheel(0, 400)
+    page.wait_for_timeout(200)
+    read = "({page: scrollY, panel: document.querySelector('#sp .spb').scrollTop, wrap: document.querySelector('#wrap').scrollTop})"
+    scrolls = page.evaluate(read)
+    assert scrolls["panel"] > 0 and scrolls["page"] == 0 and scrolls["wrap"] == 0, (program, scrolls)
+    wrap_box = page.locator("#wrap").bounding_box()
+    page.mouse.move(wrap_box["x"] + wrap_box["width"] / 2, wrap_box["y"] + wrap_box["height"] / 2)
+    page.mouse.wheel(0, 300)
+    page.wait_for_timeout(200)
+    after = page.evaluate(read)
+    assert after["wrap"] > 0 and after["page"] == 0 and after["panel"] == scrolls["panel"], (program, scrolls, after)
+    page.evaluate("document.querySelector('#sp .spb').scrollTop = 0; document.querySelector('#wrap').scrollTop = 0")
+    # Fill tab: answer boxes stay wide (>=270px, two columns at most) and keep their character counters.
+    fill = page.evaluate("""() => ({
+        widths: [...document.querySelectorAll('#fill-list textarea')].map(el => Math.round(el.getBoundingClientRect().width)),
+        counters: document.querySelectorAll('#fill-list .panel-counter').length,
+        fields: document.querySelectorAll('#fill-list textarea, #fill-list input[type=text]').length})""")
+    assert fill["widths"] and min(fill["widths"]) >= 270, (program, fill)
+    assert fill["counters"] >= len(fill["widths"]), (program, fill)
+    # Design tab: 5 backgrounds per row, text styles 3 per row, colour settings 2 per row.
+    page.locator("[data-tab=design]").first.click()
+    for head in page.locator("#tab-design .dp-head").all():
+        if head.get_attribute("aria-expanded") == "false":
+            head.click()
+    density = page.evaluate("""() => {
+        const perRow = nodes => { const rows = {}; nodes.filter(n => n.offsetParent).forEach(n => { const k = Math.round(n.getBoundingClientRect().top / 4); rows[k] = (rows[k] || 0) + 1; }); return Object.values(rows); };
+        return {gallery: perRow([...document.querySelectorAll('#poster-background-gallery button')]),
+                fonts: perRow([...document.querySelectorAll('#typography-section [data-font]')]),
+                colours: perRow([...document.querySelectorAll('#tab-design [data-section=colors] .fg-c')]),
+                sections: [...document.querySelectorAll('#tab-design .ew-section')].map(s => s.dataset.section)};
+    }""")
+    if page.locator("#poster-background-gallery button").count() >= 5:
+        assert density["gallery"][0] == 5, (program, density)
+    assert max(density["fonts"]) == 3, (program, density)
+    assert density["colours"][0] == 2, (program, density)
+    assert {"background", "colors", "glow", "logo"} <= set(density["sections"]), (program, density)
+    # Toolbar: four identical actions, and the fill panel no longer repeats send / PDF.
+    tools = page.evaluate("[...document.querySelectorAll('#toolbar .tb-tool')].map(el => { const r = el.getBoundingClientRect(); return [el.id || el.dataset.tool, Math.round(r.width), Math.round(r.height)]; })")
+    assert [name for name, _, _ in tools] == ["edit", "design", "poster-submit", "poster-pdf"], (program, tools)
+    assert {(width, height) for _, width, height in tools} == {(80, 32)}, (program, tools)
+    assert page.locator("#poster-submit").count() == 1 and page.locator("#poster-pdf").count() == 1
+    assert page.locator("#sp #poster-submit, #sp #poster-pdf").count() == 0
+    assert page.locator("#poster-submit").inner_text().strip() == "שליחה"
+    assert page.locator("#poster-pdf").inner_text().strip() == "PDF"
+    # "Clear content" keeps its meaning: it asks first, clears only the texts and keeps design choices.
+    page.locator("#border-color").evaluate("el => { el.value = '#d590de'; el.dispatchEvent(new Event('input', {bubbles: true})); }")
+    clear = page.locator("button[onclick='clearPoster()']")
+    assert clear.inner_text().strip() == "נקה תוכן"
+    page.once("dialog", lambda dialog: (assert_equal(dialog.message, "לנקות את כל התוכן?"), dialog.dismiss()))
+    clear.click()
+    assert page.locator("#poster-project").input_value() == "מיזם בדיקה"
+    page.once("dialog", lambda dialog: dialog.accept())
+    clear.click()
+    assert page.locator("#poster-project").input_value() == ""
+    assert page.locator("#border-color").input_value() == "#d590de"
+    # Printing: the preview scale is screen-only.
+    page.emulate_media(media="print")
+    assert page.evaluate("(() => { const s = getComputedStyle(document.querySelector('#poster')); return [s.zoom, s.transform]; })()") == ["1", "none"]
+    page.emulate_media(media="screen")
+    assert not errors, (program, errors)
+    context.close()
+
+    # Read-only viewers keep no editing, send or PDF actions in the toolbar (unchanged protection).
+    context, page, errors = open_editor(browser, program, group, viewport=(1440, 900))
+    page.evaluate("posterEditor.open({readOnly: true, save: async () => ({})})")
+    page.wait_for_timeout(300)
+    hidden = page.evaluate("[...document.querySelectorAll('#toolbar .tb-tool')].map(el => getComputedStyle(el).display)")
+    assert hidden == ["none"] * 4, (program, hidden)
+    context.close()
+
+
+def assert_equal(actual, expected):
+    assert actual == expected, (actual, expected)
+
+
 def narrow_viewports(browser, program):
     group = make_group("מיזם בדיקה", "he", {})
     for width, height in ((768, 1024), (390, 844)):
@@ -390,5 +540,6 @@ with sync_playwright() as playwright:
         backgrounds(browser, program)
         historical_background(browser, program)
         narrow_viewports(browser, program)
+        workspace_layout_and_controls(browser, program)
         print("PASS", program)
     browser.close()

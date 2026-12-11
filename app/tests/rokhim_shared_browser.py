@@ -56,6 +56,25 @@ with sync_playwright() as pw:
     assert group["state"]["values"]["poster-school"]=="בית ספר לבדיקה"
     page.locator(".spacetech-header-nav a").nth(2).click()
     expect(page.locator(".module-card")).to_have_count(6)
+    page.goto(f"{BASE}/rokhim-olam/hub/?mode=cloud")
+    # The hub squares and the progress meter must agree with each other and with the saved data:
+    # the poster has content but was not submitted, so nothing may read as completed.
+    expect(page.locator(".hub-step")).to_have_count(3)
+    statuses = page.locator(".hub-step").evaluate_all("els => els.map(el => el.dataset.status)")
+    assert page.locator(".hub-step[data-step=poster]").get_attribute("data-status") == "in_progress", statuses
+    assert "completed" not in statuses, statuses
+    assert page.locator(".hub-progress").get_attribute("aria-valuenow") == str(statuses.count("completed"))
+    assert page.locator(".hub-progress").get_attribute("aria-valuemax") == "3"
+    assert page.locator(".hub-progress-seg").evaluate_all("els => els.map(el => el.dataset.status)") == statuses
+    assert len({page.locator(".hub-step").nth(i).evaluate("el => el.offsetTop") for i in range(3)}) == 1
+    # Once the poster is submitted it is the only stage with real completion evidence.
+    group["submittedAt"] = "2026-01-01T00:00:00Z"
+    page.reload()
+    expect(page.locator(".hub-step[data-step=poster]")).to_have_attribute("data-status", "completed")
+    assert page.locator(".hub-progress").get_attribute("aria-valuenow") == "1"
+    group.pop("submittedAt")
+    page.reload()
+    expect(page.locator(".hub-step[data-step=poster]")).to_have_attribute("data-status", "in_progress")
     page.locator(".spacetech-header-nav a").nth(0).click()
     expect(page.locator("#bio")).to_have_value("בדקנו את הצורך במוצר מתאים.")
     expect(page.locator("[data-background-id=shared-bg42]")).to_have_attribute("aria-pressed","true")

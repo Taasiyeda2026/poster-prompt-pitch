@@ -5,6 +5,10 @@ const labels = {
   he: { research: 'שאלות חקר', product: 'הגדרת המוצר', poster: 'פוסטר חקר', prompt: 'פרומפט', pitch: 'פיץ׳', hub: 'בית', nav: 'מודולי SpaceTech', error: 'השמירה נכשלה. נסו שוב לפני המעבר.' },
   ar: { research: 'أسئلة البحث', product: 'تحديد المنتج', poster: 'ملصق البحث', prompt: 'الموجّه', pitch: 'العرض', hub: 'الرئيسية', nav: 'وحدات SpaceTech', error: 'تعذّر الحفظ. حاولوا مرة أخرى قبل الانتقال.' },
 };
+const elementaryLessons = {
+  he: { research: '7 · חוקרים את הטבע', product: '8 · ממציא נולד', prompt: '8 · הדמיות', poster: '9 · פוסטר חקר', pitch: '10 · פיץ׳ ופרזנטציה' },
+  ar: { research: '٧ · نبحث في الطبيعة', product: '٨ · وُلد مخترع', prompt: '٨ · الصور', poster: '٩ · ملصق البحث', pitch: '١٠ · العرض التقديمي' },
+};
 export const groupModules = ['research', 'poster', 'prompt', 'pitch'];
 const icons = { research: '⌕', poster: '▤', prompt: '✦', pitch: '▸', hub: '⌂' };
 const stylesheet = new URL('./group-header.css', import.meta.url).href;
@@ -66,6 +70,7 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
     header.lang = language;
     const courseName = language === 'ar' ? brandNameArabic ?? brandName : brandName;
     const copy = { ...labels[language], presentation: language === 'ar' ? 'عرض الشرائح' : 'פרזנטציה', nav: labels[language].nav.replace('SpaceTech', courseName) };
+    if (program === 'biomimicry-elementary') Object.assign(copy, elementaryLessons[language]);
     const logo = element('img', {
       src: new URL('./TAASIYEDA.png', import.meta.url).href,
       alt: language === 'ar' ? 'تاعسيداع' : 'תעשיידע',

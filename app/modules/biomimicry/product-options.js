@@ -1,6 +1,22 @@
 // The bilingual copy is the implementation draft from the pedagogical specification.
 const option = (id, he, ar) => [id, he, ar];
 
+export const INVENTION_AREAS = {
+  kitchen: ['מטבח', 'المطبخ'],
+  accessibility: ['אנשים עם מוגבלויות', 'الأشخاص ذوو الإعاقة'],
+  transportation: ['תחבורה', 'المواصلات'],
+  computers: ['מחשבים ואינטרנט', 'الحواسيب والإنترنت'],
+  playground: ['רחוב וגן שעשועים', 'الشارع والملعب'],
+  school: ['בית הספר', 'المدرسة'],
+  home: ['הבית', 'المنزل'],
+  hiking: ['טיולים', 'الرحلات'],
+  hospital: ['בית חולים', 'المستشفى'],
+  older: ['אוכלוסייה מבוגרת', 'كبار السن'],
+  emergency: ['משטרה וכיבוי אש', 'الشرطة والإطفاء'],
+  factories: ['מפעלים', 'المصانع'],
+  other: ['אחר', 'مجال آخر'],
+};
+
 export const PRODUCT_OPTIONS = {
   problemCategory: [
     option('fall','נפילה','السقوط'), option('movement','תנועה קשה','صعوبة الحركة'),
@@ -56,6 +72,13 @@ export const PRODUCT_OPTIONS = {
   ],
 };
 
+export const MATERIAL_PROPERTIES = [
+  ...PRODUCT_OPTIONS.texture,
+  option('lightweight', 'קל משקל', 'خفيف الوزن'),
+  option('waterproof', 'עמיד למים', 'مقاوم للماء'),
+  option('durable', 'עמיד לשחיקה', 'مقاوم للاهتراء'),
+];
+
 export function optionLabel(product, key, lang) {
   const match = PRODUCT_OPTIONS[key]?.find(([id]) => id === product.options?.[key]);
   return match?.[lang === 'ar' ? 2 : 1] || '';
@@ -66,5 +89,7 @@ export function productValue(product, key, lang) {
 }
 
 export function productIdea(product, research) {
-  return product.ideaUpdate || (research.ideas ?? []).find(idea => idea.id === (product.finalIdeaId || research.selectedIdea))?.idea;
+  return product.ideaUpdate || productIdeas(product, research).find(idea => idea.id === (product.finalIdeaId ?? research.selectedIdea))?.idea;
 }
+
+export const productIdeas = (product, research) => product.ideas ?? research.ideas ?? [];

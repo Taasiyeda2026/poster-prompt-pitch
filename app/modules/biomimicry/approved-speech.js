@@ -1,10 +1,15 @@
 import { element } from '../contract.js';
-import { action, mountProject, section, summary } from './workspace.js';
+import { action, check, mountProject, section } from './workspace.js';
 import { speakerParts, speechInputs, speechSegments } from './speech-source.js';
 import presentation from '../content/premium/presentation.json' with { type: 'json' };
 
 const PRACTICE = [
-  'الصوت', 'الحركة', 'اليدان', 'النظر', 'الثقة', 'الحماس',
+  ['الصوت', 'تحدّثوا بصوت واضح وبسرعة مريحة وأبرزوا الكلمات المهمة.'],
+  ['الحركة', 'قفوا بثبات وتحركوا عندما تساعد الحركة على شرح الفكرة.'],
+  ['اليدان', 'استخدموا الإشارات لتوضيح الحجم أو للإشارة إلى جزء من الملصق.'],
+  ['النظر', 'وزّعوا نظراتكم بين الحاضرين أثناء الشرح.'],
+  ['الثقة', 'ابدؤوا بثبات وخذوا نفسًا قصيرًا قبل متابعة الحديث.'],
+  ['الحماس', 'اشرحوا بحماس ما الذي تعلّمتموه ولماذا يهمّ الاختراع.'],
 ];
 
 export function mountApprovedSpeech(root, ctx, pitchCard) {
@@ -18,6 +23,7 @@ export function mountApprovedSpeech(root, ctx, pitchCard) {
     const speakers = speakerParts(segments, names);
     const approved = state.approvedSpeech ??= {};
     const edited = approved.edits ??= {};
+    const practice = approved.practice ??= {};
     const source = {
       research: sources.research.revision, product: sources.product.revision,
       poster: poster.revision ?? 0,
@@ -25,7 +31,9 @@ export function mountApprovedSpeech(root, ctx, pitchCard) {
     const fresh = !approved.sourceRevisions ||
       Object.keys(source).every(key => source[key] === approved.sourceRevisions[key]);
     const status = element('p', { role: 'status', ariaLive: 'polite' });
-    body.append(element('h1', { textContent: content.title[language] }));
+    body.append(element('h1', { textContent: t('מפגש 10 · פיץ׳ ופרזנטציה', 'اللقاء ١٠ · العرض التقديمي') }),
+      element('p', { textContent: t('ערכו את חלקי הפיץ׳, חלקו את התפקידים ותרגלו הצגה קבוצתית מול עמיתים.',
+        'حرّروا أجزاء العرض، وزّعوا الأدوار وتدرّبوا على العرض الجماعي أمام زملائكم.') }));
     if (!fresh) body.append(element('p', { className: 'bio-review', textContent:
       t('תשובות המקור השתנו. בדקו את הנאום. העריכות שלכם נשמרו.',
         'تغيّرت إجابات المصدر. راجعوا الخطاب. حُفظت تعديلاتكم.') }));
@@ -47,8 +55,17 @@ export function mountApprovedSpeech(root, ctx, pitchCard) {
       body.append(section(name, lines));
     }
     body.append(element('details', { className: 'module-section' }, [
-      element('summary', { textContent: presentation.framework + ' · ' + t('תרגול ההצגה', 'التدرّب على العرض') }),
-      element('ul', {}, presentation.rules.map((rule, index) => element('li', { textContent: t(rule.title, PRACTICE[index]) }))),
+      element('summary', { textContent: 'ק.ת.י.מ.ב.ה · ' + t('תרגול ההצגה', 'التدرّب على العرض') }),
+      element('p', { textContent: t('הציגו פעם אחת ברצף. בקשו מהקהל משוב על כל מיומנות ובחרו מה לתרגל שוב.',
+        'قدّموا العرض مرة واحدة دون توقّف. اطلبوا ملاحظات حول كل مهارة واختاروا ما ستتدرّبون عليه مجددًا.') }),
+      ...presentation.rules.map((rule, index) => section(t(rule.title, PRACTICE[index][0]), [
+        element('p', { textContent: t(rule.lead, PRACTICE[index][1]) }),
+        check(t('תרגלנו', 'تدرّبنا'), practice[rule.key], value => {
+          practice[rule.key] = value;
+          changed();
+        }, readOnly),
+      ])),
+
     ]), status);
     if (!readOnly) body.append(action(t('שמירה וסיום', 'حفظ وإنهاء'), async () => {
       approved.sourceRevisions = source;

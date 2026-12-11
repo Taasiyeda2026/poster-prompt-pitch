@@ -374,3 +374,10 @@ html[data-poster-template="artificial-intelligence"] #poster #slogan-output {
   overflow-wrap: anywhere;
   text-align: center;
 }
+
+.project-review-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-inline-end: .75rem;
+}

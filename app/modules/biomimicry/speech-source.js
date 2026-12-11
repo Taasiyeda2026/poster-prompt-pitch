@@ -14,15 +14,15 @@ export function speechInputs(poster, research, product, language) {
     problemType: productValue(product, 'problemCategory', language),
     organism: values.organism || source.organism,
     habitat: fromResearch(research.organism?.habitatName, language) || fromResearch(research.organism?.habitat, language),
-    ability: research.helps || source.principle,
+    ability: research.helps || source.abilities || source.principle,
     system: values.system || source.system,
     mechanism: values.mechanism || source.mechanism,
-    function: values.function || research.helps,
+    function: values.function || research.helps || source.abilities,
     solution: values.solution || product.natureLink,
     productType: values['solution-type'] || product.productType,
     imitation: productValue(product, 'natureLink', language),
     outcome: values.product || productValue(product, 'function', language),
-    insight: values.conclusion || research.summary || source.principle,
+    insight: values.conclusion || poster.state?.biomimicryReview?.improvements || research.summary || source.principle,
   };
 }
 

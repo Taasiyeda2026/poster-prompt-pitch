@@ -21,3 +21,11 @@
 
 /* Explicitly preserve hidden optional fields even with shell display rules. */
 .bio-choice .module-field[hidden] { display: none; }
+
+.bio-parts .bio-part {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .45rem .75rem;
+  align-items: start;
+}
+.bio-parts .bio-part > fieldset { grid-column: 1 / -1; }

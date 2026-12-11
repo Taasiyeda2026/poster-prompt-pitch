@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { projectAnswers, projectModuleInputs } from '../modules/biomimicry/project-inputs.js';
+import { fitProjectAnswer, prefillPosterValues, projectAnswers, projectModuleInputs } from '../modules/biomimicry/project-inputs.js';
 import { bindExistingProjectModule } from '../modules/biomimicry/existing-module-cloud.js';
 
 const state = {
@@ -45,4 +45,20 @@ test('the existing draft contract passes module revisions through to the server'
   assert.equal(events[1].p.revision, 3);
   assert.equal(events[1].p.module, 'pitch');
   assert.equal(events[1].p.state.sections.opening, 'edited');
+});
+
+
+test('poster fills eligible blanks using whole sentences and keeps manually cleared answers', () => {
+  const questions = [
+    { id: 'poster-project', maxLength: 40 },
+    { id: 'problem', maxLength: 70 },
+    { id: 'organism', maxLength: 40 },
+  ];
+  const draft = { ...state, biomimicryReview: { edited: { problem: true } } };
+  const filled = prefillPosterValues(draft, state, questions, 'ar');
+  assert.equal(filled.values['poster-project'], 'existing poster title');
+  assert.equal(filled.values.problem, '');
+  assert.equal(filled.values.organism, 'وزغة');
+  assert.equal(fitProjectAnswer(['החלקנו. ' + 'המשך '.repeat(100)], 10, 'he'), 'החלקנו.');
+  assert.equal(fitProjectAnswer(['משפט '.repeat(50)], 10, 'he'), '');
 });

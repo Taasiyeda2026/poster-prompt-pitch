@@ -16,6 +16,7 @@ export function formatResearch(research, language) {
     organism: fromResearch(research.organism?.name, language),
     system: research.system === 'other' ? research.systemOther : fromResearch(research.systemLabel, language),
     mechanism: research.mechanism,
+    abilities: fromResearch(research.choiceLabels?.abilities, language),
     principle: research.principle,
     idea: selectedIdea(research)?.idea,
     researchQuestion: research.researchQuestion,
@@ -98,6 +99,7 @@ export async function mountProject(root, ctx, moduleId, sources, draw) {
       sources: shared,
       t,
       readOnly: ctx.projectBinding.readOnly,
+      flush: editor.flush,
       changed() {
         if (currentStatus !== 'completed' || (draw.isComplete && !draw.isComplete(draft, shared))) currentStatus = 'in_progress';
         editor.edit(draft, currentStatus);

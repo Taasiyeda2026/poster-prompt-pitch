@@ -3,7 +3,7 @@ import { projectMedia } from './media.js';
 import { SCENES } from './prompt-source.js';
 
 /** Attach source excerpts to the existing poster controls after their normal render. */
-export function mountPosterSources(state, profile, { readOnly = false, projectBinding } = {}) {
+export function mountPosterSources(state, profile, { readOnly = false, projectBinding, projectReview, markChanged, openPrompt } = {}) {
   const list = document.getElementById('fill-list');
   if (!list) return () => {};
   let active = true;
@@ -109,51 +109,114 @@ export function mountPosterSources(state, profile, { readOnly = false, projectBi
       row.append(select, use);
       picker.append(row);
     }
-    if (picker.querySelector('button')) card.append(picker, status);
+    if (picker.querySelector('button')) {
+      status.dataset.projectSource = '';
+      card.append(picker, status);
+    }
+  }
+
+  const review = projectReview ?? {};
+  function trackEdits(event) {
+    const id = event.target.id?.replace(/^panel-/, '');
+    if (profile.questions.some(question => question.id === id)) (review.edited ??= {})[id] = true;
+  }
+  if (!readOnly) list.addEventListener('input', trackEdits, true);
+
+  function addReview(t) {
+    if (list.querySelector('[data-project-review]')) return;
+    const section = document.createElement('section');
+    section.className = 'fill-question-group';
+    section.dataset.projectSource = '';
+    section.dataset.projectReview = '';
+    const heading = document.createElement('h3');
+    heading.className = 'fill-question-heading';
+    heading.textContent = t('משוב, בדיקה ושיפור', 'الملاحظات والاختبار والتحسين');
+    section.append(heading);
+    function group(title) {
+      const fieldset = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      legend.textContent = title;
+      fieldset.append(legend);
+      section.append(fieldset);
+      return fieldset;
+    }
+    function addChoice(host, name, id, title, type, checked, update) {
+      const label = document.createElement('label');
+      label.className = 'project-review-choice';
+      const input = document.createElement('input');
+      Object.assign(input, { type, name, value: id, checked, disabled: readOnly });
+      input.addEventListener('change', () => { update(input.checked); markChanged(); });
+      label.append(input, title);
+      host.append(label);
+    }
+    const feedback = group(t('מה הציעו העמיתים לשפר?', 'ما التحسينات التي اقترحها الزملاء؟'));
+    for (const [id, title] of [
+      ['purpose', t('להבהיר את מטרת המוצר', 'توضيح هدف المنتج')],
+      ['mechanism', t('להסביר את הקשר לטבע', 'شرح الصلة بالطبيعة')],
+      ['use', t('להקל את השימוש', 'تسهيل الاستخدام')],
+      ['design', t('לשפר את העיצוב', 'تحسين التصميم')],
+    ]) {
+      addChoice(feedback, 'peer-feedback', id, title, 'checkbox', Boolean(review.feedback?.[id]), checked => {
+        (review.feedback ??= {})[id] = checked;
+      });
+    }
+    for (const [key, title] of [
+      ['need', t('המוצר נותן מענה לצורך?', 'هل يلبي المنتج الحاجة؟')],
+      ['mechanism', t('המנגנון פועל כמתוכנן?', 'هل تعمل الآلية كما خُطّط لها؟')],
+      ['use', t('קל להשתמש במוצר?', 'هل استخدام المنتج سهل؟')],
+    ]) {
+      const host = group(title);
+      for (const [id, label] of [['yes', t('כן', 'نعم')], ['partial', t('חלקית', 'جزئيًا')], ['no', t('לא', 'لا')]]) {
+        addChoice(host, 'test-' + key, id, label, 'radio', review.tests?.[key] === id, checked => {
+          if (checked) (review.tests ??= {})[key] = id;
+        });
+      }
+    }
+    const improve = document.createElement('label');
+    improve.className = 'module-field';
+    improve.textContent = t('אילו שיפורים ביצענו אחרי המשוב והבדיקה?', 'ما التحسينات التي أجريناها بعد الملاحظات والاختبار؟');
+    const text = document.createElement('textarea');
+    Object.assign(text, { value: review.improvements ?? '', maxLength: 650, rows: 2, readOnly, dir: 'auto' });
+    text.addEventListener('input', () => { review.improvements = text.value; markChanged(); });
+    improve.append(text);
+    section.append(improve);
+    if (!readOnly && openPrompt) {
+      const button = document.createElement('button');
+      Object.assign(button, { type: 'button', className: 'pb sec', textContent: t('שיפור ההדמיה במחולל הפרומפט', 'تحسين الصورة في منشئ الموجّهات') });
+      button.addEventListener('click', openPrompt);
+      section.append(button);
+    }
+    list.append(section);
   }
 
   const draw = () => {
     const language = document.documentElement.lang === 'ar' ? 'ar' : 'he';
     const t = (he, ar) => language === 'ar' ? ar : he;
-    const answers = projectAnswers(state, language);
     addOrganismImage(t);
     addProductImages(t, language);
+    addReview(t);
+    if (list.querySelector('[data-project-excerpts]')) return;
+    const answers = projectAnswers(state, language);
+    const details = document.createElement('details');
+    details.dataset.projectExcerpts = '';
+    details.dataset.projectSource = '';
+    const heading = document.createElement('summary');
+    heading.textContent = t('תשובות מהחקר ומהאפיון', 'إجابات من البحث ومواصفات المنتج');
+    details.append(heading);
     for (const question of profile.questions) {
-      const control = document.getElementById('panel-' + question.id);
-      const card = control?.closest('.edit-card');
-      if (!card || card.querySelector('[data-project-source]')) continue;
-      const additions = [...new Set((answers[question.id] ?? [])
-        .filter(value => typeof value === 'string' && value.trim()))];
-      if (!additions.length) continue;
-      const details = document.createElement('details');
-      details.dataset.projectSource = '';
-      const heading = document.createElement('summary');
-      heading.textContent = t('תשובות מהחקר ומהאפיון', 'إجابات من البحث ومواصفات المنتج');
-      details.append(heading);
-      for (const answer of additions) {
+      const entries = [...new Set((answers[question.id] ?? []).filter(value => typeof value === 'string' && value.trim()))];
+      if (!entries.length) continue;
+      const label = document.createElement('strong');
+      label.textContent = question.label[language];
+      details.append(label);
+      for (const value of entries) {
         const excerpt = document.createElement('p');
         excerpt.dir = 'auto';
-        excerpt.style.whiteSpace = 'pre-wrap';
-        excerpt.textContent = answer;
+        excerpt.textContent = value;
         details.append(excerpt);
-        const limit = question.maxLength;
-        if (!readOnly && control.value === '' && (!limit || answer.length <= limit)) {
-          const use = document.createElement('button');
-          use.className = 'pb sec';
-          use.type = 'button';
-          use.textContent = t('העברה לשדה הריק', 'النقل إلى الحقل الفارغ');
-          use.addEventListener('click', () => {
-            if (control.readOnly || control.value !== '') return;
-            control.value = answer;
-            control.dispatchEvent(new Event('input', { bubbles: true }));
-            control.focus();
-            for (const button of details.querySelectorAll('button')) button.disabled = true;
-          });
-          details.append(use);
-        }
       }
-      card.append(details);
     }
+    if (details.childElementCount > 1) list.append(details);
   };
   const observer = new MutationObserver(draw);
   observer.observe(list, { childList: true });
@@ -162,6 +225,7 @@ export function mountPosterSources(state, profile, { readOnly = false, projectBi
     active = false;
     imageRequest?.abort();
     observer.disconnect();
+    list.removeEventListener('input', trackEdits, true);
     list.querySelectorAll('[data-project-source]').forEach(details => details.remove());
   };
 }

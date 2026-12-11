@@ -340,6 +340,7 @@ export async function mountApprovedPrompt(root, ctx) {
             next.textContent = t('פותח את פוסטר החקר…','جارٍ فتح ملصق البحث…');
             try {
               await waitForUploads();
+              if (!ANGLES.every(id=>images[id]) || !isCurrent(versions[Number(activeVersion.value)])) throw new Error('stale');
               if (!(await flush())) throw new Error('save');
               ctx.navigate('poster');
             } catch {

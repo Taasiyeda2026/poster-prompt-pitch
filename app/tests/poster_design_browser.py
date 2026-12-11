@@ -470,20 +470,24 @@ def workspace_layout_and_controls(browser, program):
         fields: document.querySelectorAll('#fill-list textarea, #fill-list input[type=text]').length})""")
     assert fill["widths"] and min(fill["widths"]) >= 270, (program, fill)
     assert fill["counters"] >= len(fill["widths"]), (program, fill)
-    # Design tab: 5 backgrounds per row, text styles 3 per row, colour settings 2 per row.
+    # Design tab: compact backgrounds, text styles 3 per row, colour settings 2 per row.
     page.locator("[data-tab=design]").first.click()
     for head in page.locator("#tab-design .dp-head").all():
         if head.get_attribute("aria-expanded") == "false":
             head.click()
     density = page.evaluate("""() => {
         const perRow = nodes => { const rows = {}; nodes.filter(n => n.offsetParent).forEach(n => { const k = Math.round(n.getBoundingClientRect().top / 4); rows[k] = (rows[k] || 0) + 1; }); return Object.values(rows); };
-        return {gallery: perRow([...document.querySelectorAll('#poster-background-gallery button')]),
+        const gallery = document.querySelector('#poster-background-gallery');
+        return {gallery: perRow([...gallery.querySelectorAll('button')]),
+                galleryColumns: getComputedStyle(gallery).gridTemplateColumns.split(' ').length,
+                galleryWidths: [...gallery.querySelectorAll('button')].filter(n=>n.offsetParent).map(n=>n.getBoundingClientRect().width),
                 fonts: perRow([...document.querySelectorAll('#typography-section [data-font]')]),
                 colours: perRow([...document.querySelectorAll('#tab-design [data-section=colors] .fg-c')]),
                 sections: [...document.querySelectorAll('#tab-design .ew-section')].map(s => s.dataset.section)};
     }""")
-    if page.locator("#poster-background-gallery button").count() >= 5:
-        assert density["gallery"][0] == 5, (program, density)
+    assert density["galleryColumns"] >= 8, (program, density)
+    assert density["gallery"][0] == min(density["galleryColumns"], len(density["galleryWidths"])), (program, density)
+    assert max(density["galleryWidths"]) <= 65, (program, density)
     assert max(density["fonts"]) == 3, (program, density)
     assert density["colours"][0] == 2, (program, density)
     assert {"background", "colors", "glow", "logo"} <= set(density["sections"]), (program, density)

@@ -68,7 +68,16 @@ with sync_playwright() as playwright:
     for width, height in ((1440, 900), (390, 740)):
         page.set_viewport_size({"width": width, "height": height})
         assert page.evaluate("getComputedStyle(document.body).overflowY") != "hidden"
-        page.locator("#research-sheet .research-stage-toggle").last.scroll_into_view_if_needed()
+        # Expand every section so even a tall desktop viewport requires scrolling.
+        for toggle in page.locator("#research-sheet .research-stage-toggle").all():
+            if toggle.get_attribute("aria-expanded") == "false":
+                toggle.click()
+        assert page.evaluate("document.scrollingElement.scrollHeight > innerHeight"), (width, height)
+        page.evaluate("window.scrollTo(0, 0)")
+        page.mouse.move(width // 2, height // 2)
+        page.mouse.wheel(0, 1200)
+        page.wait_for_function("window.scrollY > 0")
+        page.locator("#research-sheet .research-actions-bottom").scroll_into_view_if_needed()
         assert page.evaluate("window.scrollY > 0"), (width, height)
     page.set_viewport_size({"width": 1440, "height": 900})
     page.goto(f"{BASE}/spacetech/?mode=cloud")

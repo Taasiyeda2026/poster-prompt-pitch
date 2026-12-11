@@ -148,6 +148,9 @@ body{
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:10px;
 }
+.module-row.research-workspace-row{grid-template-columns:minmax(0,240px);justify-content:center}
+.module-action.research-workspace-link{background:#eef8eb;border-color:#a3c5a8;color:#285b38}
+.module-action.research-workspace-link .icon{color:#37834d}
 .module-action{
   appearance:none;
   display:flex;
@@ -665,6 +668,17 @@ html.poster-guide-open{overflow:hidden}
     const row = document.getElementById('module-row');
     title.textContent = programName(item);
     row.replaceChildren();
+    const researchWorkspace = item.program === 'biomimicry-elementary' && item.publicEntry && item.centralCloudEnabled;
+    row.classList.toggle('research-workspace-row', researchWorkspace);
+    if (researchWorkspace) {
+      const link = document.createElement('a');
+      link.className = 'module-action deep-link research-workspace-link';
+      link.href = moduleHref(base, item.program, 'hub', true);
+      link.innerHTML = `<span class="icon">${MODULE_ICONS.research}</span><span>${language === 'ar' ? 'مساحة البحث' : 'מרחב החקר'}</span>`;
+      row.append(link);
+      panel.hidden = false;
+      return;
+    }
     for (const option of [...MODULE_OPTIONS, ...(item.program === 'rokhim-olam' ? [{id:'presentation',label:'פרזנטציה'}] : [])]) {
       const enabled = item.publicEntry && item.modules[option.id] === true;
       if (enabled) {

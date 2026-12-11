@@ -99,6 +99,7 @@ export async function mount(root, ctx) {
         state.researchQuestion = next;
         state.suggestedQuestion = next;
         questionInput.value = next;
+        questionHint.hidden = !next || /[?؟]\s*$/.test(next);
       }
     }
     const areaRows = element('div', { className: 'bio-parts bio-invention-areas' });
@@ -356,7 +357,7 @@ export async function mount(root, ctx) {
   draw.isComplete = (state, { research }) =>
     new Set(productIdeas(state, research.state).filter(idea => idea.area &&
       (idea.area !== 'other' || idea.areaOther?.trim()) && idea.problem?.trim() && idea.idea?.trim()).map(idea => idea.area)).size >= 2 &&
-    required.every(key => productValue(state, key, ctx.language)?.trim()) &&
+    required.every(key => (key === 'color' ? productColors(state, ctx.language) : productValue(state, key, ctx.language))?.trim()) &&
     Boolean(state.researchQuestion?.trim() || research.state.researchQuestion?.trim()) &&
 
     required.every(key => ![state.options?.[key]].flat().includes('other') || state[key]?.trim()) && state.parts?.length > 0 && state.parts.every(part => part.name?.trim() && part.role?.trim() &&

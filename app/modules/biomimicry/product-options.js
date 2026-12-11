@@ -75,10 +75,10 @@ export const PRODUCT_OPTIONS = {
 export const MATERIAL_PROPERTIES = [
   ...PRODUCT_OPTIONS.texture,
   option('strong', 'חזק', 'متين'),
-  option('other', 'אחר', 'أخرى'),
   option('lightweight', 'קל משקל', 'خفيف الوزن'),
   option('waterproof', 'עמיד למים', 'مقاوم للماء'),
   option('durable', 'עמיד לשחיקה', 'مقاوم للاهتراء'),
+  option('other', 'אחר', 'أخرى'),
 ];
 
 export function optionLabel(product, key, lang) {
@@ -102,17 +102,23 @@ export const productIdeas = (product, research) => product.ideas ?? research.ide
 
 export const PALETTE = [['red','אדום','أحمر','#e44b48'],['orange','כתום','برتقالي','#ed9538'],['yellow','צהוב','أصفر','#f2d44f'],['green','ירוק','أخضر','#398054'],['turquoise','טורקיז','فيروزي','#37b5ae'],['blue','כחול','أزرق','#4488ca'],['purple','סגול','بنفسجي','#9362bc'],['pink','ורוד','وردي','#e792b6'],['brown','חום','بني','#926744'],['gray','אפור','رمادي','#9b9b9b'],['black','שחור','أسود','#232323'],['white','לבן','أبيض','#ffffff']];
 
-export function paletteIds(product) {
-  return product.colorIds ?? PALETTE.filter(([, he, ar]) =>
-    product.color?.split(/[,،]/).some(value => [he, ar].includes(value.trim()))).map(([id]) => id);
+// Only interpret an entire list of known color names, not arbitrary prose.
+export function legacyPaletteIds(text) {
+  const tokens = (text || '').trim().split(/[\s,،.]+/).filter(Boolean);
+  const matches = tokens.map(word => PALETTE.find(([,he,ar]) => [he,ar,'ו'+he,'و'+ar].includes(word))?.[0]);
+  return matches.every(Boolean) ? [...new Set(matches)] : [];
 }
-
+export function paletteIds(product) {
+  return product.colorIds ?? legacyPaletteIds(product.color);
+}
+export function colorNotes(product) {
+  const legacy = product.color || '';
+  return [...new Set([legacyPaletteIds(legacy).length ? '' : legacy, product.colorDetails].filter(Boolean))].join(' · ');
+}
 export function productColors(product, language) {
   const index = language === 'ar' ? 2 : 1;
   const selected = PALETTE.filter(([id]) => paletteIds(product).includes(id)).map(option => option[index]);
-  const notes = product.color?.split(/[,،]/).map(value => value.trim()).filter(value =>
-    value && (product.color !== product.paletteSourceText || !PALETTE.some(([, he, ar]) => value === he || value === ar)));
-  return [...new Set([...selected, ...(notes ?? []), product.colorDetails, product.colorHex].filter(Boolean))].join(' · ');
+  return [...new Set([...selected, colorNotes(product), product.colorHex].filter(Boolean))].join(' · ');
 }
 
 export function materialPropertyIds(part) {

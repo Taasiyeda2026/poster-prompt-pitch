@@ -153,7 +153,7 @@ def product_check(page, code="١٢٣٤٥٦"):
     expect(page.locator('.bio-parts input[type="checkbox"]').first).to_be_checked()
     expect(page.locator('input[name="problemCategoryOption"][value="fall"]')).to_be_checked()
     page.get_by_text("ملخّص مواصفات المنتج").click()
-    expect(page.locator("details .bio-summary").last).to_contain_text("حل مشكلة حقيقية")
+    expect(page.locator(".bio-summary-groups")).to_contain_text("حل مشكلة حقيقية")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
 

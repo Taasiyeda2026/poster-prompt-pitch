@@ -28,13 +28,18 @@ function selectLesson(number){
 }
 const answer=(key)=>typeof answers[key]==='string'?answers[key].trim():'';
 const joined=(...keys)=>keys.map(answer).filter(Boolean).join(' – ');
+function audience(){
+ const options=window.researchSource[ar()?'ar':'he'].split('\n').find(line=>line.startsWith('2|'))?.split('|')[2]?.slice(1).split(';')??[];
+ const selected=Array.isArray(answers['q2-0'])?answers['q2-0']:[];
+ return [...selected.map(index=>index===options.length-1?answer('q2-0-other')||options[index]:options[index]).filter(Boolean),answer('q5-0')].filter(Boolean).join(' – ');
+}
 function transferAnswers(){
  if(readonly||!enabled)return;
  const candidates={
  'poster-project':answer('q23-0'),
  'solution-type':productTypes.some(([id])=>id===answers.__productType)?answers.__productType:'',
  problem:answer('q1-0'),
- target:joined('q2-0-other','q5-0')||joined('q4-0','q5-0'),
+ target:audience()||joined('q4-0','q5-0'),
  research1:answer('q13-0'),
  research2:joined('q15-0','q15-1'),
  findings1:answer('q16-0'),findings2:answer('q16-1'),findings3:answer('q16-2'),

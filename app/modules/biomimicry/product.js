@@ -88,7 +88,7 @@ export async function mount(root, ctx) {
     });
     const problem = field('problem');
     const question = field('researchQuestion', { placeholder: suggestedQuestion });
-    const questionInput = question.querySelector('textarea');
+    const questionInput = question.querySelector('input,textarea');
     function refreshQuestion(selected) {
       const next = suggest(selected);
       if (!state.researchQuestion || state.researchQuestion === state.suggestedQuestion) {
@@ -176,7 +176,7 @@ export async function mount(root, ctx) {
       select.value = entry.material || '';
       const detail = textField(t('חומר נוסף','مادة أخرى'),entry,'material',changed,{readOnly,lines:1,max:100});
       detail.hidden = true;
-      select.addEventListener('change',()=>{if(select.value==='__other'){detail.hidden=false;detail.querySelector('textarea').focus();}else{entry.material=select.value;detail.querySelector('textarea').value=entry.material;detail.hidden=true;changed();}});
+      select.addEventListener('change',()=>{if(select.value==='__other'){detail.hidden=false;detail.querySelector('input,textarea').focus();}else{entry.material=select.value;detail.querySelector('input,textarea').value=entry.material;detail.hidden=true;changed();}});
       return element('div',{className:'bio-material-control'},[element('label',{className:'module-field'},[label,select]),detail]);
     }
     function renderParts() {
@@ -263,16 +263,18 @@ export async function mount(root, ctx) {
         ...['shape', 'size', 'color', 'texture'].map(key => choice(key, key !== 'color')),
         (() => {
           const palette = [['red','אדום','أحمر','#e44b48'],['orange','כתום','برتقالي','#ed9538'],['yellow','צהוב','أصفر','#f2d44f'],['green','ירוק','أخضر','#398054'],['turquoise','טורקיז','فيروزي','#37b5ae'],['blue','כחול','أزرق','#4488ca'],['purple','סגול','بنفسجي','#9362bc'],['pink','ורוד','وردي','#e792b6'],['brown','חום','بني','#926744'],['gray','אפור','رمادي','#9b9b9b'],['black','שחור','أسود','#232323'],['white','לבן','أبيض','#ffffff']];
+          const colorField = field('color',{lines:1,placeholder:t('צבעים נוספים או גוונים','ألوان أخرى أو درجات')});
+          const colorInput = colorField.querySelector('input,textarea');
           const group = element('fieldset',{className:'bio-palette'},[element('legend',{textContent:t('בחרו את צבעי המוצר','اختاروا ألوان المنتج')})]);
           const inferred = palette.filter(([,h,a])=>state.color?.split(/[ ,،]+/).some(w=>w===h||w==='ו'+h||w===a)).map(([id])=>id);
           const chosen = () => state.colorIds ?? inferred;
           palette.forEach(([id,he,ar,hex])=>{
             const input = element('input',{type:'checkbox',checked:chosen().includes(id),disabled:readOnly});
             const swatch = element('span',{className:'bio-swatch'}); swatch.style.backgroundColor=hex;
-            input.addEventListener('change',()=>{const ids=new Set(chosen()); if(input.checked)ids.add(id);else ids.delete(id);state.colorIds=[...ids];state.color=palette.filter(([key])=>ids.has(key)).map(([,h,a])=>t(h,a)).join(', ');changed();});
+            input.addEventListener('change',()=>{const ids=new Set(chosen()); if(input.checked)ids.add(id);else ids.delete(id);state.colorIds=[...ids];const old = state.color || ''; const known = palette.flatMap(([,h,a])=>[h,a,'ו'+h,'و'+a]); const extra = old.split(/[,،]+/).map(x=>x.trim()).filter(x=>x && !x.split(/\s+/).every(w=>known.includes(w))); state.color=[...palette.filter(([key])=>ids.has(key)).map(([,h,a])=>t(h,a)),...extra].join(', '); colorInput.value=state.color; changed();});
             group.append(element('label',{},[input,swatch,element('span',{textContent:t(he,ar)})]));
           });
-          return element('div',{},[group,field('color',{lines:1,placeholder:t('צבעים נוספים או גוונים','ألوان أخرى أو درجات')})]);
+          return element('div',{},[group,colorField]);
         })(),
         textField(t('גוונים ומיקום הצבעים (רשות)', 'درجات الألوان ومواقعها (اختياري)'),
           state, 'colorDetails', changed, { readOnly, lines: 1, max: 150 }),
@@ -309,6 +311,12 @@ export async function mount(root, ctx) {
       navigation.append(element('a', { href: '#' + step.id, textContent: (index + 1) + ' · ' + step.querySelector('h2').textContent }));
     });
     body.querySelector('h1').after(navigation);
+    const links = [...navigation.querySelectorAll('a')];
+    const sections = [...body.querySelectorAll(':scope > section')];
+    const activate = index => links.forEach((link,i)=> i===index ? link.setAttribute('aria-current','step') : link.removeAttribute('aria-current'));
+    activate(0);
+    links.forEach((link,i)=>link.addEventListener('click',()=>activate(i)));
+    if ('IntersectionObserver' in window) { const observer = new IntersectionObserver(entries=>{const visible=entries.filter(entry=>entry.isIntersecting);if(visible.length)activate(sections.indexOf(visible[0].target));},{rootMargin:'-15% 0px -65% 0px'}); sections.forEach(step=>observer.observe(step)); }
     if (!readOnly) {
       imaging.append(action(t('סיימנו להגדיר את המוצר', 'أنهينا تحديد المنتج'), async () => {
         if (!draw.isComplete(state, sources)) {
@@ -319,7 +327,7 @@ export async function mount(root, ctx) {
         if (await finish()) completeMessage.textContent = t('האפיון נשמר והושלם.', 'حُفظت المواصفات واكتمل العمل.');
       }), completeMessage);
     }
-    imaging.append(action(t('למחולל הפרומפט וההדמיות', 'إلى منشئ الموجّهات والصور'), async () => {
+    imaging.append(action(t('ליצירת הדמיה', 'إلى إنشاء تصوّر'), async () => {
       if (await flush()) location.assign(moduleUrl('biomimicry-elementary', 'prompt') + '?mode=cloud&lang=' + ctx.language);
     }));
   };
@@ -331,7 +339,7 @@ export async function mount(root, ctx) {
     required.every(key => productValue(state, key, ctx.language)?.trim()) &&
     Boolean(state.researchQuestion?.trim() || research.state.researchQuestion?.trim()) &&
 
-    required.every(key => state.options?.[key] !== 'other' || state[key]?.trim()) && state.parts?.length > 0 && state.parts.every(part => part.name?.trim() && part.role?.trim() &&
+    required.every(key => ![state.options?.[key]].flat().includes('other') || state[key]?.trim()) && state.parts?.length > 0 && state.parts.every(part => part.name?.trim() && part.role?.trim() &&
       part.material?.trim() && (part.properties?.length || part.materialReason?.trim())) &&
     Boolean(productIdea(state, research.state)?.trim() || formatResearch(research.state, ctx.language).idea) &&
     (!research.revision || state.researchReviewedRevision === research.revision);

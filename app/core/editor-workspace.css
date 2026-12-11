@@ -106,7 +106,6 @@
   html:not(.poster-professional) body #sp #fill-list .panel-counter { margin-top: -1px; }
 
   /* ---- Design tab: five compact, collapsible sections using the added width ---- */
-  html:not(.poster-professional) body #sp .poster-background-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   html:not(.poster-professional) body #sp #tab-design .ew-section { margin: 0 0 8px; }
   html:not(.poster-professional) body #sp #tab-design .ew-section > .dp-body,
   html:not(.poster-professional) body #sp #tab-design .dp-typography > .dp-body { padding: 8px 10px 10px; }
@@ -174,14 +173,23 @@
   html:not(.poster-professional) body #sp .pgrid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; }
 }
 
-@media screen and (min-width:900px) {
-  html:not(.poster-professional) body #sp .poster-background-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media screen and (min-width:1180px) {
-  html:not(.poster-professional) body #sp .poster-background-gallery { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-}
+
 
 /* ---- Narrow screens keep the previous overlay panel and page scroll ---- */
 @media screen and (max-width:720px) {
   html:not(.poster-professional) body #wrap { overflow-x: hidden; }
+}
+
+/* Compact background previews only; the selected poster artwork is untouched. */
+@media screen {
+  html:not(.poster-professional) body #sp .poster-background-gallery {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 48px), 1fr));
+    gap: 3px;
+  }
+  html:not(.poster-professional) body #sp .poster-background-gallery button {
+    padding: 2px; gap: 2px; border-radius: 4px; font-size: 9px; overflow-wrap: anywhere;
+  }
+  html:not(.poster-professional) body #sp .poster-background-gallery button[aria-pressed="true"]::after {
+    top: 3px; inset-inline-end: 3px; width: 13px; height: 13px; line-height: 13px; font-size: 9px;
+  }
 }

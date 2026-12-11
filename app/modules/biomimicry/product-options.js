@@ -34,7 +34,7 @@ export const PRODUCT_OPTIONS = {
     option('accessibility','אנשים עם מוגבלויות','الأشخاص ذوو الإعاقة'),
   ],
   where: [
-    option('home','בית','المنزل'), option('outside','חוץ','الخارج'), option('city','עיר','المدينة'),
+    option('school','בית הספר','المدرسة'), option('home','בית','المنزل'), option('outside','חוץ','الخارج'), option('city','עיר','المدينة'),
     option('trip','טיול','الرحلة'), option('work','עבודה','العمل'),
   ],
   when: [
@@ -74,14 +74,17 @@ export const PRODUCT_OPTIONS = {
 
 export const MATERIAL_PROPERTIES = [
   ...PRODUCT_OPTIONS.texture,
+  option('strong', 'חזק', 'متين'),
+  option('other', 'אחר', 'أخرى'),
   option('lightweight', 'קל משקל', 'خفيف الوزن'),
   option('waterproof', 'עמיד למים', 'مقاوم للماء'),
   option('durable', 'עמיד לשחיקה', 'مقاوم للاهتراء'),
 ];
 
 export function optionLabel(product, key, lang) {
-  const match = PRODUCT_OPTIONS[key]?.find(([id]) => id === product.options?.[key]);
-  return match?.[lang === 'ar' ? 2 : 1] || '';
+  const saved = product.options?.[key];
+  const ids = Array.isArray(saved) ? saved : [saved];
+  return ids.map(id => id === 'other' ? product[key] : PRODUCT_OPTIONS[key]?.find(([value]) => value === id)?.[lang === 'ar' ? 2 : 1]).filter(Boolean).join(', ');
 }
 
 export function productValue(product, key, lang) {

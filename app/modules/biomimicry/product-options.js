@@ -91,9 +91,8 @@ export function productValue(product, key, lang) {
   const saved = product.options?.[key];
   const labeled = optionLabel(product, key, lang);
   // For location and audience the explicit selections supersede old choice text.
-  if (saved !== undefined && ['where','audience','texture'].includes(key)) {
-    const ids = Array.isArray(saved) ? saved : [saved];
-    return ids.includes('other') ? labeled : optionLabel(product, key, lang);
+  if (saved !== undefined && key === 'where') {
+    return labeled;
   }
   if (Array.isArray(saved)) return [...new Set([labeled, saved.includes('other') ? '' : product[key]].filter(Boolean))].join(' · ');
   return product[key] || labeled;
@@ -162,7 +161,7 @@ export function suggestResearchQuestion(idea, research, source, lang) {
   const mechanism = mechanisms[research.system]?.[ar?1:0] || source.system || '';
   const problem = idea.problem;
   const goals = ar ? [
-    [/انزلاق|ينزلق|滑/, 'منع الانزلاق'], [/سقوط|يسقط/, 'منع السقوط'],
+    [/انزلاق|ينزلق/, 'منع الانزلاق'], [/سقوط|يسقط/, 'منع السقوط'],
     [/تلتصق|التصاق|تثبيت|تثبيتها/, 'تحسين التثبيت']
   ] : [
     [/החלקה|מחליק|להחליק/, 'למנוע החלקה'], [/נופל|נפילה|ליפול/, 'למנוע נפילה'],

@@ -1,4 +1,5 @@
 """Exercise the real browsers and routes against two synthetic SpaceTech groups."""
+import base64
 import copy
 import os
 import re
@@ -43,6 +44,9 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
     page = browser.new_page(service_workers="block")
     page.route("**/rest/v1/rpc/spacetech_poster", rpc)
+    # Synthetic image media only; never exercise the production bucket.
+    pixel = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+ngAAAAASUVORK5CYII=")
+    page.route("**/functions/v1/poster-media?*", lambda route: route.fulfill(status=200, content_type="image/png", body=pixel))
     def recover(route):
         params = route.request.post_data_json["p"]
         if sessions.get(params["session"]) != params["id"]:
@@ -109,6 +113,12 @@ with sync_playwright() as playwright:
     expect(page).to_have_url(re.compile(r"/prompt\.html\?mode=cloud$"))
     assert page.evaluate("KEY").endswith(groups["123456"]["id"])
     page.wait_for_function("state.values.name === 'קבוצה ראשונה'")
+    expect(page.locator("#project-image-handoff")).to_be_visible()
+    page.locator("#prompt-image-main").set_input_files({"name":"test.png","mimeType":"image/png","buffer":pixel})
+    page.locator("#project-image-handoff").get_by_role("button", name="שמירה בפוסטר").click()
+    expect(page.get_by_text("ההדמיות נשמרו בפוסטר.")).to_be_visible()
+    assert re.fullmatch(r"[0-9a-f]{64}", groups["123456"]["state"]["media"]["main"])
+    expect(page.locator("#prompt-image-main")).to_be_disabled()
     
     page.goto(f"{BASE}/spacetech/pitch/?mode=cloud")
     first_role = page.locator("input[id^=pitch-role-]").first
@@ -141,6 +151,7 @@ with sync_playwright() as playwright:
     page.goto(f"{BASE}/spacetech/pitch/?mode=cloud")
     expect(first_role).to_have_value("")
     assert "modules" not in groups["654321"]["state"]
+    assert not groups["654321"]["state"]["media"]
     # Every ordered pair uses the same group session and the same header geometry.
     modules = ("research", "poster", "prompt", "pitch")
     for width, height, language in ((1440, 900, "he"), (1440, 900, "ar"),

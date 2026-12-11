@@ -104,6 +104,7 @@ export async function mountProject(root, ctx, moduleId, sources, draw) {
 
   function render() {
     body.replaceChildren();
+    if (moduleId === 'prompt' && currentStatus === 'completed' && draw.isComplete && !draw.isComplete(draft, shared)) { currentStatus = 'in_progress'; showProgress(); }
     draw(body, {
       state: draft,
       sources: shared,
@@ -112,6 +113,7 @@ export async function mountProject(root, ctx, moduleId, sources, draw) {
       flush: editor.flush,
       changed() {
         if (currentStatus !== 'completed' || (draw.isComplete && !draw.isComplete(draft, shared))) currentStatus = 'in_progress';
+        showProgress();
         editor.edit(draft, currentStatus);
       },
       async finish() {

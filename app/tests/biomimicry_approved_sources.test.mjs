@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { buildCombinedPrompt, POSTER_IMAGE_FORMATS, buildApprovedPrompt, promptInputs, promptIssues, SCENES } from '../modules/biomimicry/prompt-source.js';
+import { resolvePromptValues, currentPromptVersion, buildCombinedPrompt, POSTER_IMAGE_FORMATS, buildApprovedPrompt, promptInputs, promptIssues, SCENES } from '../modules/biomimicry/prompt-source.js';
 import { speakerParts, speechInputs, speechSegments } from '../modules/biomimicry/speech-source.js';
 
 import { PRODUCT_OPTIONS, materialSummary, suggestResearchQuestion, productValue } from '../modules/biomimicry/product-options.js';
@@ -156,4 +156,23 @@ test('combined prompt requests three separate consistent images matching the act
   assert.match(text,/Do not combine into a collage/);
   assert.equal((text.match(/Product name:/g)||[]).length,1);
   assert.match(buildCombinedPrompt(content,{...version,feedback:{changeText:'שינוי צבע'}},'he'),/שינוי צבע/);
+});
+
+test('current product answers supersede historical completions and invalidate an outdated prompt', () => {
+  const upstream={where:'בית הספר, חוץ',location:'בית הספר, חוץ',mechanism:'סיבים גמישים',solutionType:'מגן',part:'',bg:''};
+  const completions={where:'בית',location:'בתנועה/הליכה',mechanism:'חיכוך',part:'סיבי אחיזה',bg:'לבן נקי'};
+  const values=resolvePromptValues(upstream,completions,['סיבי אחיזה','סוליה']);
+  assert.equal(values.where,'בית הספר, חוץ');
+  assert.equal(values.location,'בית הספר, חוץ');
+  assert.equal(values.mechanism,'סיבים גמישים');
+  assert.equal(values.part,'סיבי אחיזה');
+  assert.equal(values.bg,'לבן נקי');
+  assert.equal(resolvePromptValues(upstream,completions,['סוליה']).part,'');
+  const revisions={research:1,product:2},camera={overview:'a',usage:'b',inspiration:'c'};
+  const version={outputMode:'combined-v1',values,camera,revisions};
+  assert.equal(currentPromptVersion(version,values,camera,revisions),true);
+  assert.equal(currentPromptVersion(version,values,camera,{...revisions,product:3}),false);
+  assert.equal(currentPromptVersion(version,{...values,part:''},camera,revisions),false);
+  assert.equal(currentPromptVersion(version,values,{...camera,overview:'d'},revisions),false);
+  assert.equal(currentPromptVersion({...version,outputMode:undefined},values,camera,revisions),false);
 });

@@ -1,7 +1,7 @@
 import { element, labelFor } from '../contract.js';
 import { action, check, mountProject, section, summary, textField } from './workspace.js';
 import { projectMedia } from './media.js';
-import { buildCombinedPrompt, POSTER_IMAGE_FORMATS, promptInputs, promptIssues, SCENES } from './prompt-source.js';
+import { buildCombinedPrompt, POSTER_IMAGE_FORMATS, promptInputs, promptIssues, SCENES, resolvePromptValues, currentPromptVersion } from './prompt-source.js';
 
 const ANGLES = Object.keys(SCENES);
 const FRAME = 'module-section';
@@ -87,21 +87,21 @@ export async function mountApprovedPrompt(root, ctx) {
         const select = element('select', { disabled: readOnly }, angleOptions.map(option =>
           element('option', { value: option.he, textContent: option[language] })));
         select.value = camera[id] ?? defaults[id];
-        select.addEventListener('change', () => { camera[id] = select.value; changed(); });
+        select.addEventListener('change', () => { camera[id] = select.value; onEdit(); });
         return element('label', { className: 'module-field' }, [scene[language], select]);
       }),
     ]);
     const images = state.images ??= {};
     const feedback = approved.feedback ??= { options: [] };
-    const values = () => ({
-      ...upstream, ...overrides,
-      usage: [overrides.usage ?? upstream.usage, overrides.usageOther].filter(Boolean).join(', '),
-      angles: ANGLES,
-    });
+    const values = () => resolvePromptValues(upstream, overrides, parts);
+    const revisions = { research: sources.research.revision, product: sources.product.revision };
+    const isCurrent = version => currentPromptVersion(version, values(), {...defaults,...camera}, revisions);
+    let refreshReady = () => {};
+    const onEdit = () => {changed();refreshReady();};
     const message = element('p', { role: 'status', ariaLive: 'polite' });
     const copyMessage = element('p',{role:'status',ariaLive:'polite',className:'bio-copy-message'});
     const copy = action(t('העתקת הפרומפט המוכן','نسخ الموجّه الجاهز'), async () => {
-      const current = versions[Number(activeVersion.value)]; if(!current)return;
+      const current = versions[Number(activeVersion.value)]; if(!isCurrent(current))return;
       const text = buildCombinedPrompt(content,current,current.language??language);
       try { await navigator.clipboard.writeText(text); }
       catch { const field = element('textarea',{value:text,readOnly:true});field.style.cssText='position:fixed;inset-inline-start:-9999px;top:0;opacity:0';document.body.append(field);field.select();let ok=false;try{ok=document.execCommand('copy');}finally{field.remove();}if(!ok){copyMessage.textContent=t('ההעתקה נכשלה. נסו שוב.','تعذّر النسخ. حاولوا مجددًا.');return;} }
@@ -155,8 +155,7 @@ export async function mountApprovedPrompt(root, ctx) {
     function renderVersions() {
       const current = versions[Number(activeVersion.value)];
       panels.replaceChildren();
-      readyActions.hidden = !current;
-      copyMessage.textContent = current ? t('הפרומפט מוכן להעתקה','الموجّه جاهز للنسخ') : '';
+      refreshReady();
       if (!current) return;
       for (const [id, scene] of Object.entries(SCENES)) {
         const imageHost = element('div');
@@ -206,8 +205,13 @@ export async function mountApprovedPrompt(root, ctx) {
         sceneCard.classList.add('bio-scene-card');panels.append(sceneCard);
       }
     }
+    refreshReady = () => {
+      const current = versions[Number(activeVersion.value)];
+      readyActions.hidden = !isCurrent(current);
+      copyMessage.textContent = readyActions.hidden ? '' : t('הפרומפט מוכן להעתקה','الموجّه جاهز للنسخ');
+    };
     activeVersion.addEventListener('change', renderVersions);
-    const update = () => changed();
+    const update = onEdit;
     const initialValues = values();
     const missing = content.fields.filter(field => field.id !== 'angles' && (!(initialValues[field.id]?.trim()) || field.id === 'productFunction' && promptIssues(initialValues).longFunction
     ));
@@ -217,11 +221,10 @@ export async function mountApprovedPrompt(root, ctx) {
         ? { ...overrides, [field.id]: upstream[field.id] } : overrides;
       const updateField = () => {
         if (target !== overrides) overrides[field.id] = target[field.id];
-        changed();
+        onEdit();
       };
       completion.append(promptCompletion(field, target, updateField, language, t, parts));
     }
-    const revisions = { research: sources.research.revision, product: sources.product.revision };
     const latest = versions.at(-1);
     if (latest && (latest.revisions?.research !== revisions.research || latest.revisions?.product !== revisions.product)) {
       body.append(element('p', {
@@ -231,7 +234,8 @@ export async function mountApprovedPrompt(root, ctx) {
       }));
     }
     function generate(refined) {
-      const snapshot = refined ? versions[Number(activeVersion.value)]?.values : values();
+      if (refined && !isCurrent(versions[Number(activeVersion.value)])) {message.textContent=t('צרו תחילה פרומפט מהאפיון העדכני.','أنشئوا أولًا موجّهًا من المواصفات الحالية.');return;}
+      const snapshot = values();
       if (!snapshot) return;
       const required = content.fields.filter(field => field.id !== 'angles' && !snapshot[field.id]?.trim());
       if (required.length || promptIssues(snapshot).longFunction) {
@@ -243,7 +247,7 @@ export async function mountApprovedPrompt(root, ctx) {
         return;
       }
       const version = {
-        createdAt: new Date().toISOString(), values: structuredClone(snapshot), language,
+        outputMode:'combined-v1', createdAt: new Date().toISOString(), values: structuredClone(snapshot), language,
         camera: refined ? versions[Number(activeVersion.value)].camera : { ...defaults, ...camera },
         revisions: refined ? versions[Number(activeVersion.value)].revisions : revisions,
       };
@@ -288,7 +292,7 @@ export async function mountApprovedPrompt(root, ctx) {
     const history = element('div',{className:FRAME+' bio-prompt-history'},[element('label',{className:'module-field'},[t('גרסאות פרומפט שמורות','إصدارات الموجّه المحفوظة'),activeVersion]),element('p',{className:'bio-prompt-help',textContent:t('בחירת גרסה מציגה פרומפט שנשמר בעבר. ליצירת גרסה מהאפיון העדכני לחצו על צור פרומפט.','يعرض اختيار الإصدار موجّهًا محفوظًا سابقًا. لإنشاء إصدار من المواصفات الحالية اضغطوا إنشاء موجّه.')} )]);
     history.hidden = !versions.length;
     if (!readOnly) {
-      generation.prepend(action(t('צור פרומפט', 'إنشاء موجّه'), () => {generate(false);history.hidden=!versions.length;}));
+      generation.insertBefore(action(t('צור פרומפט', 'إنشاء موجّه'), () => {generate(false);history.hidden=!versions.length;}),readyActions);
       const refinement = element('details', {
         className: FRAME,
         open: versions.length > 0 && new URLSearchParams(location.search).get('refine') === '1',
@@ -305,7 +309,7 @@ export async function mountApprovedPrompt(root, ctx) {
       ]);
       body.append(history, panels, previousRenders, refinement, action(t('סיום שלב ההדמיות', 'إنهاء مرحلة الصور'), async () => {
         await waitForUploads();
-        if (ANGLES.every(id => images[id]) && versions.length) await finish();
+        if (ANGLES.every(id => images[id]) && isCurrent(versions[Number(activeVersion.value)])) await finish();
         else message.textContent = t('צרו פרומפט והעלו את שלוש ההדמיות.', 'أنشئوا موجّهًا وارفعوا الصور الثلاث.');
       }));
     }
@@ -315,7 +319,14 @@ export async function mountApprovedPrompt(root, ctx) {
     activeVersion.value = String(versions.length - 1);
     renderVersions();
   };
-  draw.isComplete = state => Boolean(state.approvedPrompt?.versions?.length && ANGLES.every(id => state.images?.[id]));
+  draw.isComplete = (state,sources) => {
+    const approved=state.approvedPrompt??{};
+    const parts=(sources.product.state?.parts??[]).map(part=>part.name?.trim()).filter(Boolean);
+    const values=resolvePromptValues(promptInputs(sources.research.state??{},sources.product.state??{},language),approved.completions,parts);
+    const options=content.fields.find(field=>field.id==='angles').choices;
+    const camera={overview:options[3].he,usage:options[1].he,inspiration:options[4].he,...approved.camera};
+    return ANGLES.every(id=>state.images?.[id]) && currentPromptVersion(approved.versions?.at(-1),values,camera,{research:sources.research.revision,product:sources.product.revision});
+  };
   draw.describe = draft => [
     ...content.fields.filter(field => draft.approvedPrompt?.completions?.[field.id]).map(field => [
       labelFor(field.label, language), draft.approvedPrompt.completions[field.id],

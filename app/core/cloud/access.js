@@ -302,8 +302,13 @@ function home() {
   button('כניסת מדריכים', instructorEntry, actions);
 }
 
+function fromResearchHub() {
+  const params = new URLSearchParams(location.search);
+  return profile.program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled && params.get('view') === 'create' && params.get('from') === 'hub';
+}
+
 function codeForm(heading, caption, pattern, length, action) {
-  screen(heading, new URLSearchParams(location.search).get('view') === 'create' ? () => location.assign(groupGateUrl('poster',arabic?'ar':'he',profile.program).href) : home);
+  screen(heading, new URLSearchParams(location.search).get('view') === 'create' ? () => fromResearchHub() ? openGroupHub() : location.assign(groupGateUrl('poster',arabic?'ar':'he',profile.program).href) : home);
   const form = element('form');
   const code = field(form, caption, { required: true, pattern, maxLength: length, inputMode: 'numeric', dir: 'ltr' });
   submit(form, 'המשך', () => action(code.value));
@@ -373,6 +378,7 @@ function createDetails(ticket, activities) {
     created ??= await posterRequest('create', { requestId, ticket, activityId: activity.value, participants: [] }, access);
     rememberGroupSession(created, access);
     if (redirectToPosterProgram(created)) return;
+    if (fromResearchHub()) { openGroupHub(); return; }
     await openPoster(created, access, home);
     document.querySelector('[data-tab="students"]').click();
     document.querySelector('#pcf input')?.focus();
@@ -1028,7 +1034,7 @@ async function enterRequestedView() {
     return;
   }
   if (view === 'home') { home();return; }
-  if (view === 'create') { if(loadGroupSession(profile.program)?.session){location.replace(groupGateUrl('poster',arabic?'ar':'he',profile.program).href);return;}createEntry(); return; }
+  if (view === 'create') { if(loadGroupSession(profile.program)?.session){if(fromResearchHub()){openGroupHub();return;}location.replace(groupGateUrl('poster',arabic?'ar':'he',profile.program).href);return;}createEntry(); return; }
   const group = loadGroupSession(window.posterProfile.program);
   if (group?.session && !group.bearer) {
     try {

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'app/modules/biomimicry/**'
+      - 'supabase/migrations/**'
       - 'app/tests/biomimicry_workspace_browser.py'
       - '.github/workflows/biomimicry-workspace-regression.yml'
   workflow_dispatch:

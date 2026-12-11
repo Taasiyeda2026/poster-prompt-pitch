@@ -85,6 +85,7 @@ with sync_playwright() as playwright:
     expect(page.locator(".research-stage:visible")).to_have_count(2)
     expect(page.get_by_role("link", name="למאגר הכתבות")).to_have_attribute("target", "_blank")
     page.locator(".research-question:visible").first.locator("textarea").fill("קושי בהשקיה")
+    expect(nav.locator('[data-lesson-progress="5"]')).to_have_text("נענו 1/15")
     nav.get_by_role("button", name=re.compile(r"^6 ·")).click()
     expect(page.locator(".research-stage:visible")).to_have_count(1)
     nav.get_by_role("button", name=re.compile(r"^7 ·")).click()
@@ -93,9 +94,10 @@ with sync_playwright() as playwright:
     nav.get_by_role("button", name=re.compile(r"^8 ·")).click()
     expect(page.locator(".research-stage:visible")).to_have_count(1)
     page.locator(".spacetech-header-nav a").nth(1).click()
+    expect(page).to_have_url(re.compile(r"/spacetech/\?mode=cloud"))
+    expect(page.locator("#research-sheet")).to_be_hidden()
     expect(page.locator("#problem")).to_have_value("קושי בהשקיה")
     expect(page.locator("#poster-project")).to_have_value("קבוצה ראשונה")
-    page.goto(f"{BASE}/spacetech/?mode=cloud")
     expect(page.locator("#poster-project")).to_have_value("קבוצה ראשונה")
     page.locator("[data-tab=content]").click()
     page.locator("#poster-visualization").click()
@@ -106,7 +108,8 @@ with sync_playwright() as playwright:
     page.goto(f"{BASE}/spacetech/prompt/?mode=cloud")
     expect(page).to_have_url(re.compile(r"/prompt\.html\?mode=cloud$"))
     assert page.evaluate("KEY").endswith(groups["123456"]["id"])
-
+    page.wait_for_function("state.values.name === 'קבוצה ראשונה'")
+    
     page.goto(f"{BASE}/spacetech/pitch/?mode=cloud")
     first_role = page.locator("input[id^=pitch-role-]").first
     first_role.fill("מציגה מקבוצה ראשונה")

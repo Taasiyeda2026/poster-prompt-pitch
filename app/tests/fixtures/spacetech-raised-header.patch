@@ -1,0 +1,22 @@
+diff --git a/tests/poster-header.browser.py b/tests/poster-header.browser.py
+index 0000000..1111111 100644
+--- a/tests/poster-header.browser.py
++++ b/tests/poster-header.browser.py
+@@ -47,12 +47,14 @@ with sync_playwright() as pw:
+             }""")
+             assert all(w=='700' for w in metrics['weights']),metrics
+             assert not metrics['clipped'] and metrics['top']>=0,metrics
+-            assert abs(metrics['gaps'][0]-4)<1 and abs(metrics['gaps'][1]-18)<1 and abs(metrics['gaps'][2]-4)<1,metrics
++            assert abs(metrics['gaps'][0]-4)<1 and abs(metrics['gaps'][2]-4)<1,metrics
++            assert (abs(metrics['gaps'][1]-37)<1 and metrics['top']>=3.5) or (0<=metrics['top']<=4.5 and 17.5<=metrics['gaps'][1]<=37.5),metrics
+             assert metrics['gaps'][3]>=17,metrics
+-            assert metrics['top']<=metrics['logoMid']+1,metrics
++            assert metrics['top']<=metrics['logoMid']-18,metrics
+             if not long:
++                assert abs(metrics['gaps'][1]-37)<1,metrics
+                 assert abs(metrics['gaps'][3]-36)<1,metrics
+-                assert abs(metrics['top']-metrics['logoMid'])<2,metrics
++                assert abs(metrics['top']-(metrics['logoMid']-19))<2,metrics
+             assert metrics['contentTop']==metrics['leftTop'],metrics
+             assert abs(metrics['rightEnd']-metrics['leftEnd'])<1,metrics
+             assert metrics['slogan']-metrics['rightEnd']==18,metrics

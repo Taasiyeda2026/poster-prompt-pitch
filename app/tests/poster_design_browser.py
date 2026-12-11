@@ -113,6 +113,31 @@ def design_typography_and_glow(browser, program):
         expect(page.locator("#"+control)).to_be_visible()
     desc = page.locator("#description-color")
     slogan = page.locator("#slogan-color")
+    # Title and description move together, without shifting identity or body elements.
+    for medium in ("screen", "print"):
+        page.emulate_media(media=medium)
+        geometry = page.evaluate("""() => {
+            const title = document.querySelector('#poster-project');
+            const desc = document.querySelector('#short-desc-box');
+            const bar = document.querySelector('#p-bar');
+            const poster = document.querySelector('#poster');
+            const scale = poster.getBoundingClientRect().width / poster.offsetWidth;
+            const y = el => (el.getBoundingClientRect().top - poster.getBoundingClientRect().top) / scale;
+            return {titleTop:y(title), gap:y(desc)-y(title)-title.offsetHeight,
+                    barGap:y(bar)-y(desc)-desc.offsetHeight,
+                    compactTop:parseFloat(title.style.top), compact: getComputedStyle(title).position === 'relative',
+                    descVisible: getComputedStyle(desc).display !== 'none' && !desc.hidden,
+                    descShift: new DOMMatrix(getComputedStyle(desc).transform).m42};
+        }""")
+        assert geometry["titleTop"] >= 0, (program, medium, geometry)
+        if geometry["compact"]:
+            assert geometry["compactTop"] == -19, (program, medium, geometry)
+            if geometry["descVisible"]:
+                assert geometry["descShift"] == -19, (program, medium, geometry)
+        else:
+            assert abs(geometry["gap"] - 4) < 2, (program, medium, geometry)
+            assert 18 <= geometry["barGap"] <= 39, (program, medium, geometry)
+    page.emulate_media(media="screen")
     has_desc = page.locator("#short-desc-box").is_visible()
     assert has_desc == (program != "rokhim-olam")
     assert desc.is_visible() == has_desc

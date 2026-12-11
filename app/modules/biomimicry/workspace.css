@@ -117,3 +117,24 @@
 .bio-workspace .bio-product-part .bio-remove-part {position:absolute;inset-block-start:.4rem;inset-inline-end:.4rem;min-width:44px;min-height:36px;padding:.25rem;background:#fff;color:#7f3636;border:1px solid #d4b6b6;}
 .bio-product-part > details {grid-column:1/-1;}
 .bio-workspace .bio-product-part [hidden],.bio-workspace .bio-material-control [hidden],.bio-workspace .bio-invention-areas [hidden] {display:none !important;}
+
+.bio-idea-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;border:0;padding:0;margin:.5rem 0;min-width:0}
+.bio-idea-cards legend{font-weight:650;margin-bottom:.5rem}
+.bio-idea-cards label{display:flex;align-items:start;gap:.55rem;padding:.75rem;border:1px solid #b9cdc2;border-radius:.6rem;background:#f7faf7;cursor:pointer;min-width:0}
+.bio-idea-cards label:has(input:checked){background:#e1efe4;border-color:#347653}
+.bio-idea-cards input{width:20px;height:20px;flex:none;accent-color:#347653}
+.bio-idea-cards p{margin:.3rem 0;overflow-wrap:anywhere}
+.bio-question-hint{color:#79551c;margin:.25rem 0}
+.bio-question-hint[hidden]{display:none}
+.bio-visual-shape{display:inline-grid;place-items:center;min-width:30px;font-size:2rem;line-height:1.1;color:#347653}
+.bio-visual-size{display:inline-block;background:#a6ceae;border:1px solid #347653;border-radius:2px;flex:none}
+.bio-visual-size.bio-size-tiny{width:7px;height:7px}
+.bio-visual-size.bio-size-small{width:13px;height:13px}
+.bio-visual-size.bio-size-medium{width:20px;height:20px}
+.bio-visual-size.bio-size-large{width:28px;height:28px}
+.bio-workspace .bio-product-part .bio-remove-part{color:#963b35;border-color:#b56a64;font-size:1.25rem;min-height:40px}
+.bio-summary-groups h3{color:#347653;border-bottom:1px solid #d5e1d6;padding-bottom:.35rem;margin-top:1rem}
+.bio-summary-groups dd{ text-align:start; }
+.bio-imaging-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+.bio-workspace .bio-imaging-actions .bio-finish-secondary{color:#347653;background:#fff;border:1px solid #347653}
+@media(max-width:600px){.bio-idea-cards{grid-template-columns:1fr}}

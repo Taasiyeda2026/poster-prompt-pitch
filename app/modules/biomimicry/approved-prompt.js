@@ -328,8 +328,8 @@ export async function mountApprovedPrompt(root, ctx) {
             return;
           }
           finishStatus.textContent=t('✓ שלב ההדמיות הושלם ונשמר בענן. אפשר לעבור לפוסטר החקר.','✓ اكتملت مرحلة الصور وحُفظت في السحابة. يمكن الانتقال إلى ملصق البحث.');
-          const link=element('a',{className:'shell-btn',href:'../?mode=cloud&lang='+encodeURIComponent(language),textContent:t('מעבר לפוסטר חקר','الانتقال إلى ملصق البحث')});
-          if (!finishStatus.nextElementSibling?.matches('a.bio-finish-next')) { link.classList.add('bio-finish-next'); finishStatus.after(link); }
+          const next = action(t('מעבר לפוסטר חקר','الانتقال إلى ملصق البحث'), () => ctx.navigate('poster'), {className:'shell-btn bio-finish-next'});
+          if (!finishStatus.nextElementSibling?.matches('.bio-finish-next')) finishStatus.after(next);
         } catch {
           finishStatus.textContent=t('לא ניתן להשלים את השלב. נסו שוב.','تعذّر إكمال المرحلة. حاولوا مجددًا.');
         }

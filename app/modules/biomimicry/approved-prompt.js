@@ -72,6 +72,19 @@ export async function mountApprovedPrompt(root, ctx) {
     const approved = state.approvedPrompt ??= {};
     const overrides = approved.completions ??= {};
     const versions = approved.versions ??= [];
+    const camera = approved.camera ??= {};
+    const angleOptions = content.fields.find(field => field.id === 'angles').choices;
+    const defaults = { overview: angleOptions[3].he, usage: angleOptions[1].he, inspiration: angleOptions[4].he };
+    const cameraChoices = element('details', { className: FRAME }, [
+      element('summary', { textContent: t('זוויות צילום', 'زوايا التصوير') }),
+      ...Object.entries(SCENES).map(([id, scene]) => {
+        const select = element('select', { disabled: readOnly }, angleOptions.map(option =>
+          element('option', { value: option.he, textContent: option[language] })));
+        select.value = camera[id] ?? defaults[id];
+        select.addEventListener('change', () => { camera[id] = select.value; changed(); });
+        return element('label', { className: 'module-field' }, [scene[language], select]);
+      }),
+    ]);
     const images = state.images ??= {};
     const feedback = approved.feedback ??= { options: [] };
     const values = () => ({
@@ -141,25 +154,27 @@ export async function mountApprovedPrompt(root, ctx) {
         }
         const contents = [
           element('textarea', { value: text, readOnly: true, dir: 'ltr', rows: 7, ariaLabel: scene[language] }),
-          action(t('העתק', 'نسخ'), async () => {
-            try {
-              await navigator.clipboard.writeText(text);
-              message.textContent = t('הפרומפט הועתק.', 'نُسخ الموجّه.');
-            } catch {
-              message.textContent = t('העתיקו את הטקסט ידנית.', 'انسخوا النص يدويًا.');
-            }
-          }),
-          element('a', {
-            href: 'https://gemini.google.com/', target: '_blank', rel: 'noopener noreferrer',
-            textContent: t('פתח בג׳מיני', 'افتح في Gemini'),
-          }),
+          element('div', { className: 'bio-render-actions' }, [
+            action(t('העתק', 'نسخ'), async () => {
+              try {
+                await navigator.clipboard.writeText(text);
+                message.textContent = t('הפרומפט הועתק.', 'نُسخ الموجّه.');
+              } catch {
+                message.textContent = t('העתיקו את הטקסט ידנית.', 'انسخوا النص يدويًا.');
+              }
+            }),
+            element('a', {
+              className: 'shell-btn', href: 'https://gemini.google.com/', target: '_blank', rel: 'noopener noreferrer',
+              textContent: t('פתח בג׳מיני', 'افتح في Gemini'),
+            }),
+          ]),
           imageHost,
         ];
         if (!readOnly) {
           const imageLabel = element('span', { textContent: t(currentImage ? 'החלפת תמונה' : 'העלאת תמונה', currentImage ? 'استبدال الصورة' : 'رفع صورة') });
           const file = element('input', {
             type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,image/avif',
-            ariaLabel: scene[language], name: id,
+            ariaLabel: t('בחירת קובץ עבור ', 'اختيار ملف لـ') + scene[language], name: id,
           });
           file.addEventListener('change', () => {
             const selected = file.files[0];
@@ -181,7 +196,7 @@ export async function mountApprovedPrompt(root, ctx) {
             uploads.add(upload);
             void upload.finally(() => uploads.delete(upload));
           });
-          contents.push(element('label', { className: 'module-field' }, [imageLabel, file]));
+          contents.push(element('label', { className: 'bio-render-upload' }, [imageLabel, file]));
         }
         panels.append(section(scene[language], contents));
       }
@@ -189,8 +204,7 @@ export async function mountApprovedPrompt(root, ctx) {
     activeVersion.addEventListener('change', renderVersions);
     const update = () => changed();
     const initialValues = values();
-    const missing = content.fields.filter(field => field.id !== 'angles' && (Object.hasOwn(overrides, field.id) ||
-      !(initialValues[field.id]?.trim()) || field.id === 'productFunction' && promptIssues(initialValues).longFunction
+    const missing = content.fields.filter(field => field.id !== 'angles' && (!(initialValues[field.id]?.trim()) || field.id === 'productFunction' && promptIssues(initialValues).longFunction
     ));
     const completion = element('div', { className: 'bio-workspace' });
     for (const field of missing) {
@@ -225,6 +239,7 @@ export async function mountApprovedPrompt(root, ctx) {
       }
       const version = {
         createdAt: new Date().toISOString(), values: structuredClone(snapshot), language,
+        camera: refined ? versions[Number(activeVersion.value)].camera : { ...defaults, ...camera },
         revisions: refined ? versions[Number(activeVersion.value)].revisions : revisions,
       };
       if (refined) version.feedback = structuredClone(feedback);
@@ -239,14 +254,34 @@ export async function mountApprovedPrompt(root, ctx) {
     body.append(element('h1', { textContent: labelFor(content.title, language) }));
     if (!readOnly && missing.length) body.append(section(t('השלמות למידע מהחקר והאפיון', 'استكمال المعلومات من البحث والمواصفات'), [completion]));
     const review = element('details', {}, [
-      element('summary', { textContent: t('תשובות שנאספו', 'الإجابات المحفوظة') }),
-      summary(content.fields.filter(field => field.id !== 'angles' && initialValues[field.id])
-        .map(field => [labels(field.id), initialValues[field.id]]), '—'),
+      element('summary', { textContent: t('כל פרטי הפרומפט', 'جميع تفاصيل الموجّه') }),
     ]);
-    body.append(review, message, activeVersion);
+    review.addEventListener('toggle', () => {
+      if (!review.open) return;
+      review.querySelector('dl')?.remove();
+      review.querySelector('[data-prompt-edits]')?.remove();
+      const current = values();
+      review.append(summary(content.fields.map(field => [labels(field.id), field.id === 'angles'
+        ? ANGLES.map(id => angleOptions.find(option => option.he === (camera[id] ?? defaults[id]))?.[language]).join(' · ')
+        : current[field.id]]), '—'));
+      const editable = content.fields.filter(field => field.id !== 'angles' && !missing.includes(field) &&
+        (Object.hasOwn(overrides, field.id) || field.id === 'usage' && Object.hasOwn(overrides, 'usageOther')));
+      if (!readOnly && editable.length) {
+        const edits = element('div', { className: 'bio-workspace' }, [
+          element('h3', { textContent: t('עריכת השלמות שמורות', 'تعديل الاستكمالات المحفوظة') }),
+          ...editable.map(field => promptCompletion(field, overrides, update, language, t)),
+        ]);
+        edits.dataset.promptEdits = '';
+        review.append(edits);
+      }
+    });
+    body.append(cameraChoices, review, message, activeVersion);
     if (!readOnly) {
       body.append(action(t('צור פרומפט', 'إنشاء موجّه'), () => generate(false)));
-      const refinement = element('details', { className: FRAME }, [
+      const refinement = element('details', {
+        className: FRAME,
+        open: versions.length > 0 && new URLSearchParams(location.search).get('refine') === '1',
+      }, [
         element('summary', { textContent: t('שיפור ועידון התמונה', 'تحسين الصورة وتنقيحها') }),
         ...content.feedback.map((option, index) => check(labelFor(option, language), feedback.options.includes(index), selected => {
           feedback.options = selected ? [...feedback.options, index] : feedback.options.filter(value => value !== index);

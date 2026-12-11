@@ -1,10 +1,14 @@
 import { element } from '../contract.js';
-import { action, mountProject, section, summary } from './workspace.js';
+import { action, check, mountProject, section } from './workspace.js';
 import { speakerParts, speechInputs, speechSegments } from './speech-source.js';
-import presentation from '../content/premium/presentation.json' with { type: 'json' };
-
+// Short bilingual adaptations of the six rules in the approved elementary specification.
 const PRACTICE = [
-  'الصوت', 'الحركة', 'اليدان', 'النظر', 'الثقة', 'الحماس',
+  ['voice', 'ק · קול', 'الصوت', 'דברו בקול ברור ובקצב נוח, בלי ללחוש או לקרוא מהדף.', 'تحدّثوا بوضوح وبوتيرة مريحة، دون همس أو قراءة من الورقة.'],
+  ['movement', 'ת · תנועה', 'الحركة', 'עמדו ביציבות ונועו מעט ובשליטה, כשהתנועה מסייעת להסבר.', 'قفوا بثبات وتحركوا باعتدال وبشكل مدروس.'],
+  ['hands', 'י · ידיים', 'اليدان', 'השתמשו בידיים להמחשת הרעיון ולהדגשת נקודות חשובות.', 'استخدموا حركات اليدين لتوضيح الفكرة وإبراز النقاط المهمة.'],
+  ['eyes', 'מ · מבט', 'النظر', 'הסתכלו על הקהל ושמרו על קשר עין.', 'انظروا إلى الجمهور وحافظوا على التواصل البصري.'],
+  ['confidence', 'ב · ביטחון', 'الثقة', 'תרגלו יחד, נשמו ברוגע ועמדו ביציבות.', 'تدرّبوا معًا، وتنفسوا بهدوء وقفوا بثبات.'],
+  ['energy', 'ה · התלהבות', 'الحماس', 'דברו באנרגיה והראו עניין ברעיון.', 'تحدّثوا بحيوية وأظهروا اهتمامكم بالفكرة.'],
 ];
 
 export function mountApprovedSpeech(root, ctx, pitchCard) {
@@ -18,6 +22,7 @@ export function mountApprovedSpeech(root, ctx, pitchCard) {
     const speakers = speakerParts(segments, names);
     const approved = state.approvedSpeech ??= {};
     const edited = approved.edits ??= {};
+    const practice = approved.practice ??= {};
     const source = {
       research: sources.research.revision, product: sources.product.revision,
       poster: poster.revision ?? 0,
@@ -25,7 +30,9 @@ export function mountApprovedSpeech(root, ctx, pitchCard) {
     const fresh = !approved.sourceRevisions ||
       Object.keys(source).every(key => source[key] === approved.sourceRevisions[key]);
     const status = element('p', { role: 'status', ariaLive: 'polite' });
-    body.append(element('h1', { textContent: content.title[language] }));
+    body.append(element('h1', { textContent: t('מפגש 10 · פיץ׳ ופרזנטציה', 'اللقاء ١٠ · العرض التقديمي') }),
+      element('p', { textContent: t('ערכו את חלקי הפיץ׳, חלקו את התפקידים ותרגלו הצגה קבוצתית מול עמיתים.',
+        'حرّروا أجزاء العرض، وزّعوا الأدوار وتدرّبوا على العرض الجماعي أمام زملائكم.') }));
     if (!fresh) body.append(element('p', { className: 'bio-review', textContent:
       t('תשובות המקור השתנו. בדקו את הנאום. העריכות שלכם נשמרו.',
         'تغيّرت إجابات المصدر. راجعوا الخطاب. حُفظت تعديلاتكم.') }));
@@ -47,8 +54,17 @@ export function mountApprovedSpeech(root, ctx, pitchCard) {
       body.append(section(name, lines));
     }
     body.append(element('details', { className: 'module-section' }, [
-      element('summary', { textContent: presentation.framework + ' · ' + t('תרגול ההצגה', 'التدرّب على العرض') }),
-      element('ul', {}, presentation.rules.map((rule, index) => element('li', { textContent: t(rule.title, PRACTICE[index]) }))),
+      element('summary', { textContent: 'ק.ת.י.מ.ב.ה · ' + t('תרגול ההצגה', 'التدرّب على العرض') }),
+      element('p', { textContent: t('הציגו פעם אחת ברצף. בקשו מהקהל משוב על כל מיומנות ובחרו מה לתרגל שוב.',
+        'قدّموا العرض مرة واحدة دون توقّف. اطلبوا ملاحظات حول كل مهارة واختاروا ما ستتدرّبون عليه مجددًا.') }),
+      ...PRACTICE.map(([key, title, titleAr, instruction, instructionAr]) => section(t(title, titleAr), [
+        element('p', { textContent: t(instruction, instructionAr) }),
+        check(t('תרגלנו', 'تدرّبنا'), practice[key], value => {
+          practice[key] = value;
+          changed();
+        }, readOnly),
+      ])),
+
     ]), status);
     if (!readOnly) body.append(action(t('שמירה וסיום', 'حفظ وإنهاء'), async () => {
       approved.sourceRevisions = source;

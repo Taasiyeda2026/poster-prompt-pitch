@@ -1,6 +1,13 @@
 import { formatResearch } from './workspace.js';
 import { productIdea, productValue } from './product-options.js';
 
+export const PEER_FEEDBACK = [
+  ['purpose', 'להבהיר את מטרת המוצר', 'توضيح هدف المنتج'],
+  ['mechanism', 'להסביר את הקשר לטבע', 'شرح الصلة بالطبيعة'],
+  ['use', 'להקל את השימוש', 'تسهيل الاستخدام'],
+  ['design', 'לשפר את העיצוב', 'تحسين التصميم'],
+];
+
 function moduleState(state, id) {
   const entry = state?.modules?.[id];
   return entry?.state ?? entry ?? {};
@@ -12,6 +19,8 @@ export function projectAnswers(state, language) {
   const prompt = moduleState(state, 'prompt');
   const source = formatResearch(research, language);
   const value = field => productValue(product, field, language);
+  const peerFeedback = PEER_FEEDBACK.filter(([id]) => state?.biomimicryReview?.feedback?.[id])
+    .map(item => item[language === 'ar' ? 2 : 1]);
   return {
     'poster-project': [product.name],
     'short-desc': [productIdea(product, research), product.function],
@@ -20,12 +29,12 @@ export function projectAnswers(state, language) {
     organism: [source.organism],
     system: [source.system],
     mechanism: [source.mechanism],
-    function: [research.helps, research.advantage],
+    function: [research.helps, source.abilities, research.advantage],
     question: [product.researchQuestion || source.researchQuestion],
     product: [value('function')],
-    solution: [value('natureLink'), product.howWorks, product.usageSteps],
-    feedback: [product.peerFeedback, prompt.approvedPrompt?.feedback?.dislikeText ?? prompt.feedback?.dislikeText ?? prompt.feedback],
-    improvement: [product.improvement, prompt.approvedPrompt?.feedback?.changeText ?? prompt.feedback?.changeText],
+    solution: [product.natureLink, product.physicalMechanism, product.howWorks, product.usageSteps],
+    feedback: [peerFeedback.join(' · '), product.peerFeedback, prompt.approvedPrompt?.feedback?.dislikeText ?? prompt.feedback?.dislikeText ?? prompt.feedback],
+    improvement: [state?.biomimicryReview?.improvements, product.improvement, prompt.approvedPrompt?.feedback?.changeText ?? prompt.feedback?.changeText],
     conclusion: [research.summary, research.principle],
   };
 }
@@ -40,4 +49,35 @@ export function projectModuleInputs(state, language) {
     }
   }
   return output;
+}
+
+export function fitProjectAnswer(entries, limit, language) {
+  const candidates = [...new Set(entries.filter(value => typeof value === 'string' && value.trim()).map(value => value.trim()))];
+  const whole = candidates.find(value => !limit || value.length <= limit);
+  if (whole || !candidates.length) return whole ?? '';
+  const segmenter = new Intl.Segmenter(language, { granularity: 'sentence' });
+  for (const candidate of candidates) {
+    let excerpt = '';
+    for (const { segment } of segmenter.segment(candidate)) {
+      const next = excerpt + segment;
+      if (next.trimEnd().length > limit) break;
+      excerpt = next;
+    }
+    if (excerpt) return excerpt.trimEnd();
+  }
+  return '';
+}
+
+export function prefillPosterValues(draft, project, questions, language) {
+  const answers = projectAnswers(project, language);
+  const values = { ...draft.values };
+  let changed = false;
+  for (const { id, maxLength } of questions) {
+    if (values[id] || draft.biomimicryReview?.edited?.[id]) continue;
+    const suggestion = fitProjectAnswer(answers[id] ?? [], maxLength, language);
+    if (!suggestion) continue;
+    values[id] = suggestion;
+    changed = true;
+  }
+  return changed ? { ...draft, values } : draft;
 }

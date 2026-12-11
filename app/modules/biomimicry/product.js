@@ -1,6 +1,7 @@
 import { element } from '../contract.js';
+import { moduleUrl } from '../../core/base-path.js';
 import { action, check, formatResearch, mountProject, section, summary, textField } from './workspace.js';
-import { PRODUCT_OPTIONS, productIdea, productValue } from './product-options.js';
+import { INVENTION_AREAS, MATERIAL_PROPERTIES, PRODUCT_OPTIONS, productIdea, productIdeas, productValue } from './product-options.js';
 export { validate, serialize, restore, renderPrint } from './workspace.js';
 
 const fields = {
@@ -43,45 +44,82 @@ const required = ['problem', 'need', 'audience', 'name',
   'function', 'howWorks', 'usageSteps', 'natureLink', 'shape', 'color', 'texture', 'size'];
 
 export async function mount(root, ctx) {
-  const draw = (body, { state, sources, t, readOnly, changed, finish }) => {
+  const draw = (body, { state, sources, t, readOnly, changed, finish, flush }) => {
     const { research } = sources;
     const source = formatResearch(research.state, ctx.language);
-    const chosen = (research.state.ideas ?? []).find(idea => idea.id === (state.finalIdeaId || research.state.selectedIdea));
+    state.ideas ??= structuredClone(research.state.ideas ?? []);
+    const ideas = productIdeas(state, research.state);
+    if (!readOnly) while (ideas.length < 2) ideas.push({ id: crypto.randomUUID() });
+    const chosen = ideas.find(idea => idea.id === (state.finalIdeaId ?? research.state.selectedIdea));
     const suggestedQuestion = chosen?.problem && source.system && source.organism
       ? t(`כיצד נוכל להשתמש במנגנון ${source.system} של ${source.organism} כדי לפתור את הבעיה: ${chosen.problem}?`, `كيف يمكننا استخدام آلية ${source.system} لدى ${source.organism} لحل المشكلة: ${chosen.problem}؟`)
       : '';
-    if (!readOnly && !Object.hasOwn(state, 'problem') && chosen?.problem) state.problem = chosen.problem;
-    if (!readOnly && !Object.hasOwn(state, 'researchQuestion') && (source.researchQuestion || suggestedQuestion)) state.researchQuestion = source.researchQuestion || suggestedQuestion;
-    const missing = t('טרם מולא במפגש 6', 'لم يُستكمل في اللقاء ٦');
+    if (!readOnly && !Object.hasOwn(state, 'problem') && chosen?.problem) {
+      state.problem = chosen.problem;
+      state.suggestedProblem = chosen.problem;
+    }
+    if (!readOnly && !Object.hasOwn(state, 'researchQuestion') && (source.researchQuestion || suggestedQuestion)) {
+      state.researchQuestion = source.researchQuestion || suggestedQuestion;
+    }
+    const missing = t('טרם מולא', 'لم يُستكمل');
     const field = (key, options) => textField(t(...fields[key]), state, key, changed, { readOnly, lines: 2, ...options });
     const optional = (label, children) => element('details', { className: 'module-section' }, [element('summary', { textContent: label }), ...children]);
     state.parts ??= [];
     state.options ??= {};
     const finalIdea = element('select', { name: 'finalIdeaId', disabled: readOnly });
-    finalIdea.append(new Option(t('הרעיון שנבחר בחקר', 'الفكرة المختارة في البحث'), ''));
-    for (const idea of research.state.ideas ?? []) if (idea.idea) finalIdea.append(new Option(idea.idea, idea.id));
-    finalIdea.value = state.finalIdeaId ?? '';
+    function refreshIdeas() {
+      finalIdea.replaceChildren(new Option(t('בחרו רעיון', 'اختاروا فكرة'), ''));
+      for (const idea of ideas) if (idea.idea?.trim()) finalIdea.append(new Option(idea.idea, idea.id));
+      finalIdea.value = state.finalIdeaId ?? research.state.selectedIdea ?? '';
+    }
+    refreshIdeas();
     finalIdea.addEventListener('change', () => {
       state.finalIdeaId = finalIdea.value;
+      const selected = ideas.find(idea => idea.id === finalIdea.value);
+      if (!Object.hasOwn(state, 'problem') || state.problem === state.suggestedProblem) {
+        state.problem = selected?.problem ?? '';
+        state.suggestedProblem = state.problem;
+        problem.querySelector('textarea').value = state.problem;
+      }
       changed();
     });
+    const problem = field('problem');
+    const areaRows = element('div', { className: 'bio-parts' });
+    function renderAreas() {
+      areaRows.replaceChildren(...ideas.map(idea => {
+        const area = element('select', { disabled: readOnly, ariaLabel: t('תחום', 'المجال') });
+        area.append(new Option(t('בחרו תחום', 'اختاروا مجالًا'), ''));
+        for (const [id, names] of Object.entries(INVENTION_AREAS)) area.append(new Option(t(...names), id));
+        area.value = idea.area ?? '';
+        const other = textField(t('תחום נוסף', 'مجال آخر'), idea, 'areaOther', changed, { readOnly, lines: 1 });
+        other.hidden = area.value !== 'other';
+        area.addEventListener('change', () => { idea.area = area.value; other.hidden = area.value !== 'other'; changed(); });
+        return element('div', { className: 'bio-part' }, [
+          area, other,
+          textField(t('בעיה בתחום', 'مشكلة في المجال'), idea, 'problem', changed, { readOnly, lines: 1, max: 350 }),
+          textField(t('רעיון לפתרון בהשראת הטבע', 'فكرة لحل مستوحى من الطبيعة'), idea, 'idea', () => { refreshIdeas(); changed(); }, { readOnly, lines: 1, max: 350 }),
+        ]);
+      }));
+    }
+    renderAreas();
     function choice(key, showDetail = true) {
-      const select = element('select', { disabled: readOnly, name: key + 'Option' });
-      select.append(new Option(t('בחרו אפשרות', 'اختاروا خيارًا'), ''));
-      for (const [id, he, ar] of PRODUCT_OPTIONS[key]) select.append(new Option(t(he, ar), id));
-      select.append(new Option(t('אחר – פרטו', 'أخرى – وضّحوا'), 'other'));
-      select.value = state.options[key] ?? '';
-      const alwaysDetail = ['function', 'natureLink', 'color'].includes(key);
-      const detail = showDetail ? field(key, { placeholder: t('פירוט', 'التفاصيل') }) : null;
-      if (detail) detail.hidden = !(alwaysDetail || state[key] || select.value === 'other');
-      select.addEventListener('change', () => {
-        state.options[key] = select.value;
-        if (detail) detail.hidden = !(alwaysDetail || state[key] || select.value === 'other');
-        changed();
-      });
-      return element('div', { className: 'bio-choice' }, [
-        element('label', { className: 'module-field' }, [t(...fields[key]), select]), detail,
+      const group = element('fieldset', { className: 'bio-choice-grid' }, [
+        element('legend', { textContent: t(...fields[key]) }),
       ]);
+      const alwaysDetail = ['function', 'natureLink'].includes(key);
+      const detail = showDetail ? field(key, { placeholder: t('פירוט', 'التفاصيل') }) : null;
+      if (detail) detail.hidden = !(alwaysDetail || state[key] || state.options[key] === 'other');
+      for (const [id, he, ar] of [...PRODUCT_OPTIONS[key], ['other','אחר – פרטו','أخرى – وضّحوا']]) {
+        const radio = element('input', { type:'radio', name:key+'Option', value:id, checked:state.options[key]===id, disabled:readOnly });
+        radio.addEventListener('change', () => {
+          if (!radio.checked) return;
+          state.options[key] = id;
+          if (detail) detail.hidden = !(alwaysDetail || state[key] || id === 'other');
+          changed();
+        });
+        group.append(element('label', {}, [radio, element('span', {textContent:t(he,ar)})]));
+      }
+      return element('div', { className: 'bio-choice' }, [group, detail]);
     }
     function table(key, title, columns) {
       state[key] ??= [];
@@ -102,7 +140,17 @@ export async function mount(root, ctx) {
         textField(names[0], entry, 'name', changed, { lines: 1, max: 100, readOnly }),
         textField(names[1], entry, 'role', changed, { lines: 2, max: 250, readOnly }),
         textField(t('חומר', 'المادة'), entry, 'material', changed, { lines: 1, max: 100, readOnly }),
-        textField(t('למה החומר מתאים?', 'لماذا تناسب هذه المادة؟'), entry, 'materialReason', changed, { lines: 2, max: 250, readOnly }),
+        element('fieldset', { className: 'bio-choice-grid' }, [
+          element('legend', { textContent: t('תכונות החומר', 'خصائص المادة') }),
+          ...MATERIAL_PROPERTIES.map(([id, he, ar]) => check(t(he, ar), entry.properties?.includes(id), selected => {
+            const properties = new Set(entry.properties ?? []);
+            if (selected) properties.add(id);
+            else properties.delete(id);
+            entry.properties = [...properties];
+            changed();
+          }, readOnly)),
+        ]),
+        ...(entry.materialReason ? [textField(t('התאמת החומר', 'ملاءمة المادة'), entry, 'materialReason', changed, { lines: 1, max: 250, readOnly })] : []),
         ...(readOnly ? [] : [action(t('הסרת חלק', 'إزالة الجزء'), () => {
           state.parts.splice(i, 1);
           renderParts();
@@ -122,52 +170,68 @@ export async function mount(root, ctx) {
       })]),
     ]);
     body.append(
-      element('h1', { textContent: t('מפגש 7 · הגדרת המוצר', 'اللقاء ٧ · تحديد المنتج') }),
-      section(t('השראה מהטבע', 'الإلهام من الطبيعة'), [summary([
+      element('h1', { textContent: t('מפגש 8 · ממציא נולד', 'اللقاء ٨ · وُلد مخترع') }),
+      optional(t('השראה מהטבע', 'الإلهام من الطبيعة'), [summary([
         [t('האורגניזם', 'الكائن الحي'), source.organism],
         [t('המערכת', 'الجهاز'), source.system],
         [t('המנגנון', 'الآلية'), source.mechanism],
         [t('העיקרון שלמדנו', 'المبدأ الذي تعلّمناه'), source.principle],
         [t('הרעיון שנבחר בחקר', 'الفكرة التي اخترناها في البحث'), source.idea],
         [t('שאלת החקר', 'سؤال البحث'), source.researchQuestion],
-      ], missing), review]),
-      section(t('בחירת ההמצאה', 'اختيار الاختراع'), [
-        optional(t('עדכון הרעיון (רשות)', 'تعديل الفكرة (اختياري)'), [element('label', { className: 'module-field' }, [t('איזה רעיון בחרנו לפתח?', 'أي فكرة اخترنا تطويرها؟'), finalIdea]), field('ideaUpdate', { placeholder: source.idea, lines: 3 }), field('ideaReason')]),
-        field('researchQuestion', { placeholder: source.researchQuestion || suggestedQuestion }),
-        field('name', { lines: 1, max: 100 }),
+      ], missing)]),
+      review,
+      section(t('מהטבע לחיים', 'من الطبيعة إلى الحياة'), [
+        element('p', { textContent: t('בחרו שני תחומים והציעו פתרון לכל בעיה.', 'اختاروا مجالين واقترحوا حلًا لكل مشكلة.') }),
+        areaRows,
       ]),
-      section(t('בעיה וקהל יעד', 'المشكلة والفئة المستهدفة'), [
-        field('problem'), field('need'), choice('audience'), choice('where'), choice('when'),
+      section(t('חושבים כמו ממציאים', 'نفكّر كمخترعين'), [
+        element('label', { className: 'module-field' }, [t('איזה רעיון בחרנו לפתח?', 'أي فكرة اخترنا تطويرها؟'), finalIdea]),
+        ...(source.idea || state.ideaUpdate || state.ideaReason || research.state.decisionReason ? [optional(t('פרטי הרעיון', 'تفاصيل الفكرة'), [
+          field('ideaUpdate', { placeholder: source.idea }), field('ideaReason', { placeholder: research.state.decisionReason }),
+        ])] : []),
+        problem, field('need'), choice('audience'),
+        field('researchQuestion', { placeholder: source.researchQuestion || suggestedQuestion ||
+          t('כיצד נוכל להשתמש במנגנון מהטבע כדי לפתור את הבעיה?', 'كيف نستخدم آلية من الطبيعة لحل المشكلة؟') }),
         optional(t('סוג הבעיה (רשות)', 'نوع المشكلة (اختياري)'), [choice('problemCategory')]),
       ]),
-      section(t('איך המוצר פועל?', 'كيف يعمل المنتج؟'), [
-        choice('function'), field('howWorks'), field('usageSteps'),
-        ...(state.options.howWorks ? [optional(t('אופן פעולה שנשמר קודם', 'طريقة العمل المحفوظة سابقًا'), [choice('howWorks', false)])] : []),
-        optional(t('סוג הפתרון (רשות)', 'نوع الحل (اختياري)'), [choice('solutionType')]),
-      ]),
-      section(t('חלקים וקשר למנגנון בטבע', 'الأجزاء وعلاقتها بالآلية في الطبيعة'), [
-        rows, ...(readOnly ? [] : [action(t('הוספת חלק', 'إضافة جزء'), () => {
+      section(t('מתכננים את ההמצאה', 'نخطّط للاختراع'), [
+        field('name', { lines: 1, max: 100 }),
+        textField(t('סוג המוצר (לדוגמה: נעל)', 'نوع المنتج (مثلًا: حذاء)'),
+          state, 'productType', changed, { readOnly, lines: 1, max: 60 }),
+        choice('function'), choice('howWorks'), field('usageSteps'),
+        choice('where'), choice('when'), choice('solutionType'), choice('natureLink'),
+        textField(t('מה גורם למוצר לפעול?', 'ما الذي يجعل المنتج يعمل؟'), state, 'physicalMechanism', changed, { readOnly, lines: 1 }),
+        rows, ...(!readOnly ? [action(t('הוספת חלק', 'إضافة جزء'), () => {
           state.parts.push({});
           renderParts();
           changed();
-        })]), choice('natureLink'),
-      ]),
-      section(t('מראה המוצר', 'مظهر المنتج'), [
+        })] : []),
         ...(state.materialRows?.length || state.materials || state.materialsReason ? [optional(t('חומרים שנשמרו קודם', 'المواد المحفوظة سابقًا'), [
           ...table('materialRows', t('הוספת חומר', 'إضافة مادة'), [
             ['material','חומר','المادة'], ['property','תכונה','الخاصية'], ['reason','מדוע מתאים?','لماذا يناسب المنتج؟'],
           ]), ...(state.materials || state.materialsReason ? [field('materials'), field('materialsReason')] : []),
         ])] : []),
-        ...['shape', 'color', 'texture', 'size'].map(key => choice(key)), optional(t('פרטים נוספים (רשות)', 'تفاصيل إضافية (اختياري)'), [field('appearanceOther'), textField(t('מידות משוערות', 'الأبعاد التقريبية'), state, 'dimensions', changed, { readOnly, lines: 1, max: 150 })]),
       ]),
-      optional(t('משוב קצר על הרעיון (רשות)', 'ملاحظات قصيرة على الفكرة (اختياري)'), [field('peerFeedback'), field('improvement')]),
+      section(t('מעצבים את המוצר', 'نصمّم المنتج'), [
+        ...['shape', 'size', 'color', 'texture'].map(key => choice(key)),
+        (() => {
+          const picker = element('input', { type: 'color', value: state.colorHex || '#000000', disabled: readOnly });
+          picker.addEventListener('input', () => { state.colorHex = picker.value; changed(); });
+          return element('label', { className: 'module-field' }, [t('בחרו צבע מדויק', 'اختاروا لونًا محددًا'), picker]);
+        })(),
+        textField(t('גוונים ומיקום הצבעים (רשות)', 'درجات الألوان ومواقعها (اختياري)'),
+          state, 'colorDetails', changed, { readOnly, lines: 1, max: 150 }),
+        optional(t('פרטים נוספים (רשות)', 'تفاصيل إضافية (اختياري)'), [field('appearanceOther'), textField(t('מידות משוערות', 'الأبعاد التقريبية'), state, 'dimensions', changed, { readOnly, lines: 1, max: 150 })]),
+      ]),
+      ...(state.peerFeedback || state.improvement ? [optional(t('משוב שנשמר קודם', 'ملاحظات محفوظة سابقًا'),
+        [field('peerFeedback'), field('improvement')])] : []),
       optional(t('סקר שוק (רשות)', 'استطلاع السوق (اختياري)'), [
         ...table('marketExamples', t('הוספת דוגמה', 'إضافة مثال'), [
           ['name','שם המוצר','اسم المنتج'], ['description','מה הוא עושה?','ماذا يفعل؟'], ['source','מקור (רשות)','المصدر (اختياري)'],
         ]),
         field('marketFindings'), field('uniqueness'),
       ]),
-      section(t('בדיקה עצמית של הממציאים', 'الفحص الذاتي للمخترعين'),
+      optional(t('בדיקה עצמית של הממציאים', 'الفحص الذاتي للمخترعين'),
         Object.entries(principles).map(([key, copy]) => check(t(...copy), state.selfCheck[key], value => {
           state.selfCheck[key] = value;
           changed();
@@ -182,8 +246,16 @@ export async function mount(root, ctx) {
       reviewSummary.append(summary(draw.describe(state), '—'));
     });
     body.append(reviewSummary);
+    const imaging = section(t('הופכים רעיון לתמונה', 'نحوّل الفكرة إلى صورة'));
+    body.append(imaging);
+    const navigation = element('nav', { className: 'bio-steps-nav', ariaLabel: t('שלבי האפיון', 'مراحل المواصفات') });
+    body.querySelectorAll(':scope > section').forEach((step, index) => {
+      step.id = 'product-step-' + (index + 1);
+      navigation.append(element('a', { href: '#' + step.id, textContent: (index + 1) + ' · ' + step.querySelector('h2').textContent }));
+    });
+    body.querySelector('h1').after(navigation);
     if (!readOnly) {
-      body.append(action(t('סיימנו להגדיר את המוצר', 'أنهينا تحديد المنتج'), async () => {
+      imaging.append(action(t('סיימנו להגדיר את המוצר', 'أنهينا تحديد المنتج'), async () => {
         if (!draw.isComplete(state, sources)) {
           completeMessage.textContent = t('השלימו את פרטי המוצר, את תפקיד החלקים ואת החומרים.',
             'أكملوا تفاصيل المنتج ووظائف الأجزاء والمواد.');
@@ -192,14 +264,20 @@ export async function mount(root, ctx) {
         if (await finish()) completeMessage.textContent = t('האפיון נשמר והושלם.', 'حُفظت المواصفات واكتمل العمل.');
       }), completeMessage);
     }
+    imaging.append(action(t('למחולל הפרומפט וההדמיות', 'إلى منشئ الموجّهات والصور'), async () => {
+      if (await flush()) location.assign(moduleUrl('biomimicry-elementary', 'prompt') + '?mode=cloud&lang=' + ctx.language);
+    }));
   };
   draw.describe = state => Object.entries(fields).filter(([key]) => state[key])
     .map(([key, labels]) => [labels[ctx.language === 'ar' ? 1 : 0], state[key]]);
   draw.isComplete = (state, { research }) =>
+    new Set(productIdeas(state, research.state).filter(idea => idea.area &&
+      (idea.area !== 'other' || idea.areaOther?.trim()) && idea.problem?.trim() && idea.idea?.trim()).map(idea => idea.area)).size >= 2 &&
     required.every(key => productValue(state, key, ctx.language)?.trim()) &&
     Boolean(state.researchQuestion?.trim() || research.state.researchQuestion?.trim()) &&
-    (state.parts?.some(row => row.material?.trim()) || state.materialRows?.some(row => row.material?.trim()) || state.materials?.trim()) &&
-    required.every(key => state.options?.[key] !== 'other' || state[key]?.trim()) && state.parts?.some(part => part.name?.trim() && part.role?.trim()) &&
+
+    required.every(key => state.options?.[key] !== 'other' || state[key]?.trim()) && state.parts?.length > 0 && state.parts.every(part => part.name?.trim() && part.role?.trim() &&
+      part.material?.trim() && (part.properties?.length || part.materialReason?.trim())) &&
     Boolean(productIdea(state, research.state)?.trim() || formatResearch(research.state, ctx.language).idea) &&
     (!research.revision || state.researchReviewedRevision === research.revision);
   return mountProject(root, ctx, 'product', ['research'], draw);

@@ -738,6 +738,15 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     const arCount=(authored.match(/[\u0600-\u06ff]/g)||[]).length, heCount=(authored.match(/[\u0590-\u05ff]/g)||[]).length;
     if(arCount||heCount)setPosterLanguage(arCount>heCount);
   }
+  const projectEnabled = profile.projectWorkspace?.enabled;
+  const projectReview = projectEnabled ? structuredClone(draft.biomimicryReview ?? {}) : null;
+  let projectPrefilled = false;
+  if (projectEnabled && !readOnly && !poster.archived) {
+    const { prefillPosterValues } = await import('../../modules/biomimicry/project-inputs.js');
+    const filled = prefillPosterValues(draft, poster.state, profile.questions, arabic ? 'ar' : 'he');
+    projectPrefilled = filled !== draft;
+    draft = filled;
+  }
   language.disabled=Boolean(readOnly||poster.archived);
   toolbar.replaceChildren();
   const indicator = toolbarKit.posterIdBox(toolbar, poster.code);
@@ -805,6 +814,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   }
   let revision = poster.revision;
   function save(snapshot) {
+    if (projectReview) snapshot = { ...snapshot, biomimicryReview: structuredClone(projectReview) };
     pendingSaves++;
     const sequence = ++latest;
     const local = { id: crypto.randomUUID(), revision, draft: snapshot, pending: true };
@@ -919,16 +929,25 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     const { mountPosterSources } = await import('../../modules/biomimicry/editor-handoff.js');
     detachProjectSources = mountPosterSources(poster.state, profile, {
       readOnly: readOnly || poster.archived,
+      projectReview,
+      markChanged: () => editor.markChanged(),
+      openPrompt: access.session ? () => window.posterOpenPrompt?.(true) : null,
       projectBinding: { poster, access: { ...access, program: profile.program }, runtime: window.posterCloudConfig },
     });
   }
   if (access.session && !access.bearer) {
     groupHeader?.remove();
     groupHeader=mountGroupHeader({before:document.getElementById('toolbar'),active:'poster',language:arabic?'ar':'he',program:profile.program,brandName,brandNameArabic,modules:sharedModules,projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang),flush:async()=>{const ok=await editor.flush();await saveQueue;return ok&&!editor.hasUnsavedChanges()&&!conflicted;},switchLanguage:next=>{if((next==='ar')!==arabic)switchEditorLanguage();groupHeader.update('poster',next);}});
-    window.posterOpenPrompt=()=>groupHeader.navigate(new URL(moduleUrl(profile.program,'prompt')+'?mode=cloud&lang='+(arabic?'ar':'he'),location.origin).href);
+    window.posterOpenPrompt = (refine = false) => {
+      const url = new URL(moduleUrl(profile.program, 'prompt'), location.origin);
+      url.searchParams.set('mode', 'cloud');
+      url.searchParams.set('lang', arabic ? 'ar' : 'he');
+      if (refine === true && projectEnabled) url.searchParams.set('refine', '1');
+      return groupHeader.navigate(url.href);
+    };
   }
   await updateSchoolLogo();
-  if (pendingBackup || (!access.bearer && !poster.archived && !readOnly && !savedLanguage)) editor.markChanged();
+  if (projectPrefilled || pendingBackup || (!access.bearer && !poster.archived && !readOnly && !savedLanguage)) editor.markChanged();
 }
 
 window.addEventListener('online', () => editor.save());

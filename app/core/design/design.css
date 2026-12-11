@@ -55,13 +55,20 @@
   html body #toolbar .tb-poster-id > [role=status] { max-width: 110px; }
 }
 @media screen and (max-width: 560px) {
-  html body #toolbar { gap: 5px; padding: 0 6px !important; }
+  html body #toolbar { gap: 5px; padding: 0 4px !important; }
   html body #toolbar .tb-poster-id { padding: 0 8px; gap: 5px; }
   html body #toolbar .tb-poster-id > strong { font-size: 11px; max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
   html body #toolbar .poster-cloud-toolbar { overflow: hidden; }
   html body #toolbar .tb-poster-id { flex: 0 1 auto; overflow: hidden; }
   html body #toolbar .tb-poster-id > [role=status] { max-width: 56px; font-size: 10.5px; }
-  html body #toolbar .tb-icon, html body #toolbar .tb-tool { width: 32px; min-width: 32px; max-width: 32px; flex: 0 0 32px; }
+  html body #toolbar .tb-icon { width: 32px; min-width: 32px; max-width: 32px; flex: 0 0 32px; }
+  /* Four equal icon buttons (edit | design | send | PDF) must fit the narrowest phone without overflowing the bar. */
+  html body #toolbar .tb-tool { width: 28px; min-width: 28px; max-width: 28px; flex: 0 0 28px; }
+  html body #toolbar .tb-acts { gap: 2px; }
+  html body #toolbar .poster-nav > .tbb:not(.tb-tool):not(.hm) { padding: 0 6px; }
+  html body #toolbar { gap: 3px; }
+  html body #toolbar .tb-poster-id > strong { max-width: 38px; }
+  html body #toolbar .tb-poster-id > [role=status] { max-width: 34px; }
 }
 /* ---- Design panel sections ---- */
 .dp-section { margin: 4px 0 12px; }

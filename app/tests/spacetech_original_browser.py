@@ -21,6 +21,17 @@ def capture(browser, area, language, width, side):
     }
     page.goto(routes[side][area])
     if area == "poster":
+        if side == "central" and width != 390:
+            # The editor workspace shows the poster scaled inside its own scrolling pane. This test measures
+            # the artwork itself, so before the editor opens (so nothing is ever laid out or rasterized scaled) the central page is put back into the
+            # original screen flow: natural 794×1123 poster, same offsets as the released editor (screen-only
+            # styling; print and PDF rendering are untouched and covered by the print suites).
+            page.add_style_tag(content=(
+                "html body #wrap{position:static!important;overflow:visible!important;display:flex!important;"
+                "justify-content:center!important;margin:52px 0 0!important;padding:26px 344px 24px 24px!important;"
+                "min-height:calc(100vh - 52px)!important;height:auto!important}"
+                "html body{height:auto!important;overflow:visible!important}"
+                "html body #poster{transform:none!important;margin:0 auto!important}"))
         page.evaluate("posterEditor.open()")
         if language == "ar":
             page.locator("#poster-editor-language").click()
@@ -28,17 +39,6 @@ def capture(browser, area, language, width, side):
             G('solution-type').value = 'physical';
             updateSolutionTypeHeading();
         }""")
-        if side == "central" and width != 390:
-            # The editor workspace shows the poster scaled inside its own scrolling pane. This test measures
-            # the artwork itself, so before the layout is measured the central page is put back into the
-            # original screen flow: natural 794×1123 poster, same offsets as the released editor (screen-only
-            # styling; print and PDF rendering are untouched and covered by the print suites).
-            page.add_style_tag(content=(
-                "html body #wrap{position:static!important;overflow:visible!important;display:flex!important;"
-                "justify-content:center!important;margin:52px 0 0!important;padding:24px 344px 24px 24px!important;"
-                "min-height:calc(100vh - 52px)!important;height:auto!important}"
-                "html body{height:auto!important;overflow:visible!important}"
-                "html body #poster{transform:none!important;margin:0!important}"))
         # Compare the same historical artwork; new background choices are covered separately.
         if side == "central":
             assert page.evaluate("async () => await selectPosterBackground('bg1', false)")

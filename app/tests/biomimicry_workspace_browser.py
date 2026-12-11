@@ -267,9 +267,9 @@ def approved_sources_check(page):
     page.get_by_role("button", name="מעבר לפוסטר חקר").click()
     page.wait_for_url("**/biomimicry-elementary/?mode=cloud")
     page.locator('.sptab[data-tab="content"]').click()
-    page.get_by_text("בחירת הדמיה מתיק הקבוצה").click()
-    page.get_by_role("button", name="העברה לחריץ הריק").first.click()
-    expect(page.locator("#img-main")).to_have_class(re.compile("show"))
+    for slot in ("main","1","2"):
+        expect(page.locator("#img-" + slot)).to_have_class(re.compile("show"))
+    assert page.evaluate("window.posterEditor.flush()")
     page.evaluate("window.posterEditor.flush()")
     expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה")
 

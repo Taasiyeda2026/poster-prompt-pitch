@@ -1,3 +1,4 @@
+import { elementaryLessons } from '../spacetech/group-header.js';
 import { loadProgramProfile } from './program-profile.js';
 import { groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
 import { applyCourseUiTheme, parseAppRoute, moduleUrl, projectModuleUrl } from './base-path.js';
@@ -89,7 +90,7 @@ function renderWorkspace(main, {
       href: moduleHref(program, id, language, true, profile),
     });
     card.append(element('strong', {
-      textContent: labels[language] ?? labels.he,
+      textContent: program === 'biomimicry-elementary' ? (elementaryLessons[language]?.[id] ?? labels[language] ?? labels.he) : (labels[language] ?? labels.he),
     }));
     const done = progress?.[id];
     const projectStatus = profile.projectWorkspace?.enabled

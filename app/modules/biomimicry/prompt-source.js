@@ -107,3 +107,27 @@ export function buildCombinedPrompt(content, version, language = 'he') {
   const unspecified = language==='ar'?'غير محدد':'לא צוין';
   return applyTemplate(content.refinement,{originalPrompt:combined,allDislikes:[...(feedback.options??[]).map(index=>content.feedback[index]?.[language]),feedback.dislikeText].filter(Boolean).join('; ')||unspecified,changeText:feedback.changeText||unspecified,ideasText:feedback.ideasText||unspecified})+'\nApply the changes consistently to all three separate images.';
 }
+
+/** Imported answers are authoritative; saved completions fill gaps only.
+ * A short explicit product-function completion is retained if the imported answer needs shortening.
+ */
+export function resolvePromptValues(upstream, completions, parts = []) {
+  const result = {...upstream};
+  for (const [key,value] of Object.entries(completions ?? {})) {
+    if (key === 'usageOther' || key === 'inputLanguages') continue;
+    if (typeof value !== 'string') continue;
+    if (!upstream[key]?.trim?.() || (key === 'productFunction' && promptIssues(upstream).longFunction)) {
+      if (key === 'part' && parts.length && !parts.includes(value)) continue;
+      result[key] = value;
+    }
+  }
+  result.usage = [result.usage, !upstream.usage?.trim() ? completions?.usageOther : ''].filter(Boolean).join(', ');
+  result.angles = Object.keys(SCENES);
+  return result;
+}
+export function currentPromptVersion(version, values, camera, revisions) {
+  if (!version || version.outputMode !== 'combined-v1') return false;
+  if (version.revisions?.research !== revisions.research || version.revisions?.product !== revisions.product) return false;
+  if (Object.keys(values).some(key => JSON.stringify(values[key]) !== JSON.stringify(version.values?.[key]))) return false;
+  return Object.keys(SCENES).every(key => version.camera?.[key] === camera[key]);
+}

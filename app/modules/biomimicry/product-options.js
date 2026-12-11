@@ -90,6 +90,10 @@ export function optionLabel(product, key, lang) {
 export function productValue(product, key, lang) {
   const saved = product.options?.[key];
   const labeled = optionLabel(product, key, lang);
+  // For location and audience the explicit selections supersede old choice text.
+  if (saved !== undefined && key === 'where') {
+    return labeled;
+  }
   if (Array.isArray(saved)) return [...new Set([labeled, saved.includes('other') ? '' : product[key]].filter(Boolean))].join(' · ');
   return product[key] || labeled;
 }
@@ -134,4 +138,41 @@ export function describeMaterial(part, language) {
   const properties = materialPropertyIds(part).map(id => id === 'other' ? part.propertyOther :
     MATERIAL_PROPERTIES.find(([key]) => key === id)?.[index]);
   return [part.material, ...properties, ...(properties.some(Boolean) ? [] : [part.materialReason])].filter(Boolean).join(' · ');
+}
+
+export function materialSummary(part, language) {
+  const base = describeMaterial(part, language);
+  const reason = part.materialReason?.trim();
+  const legacyIds = materialPropertyIds({materialReason: reason});
+  // Exact old property lists are not additional explanatory content.
+  return [base, reason && !legacyIds.length && !base.includes(reason) ? reason : ''].filter(Boolean).join(' · ');
+}
+
+export function suggestResearchQuestion(idea, research, source, lang) {
+  if (!idea?.problem?.trim() || !source.organism) return '';
+  const ar = lang === 'ar';
+  const mechanisms = {
+    grip: ['אחיזה','الالتصاق'], movement: ['תנועה','الحركة'],
+    stability: ['יציבות','الثبات'], defense: ['הגנה','الحماية'],
+    breathing: ['נשימה','التنفس'], temperature: ['ויסות חום','تنظيم الحرارة'],
+    camouflage: ['הסוואה','التمويه'], communication: ['תקשורת','التواصل'],
+    structure: ['תמיכה','الدعم']
+  };
+  const mechanism = mechanisms[research.system]?.[ar?1:0] || source.system || '';
+  const problem = idea.problem;
+  const goals = ar ? [
+    [/انزلاق|ينزلق/, 'منع الانزلاق'], [/سقوط|يسقط/, 'منع السقوط'],
+    [/تلتصق|التصاق|تثبيت|تثبيتها/, 'تحسين التثبيت']
+  ] : [
+    [/החלקה|מחליק|להחליק/, 'למנוע החלקה'], [/נופל|נפילה|ליפול/, 'למנוע נפילה'],
+    [/להצמיד|הצמדה|נצמד|הדבקה|לתלות/, 'לשפר את האחיזה']
+  ];
+  const goal = goals.find(([re])=>re.test(problem))?.[1] || (ar?'حلّ المشكلة':'לפתור את הבעיה');
+  const organism = source.organism.replace(/\s+/g,' ').trim();
+  const question = ar
+    ? `كيف نستفيد من آلية ${mechanism} لدى ${organism} من أجل ${goal}؟`
+    : `כיצד נוכל להיעזר במנגנון ${mechanism === 'אחיזה' ? 'האחיזה' : mechanism} של ${organism} כדי ${goal}?`;
+  if (question.length <= 75 && mechanism) return question;
+  const shorter = ar ? `كيف نستفيد من ${organism} من أجل ${goal}؟` : `כיצד נוכל להיעזר ב${organism} כדי ${goal}?`;
+  return shorter.length <= 75 ? shorter : (ar ? 'كيف نستفيد من الطبيعة لحلّ المشكلة؟' : 'כיצד נוכל להיעזר במנגנון מהטבע כדי לפתור את הבעיה?');
 }

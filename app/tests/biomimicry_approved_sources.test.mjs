@@ -4,7 +4,7 @@ import test from 'node:test';
 import { buildApprovedPrompt, promptInputs, promptIssues, SCENES } from '../modules/biomimicry/prompt-source.js';
 import { speakerParts, speechInputs, speechSegments } from '../modules/biomimicry/speech-source.js';
 
-import { PRODUCT_OPTIONS } from '../modules/biomimicry/product-options.js';
+import { PRODUCT_OPTIONS, materialSummary, suggestResearchQuestion, productValue } from '../modules/biomimicry/product-options.js';
 
 const read = name => JSON.parse(readFileSync(new URL(
   '../modules/content/biomimicry-elementary/' + name, import.meta.url), 'utf-8'));
@@ -115,4 +115,22 @@ test('Gecko Shoes forwards structured and older design answers without dropping 
   assert.match(values.material, /מחוספס.*גומי.*חזק.*דוחה אבק/);
   assert.equal(promptInputs({}, { options: { where: 'home' } }, 'ar').where, 'المنزل');
   assert.equal(promptInputs({}, { parts: [{ material: 'גומי', materialReason: 'לא גמיש' }] }, 'he').material, 'גומי · לא גמיש');
+});
+
+test('explicit location choices replace stale legacy labels in both summary and prompt', () => {
+  const product = { where: 'בית', options: { where: ['school','outside'] } };
+  assert.equal(productValue(product,'where','he'), 'בית הספר, חוץ');
+  assert.equal(promptInputs({},product,'he').where, 'בית הספר, חוץ');
+  assert.equal(product.where,'בית');
+});
+test('summary displays historical material properties only once and retains explanations', () => {
+  assert.equal(materialSummary({material:'גומי',properties:['strong','flexible'],materialReason:'חזק וגמיש'},'he'),'גומי · חזק · גמיש');
+  assert.match(materialSummary({material:'גומי',properties:['strong'],materialReason:'החומר נבחר כדי להגן על כף הרגל'},'he'), /החומר נבחר/);
+});
+test('generated research question is concise in both supported languages', () => {
+  const he = suggestResearchQuestion({problem:'ילדים מחליקים במסדרונות ועל רצפות חלקות בבית הספר.'},{system:'grip'},{organism:'שממית הבתים',system:'אחיזה והידבקות'},'he');
+  assert.equal(he,'כיצד נוכל להיעזר במנגנון האחיזה של שממית הבתים כדי למנוע החלקה?');
+  assert.ok(he.length <= 75);
+  const ar = suggestResearchQuestion({problem:'ينزلق الأطفال في المدرسة'},{system:'grip'},{organism:'الوزغة المنزلية',system:'الالتصاق'},'ar');
+  assert.ok(ar.length <= 75 && ar.endsWith('؟'));
 });

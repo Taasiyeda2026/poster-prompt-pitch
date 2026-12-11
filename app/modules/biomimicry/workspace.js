@@ -119,7 +119,10 @@ export async function mountProject(root, ctx, moduleId, sources, draw) {
       async finish() {
         currentStatus = 'completed';
         editor.edit(draft, currentStatus);
-        return editor.flush();
+        const saved = await editor.flush();
+        if (!saved) currentStatus = 'in_progress';
+        showProgress();
+        return saved;
       },
     });
   }

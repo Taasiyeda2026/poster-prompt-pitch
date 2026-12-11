@@ -82,6 +82,7 @@ body{
   border-radius:var(--card-radius);
   background:linear-gradient(180deg,var(--navy) 0%,var(--navy-deep) 100%);
   color:#f4fbff;
+  text-decoration:none;
   cursor:pointer;
   text-align:center;
   box-shadow:0 8px 18px rgba(16,47,84,.16);
@@ -530,11 +531,7 @@ body:has(>.shell:not(.is-management)){display:flow-root}
   <div class="language-bar"><div class="poster-guide-actions" role="group" aria-label="סרטוני הדרכה"><button class="poster-guide-button" type="button" data-guide="he" lang="he" dir="rtl" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span>הדרכה בעברית</span></button></div><nav class="language-switch" aria-label="בחירת שפה"><button type="button" lang="he" data-lang="he" aria-pressed="true">עברית</button><button type="button" lang="ar" data-lang="ar" aria-pressed="false">العربية</button></nav><button id="management-toggle" type="button">ניהול</button></div>
   <div id="student-panel"><h1 class="brand">פוסטר חקר</h1>
   <p id="picker-status" role="status">טוען תוכניות…</p>
-  <ul id="program-nav" class="program-list" hidden></ul>
-  <section id="module-panel" class="module-panel" hidden aria-live="polite">
-    <h2 id="module-panel-title" class="module-panel-title"></h2>
-    <div id="module-row" class="module-row"></div>
-  </section></div>
+  <ul id="program-nav" class="program-list" hidden></ul></div>
   <section id="management-panel" hidden>
     <header class="management-top">
       <div class="management-title-row">
@@ -654,13 +651,6 @@ body:has(>.shell:not(.is-management)){display:flow-root}
     'applied-ai',
   ];
 
-  const MODULE_OPTIONS = [
-    { id: 'research', label: 'שאלות חקר' },
-    { id: 'poster', label: 'פוסטר' },
-    { id: 'prompt', label: 'פרומפט' },
-    { id: 'pitch', label: 'פיץ׳' },
-  ];
-
   const PROGRAM_ICONS = {
     'spacetech': '<svg viewBox="-2 -2 36 36" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 15C11 7 18 2 26 2c1 8-4 15-12 19L8 15ZM18 4l6 6M8 15l6 6-3 3-6-6zM11 10C5 9 2 13 2 18l6-3M19 18c1 6-3 10-8 10l3-7M5 21c-3 1-4 4-4 7m6-5-5 6"/><circle cx="19" cy="10" r="2.8"/></svg>',
     'premium': '<svg viewBox="-2 -2 36 36" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2h6l1 4 3 1 3-2 4 4-2 3 1 3 4 1v6l-4 1-1 3 2 3-4 4-3-2-3 1-1 4h-6l-1-4-3-1-3 2-4-4 2-3-1-3-4-1v-6l4-1 1-3-2-3 4-4 3 2 3-1z" transform="translate(2 0) scale(.85)"/><circle cx="14.75" cy="16.15" r="5"/></svg>',
@@ -672,24 +662,20 @@ body:has(>.shell:not(.is-management)){display:flow-root}
     'applied-ai': '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><rect x="11" y="11" width="10" height="10" rx="2"/><path d="M11 3v4m5-4v4m5-4v4M11 25v4m5-4v4m5-4v4M3 11h4m-4 5h4m-4 5h4m18-10h4m-4 5h4m-4 5h4"/></svg>',
   };
 
-  const MODULE_ICONS = {
-    research: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8a1 1 0 0 1 1 1v15l-3-2-3 2-3-2-3 2V5a1 1 0 0 1 1-1Z"/><path d="M9 9h6"/><path d="M9 13h6"/></svg>',
-    poster: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16"/><path d="M10 10v10"/></svg>',
-    prompt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="1.5"/><path d="m21 16-4.5-4.5L8 20"/></svg>',
-    pitch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Z"/><path d="M7 11a5 5 0 0 0 10 0"/><path d="M12 16v4"/><path d="M9 20h6"/></svg>',
-  };
-
   const AR_NAMES = {'spacetech':'تكنولوجيا الفضاء','premium':'ريادة الأعمال – بريميوم','portzot-derech':'رائدات المستقبل','rokhim-olam':'صيادلة المستقبل','biomimicry-elementary':'المحاكاة الحيوية (ابتدائي)','biomimicry-middle':'المحاكاة الحيوية (إعدادي)','artificial-intelligence':'الذكاء الاصطناعي','applied-ai':'تطبيقات الذكاء الاصطناعي'};
-  const AR_MODULES = {research:'أسئلة البحث',poster:'الملصق',prompt:'الموجّه النصي',pitch:'العرض المختصر',presentation:'العرض التقديمي'};
   const LANG_KEY = 'taasiyeda-language';
   let language = 'he';
-  let activeItem = null;
   let pickerState = 'loading';
   const queryLang = new URLSearchParams(location.search).get('lang');
   if (['he','ar'].includes(queryLang)) language = queryLang;
   else { try { const stored = localStorage.getItem(LANG_KEY); if (['he','ar'].includes(stored)) language = stored; } catch {} }
   const programName = item => language === 'ar' ? (AR_NAMES[item.program] || item.name) : item.name;
-  const moduleName = option => language === 'ar' ? AR_MODULES[option.id] : option.label;
+  function hubHref(base, program, cloud = false) {
+    const url = new URL(base + program + '/hub/', location.href);
+    url.searchParams.set('lang', language);
+    if (program === 'spacetech' || cloud) url.searchParams.set('mode', 'cloud');
+    return url.href;
+  }
   function applyLanguage(next) {
     language = next === 'ar' ? 'ar' : 'he';
     document.documentElement.lang = language;
@@ -699,80 +685,25 @@ body:has(>.shell:not(.is-management)){display:flow-root}
     document.querySelectorAll('[data-lang]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lang === language)));
     const status = document.getElementById('picker-status');
     status.textContent = pickerState === 'error' ? (language === 'ar' ? 'تعذّر تحميل قائمة البرامج.' : 'לא הצלחנו לטעון את רשימת התוכניות.') : (language === 'ar' ? 'جارٍ تحميل البرامج…' : 'טוען תוכניות…');
-    document.querySelectorAll('.program-card').forEach(card => { const label = card.querySelector('.label'); label.textContent = programName({program:card.dataset.program,name:card.dataset.name}); });
-    if (activeItem) renderModulePanel(activeItem, appBasePath());
+    const base = appBasePath();
+    document.querySelectorAll('#program-nav .program-card').forEach(card => {
+      const label = card.querySelector('.label');
+      label.textContent = programName({program:card.dataset.program,name:card.dataset.name});
+      if (card.tagName === 'A') card.href = hubHref(base, card.dataset.program, card.dataset.cloud === 'true');
+    });
     try { localStorage.setItem(LANG_KEY, language); } catch {}
     try { const url = new URL(location.href); url.searchParams.set('lang', language); history.replaceState(history.state,'',url); } catch {}
   }
   document.querySelectorAll('[data-lang]').forEach(button => button.addEventListener('click', () => applyLanguage(button.dataset.lang)));
   applyLanguage(language);
 
-  async function loadProgram(program, entry) {
-    if (!entry.profile) return { program, name: entry.name, modules: {}, publicEntry: false };
-    const profile = await fetch('programs/' + entry.profile).then(r => r.json());
+  function loadProgram(program, entry) {
     return {
       program,
       name: entry.name,
-      modules: profile.modules ?? {},
       publicEntry: entry.publicEntry === true,
       centralCloudEnabled: entry.centralCloudEnabled === true,
     };
-  }
-
-  function moduleHref(base, program, moduleId, centralCloudEnabled = false) {
-    const path = moduleId === 'poster' ? base + program + '/' : base + program + '/' + moduleId + '/';
-    const url = new URL(path, location.href);
-    url.searchParams.set('lang', language);
-    if ((program === 'spacetech' && moduleId !== 'presentation') || centralCloudEnabled) url.searchParams.set('mode', 'cloud');
-    return url.href;
-  }
-
-  function renderModulePanel(item, base) {
-    const panel = document.getElementById('module-panel');
-    const title = document.getElementById('module-panel-title');
-    const row = document.getElementById('module-row');
-    title.textContent = programName(item);
-    row.replaceChildren();
-    const researchWorkspace = item.program === 'biomimicry-elementary' && item.publicEntry && item.centralCloudEnabled;
-    row.classList.toggle('research-workspace-row', researchWorkspace);
-    if (researchWorkspace) {
-      const link = document.createElement('a');
-      link.className = 'module-action deep-link research-workspace-link';
-      link.href = moduleHref(base, item.program, 'hub', true);
-      link.innerHTML = `<span class="icon">${MODULE_ICONS.research}</span><span>${language === 'ar' ? 'مساحة البحث' : 'מרחב החקר'}</span>`;
-      row.append(link);
-      panel.hidden = false;
-      return;
-    }
-    for (const option of [...MODULE_OPTIONS, ...(item.program === 'rokhim-olam' ? [{id:'presentation',label:'פרזנטציה'}] : [])]) {
-      const enabled = item.publicEntry && item.modules[option.id] === true;
-      if (enabled) {
-        const link = document.createElement('a');
-        link.className = 'module-action deep-link';
-        link.href = moduleHref(base, item.program, option.id, item.centralCloudEnabled);
-        link.innerHTML = `<span class="icon">${(MODULE_ICONS[option.id] || MODULE_ICONS.pitch)}</span><span>${moduleName(option)}</span>`;
-        row.append(link);
-      } else {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'module-action is-disabled';
-        button.disabled = true;
-        button.setAttribute('aria-disabled', 'true');
-        button.innerHTML = `<span class="icon">${MODULE_ICONS[option.id]}</span><span>${moduleName(option)}</span>`;
-        row.append(button);
-      }
-    }
-    panel.hidden = false;
-  }
-
-  function selectProgram(item, base, cards) {
-    activeItem = item;
-    for (const card of cards) {
-      const active = card.dataset.program === item.program;
-      card.classList.toggle('is-selected', active);
-      card.setAttribute('aria-pressed', active ? 'true' : 'false');
-    }
-    renderModulePanel(item, base);
   }
 
   let registryRequest;
@@ -787,9 +718,7 @@ body:has(>.shell:not(.is-management)){display:flow-root}
     const base = appBasePath();
     try {
       const registry = await loadRegistry();
-      const loaded = await Promise.all(
-        Object.entries(registry).map(([program, entry]) => loadProgram(program, entry)),
-      );
+      const loaded = Object.entries(registry).map(([program, entry]) => loadProgram(program, entry));
       const byId = Object.fromEntries(loaded.map(item => [item.program, item]));
       const items = PROGRAM_ORDER.map(id => byId[id]).filter(Boolean);
       for (const item of loaded) {
@@ -799,23 +728,18 @@ body:has(>.shell:not(.is-management)){display:flow-root}
       pickerState = 'ready';
       status.hidden = true;
       nav.hidden = false;
-      const cards = [];
       for (const item of items) {
         const li = document.createElement('li');
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'program-card';
-        button.dataset.program = item.program;
-        button.dataset.name = item.name;
-        button.setAttribute('aria-pressed', 'false');
-        button.innerHTML = `<span class="icon">${PROGRAM_ICONS[item.program] || PROGRAM_ICONS.premium}</span><span class="label">${programName(item)}</span>`;
-        button.addEventListener('click', () => selectProgram(item, base, cards));
-        li.append(button);
+        const link = document.createElement('a');
+        link.className = 'program-card';
+        link.dataset.program = item.program;
+        link.dataset.name = item.name;
+        link.dataset.cloud = String(item.centralCloudEnabled);
+        link.href = hubHref(base, item.program, item.centralCloudEnabled);
+        link.innerHTML = `<span class="icon">${PROGRAM_ICONS[item.program] || PROGRAM_ICONS.premium}</span><span class="label">${programName(item)}</span>`;
+        li.append(link);
         nav.append(li);
-        cards.push(button);
       }
-
-      // Keep the module panel closed until the visitor selects a course.
     } catch (error) {
       console.error(error);
       status.hidden = false;

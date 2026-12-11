@@ -44,7 +44,12 @@ const required = ['problem', 'need', 'audience', 'name',
   'function', 'howWorks', 'usageSteps', 'natureLink', 'shape', 'color', 'texture', 'size'];
 
 export async function mount(root, ctx) {
-  const draw = (body, { state, sources, t, readOnly, changed, finish, flush }) => {
+  const draw = (body, { state, sources, t, readOnly, changed: saveChange, finish, flush }) => {
+    let refreshSummary = () => {};
+    function changed() {
+      saveChange();
+      refreshSummary();
+    }
     const { research } = sources;
     const source = formatResearch(research.state, ctx.language);
     state.ideas ??= structuredClone(research.state.ideas ?? []);
@@ -311,7 +316,7 @@ export async function mount(root, ctx) {
     const reviewSummary = element('details', { className: 'module-section' }, [
       element('summary', { textContent: t('סיכום אפיון המוצר', 'ملخّص مواصفات المنتج') }),
     ]);
-    reviewSummary.addEventListener('toggle', () => {
+    refreshSummary = () => {
       if (!reviewSummary.open) return;
       reviewSummary.querySelector('.bio-summary-groups')?.remove();
       const groups = element('div',{className:'bio-summary-groups'});
@@ -321,7 +326,8 @@ export async function mount(root, ctx) {
       }
       groups.append(element('h3',{textContent:t('חלקי המוצר והחומרים','أجزاء المنتج والمواد')}),summary(state.parts.map(part=>[part.name||'—',[part.role,describeMaterial(part,ctx.language),part.materialReason].filter(Boolean).join(' · ')]),'—'));
       reviewSummary.append(groups);
-    });
+    };
+    reviewSummary.addEventListener('toggle', refreshSummary);
     body.append(reviewSummary);
     const imaging = section(t('הופכים רעיון לתמונה', 'نحوّل الفكرة إلى صورة'));
     body.append(imaging);

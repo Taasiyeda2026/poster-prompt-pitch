@@ -24,8 +24,12 @@ permissions:
   contents: read
 
 jobs:
-  chromium:
+  chromium-suite:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [central, design-print, legacy]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -55,6 +59,7 @@ jobs:
           git diff --exit-code -- app/programs
       - name: Run the original and central Chromium acceptance checks
         env:
+          SUITE: ${{ matrix.suite }}
           SPACETECH_SOURCE_URL: http://127.0.0.1:8000
           POSTER_TEST_URL: http://127.0.0.1:8001/poster-prompt-pitch/app/spacetech/
           SPACETECH_CENTRAL_URL: http://127.0.0.1:8001/poster-prompt-pitch/app
@@ -66,42 +71,62 @@ jobs:
           for url in "$SPACETECH_SOURCE_URL" "$SPACETECH_CENTRAL_URL/"; do
             curl --fail --silent --retry 5 --retry-connrefused "$url" --output /dev/null
           done
-          node --test app/tests/poster_design.test.mjs
-          python app/tests/smoke_http.py
-          python app/tests/pages_static_smoke.py
-          python app/tests/spacetech_original_browser.py
-          python app/tests/spacetech_group_browser.py
-          python app/tests/premium_shared_browser.py
-          python app/tests/rokhim_shared_browser.py
-          python app/tests/biomimicry_shared_browser.py
-          python app/tests/spacetech_participants_browser.py
-          python app/tests/poster_design_browser.py
-          python app/tests/management_navigation_browser.py
-          POSTER_PRINT_BASE="$SPACETECH_CENTRAL_URL" python app/tests/professional_print_browser.py
-          (
-            cd spacetech-source
-            # The central app aligns the new surface, including its bottom inset, to research.
-            sed -i "s/rect('c-requirements').bottom/rect('app-ideas-surface').bottom/" tests/poster-header.browser.py
-            python tests/poster-header.browser.py
-            python ../app/tests/fixtures/adapt_spacetech_gallery.py layout
-            python tests/poster-layout-design.browser.py
-            POSTER_TEST_URL="$SPACETECH_SOURCE_URL/poster.html" python tests/poster-drafts.browser.py
-            git apply ../app/tests/fixtures/spacetech-encrypted-recovery.patch
-            python ../app/tests/fixtures/adapt_spacetech_gallery.py cloud
-            python tests/poster-cloud.browser.py
-            git apply ../app/tests/fixtures/spacetech-shared-school-logo.patch
-            # Keep the cloud regression on the central editor with its updated tab and numbering.
-            sed -i -e '/^    \(edited\|reopened\)=resume/s/data-tab=content/data-tab=students/' \
-              -e "/^    edited.locator.*poster-submit.*click/i\    edited.locator('[data-tab=content]').click()" \
-              -e "/^    # Solution type is independent/i\    reopened.locator('[data-tab=content]').click()" \
-              -e 's/17\. كيف نعرض/15. كيف نعرض/g' tests/poster-submit-logo.browser.py
-            python ../app/tests/fixtures/adapt_spacetech_gallery.py submit
-            python tests/poster-submit-logo.browser.py
-          )
+          case "$SUITE" in
+            central)
+            python app/tests/smoke_http.py
+            python app/tests/pages_static_smoke.py
+            python app/tests/spacetech_original_browser.py
+            python app/tests/spacetech_group_browser.py
+            python app/tests/premium_shared_browser.py
+            python app/tests/rokhim_shared_browser.py
+            python app/tests/biomimicry_shared_browser.py
+            python app/tests/spacetech_participants_browser.py
+            python app/tests/management_navigation_browser.py
+              ;;
+            design-print)
+            node --test app/tests/poster_design.test.mjs
+            python app/tests/poster_design_browser.py
+            POSTER_PRINT_BASE="$SPACETECH_CENTRAL_URL" python app/tests/professional_print_browser.py
+              ;;
+            legacy)
+            (
+              cd spacetech-source
+              # The central app aligns the new surface, including its bottom inset, to research.
+              sed -i "s/rect('c-requirements').bottom/rect('app-ideas-surface').bottom/" tests/poster-header.browser.py
+              python tests/poster-header.browser.py
+              python ../app/tests/fixtures/adapt_spacetech_gallery.py layout
+              python tests/poster-layout-design.browser.py
+              POSTER_TEST_URL="$SPACETECH_SOURCE_URL/poster.html" python tests/poster-drafts.browser.py
+              git apply ../app/tests/fixtures/spacetech-encrypted-recovery.patch
+              python ../app/tests/fixtures/adapt_spacetech_gallery.py cloud
+              python tests/poster-cloud.browser.py
+              git apply ../app/tests/fixtures/spacetech-shared-school-logo.patch
+              # Keep the cloud regression on the central editor with its updated tab and numbering.
+              sed -i -e '/^    \(edited\|reopened\)=resume/s/data-tab=content/data-tab=students/' \
+                -e "/^    edited.locator.*poster-submit.*click/i\    edited.locator('[data-tab=content]').click()" \
+                -e "/^    # Solution type is independent/i\    reopened.locator('[data-tab=content]').click()" \
+                -e 's/17\. كيف نعرض/15. كيف نعرض/g' tests/poster-submit-logo.browser.py
+              python ../app/tests/fixtures/adapt_spacetech_gallery.py submit
+              python tests/poster-submit-logo.browser.py
+            )
+              ;;
+            *) exit 1 ;;
+          esac
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: spacetech-browser-evidence
+          name: spacetech-browser-evidence-${{ matrix.suite }}
           path: |
             test-results
             spacetech-source/test-results
+
+  # Keep the original required check name; success requires every shard.
+  chromium:
+    runs-on: ubuntu-24.04
+    needs: chromium-suite
+    if: ${{ always() }}
+    steps:
+      - name: Require all browser suites to pass
+        env:
+          SUITE_RESULT: ${{ needs.chromium-suite.result }}
+        run: test "$SUITE_RESULT" = success

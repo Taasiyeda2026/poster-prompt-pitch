@@ -1,7 +1,7 @@
 import { element } from '../contract.js';
 import { moduleUrl } from '../../core/base-path.js';
 import { action, check, formatResearch, mountProject, section, summary, textField } from './workspace.js';
-import { INVENTION_AREAS, MATERIAL_PROPERTIES, PALETTE, PRODUCT_OPTIONS, paletteIds, colorNotes, productColors, describeMaterial, materialPropertyIds, optionLabel, productIdea, productIdeas, productValue } from './product-options.js';
+import { INVENTION_AREAS, MATERIAL_PROPERTIES, PALETTE, PRODUCT_OPTIONS, paletteIds, colorNotes, productColors, describeMaterial, materialSummary, suggestResearchQuestion, materialPropertyIds, optionLabel, productIdea, productIdeas, productValue } from './product-options.js';
 export { validate, serialize, restore, renderPrint } from './workspace.js';
 
 const fields = {
@@ -56,9 +56,7 @@ export async function mount(root, ctx) {
     const ideas = productIdeas(state, research.state);
     if (!readOnly) while (ideas.length < 2) ideas.push({ id: crypto.randomUUID() });
     const chosen = ideas.find(idea => idea.id === (state.finalIdeaId ?? research.state.selectedIdea));
-    const suggest = idea => idea?.problem && source.system && source.organism
-      ? t(`כיצד נוכל להשתמש במנגנון ${source.system} של ${source.organism} כדי להתמודד עם הבעיה: ${idea.problem.trim().replace(/[.?!]+$/, '')}?`, `كيف يمكننا استخدام آلية ${source.system} لدى ${source.organism} للتعامل مع المشكلة: ${idea.problem.trim().replace(/[.?!؟]+$/, '')}؟`)
-      : '';
+    const suggest = idea => suggestResearchQuestion(idea, research.state, source, ctx.language);
     const suggestedQuestion = suggest(chosen);
     const needPrefix = fields.need.map(value => value.trim());
     if (!readOnly && typeof state.need === 'string') {
@@ -94,9 +92,10 @@ export async function mount(root, ctx) {
     const problem = field('problem');
     problem.hidden = Boolean(chosen?.problem && state.problem === chosen.problem);
     const question = field('researchQuestion', { placeholder: suggestedQuestion });
-    const questionHint = element('p',{className:'bio-question-hint',textContent:t('נסחו שאלה ולא תשובה: כיצד נוכל להיעזר בטבע כדי לפתור את הבעיה?', 'صوغوا سؤالًا لا إجابة: كيف نستفيد من الطبيعة لحل المشكلة؟')});
-    questionHint.hidden = !state.researchQuestion || /[?؟]\s*$/.test(state.researchQuestion);
-    question.addEventListener('input',()=>{questionHint.hidden=!state.researchQuestion||/[?؟]\s*$/.test(state.researchQuestion);});
+    const questionHint = element('p',{className:'bio-question-hint',textContent:t('נסחו שאלת חקר קצרה וברורה, עד 75 תווים, וסיימו בסימן שאלה.', 'صوغوا سؤال بحث قصيرًا وواضحًا حتى 75 حرفًا، وأنهوه بعلامة استفهام.')});
+    const updateQuestionHint = () => { const value = state.researchQuestion?.trim() || ''; questionHint.hidden = !value || (value.length <= 75 && /[?؟]$/.test(value)); };
+    updateQuestionHint();
+    question.addEventListener('input',updateQuestionHint);
     const questionInput = question.querySelector('input,textarea');
     function refreshQuestion(selected) {
       const next = suggest(selected);
@@ -104,7 +103,7 @@ export async function mount(root, ctx) {
         state.researchQuestion = next;
         state.suggestedQuestion = next;
         questionInput.value = next;
-        questionHint.hidden = !next || /[?؟]\s*$/.test(next);
+        updateQuestionHint();
       }
     }
     const areaRows = element('div', { className: 'bio-parts bio-invention-areas' });
@@ -252,7 +251,7 @@ export async function mount(root, ctx) {
           const next = suggest(ideas.find(idea => idea.id === selectedId()));
           if (!next) return;
           if (state.researchQuestion && state.researchQuestion !== state.suggestedQuestion && !window.confirm(t('להחליף את שאלת החקר הקיימת בהצעה חדשה?', 'هل تريدون استبدال سؤال البحث الحالي باقتراح جديد؟'))) return;
-          state.researchQuestion = next; state.suggestedQuestion = next; questionInput.value = next; questionHint.hidden=true; changed();
+          state.researchQuestion = next; state.suggestedQuestion = next; questionInput.value = next; updateQuestionHint(); changed();
         })] : []),
         optional(t('סוג הבעיה (רשות)', 'نوع المشكلة (اختياري)'), [choice('problemCategory')]),
       ]),
@@ -324,7 +323,7 @@ export async function mount(root, ctx) {
         const pairs=keys.map(key=>[fields[key]?t(...fields[key]):({productType:t('סוג המוצר','نوع المنتج'),physicalMechanism:t('מנגנון הפעולה','آلية العمل'),dimensions:t('מידות','الأبعاد')})[key],key==='color'?productColors(state,ctx.language):productValue(state,key,ctx.language)]);
         groups.append(element('h3',{textContent:title}),summary(pairs.filter(([,value])=>value),'—'));
       }
-      groups.append(element('h3',{textContent:t('חלקי המוצר והחומרים','أجزاء المنتج والمواد')}),summary(state.parts.map(part=>[part.name||'—',[part.role,describeMaterial(part,ctx.language),part.materialReason].filter(Boolean).join(' · ')]),'—'));
+      groups.append(element('h3',{textContent:t('חלקי המוצר והחומרים','أجزاء المنتج والمواد')}),summary(state.parts.map(part=>[part.name||'—',[part.role,materialSummary(part,ctx.language)].filter(Boolean).join(' · ')]),'—'));
       reviewSummary.append(groups);
     };
     reviewSummary.addEventListener('toggle', refreshSummary);

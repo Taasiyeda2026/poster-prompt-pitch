@@ -347,6 +347,7 @@ import { groupGateUrl, mountGroupHeader } from './group-header.js';
 import { posterRequest, createPosterMedia } from './poster-cloud.js?v=20261208-runtime-v1';
 
 const group = loadGroupSession('spacetech');
+let imageHandoffBusy=false;
 function mountImageHandoff(initial){
   const section=document.createElement('section');
   section.className='panel';
@@ -380,7 +381,7 @@ function mountImageHandoff(initial){
     if(selected.some(({file})=>file.size>8*1024*1024||!['image/png','image/jpeg','image/webp','image/gif','image/avif'].includes(file.type))){
       status.textContent=T('בחרו תמונות נתמכות בגודל עד 8 MB.','اختاروا صورًا مدعومة بحجم حتى 8 ميغابايت.');return;
     }
-    busy=true;upload.disabled=true;section.setAttribute('aria-busy','true');
+    busy=true;imageHandoffBusy=true;upload.disabled=true;section.setAttribute('aria-busy','true');
     try{
       const access={session:group.session};
       if(loadGroupSession('spacetech')?.posterId!==group.posterId)throw new Error('denied');
@@ -400,7 +401,7 @@ function mountImageHandoff(initial){
       status.textContent=T('ההדמיות נשמרו בפוסטר.','تم حفظ التصوّرات في الملصق.');
     }catch(error){
       status.textContent=error.message==='conflict'||error.message==='occupied'?T('הפוסטר השתנה. רעננו את העמוד ובדקו את התמונות לפני ניסיון נוסף.','تغيّر الملصق. حدّثوا الصفحة وافحصوا الصور قبل المحاولة مجددًا.'):T('לא ניתן לשמור את התמונות. נסו שוב.','تعذّر حفظ الصور. حاولوا مجددًا.');
-    }finally{busy=false;upload.disabled=false;section.removeAttribute('aria-busy');}
+    }finally{busy=false;imageHandoffBusy=false;upload.disabled=false;section.removeAttribute('aria-busy');}
   });
 }
 if (params.get('mode') === 'cloud' && !group?.session) {
@@ -417,7 +418,7 @@ if (params.get('mode') === 'cloud' && !group?.session) {
     before: content,
     active: 'prompt',
     language: state.lang,
-    flush: save,
+    flush: ()=>!imageHandoffBusy&&save(),
     switchLanguage(language) {
       document.getElementById('lang').click();
       header.update('prompt', language);

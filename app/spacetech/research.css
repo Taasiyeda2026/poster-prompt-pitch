@@ -79,3 +79,5 @@ body.research-active #sp,body.research-active #wrap,body.research-active #toolba
 }
 @media screen and (max-width:420px){#research-sheet .research-identity{grid-template-columns:minmax(0,1fr)}}
 @media print{#research-sheet .research-lesson-nav,#research-sheet .research-articles-link{display:none!important}}
+
+@media screen{#research-sheet .research-lesson-nav button{display:flex;flex-direction:column;align-items:center;gap:4px}#research-sheet .research-lesson-nav button small{font-size:11px;font-weight:400;color:#c4e9f5}}

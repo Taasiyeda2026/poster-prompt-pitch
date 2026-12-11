@@ -16,6 +16,10 @@ on:
       - '.github/workflows/spacetech-original-checks.yml'
   workflow_dispatch:
 
+concurrency:
+  group: spacetech-original-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

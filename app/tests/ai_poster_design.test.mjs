@@ -14,6 +14,7 @@ const aiProfile = JSON.parse(read('../programs/artificial-intelligence.json'));
 const appliedIdentity = JSON.parse(read('../programs/applied-ai.json'));
 const basePath = read('../core/base-path.js');
 const courseTheme = read('../core/themes/rokhim-light.css');
+const profileLoader = read('../core/program-profile.js');
 
 test('the AI and applied-AI programs share the same poster template', () => {
   assert.equal(registry['artificial-intelligence'].profile, 'artificial-intelligence.json');
@@ -25,6 +26,7 @@ test('the AI artwork belongs to the course interface, not either poster backgrou
   const expectedArtwork = 'assets/backgrounds/artificial-intelligence-bg.webp';
   assert.equal(aiProfile.uiBackground, expectedArtwork);
   assert.equal(appliedIdentity.uiBackground, expectedArtwork);
+  assert.match(profileLoader, /uiBackground:\s*identity\.uiBackground\s*\?\?\s*template\.uiBackground/);
   assert.equal(aiProfile.backgrounds.some(item => item.id === 'ai-course'), false);
   assert.equal(appliedIdentity.backgrounds.some(item => item.id === 'ai-course'), false);
   assert.deepEqual(aiProfile.backgrounds, appliedIdentity.backgrounds);

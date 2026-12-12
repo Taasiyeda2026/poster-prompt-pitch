@@ -316,7 +316,7 @@ def approved_sources_check(page):
 
     def route_central_poster(route):
         body = route.request.post_data_json or {}
-        if body.get("p_action") in ("read", "get", "resume"):
+        if body.get("p_action") in ("load", "read", "get", "resume"):
             response = route.fetch()
             payload = response.json()
             if isinstance(payload, dict) and isinstance(payload.get("state"), dict):

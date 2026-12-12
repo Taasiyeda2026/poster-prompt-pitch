@@ -110,6 +110,13 @@ def design_typography_and_glow(browser, program):
     context, page, errors = open_editor(browser, program, group)
     check_header(page, program, (1440, 900))
     page.locator("[data-tab=design]").first.click()
+    if program in ("artificial-intelligence", "applied-ai"):
+        name = page.locator("#c-tools .ai-tool-card .ai-tool-name").first
+        usage = page.locator("#c-tools .ai-tool-card .ai-tool-usage").first
+        assert name.count() == 1 and usage.count() == 1
+        assert int(name.evaluate("(el)=>getComputedStyle(el).fontWeight")) >= 800
+        assert int(float(name.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) >= 14
+        assert int(float(usage.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) <= 12
     for control in ("project-color","q-color","t-color"):
         expect(page.locator("#"+control)).to_be_visible()
     desc = page.locator("#description-color")
@@ -216,20 +223,7 @@ def design_typography_and_glow(browser, program):
         assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == ("700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400"), program
     assert "Rubik" in computed(page, "#poster-project", "fontFamily")
     assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
-    if program in ("artificial-intelligence", "applied-ai"):
-        # Verify default AI tool-name emphasis separately from the user-selected
-        # answer typography above; explicit answer styling must remain in control.
-        page.locator("#typography-section [data-target=answers]").click()
-        page.locator("#typography-section .dp-default").click()
     page.locator("#typography-section [data-target=poster]").click()
-
-    if program in ("artificial-intelligence", "applied-ai"):
-        name = page.locator("#c-tools .ai-tool-card .ai-tool-name").first
-        usage = page.locator("#c-tools .ai-tool-card .ai-tool-usage").first
-        assert name.count() == 1 and usage.count() == 1
-        assert int(name.evaluate("(el)=>getComputedStyle(el).fontWeight")) >= 800
-        assert int(float(name.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) >= 14
-        assert int(float(usage.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) <= 12
     # The "background behind text" section is collapsed by default; open it first.
     assert page.locator("[data-section=glow] .dp-head").get_attribute("aria-expanded") == "false"
     page.locator("[data-section=glow] .dp-head").click()

@@ -6,7 +6,7 @@ import {
   element,
 } from '../contract.js';
 import { showContentMissing } from '../shell.js';
-import { generatePrompt } from './wizard-generate.js';
+import { generatePrompt, applyAiPoster } from './wizard-generate.js';
 import { WIZARD_UI, t as uiT } from './wizard-strings.js';
 
 const SENSITIVE = /participant|student|poster-class|poster-school|names/i;
@@ -224,8 +224,17 @@ async function mountLegacy(root, ctx) {
 async function mountWizard(root, ctx) {
   const { language, content } = ctx;
   const wizard = content.wizard;
+  const ai = wizard.aiVisualization === true;
+  const AI_UI = {
+    imported: {he:'המידע שמילאתם בפוסטר כבר מופיע כאן. השלימו רק מה שחסר.',ar:'المعلومات التي أدخلتموها في الملصق تظهر هنا. أكملوا ما ينقص فقط.'},
+    aiIntegration:{he:'כיצד שילבנו בינה מלאכותית במיזם?',ar:'كيف دمجنا الذكاء الاصطناعي في المشروع؟'},
+    aiPlaceholder:{he:'היכולת של הבינה המלאכותית בפתרון',ar:'قدرة الذكاء الاصطناعي في الحل'},
+    solution:{he:'מהו הפתרון שפיתחנו?',ar:'ما الحل الذي طورناه؟'},
+    target:{he:'קהל יעד',ar:'الفئة المستهدفة'},
+    missingAI:{he:'השלימו כיצד הבינה המלאכותית משתלבת בפתרון.',ar:'أكملوا كيف يندمج الذكاء الاصطناعي في الحل.'}
+  };
   const posterValues = safePosterValues(await modulePosterValues(ctx.program, ctx.cloud));
-  localState = applyPosterToWizard(localState, posterValues, wizard.productTypes);
+  localState = ai ? applyAiPoster(localState, posterValues, wizard.productTypes, language) : applyPosterToWizard(localState, posterValues, wizard.productTypes);
 
   const progress = element('div', { className: 'prompt-wizard-progress', role: 'list' });
   const panel = element('div', { className: 'prompt-wizard-panel module-section' });
@@ -296,6 +305,7 @@ async function mountWizard(root, ctx) {
       delete localState.values[k];
       delete localState.values[`${k}Other`];
     }
+    if (ai && localState.posterContext?.operation) localState.values.operation = localState.posterContext.operation;
     localState.outputs = [];
     scheduleSave();
     render();
@@ -325,7 +335,7 @@ async function mountWizard(root, ctx) {
         if (inputType === 'radio') {
           setChipGroup(key, index >= 0 ? [index] : []);
         } else {
-          const selected = [...options.querySelectorAll('input:checked')]
+          const selected = [...(ai ? field : options).querySelectorAll('input:checked')]
             .map(el => Number(el.value))
             .filter(x => x >= 0);
           setChipGroup(key, selected);
@@ -413,7 +423,8 @@ async function mountWizard(root, ctx) {
       const input = element('input', {
         type: 'radio',
         name: 'prompt-kind',
-        disabled: readOnly,
+        disabled: readOnly || (ai && wizard.productTypes.some(type => type.id === posterValues['solution-type'])),
+        value: pt.id,
       });
       input.checked = localState.kind === pt.id;
       input.addEventListener('change', () => onKindChange(pt.id));
@@ -438,6 +449,16 @@ async function mountWizard(root, ctx) {
   }
 
   function renderStep0(panelEl) {
+    if (ai) {
+      panelEl.append(element('p',{className:'prompt-wizard-tip',textContent:uiT(AI_UI.imported,language)}),
+        buildKindField(),
+        buildTextField('name',WIZARD_UI.nameLabel,WIZARD_UI.namePh),
+        buildTextField('purpose',WIZARD_UI.purposeLabel,WIZARD_UI.purposePh,true),
+        buildTextField('target',AI_UI.target,'',true),
+        buildTextField('solution',AI_UI.solution,'',true),
+        buildTextField('aiIntegration',AI_UI.aiIntegration,AI_UI.aiPlaceholder,true));
+      return;
+    }
     const domain = selectedDomain(localState);
     const choosing = domain === null || localState.editingDomain;
 
@@ -560,7 +581,7 @@ async function mountWizard(root, ctx) {
     backBtn.hidden = localState.step === 0;
     backBtn.disabled = localState.step === 0 || readOnly;
     nextBtn.hidden = localState.step === 2
-      || (localState.step === 0 && (selectedDomain(localState) === null || localState.editingDomain));
+      || (!ai && localState.step === 0 && (selectedDomain(localState) === null || localState.editingDomain));
     nextBtn.textContent = localState.step === 1
       ? uiT(WIZARD_UI.nextGenerate, language)
       : uiT(WIZARD_UI.next, language);
@@ -576,12 +597,16 @@ async function mountWizard(root, ctx) {
   nextBtn.addEventListener('click', () => {
     error.textContent = '';
     if (localState.step === 0) {
-      if (selectedDomain(localState) === null || localState.editingDomain) {
+      if (!ai && (selectedDomain(localState) === null || localState.editingDomain)) {
         error.textContent = uiT(WIZARD_UI.errDomain, language);
         return;
       }
       if (!localState.kind || !String(localState.values.name ?? '').trim() || !String(localState.values.purpose ?? '').trim()) {
         error.textContent = uiT(WIZARD_UI.errStep0, language);
+        return;
+      }
+      if (ai && !String(localState.values.aiIntegration ?? '').trim()) {
+        error.textContent = uiT(AI_UI.missingAI, language);
         return;
       }
       localState.step = 1;
@@ -601,7 +626,7 @@ async function mountWizard(root, ctx) {
   resetBtn.addEventListener('click', () => {
     if (!confirm(uiT(WIZARD_UI.resetConfirm, language))) return;
     localState = emptyWizardState();
-    localState = applyPosterToWizard(localState, posterValues, wizard.productTypes);
+    localState = ai ? applyAiPoster(localState, posterValues, wizard.productTypes, language) : applyPosterToWizard(localState, posterValues, wizard.productTypes);
     scheduleSave();
     render();
   });

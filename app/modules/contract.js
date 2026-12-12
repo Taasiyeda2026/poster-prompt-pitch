@@ -134,7 +134,7 @@ export async function readPosterDraft(program) {
 
 export function posterFieldValues(draft) {
   if (!draft || typeof draft !== 'object') return {};
-  const answers = draft.answers ?? draft.fields ?? draft;
+  const answers = draft.values ?? draft.answers ?? draft.fields ?? draft;
   if (typeof answers !== 'object') return {};
   const skip = new Set(['participants', 'students', 'theme', 'background', 'images']);
   const out = {};

@@ -350,7 +350,7 @@
   "modules": {
     "poster": true,
     "research": false,
-    "prompt": false,
+    "prompt": true,
     "presentation": false,
     "pitch": false
   },
@@ -367,7 +367,8 @@
   },
   "studentWorkspace": {
     "modules": [
-      "poster"
+      "poster",
+      "prompt"
     ],
     "sharedGroupCode": true
   },
@@ -843,5 +844,8 @@
     "ethical-dilemma": "מהי הדילמה האתית שזיהינו?",
     "ethical-response": "כיצד התמודדנו עם הדילמה האתית?",
     "learning": "מה למדנו במהלך הפרויקט?"
+  },
+  "moduleContent": {
+    "prompt": "modules/content/artificial-intelligence/prompt.json"
   }
 }

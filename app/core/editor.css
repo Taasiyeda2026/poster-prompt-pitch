@@ -429,3 +429,11 @@ html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-card span
   overflow-wrap: anywhere;
 }
 html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-card span:first-child { font-weight: 500; }
+
+/* Compact fixed AI layout: reserve space for the approved answer limits. */
+html[data-poster-template="artificial-intelligence"] #poster .box .bi { padding: 5px 9px; gap: 3px; }
+html[data-poster-template="artificial-intelligence"] #poster .box textarea { line-height: 1.28; }
+html[data-poster-template="artificial-intelligence"] #poster .numbered-answer { gap: 2px; line-height: 1.28; }
+html[data-poster-template="artificial-intelligence"] #poster .na-line span { line-height: 1.28; }
+html[data-poster-template="artificial-intelligence"] #poster #c-tools .ai-tool-card span { font-size: 12px; line-height: 1.2; }
+html[data-poster-template="artificial-intelligence"] #poster #c-tools .ai-tool-card { padding: 3px; }

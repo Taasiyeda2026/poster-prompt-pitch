@@ -409,6 +409,9 @@ html[data-program="biomimicry-elementary"] #poster #image-box-2 .exhibition-imag
 .poster-image-question .has-image .poster-image-check{display:block;}
 
 
+/* AI-only design control visibility. */
+#ai-tool-bg-control[hidden] { display: none !important; }
+
 /* Shared AI poster: fixed, centered optional tool cards. */
 html[data-poster-template="artificial-intelligence"] #c-tools .bq {
   justify-content: center; text-align: center;
@@ -473,4 +476,19 @@ html[data-poster-template="artificial-intelligence"] #poster #slogan-output > sp
 }
 html[data-poster-template="artificial-intelligence"] #poster #slogan-output::before {
   max-width: 100%; max-height: 100%;
+}
+
+/* AI posters show the closing slogan as text only: no black/white backing or blur. */
+html[data-poster-template="artificial-intelligence"] #poster #slogan-output::before {
+  content: none !important;
+  display: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+  opacity: 0 !important;
+}
+
+/* The tool-card fill is controlled by the AI-only design colour picker. */
+html[data-poster-template="artificial-intelligence"] #poster #c-tools .ai-tool-card {
+  background: var(--ai-tool-card-bg, #eef4ff);
 }

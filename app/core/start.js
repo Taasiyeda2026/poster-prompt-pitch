@@ -162,6 +162,8 @@ async function start() {
   window.posterProfile = profile;
   document.documentElement.dataset.program = program;
   document.documentElement.dataset.posterTemplate = profile.posterTemplate ?? program;
+  const aiToolBgControl = document.getElementById('ai-tool-bg-control');
+  if (aiToolBgControl) aiToolBgControl.hidden = document.documentElement.dataset.posterTemplate !== 'artificial-intelligence';
   await applyCourseUiTheme(profile);
   const { brand, theme } = profile;
   document.title = brand.title;

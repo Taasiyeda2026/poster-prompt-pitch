@@ -461,10 +461,14 @@ def backgrounds(browser, program):
 
 def historical_background(browser, program):
     """A saved retired background must remain intact and selectable only as the saved choice."""
-    if program not in ("spacetech", "rokhim-olam"):
+    if program not in ("spacetech", "rokhim-olam", "artificial-intelligence", "applied-ai"):
         return
     profile = json.loads((APP / "programs" / f"{program}.json").read_text())
-    old = next(b for b in profile["backgrounds"] if b["id"] == ("bg1" if program == "spacetech" else "molecule"))
+    old_id = {"spacetech": "bg1", "rokhim-olam": "molecule",
+              "artificial-intelligence": "ai-course", "applied-ai": "ai-course"}[program]
+    old = next(b for b in profile["backgrounds"] if b["id"] == old_id)
+    if program in ("artificial-intelligence", "applied-ai"):
+        assert old["retired"] is True
     saved_version = old["legacyVersion"]
     group = make_group("מיזם בדיקה", "he", {"bgId": old["id"], "bgVersion": saved_version})
     context, page, errors = open_editor(browser, program, group)

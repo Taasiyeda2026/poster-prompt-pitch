@@ -437,3 +437,26 @@ html[data-poster-template="artificial-intelligence"] #poster .numbered-answer { 
 html[data-poster-template="artificial-intelligence"] #poster .na-line span { line-height: 1.28; }
 html[data-poster-template="artificial-intelligence"] #poster #c-tools .ai-tool-card span { font-size: 12px; line-height: 1.2; }
 html[data-poster-template="artificial-intelligence"] #poster #c-tools .ai-tool-card { padding: 3px; }
+
+
+/* AI slogan: the approved 50 characters must fit even without spaces.
+   Keep the fixed poster geometry and the existing 15px font. */
+html[data-poster-template="artificial-intelligence"] #poster #c-slogan .bi {
+  padding: 4px 9px; gap: 0; min-width: 0; justify-content: center;
+}
+html[data-poster-template="artificial-intelligence"] #poster #c-slogan .bq {
+  display: none;
+}
+html[data-poster-template="artificial-intelligence"] #poster #slogan-output {
+  box-sizing: border-box; display: flex; flex: 1 1 0; min-height: 0;
+  min-width: 0; width: 100%; align-items: center; justify-content: center;
+  text-align: center; white-space: normal; line-height: 1.12;
+}
+html[data-poster-template="artificial-intelligence"] #poster #slogan-output > span {
+  display: block; min-width: 0; max-width: 100%;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+  line-height: inherit; text-align: center;
+}
+html[data-poster-template="artificial-intelligence"] #poster #slogan-output::before {
+  max-width: 100%; max-height: 100%;
+}

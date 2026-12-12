@@ -419,10 +419,10 @@ def backgrounds(browser, program):
         applied_ids = [b["id"] for b in applied_profile["backgrounds"] if not b["retired"]]
         assert ai_profile["backgrounds"] == applied_profile["backgrounds"]
         assert ai_ids == applied_ids == ["white", "shared-bg38", "shared-bg39", "shared-bg40"], (ai_ids, applied_ids)
-        assert (APP / "assets" / "backgrounds" / "artificial-intelligence-bg.webp").is_file()
-        ai_legacy = next(b for b in ai_profile["backgrounds"] if b["id"] == "ai-course")
-        applied_legacy = next(b for b in applied_profile["backgrounds"] if b["id"] == "ai-course")
-        assert ai_legacy["retired"] is True and applied_legacy["retired"] is True
+        expected_ui_background = "assets/backgrounds/artificial-intelligence-bg.webp"
+        assert ai_profile["uiBackground"] == applied_profile["uiBackground"] == expected_ui_background
+        assert not any(b["id"] == "ai-course" for b in ai_profile["backgrounds"] + applied_profile["backgrounds"])
+        assert (APP / expected_ui_background).is_file()
         assignments = json.loads((APP / "assets" / "poster-background-uploads" / "assignments.json").read_text())
         assert assignments["courses"]["artificial-intelligence"] == assignments["courses"]["applied-ai"] == [38, 39, 40]
     group = make_group("מיזם בדיקה", "he", {})
@@ -444,6 +444,9 @@ def backgrounds(browser, program):
             }))""")
 
     chrome = chrome_backgrounds()
+    if program in ("artificial-intelligence", "applied-ai"):
+        assert "artificial-intelligence-bg.webp" in computed(page, "body", "backgroundImage"), program
+        assert page.locator("#poster-background-gallery [data-background-id='ai-course']").count() == 0
     for bid in ids:
         page.locator(f"#poster-background-gallery [data-background-id='{bid}']").click()
         assert page.evaluate("async () => await backgroundReady") is not False
@@ -470,15 +473,27 @@ def backgrounds(browser, program):
 
 
 def historical_background(browser, program):
-    """A saved retired background must remain intact and selectable only as the saved choice."""
-    if program not in ("spacetech", "rokhim-olam", "artificial-intelligence", "applied-ai"):
+    """Legacy poster selections remain recoverable; AI course artwork migrates to the UI chrome."""
+    if program in ("artificial-intelligence", "applied-ai"):
+        profile = json.loads((APP / "programs" / f"{program}.json").read_text())
+        assert not any(b["id"] == "ai-course" for b in profile["backgrounds"])
+        group = make_group("מיזם בדיקה", "he", {"bgId": "ai-course", "bgVersion": "v1"})
+        context, page, errors = open_editor(browser, program, group)
+        page.locator("[data-tab=design]").first.click()
+        assert page.locator("#poster-background-gallery [data-background-id='ai-course']").count() == 0
+        assert page.locator("#poster-background-gallery [data-saved-background-id='ai-course']").count() == 0
+        assert page.evaluate("selectedBackgroundId") == "white"
+        assert page.locator("#approved-bg-image").get_attribute("src").endswith("assets/biomimicry/white-v1.svg")
+        assert "artificial-intelligence-bg.webp" in computed(page, "body", "backgroundImage")
+        assert page.evaluate("async () => await backgroundReady")
+        assert not errors, (program, errors)
+        context.close()
+        return
+    if program not in ("spacetech", "rokhim-olam"):
         return
     profile = json.loads((APP / "programs" / f"{program}.json").read_text())
-    old_id = {"spacetech": "bg1", "rokhim-olam": "molecule",
-              "artificial-intelligence": "ai-course", "applied-ai": "ai-course"}[program]
+    old_id = {"spacetech": "bg1", "rokhim-olam": "molecule"}[program]
     old = next(b for b in profile["backgrounds"] if b["id"] == old_id)
-    if program in ("artificial-intelligence", "applied-ai"):
-        assert old["retired"] is True
     saved_version = old["legacyVersion"]
     group = make_group("מיזם בדיקה", "he", {"bgId": old["id"], "bgVersion": saved_version})
     context, page, errors = open_editor(browser, program, group)

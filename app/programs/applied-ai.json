@@ -51,6 +51,25 @@
       }
     },
     {
+      "id": "ai-course",
+      "version": "v1",
+      "legacyVersion": "v1",
+      "image": "assets/backgrounds/artificial-intelligence-bg.webp",
+      "thumb": "assets/backgrounds/artificial-intelligence-bg.webp",
+      "retired": true,
+      "versions": [
+        {
+          "version": "v1",
+          "image": "assets/backgrounds/artificial-intelligence-bg.webp",
+          "thumb": "assets/backgrounds/artificial-intelligence-bg.webp"
+        }
+      ],
+      "label": {
+        "he": "רקע בינה מלאכותית",
+        "ar": "خلفية الذكاء الاصطناعي"
+      }
+    },
+    {
       "id": "shared-bg38",
       "version": "96e652d05565a75471311bf0c70c89a5a46992de",
       "legacyVersion": "96e652d05565a75471311bf0c70c89a5a46992de",

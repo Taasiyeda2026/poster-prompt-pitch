@@ -89,10 +89,27 @@ def main():
                 expect(page.locator('.spacetech-group-header strong')).to_have_text(title_he)
                 expect(page.locator('html')).to_have_attribute('data-poster-template','artificial-intelligence')
                 profile = json.loads(Path('app/programs/artificial-intelligence.json').read_text())
-                assert [name for name, enabled in profile['modules'].items() if enabled] == ['poster']
+                assert {name for name, enabled in profile['modules'].items() if enabled} == {'poster', 'prompt'}
+                expect(page.locator('#poster-visualization')).to_be_visible()
+                assert [q['id'] for q in profile['questions']] == [
+                    'poster-project', 'solution-type', 'short-desc', 'problem', 'target', 'research-question',
+                    'research1', 'findings', 'requirements1', 'requirements2', 'solution', 'ai-integration',
+                    'ai-tool-1', 'ai-tool-use-1', 'ai-tool-2', 'ai-tool-use-2',
+                    'ai-tool-3', 'ai-tool-use-3', 'ai-tool-4', 'ai-tool-use-4',
+                    'use1', 'use2', 'use3', 'feedback', 'improvement', 'value', 'slogan',
+                ]
+                expect(page.locator('#c-tools .ai-tool-card:visible')).to_have_count(0)
                 for question in profile['questions']:
                     field = page.locator('#panel-' + question['id'])
                     limit = question['maxLength']
+                    if question['kind'] == 'productType':
+                        assert field.locator('option').evaluate_all('(options) => options.map(o => o.value)') == ['', 'app', 'web', 'smart']
+                        before = page.locator('#main-image-box').evaluate('(el) => el.style.cssText')
+                        for kind in ('app', 'web', 'smart'):
+                            field.select_option(kind)
+                            assert page.locator('#main-image-box').evaluate('(el) => el.style.cssText') == before
+                        field.select_option('app')
+                        continue
                     expect(field).to_have_attribute('maxlength', str(limit))
                     sample = ('תשובה ארוכה עם מילים לבדיקה ודיוק הפריסה ' * 8)[:limit]
                     if question['id'] == 'slogan':
@@ -101,8 +118,10 @@ def main():
                     if question['id'] == 'poster-project':
                         title = sample
                     expect(page.locator('#panel-counter-' + question['id'])).to_have_text(f'{limit}/{limit}')
-                expect(page.locator('#panel-hint-research-question')).to_have_text(
-                    'כיצד ניתן להשתמש בבינה מלאכותית כדי...')
+                expect(page.locator('#c-tools .ai-tool-card:visible')).to_have_count(4)
+                expect(page.locator('#panel-ai-integration')).to_have_attribute('maxlength', '100')
+                expect(page.locator('#panel-ethical-dilemma')).to_have_count(0)
+                expect(page.locator('#panel-research2')).to_have_count(0)
                 page.set_viewport_size({'width': 390, 'height': 800})
                 for tab in ('students', 'content', 'design'):
                     page.locator(f'[data-tab="{tab}"]').click()
@@ -114,6 +133,10 @@ def main():
                 page.set_viewport_size({'width': 1440, 'height': 900})
             page.locator('#img-main-file').set_input_files(
                 {'name': 'test.png', 'mimeType': 'image/png', 'buffer': image.getvalue()})
+            if program in ('artificial-intelligence', 'applied-ai'):
+                for slot in ('1', '2'):
+                    page.locator(f'#img-{slot}-file').set_input_files(
+                        {'name': f'test-{slot}.png', 'mimeType': 'image/png', 'buffer': image.getvalue()})
             expect(page.locator('.poster-cloud-toolbar [role=status]')).to_have_text('נשמר', timeout=10000)
             page.reload()
             page.locator('[data-tab="content"]').click()
@@ -122,9 +145,15 @@ def main():
                 expect(page.locator('#poster-solution-description')).to_contain_text('תשובה ארוכה')
                 expect(page.locator('#school-logo-img')).to_be_visible()
                 assert page.locator('#school-logo-img').evaluate('(image) => image.complete && image.naturalWidth > 0')
-                expect(page.locator('#c-ethics .na-line')).to_have_count(2)
-                expect(page.locator('#c-tools .na-line')).to_have_count(4)
-                expect(page.locator('#slogan-output')).to_have_text('W' * 90)
+                expect(page.locator('#c-ethics')).to_have_count(0)
+                expect(page.locator('#c-tools .ai-tool-card:visible')).to_have_count(4)
+                expect(page.locator('#panel-solution-type')).to_have_value('app')
+                expect(page.locator('#slogan-output')).to_have_text('W' * 50)
+                for slot in ('main', '1', '2'):
+                    assert page.locator(f'#img-{slot}').evaluate('(img) => img.complete && img.naturalWidth > 0')
+                for field in ('ai-tool-4', 'ai-tool-use-4'):
+                    page.locator('#panel-' + field).fill('')
+                expect(page.locator('#c-tools .ai-tool-card:visible')).to_have_count(3)
                 assert page.evaluate('!posterAnswersOverflow()')
                 # Fail a save in the browser only, leaving the isolated server untouched.
                 def lose_save(route):
@@ -157,7 +186,7 @@ def main():
                 title_ar = 'تطبيقات الذكاء الاصطناعي' if program == 'applied-ai' else 'الذكاء الاصطناعي'
                 expect(page.locator('.spacetech-group-header strong')).to_have_text(title_ar)
                 page.locator('[data-tab="content"]').click()
-                expect(page.locator('label[for="panel-poster-project"]')).to_have_text('ما اسم مشروعنا؟')
+                expect(page.locator('label[for="panel-poster-project"]')).to_have_text('اسم المشروع')
                 page.evaluate("window.print=()=>window.acceptancePrinted=true")
                 page.locator('#poster-pdf').click()
                 page.wait_for_function('window.acceptancePrinted === true')

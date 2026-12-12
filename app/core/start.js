@@ -60,7 +60,17 @@ function mountBoxes(profile) {
     if (group) {
       const answer = element('div', { id: box.id.slice(2), className: 'numbered-answer empty' });
       answer.dataset.max = group.maxLength;
-      for (const [index, id] of group.fields.entries()) {
+      if (group.renderAs === 'tool-pairs') {
+        answer.classList.add('ai-tool-pairs');
+        for (let index = 0; index < group.fields.length; index += 2) {
+          const card = element('div', { className: 'ai-tool-card', hidden: true });
+          for (const id of group.fields.slice(index, index + 2)) {
+            card.append(element('span', { id: id + '-out' }));
+            sources.append(createAnswer(fields.find(field => field.id === id)));
+          }
+          answer.append(card);
+        }
+      } else for (const [index, id] of group.fields.entries()) {
         const line = element('div', { className: 'na-line' });
         line.append(element('b', { textContent: (index + 1) + '.' }),
           element('span', { id: id + '-out', textContent: group.placeholders[index] }));

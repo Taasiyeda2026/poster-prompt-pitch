@@ -407,3 +407,56 @@ html[data-program="biomimicry-elementary"] #poster #image-box-2 .exhibition-imag
 .poster-image-question [data-image-input]{position:relative;}
 .poster-image-check{display:none;position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);font-size:15px;color:white;}
 .poster-image-question .has-image .poster-image-check{display:block;}
+
+
+/* Shared AI poster: fixed, centered optional tool cards. */
+html[data-poster-template="artificial-intelligence"] #c-tools .bq {
+  justify-content: center; text-align: center;
+}
+html[data-poster-template="artificial-intelligence"] #c-tools .counter { display: none; }
+html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-pairs {
+  display: flex; flex-direction: row; justify-content: center; align-items: stretch;
+  gap: 8px; text-align: center; width: 100%;
+}
+html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-card {
+  display: flex; flex: 0 1 168px; min-width: 0; flex-direction: column;
+  justify-content: center; align-items: center; gap: 2px; padding: 4px;
+  border: 1px solid var(--border); border-radius: 6px; text-align: center;
+}
+html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-card[hidden] { display: none !important; }
+html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-card span {
+  flex: 0 0 auto; max-width: 100%; text-align: center; line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-card span:first-child { font-weight: 500; }
+
+/* Compact fixed AI layout: reserve space for the approved answer limits. */
+html[data-poster-template="artificial-intelligence"] #poster .box .bi { padding: 5px 9px; gap: 3px; }
+html[data-poster-template="artificial-intelligence"] #poster .box textarea { line-height: 1.28; }
+html[data-poster-template="artificial-intelligence"] #poster .numbered-answer { gap: 2px; line-height: 1.28; }
+html[data-poster-template="artificial-intelligence"] #poster .na-line span { line-height: 1.28; }
+html[data-poster-template="artificial-intelligence"] #poster #c-tools .ai-tool-card span { font-size: 12px; line-height: 1.2; }
+html[data-poster-template="artificial-intelligence"] #poster #c-tools .ai-tool-card { padding: 3px; }
+
+
+/* AI slogan: the approved 50 characters must fit even without spaces.
+   Keep the fixed poster geometry and the existing 15px font. */
+html[data-poster-template="artificial-intelligence"] #poster #c-slogan .bi {
+  padding: 4px 9px; gap: 0; min-width: 0; justify-content: center;
+}
+html[data-poster-template="artificial-intelligence"] #poster #c-slogan .bq {
+  display: none;
+}
+html[data-poster-template="artificial-intelligence"] #poster #slogan-output {
+  box-sizing: border-box; display: flex; flex: 1 1 0; min-height: 0;
+  min-width: 0; width: 100%; align-items: center; justify-content: center;
+  text-align: center; white-space: normal; line-height: 1.12;
+}
+html[data-poster-template="artificial-intelligence"] #poster #slogan-output > span {
+  display: block; min-width: 0; max-width: 100%;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+  line-height: inherit; text-align: center;
+}
+html[data-poster-template="artificial-intelligence"] #poster #slogan-output::before {
+  max-width: 100%; max-height: 100%;
+}

@@ -25,97 +25,61 @@
     {
       "id": "poster-project",
       "label": {
-        "he": "מה שם המיזם שלנו?",
-        "ar": "ما اسم مشروعنا؟"
+        "he": "שם המיזם",
+        "ar": "اسم المشروع"
       },
       "kind": "text",
       "maxLength": 40,
       "bindTo": "poster-project",
-      "accessibleLabel": "מה שם המיזם שלנו?",
+      "accessibleLabel": "שם המיזם",
+      "placeholder": ""
+    },
+    {
+      "id": "solution-type",
+      "label": {
+        "he": "סוג הפתרון",
+        "ar": "نوع الحل"
+      },
+      "kind": "productType",
+      "maxLength": null,
+      "bindTo": "solution-type",
+      "accessibleLabel": "סוג הפתרון",
       "placeholder": ""
     },
     {
       "id": "short-desc",
       "label": {
-        "he": "מה המיזם שלנו עושה?",
-        "ar": "ماذا يفعل مشروعنا؟"
+        "he": "תיאור קצר של המיזם",
+        "ar": "وصف موجز للمشروع"
       },
-      "kind": "text",
-      "maxLength": 65,
+      "kind": "multiline",
+      "maxLength": 135,
       "bindTo": "short-desc",
-      "accessibleLabel": "מה המיזם שלנו עושה?",
+      "accessibleLabel": "תיאור קצר של המיזם",
       "placeholder": ""
     },
     {
       "id": "problem",
       "label": {
-        "he": "איזו בעיה בחרנו לפתור?",
-        "ar": "ما المشكلة التي اخترنا حلها؟"
+        "he": "מה הבעיה שזיהינו?",
+        "ar": "ما المشكلة التي حددناها؟"
       },
       "kind": "multiline",
-      "maxLength": 150,
+      "maxLength": 100,
       "bindTo": "c-problem",
-      "accessibleLabel": "איזו בעיה בחרנו לפתור?",
+      "accessibleLabel": "מה הבעיה שזיהינו?",
       "placeholder": ""
     },
     {
-      "id": "solution",
+      "id": "target",
       "label": {
-        "he": "מהו הפתרון שפיתחנו באמצעות AI?",
-        "ar": "ما الحل الذي طورناه باستخدام الذكاء الاصطناعي؟"
+        "he": "קהל יעד – על מי הבעיה משפיעה?",
+        "ar": "الفئة المستهدفة – على من تؤثر المشكلة؟"
       },
       "kind": "multiline",
-      "maxLength": 150,
-      "bindTo": "c-solution",
-      "accessibleLabel": "מהו הפתרון שפיתחנו באמצעות AI?",
-      "placeholder": ""
-    },
-    {
-      "id": "ai-tool-1",
-      "label": {
-        "he": "באילו כלי AI השתמשנו? – כלי 1",
-        "ar": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 1"
-      },
-      "kind": "text",
-      "maxLength": 20,
-      "bindTo": "c-tools",
-      "accessibleLabel": "באילו כלי AI השתמשנו? – כלי 1",
-      "placeholder": ""
-    },
-    {
-      "id": "ai-tool-2",
-      "label": {
-        "he": "באילו כלי AI השתמשנו? – כלי 2",
-        "ar": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 2"
-      },
-      "kind": "text",
-      "maxLength": 20,
-      "bindTo": "c-tools",
-      "accessibleLabel": "באילו כלי AI השתמשנו? – כלי 2",
-      "placeholder": ""
-    },
-    {
-      "id": "ai-tool-3",
-      "label": {
-        "he": "באילו כלי AI השתמשנו? – כלי 3",
-        "ar": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 3"
-      },
-      "kind": "text",
-      "maxLength": 20,
-      "bindTo": "c-tools",
-      "accessibleLabel": "באילו כלי AI השתמשנו? – כלי 3",
-      "placeholder": ""
-    },
-    {
-      "id": "ai-tool-4",
-      "label": {
-        "he": "באילו כלי AI השתמשנו? – כלי 4",
-        "ar": "ما أدوات الذكاء الاصطناعي التي استخدمناها؟ – الأداة 4"
-      },
-      "kind": "text",
-      "maxLength": 20,
-      "bindTo": "c-tools",
-      "accessibleLabel": "באילו כלי AI השתמשנו? – כלי 4",
+      "maxLength": 80,
+      "bindTo": "c-target",
+      "accessibleLabel": "קהל יעד – על מי הבעיה משפיעה?",
       "placeholder": ""
     },
     {
@@ -125,70 +89,261 @@
         "ar": "ما سؤال البحث لدينا؟"
       },
       "kind": "multiline",
-      "maxLength": 115,
-      "bindTo": "c-research",
+      "maxLength": 95,
+      "bindTo": "c-question",
       "accessibleLabel": "מהי שאלת החקר שלנו?",
-      "placeholder": "כיצד ניתן להשתמש בבינה מלאכותית כדי...",
-      "hint": "כיצד ניתן להשתמש בבינה מלאכותית כדי..."
-    },
-    {
-      "id": "prototype",
-      "label": {
-        "he": "מהו האב-טיפוס או התוצר שפיתחנו?",
-        "ar": "ما النموذج الأولي أو المنتج الذي طورناه؟"
-      },
-      "kind": "multiline",
-      "maxLength": 75,
-      "bindTo": "c-prototype",
-      "accessibleLabel": "מהו האב-טיפוס או התוצר שפיתחנו?",
       "placeholder": ""
     },
     {
-      "id": "ethical-dilemma",
+      "id": "research1",
       "label": {
-        "he": "מהי הדילמה האתית שזיהינו?",
-        "ar": "ما المعضلة الأخلاقية التي حددناها؟"
+        "he": "איזה חקר ביצענו?",
+        "ar": "ما البحث الذي أجريناه؟"
       },
       "kind": "multiline",
-      "maxLength": 60,
-      "bindTo": "c-ethics",
-      "accessibleLabel": "מהי הדילמה האתית שזיהינו?",
+      "maxLength": 120,
+      "bindTo": "c-research",
+      "accessibleLabel": "איזה חקר ביצענו?",
       "placeholder": ""
     },
     {
-      "id": "ethical-response",
+      "id": "findings",
       "label": {
-        "he": "כיצד התמודדנו עם הדילמה האתית?",
-        "ar": "كيف تعاملنا مع المعضلة الأخلاقية؟"
+        "he": "מה גילינו בעקבות החקר?",
+        "ar": "ماذا اكتشفنا من خلال البحث؟"
       },
       "kind": "multiline",
-      "maxLength": 60,
-      "bindTo": "c-ethics",
-      "accessibleLabel": "כיצד התמודדנו עם הדילמה האתית?",
+      "maxLength": 115,
+      "bindTo": "c-findings",
+      "accessibleLabel": "מה גילינו בעקבות החקר?",
       "placeholder": ""
     },
     {
-      "id": "learning",
+      "id": "requirements1",
       "label": {
-        "he": "מה למדנו במהלך הפרויקט?",
-        "ar": "ماذا تعلمنا خلال المشروع؟"
+        "he": "מה חשוב שהפתרון יכלול? 1",
+        "ar": "ما المهم أن يتضمنه الحل؟ 1"
       },
       "kind": "multiline",
-      "maxLength": 90,
-      "bindTo": "c-learning",
-      "accessibleLabel": "מה למדנו במהלך הפרויקט?",
+      "maxLength": 55,
+      "bindTo": "c-requirements",
+      "accessibleLabel": "מה חשוב שהפתרון יכלול? 1",
+      "placeholder": ""
+    },
+    {
+      "id": "requirements2",
+      "label": {
+        "he": "מה חשוב שהפתרון יכלול? 2",
+        "ar": "ما المهم أن يتضمنه الحل؟ 2"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-requirements",
+      "accessibleLabel": "מה חשוב שהפתרון יכלול? 2",
+      "placeholder": ""
+    },
+    {
+      "id": "solution",
+      "label": {
+        "he": "מהו הפתרון שפיתחנו?",
+        "ar": "ما الحل الذي طورناه؟"
+      },
+      "kind": "multiline",
+      "maxLength": 150,
+      "bindTo": "c-solution",
+      "accessibleLabel": "מהו הפתרון שפיתחנו?",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-integration",
+      "label": {
+        "he": "כיצד שילבנו בינה מלאכותית במיזם?",
+        "ar": "كيف دمجنا الذكاء الاصطناعي في المشروع؟"
+      },
+      "kind": "multiline",
+      "maxLength": 100,
+      "bindTo": "c-ai-integration",
+      "accessibleLabel": "כיצד שילבנו בינה מלאכותית במיזם?",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-1",
+      "label": {
+        "he": "שם הכלי 1",
+        "ar": "اسم الأداة 1"
+      },
+      "kind": "text",
+      "maxLength": 25,
+      "bindTo": "c-tools",
+      "accessibleLabel": "שם הכלי 1",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-use-1",
+      "label": {
+        "he": "כיצד השתמשנו בו?",
+        "ar": "كيف استخدمناه؟"
+      },
+      "kind": "multiline",
+      "maxLength": 70,
+      "bindTo": "c-tools",
+      "accessibleLabel": "כיצד השתמשנו בו?",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-2",
+      "label": {
+        "he": "שם הכלי 2",
+        "ar": "اسم الأداة 2"
+      },
+      "kind": "text",
+      "maxLength": 25,
+      "bindTo": "c-tools",
+      "accessibleLabel": "שם הכלי 2",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-use-2",
+      "label": {
+        "he": "כיצד השתמשנו בו?",
+        "ar": "كيف استخدمناه؟"
+      },
+      "kind": "multiline",
+      "maxLength": 70,
+      "bindTo": "c-tools",
+      "accessibleLabel": "כיצד השתמשנו בו?",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-3",
+      "label": {
+        "he": "שם הכלי 3",
+        "ar": "اسم الأداة 3"
+      },
+      "kind": "text",
+      "maxLength": 25,
+      "bindTo": "c-tools",
+      "accessibleLabel": "שם הכלי 3",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-use-3",
+      "label": {
+        "he": "כיצד השתמשנו בו?",
+        "ar": "كيف استخدمناه؟"
+      },
+      "kind": "multiline",
+      "maxLength": 70,
+      "bindTo": "c-tools",
+      "accessibleLabel": "כיצד השתמשנו בו?",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-4",
+      "label": {
+        "he": "שם הכלי 4",
+        "ar": "اسم الأداة 4"
+      },
+      "kind": "text",
+      "maxLength": 25,
+      "bindTo": "c-tools",
+      "accessibleLabel": "שם הכלי 4",
+      "placeholder": ""
+    },
+    {
+      "id": "ai-tool-use-4",
+      "label": {
+        "he": "כיצד השתמשנו בו?",
+        "ar": "كيف استخدمناه؟"
+      },
+      "kind": "multiline",
+      "maxLength": 70,
+      "bindTo": "c-tools",
+      "accessibleLabel": "כיצד השתמשנו בו?",
+      "placeholder": ""
+    },
+    {
+      "id": "use1",
+      "label": {
+        "he": "איך משתמשים? – שלב 1",
+        "ar": "كيف نستخدم الحل؟ – الخطوة 1"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-use",
+      "accessibleLabel": "איך משתמשים? – שלב 1",
+      "placeholder": ""
+    },
+    {
+      "id": "use2",
+      "label": {
+        "he": "איך משתמשים? – שלב 2",
+        "ar": "كيف نستخدم الحل؟ – الخطوة 2"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-use",
+      "accessibleLabel": "איך משתמשים? – שלב 2",
+      "placeholder": ""
+    },
+    {
+      "id": "use3",
+      "label": {
+        "he": "איך משתמשים? – שלב 3",
+        "ar": "كيف نستخدم الحل؟ – الخطوة 3"
+      },
+      "kind": "multiline",
+      "maxLength": 55,
+      "bindTo": "c-use",
+      "accessibleLabel": "איך משתמשים? – שלב 3",
+      "placeholder": ""
+    },
+    {
+      "id": "feedback",
+      "label": {
+        "he": "איזה משוב קיבלנו?",
+        "ar": "ما الملاحظات التي تلقيناها؟"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-feedback",
+      "accessibleLabel": "איזה משוב קיבלנו?",
+      "placeholder": ""
+    },
+    {
+      "id": "improvement",
+      "label": {
+        "he": "מה שיפרנו בעקבות המשוב?",
+        "ar": "ماذا حسّنا بناء على الملاحظات؟"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-improvement",
+      "accessibleLabel": "מה שיפרנו בעקבות המשוב?",
+      "placeholder": ""
+    },
+    {
+      "id": "value",
+      "label": {
+        "he": "מה הערך המרכזי של הפתרון?",
+        "ar": "ما القيمة الأساسية للحل؟"
+      },
+      "kind": "multiline",
+      "maxLength": 115,
+      "bindTo": "c-value",
+      "accessibleLabel": "מה הערך המרכזי של הפתרון?",
       "placeholder": ""
     },
     {
       "id": "slogan",
       "label": {
-        "he": "כיצד נציג את המיזם במשפט אחד?",
-        "ar": "كيف نقدم المشروع في جملة واحدة؟"
+        "he": "סלוגן לפוסטר",
+        "ar": "شعار الملصق"
       },
       "kind": "multiline",
-      "maxLength": 90,
+      "maxLength": 50,
       "bindTo": "c-slogan",
-      "accessibleLabel": "כיצד נציג את המיזם במשפט אחד?",
+      "accessibleLabel": "סלוגן לפוסטר",
       "placeholder": ""
     }
   ],
@@ -219,15 +374,89 @@
   "languageLimits": {
     "he": {
       "poster-project": 40,
-      "short-desc": 65
+      "short-desc": 135
     },
     "ar": {
       "poster-project": 40,
-      "short-desc": 65
+      "short-desc": 135
     }
   },
-  "productTypes": [],
-  "fillGroups": {},
+  "productTypes": [
+    {
+      "id": "app",
+      "label": {
+        "he": "אפליקציה",
+        "ar": "تطبيق"
+      },
+      "imageAspectRatio": "9:16",
+      "secondarySlots": 2,
+      "layout": "standard",
+      "imageDirection": "",
+      "spreadSecondarySlots": false
+    },
+    {
+      "id": "web",
+      "label": {
+        "he": "אתר אינטרנט",
+        "ar": "موقع إلكتروني"
+      },
+      "imageAspectRatio": "16:9",
+      "secondarySlots": 2,
+      "layout": "standard",
+      "imageDirection": "",
+      "spreadSecondarySlots": false
+    },
+    {
+      "id": "smart",
+      "label": {
+        "he": "מוצר חכם",
+        "ar": "منتج ذكي"
+      },
+      "imageAspectRatio": "1:1",
+      "secondarySlots": 2,
+      "layout": "standard",
+      "imageDirection": "",
+      "spreadSecondarySlots": false
+    }
+  ],
+  "fillGroups": {
+    "solution-type": [
+      "זהות המיזם",
+      "short-desc"
+    ],
+    "problem": [
+      "הבעיה והצורך",
+      "research-question"
+    ],
+    "research1": [
+      "תהליך החקר",
+      "findings"
+    ],
+    "requirements1": [
+      "אפיון הפתרון",
+      "solution"
+    ],
+    "ai-integration": [
+      "בינה מלאכותית במיזם",
+      "ai-integration"
+    ],
+    "ai-tool-1": [
+      "כלי הבינה המלאכותית שלנו",
+      "ai-tool-use-4"
+    ],
+    "use1": [
+      "איך משתמשים?",
+      "use3"
+    ],
+    "feedback": [
+      "משוב ושיפור",
+      "improvement"
+    ],
+    "value": [
+      "הערך של המיזם",
+      "slogan"
+    ]
+  },
   "theme": {
     "bg-color": "#ffffff",
     "border-color": "#a9b9dc",
@@ -243,36 +472,63 @@
     "slogan-color": "#193b75"
   },
   "imageLabels": [
-    "תמונת האב־טיפוס או התוצר"
+    "תמונה ראשית",
+    "תמונה נוספת 1",
+    "תמונה נוספת 2"
   ],
   "answerGroups": [
+    {
+      "boxId": "c-requirements",
+      "fields": [
+        "requirements1",
+        "requirements2"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 110,
+      "placeholders": [
+        "דרישה 1",
+        "דרישה 2"
+      ]
+    },
+    {
+      "boxId": "c-use",
+      "fields": [
+        "use1",
+        "use2",
+        "use3"
+      ],
+      "renderAs": "numbered",
+      "maxLength": 165,
+      "placeholders": [
+        "שלב 1",
+        "שלב 2",
+        "שלב 3"
+      ]
+    },
     {
       "boxId": "c-tools",
       "fields": [
         "ai-tool-1",
+        "ai-tool-use-1",
         "ai-tool-2",
+        "ai-tool-use-2",
         "ai-tool-3",
-        "ai-tool-4"
+        "ai-tool-use-3",
+        "ai-tool-4",
+        "ai-tool-use-4"
       ],
+      "renderAs": "tool-pairs",
+      "maxLength": 380,
       "placeholders": [
-        "כלי 1",
-        "כלי 2",
-        "כלי 3",
-        "כלי 4"
-      ],
-      "maxLength": 80
-    },
-    {
-      "boxId": "c-ethics",
-      "fields": [
-        "ethical-dilemma",
-        "ethical-response"
-      ],
-      "placeholders": [
-        "הדילמה האתית",
-        "כיצד התמודדנו"
-      ],
-      "maxLength": 120
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
     }
   ],
   "boxes": [
@@ -281,71 +537,133 @@
       "left": 407,
       "top": 278,
       "width": 357,
-      "height": 145,
-      "heading": "הבעיה"
+      "height": 81,
+      "heading": "מה הבעיה שזיהינו?"
+    },
+    {
+      "id": "c-target",
+      "left": 407,
+      "top": 366,
+      "width": 357,
+      "height": 75,
+      "heading": "קהל יעד – על מי הבעיה משפיעה?"
+    },
+    {
+      "id": "c-question",
+      "left": 407,
+      "top": 448,
+      "width": 357,
+      "height": 82,
+      "heading": "מהי שאלת החקר שלנו?"
     },
     {
       "id": "c-research",
       "left": 407,
-      "top": 435,
+      "top": 537,
       "width": 357,
-      "height": 137,
-      "heading": "שאלת החקר"
+      "height": 86,
+      "heading": "איזה חקר ביצענו?"
     },
     {
-      "id": "c-tools",
+      "id": "c-findings",
       "left": 407,
-      "top": 584,
+      "top": 630,
       "width": 357,
-      "height": 190,
-      "heading": "כלי ה-AI שלנו"
+      "height": 86,
+      "heading": "מה גילינו בעקבות החקר?"
     },
     {
-      "id": "c-learning",
+      "id": "c-requirements",
       "left": 407,
-      "top": 786,
+      "top": 723,
       "width": 357,
-      "height": 142,
-      "heading": "מה למדנו?"
+      "height": 91,
+      "heading": "מה חשוב שהפתרון יכלול?"
     },
     {
       "id": "c-solution",
       "left": 30,
       "top": 278,
       "width": 357,
-      "height": 145,
-      "heading": "פתרון ה-AI שלנו"
+      "height": 95,
+      "heading": "מהו הפתרון שפיתחנו?"
+    },
+    {
+      "id": "c-ai-integration",
+      "left": 30,
+      "top": 380,
+      "width": 357,
+      "height": 83,
+      "heading": "כיצד שילבנו בינה מלאכותית במיזם?"
+    },
+    {
+      "id": "c-use",
+      "left": 30,
+      "top": 470,
+      "width": 357,
+      "height": 110,
+      "heading": "איך משתמשים?"
     },
     {
       "id": "main-image-box",
       "left": 30,
-      "top": 435,
-      "width": 164,
-      "height": 225
+      "top": 587,
+      "width": 180,
+      "height": 227
     },
     {
-      "id": "c-prototype",
-      "left": 204,
-      "top": 435,
-      "width": 183,
-      "height": 225,
-      "heading": "האב־טיפוס או התוצר"
+      "id": "image-box-1",
+      "left": 217,
+      "top": 587,
+      "width": 170,
+      "height": 110
     },
     {
-      "id": "c-ethics",
+      "id": "image-box-2",
+      "left": 217,
+      "top": 704,
+      "width": 170,
+      "height": 110
+    },
+    {
+      "id": "c-tools",
       "left": 30,
-      "top": 672,
+      "top": 822,
+      "width": 734,
+      "height": 112,
+      "heading": "כלי הבינה המלאכותית שלנו"
+    },
+    {
+      "id": "c-feedback",
+      "left": 407,
+      "top": 942,
       "width": 357,
-      "height": 256,
-      "heading": "אתיקה ואחריות"
+      "height": 79,
+      "heading": "איזה משוב קיבלנו?"
+    },
+    {
+      "id": "c-improvement",
+      "left": 30,
+      "top": 942,
+      "width": 357,
+      "height": 79,
+      "heading": "מה שיפרנו בעקבות המשוב?"
+    },
+    {
+      "id": "c-value",
+      "left": 407,
+      "top": 1028,
+      "width": 357,
+      "height": 76,
+      "heading": "מה הערך המרכזי של הפתרון?"
     },
     {
       "id": "c-slogan",
       "left": 30,
-      "top": 946,
-      "width": 734,
-      "height": 128,
-      "heading": "משפט הפיץ׳ שלנו"
+      "top": 1028,
+      "width": 357,
+      "height": 76,
+      "heading": ""
     }
   ],
   "backgrounds": [
@@ -466,6 +784,64 @@
     "כלי 1": "الأداة 1",
     "כלי 2": "الأداة 2",
     "כלי 3": "الأداة 3",
-    "כלי 4": "الأداة 4"
+    "כלי 4": "الأداة 4",
+    "שם המיזם": "اسم المشروع",
+    "סוג הפתרון": "نوع الحل",
+    "תיאור קצר של המיזם": "وصف موجز للمشروع",
+    "מה הבעיה שזיהינו?": "ما المشكلة التي حددناها؟",
+    "קהל יעד – על מי הבעיה משפיעה?": "الفئة المستهدفة – على من تؤثر المشكلة؟",
+    "איזה חקר ביצענו?": "ما البحث الذي أجريناه؟",
+    "מה גילינו בעקבות החקר?": "ماذا اكتشفنا من خلال البحث؟",
+    "מה חשוב שהפתרון יכלול? 1": "ما المهم أن يتضمنه الحل؟ 1",
+    "מה חשוב שהפתרון יכלול? 2": "ما المهم أن يتضمنه الحل؟ 2",
+    "מהו הפתרון שפיתחנו?": "ما الحل الذي طورناه؟",
+    "כיצד שילבנו בינה מלאכותית במיזם?": "كيف دمجنا الذكاء الاصطناعي في المشروع؟",
+    "שם הכלי 1": "اسم الأداة 1",
+    "כיצד השתמשנו בו?": "كيف استخدمناه؟",
+    "שם הכלי 2": "اسم الأداة 2",
+    "שם הכלי 3": "اسم الأداة 3",
+    "שם הכלי 4": "اسم الأداة 4",
+    "איך משתמשים? – שלב 1": "كيف نستخدم الحل؟ – الخطوة 1",
+    "איך משתמשים? – שלב 2": "كيف نستخدم الحل؟ – الخطوة 2",
+    "איך משתמשים? – שלב 3": "كيف نستخدم الحل؟ – الخطوة 3",
+    "איזה משוב קיבלנו?": "ما الملاحظات التي تلقيناها؟",
+    "מה שיפרנו בעקבות המשוב?": "ماذا حسّنا بناء على الملاحظات؟",
+    "מה הערך המרכזי של הפתרון?": "ما القيمة الأساسية للحل؟",
+    "סלוגן לפוסטר": "شعار الملصق",
+    "אפליקציה": "تطبيق",
+    "אתר אינטרנט": "موقع إلكتروني",
+    "מוצר חכם": "منتج ذكي",
+    "זהות המיזם": "هوية المشروع",
+    "הבעיה והצורך": "المشكلة والحاجة",
+    "תהליך החקר": "عملية البحث",
+    "אפיון הפתרון": "تحديد مواصفات الحل",
+    "בינה מלאכותית במיזם": "الذكاء الاصطناعي في المشروع",
+    "כלי הבינה המלאכותית שלנו": "أدوات الذكاء الاصطناعي لدينا",
+    "איך משתמשים?": "كيف نستخدم الحل؟",
+    "משוב ושיפור": "الملاحظات والتحسين",
+    "הערך של המיזם": "قيمة المشروع",
+    "דרישה 1": "المتطلب 1",
+    "דרישה 2": "المتطلب 2",
+    "שלב 1": "الخطوة 1",
+    "שלב 2": "الخطوة 2",
+    "שלב 3": "الخطوة 3",
+    "תמונה ראשית": "الصورة الرئيسية",
+    "תמונה נוספת 1": "صورة إضافية 1",
+    "תמונה נוספת 2": "صورة إضافية 2",
+    "תוכן שנשמר מהגרסה הקודמת": "محتوى محفوظ من الإصدار السابق",
+    "התוכן המקורי נשמר ללא שינוי.": "حُفظ المحتوى الأصلي دون تغيير.",
+    "מה חשוב שהפתרון יכלול?": "ما المهم أن يتضمنه الحل؟"
+  },
+  "legacyValueKeys": [
+    "prototype",
+    "ethical-dilemma",
+    "ethical-response",
+    "learning"
+  ],
+  "legacyFieldLabels": {
+    "prototype": "מהו האב-טיפוס או התוצר שפיתחנו?",
+    "ethical-dilemma": "מהי הדילמה האתית שזיהינו?",
+    "ethical-response": "כיצד התמודדנו עם הדילמה האתית?",
+    "learning": "מה למדנו במהלך הפרויקט?"
   }
 }

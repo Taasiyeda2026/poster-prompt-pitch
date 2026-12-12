@@ -444,10 +444,10 @@ html[data-poster-template="artificial-intelligence"] #poster .box textarea { lin
 html[data-poster-template="artificial-intelligence"] #poster .numbered-answer { gap: 2px; line-height: 1.28; }
 html[data-poster-template="artificial-intelligence"] #poster .na-line span { line-height: 1.28; }
 html[data-poster-template="artificial-intelligence"] #poster #c-tools .ai-tool-card span { font-size: 12px; line-height: 1.2; }
-html[data-poster-template="artificial-intelligence"] #poster #c-tools .ai-tool-card .ai-tool-name {
+html[data-poster-template="artificial-intelligence"] #poster#poster#poster #c-tools .ai-tool-card .ai-tool-name {
   font-size: 1.2em !important; font-weight: 900 !important;
 }
-html[data-poster-template="artificial-intelligence"] #poster #c-tools .ai-tool-card .ai-tool-usage {
+html[data-poster-template="artificial-intelligence"] #poster#poster#poster #c-tools .ai-tool-card .ai-tool-usage {
   font-size: .92em !important; font-weight: 500 !important;
 }
 html[data-poster-template="artificial-intelligence"] #poster #c-tools .ai-tool-card { padding: 3px; }

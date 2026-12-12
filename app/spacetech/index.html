@@ -247,9 +247,9 @@ body[hidden],#wrap[hidden]{display:none!important}
   #poster .logo-area .logo-header-svg{filter:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
-<link rel="stylesheet" href="research.css?v=20261128-print-pages-v1">
+<link rel="stylesheet" href="research.css?v=20261212-lesson-workspace-v1">
 <script defer src="research-data.js?v=1"></script>
-<script defer src="research.js?v=4"></script>
+<script defer src="research.js?v=20261212-lesson-workspace-v1"></script>
 <style id="poster-home-grid-2x2">
 .poster-access.is-home .poster-home-actions{grid-template-columns:repeat(2,minmax(0,1fr));max-width:420px;gap:10px;direction:rtl}
 .poster-access.is-home .poster-home-actions>button{width:100%;min-width:0;min-height:44px;margin:0}
@@ -1132,11 +1132,12 @@ window.posterEditor = {
     if(source){image.src=source;await image.decode();box.hidden=false;}
     layoutLogoHeader();applyGlow('logo');layoutPosterHeader();
   },
+  refreshResearchImport() { updateAllCombinedFields(); renderFillPanel(); scheduleAutosave(); },
   markChanged: scheduleAutosave,
   hasUnsavedChanges: () => draftDirty || pendingImageReads.size > 0,
 };
 </script>
-<script type="module" src="poster-access.js?v=20261130-new-poster-v1"></script>
+<script type="module" src="poster-access.js?v=20261212-lesson-workspace-v1"></script>
 
 <button class="back-to-top" id="backToTop" type="button" aria-label="חזרה לראש העמוד" title="חזרה לראש העמוד">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12l5-5 5 5M12 7v10"/></svg>

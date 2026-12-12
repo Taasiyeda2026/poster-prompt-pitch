@@ -1,4 +1,5 @@
 """Exercise the real browsers and routes against two synthetic SpaceTech groups."""
+import base64
 import copy
 import os
 import re
@@ -43,6 +44,9 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
     page = browser.new_page(service_workers="block")
     page.route("**/rest/v1/rpc/spacetech_poster", rpc)
+    # Synthetic image media only; never exercise the production bucket.
+    pixel = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+ngAAAAASUVORK5CYII=")
+    page.route("**/functions/v1/poster-media?*", lambda route: route.fulfill(status=200, content_type="image/png", body=pixel))
     def recover(route):
         params = route.request.post_data_json["p"]
         if sessions.get(params["session"]) != params["id"]:
@@ -69,7 +73,7 @@ with sync_playwright() as playwright:
         page.set_viewport_size({"width": width, "height": height})
         assert page.evaluate("getComputedStyle(document.body).overflowY") != "hidden"
         # Expand every section so even a tall desktop viewport requires scrolling.
-        for toggle in page.locator("#research-sheet .research-stage-toggle").all():
+        for toggle in page.locator("#research-sheet .research-stage-toggle:visible").all():
             if toggle.get_attribute("aria-expanded") == "false":
                 toggle.click()
         assert page.evaluate("document.scrollingElement.scrollHeight > innerHeight"), (width, height)
@@ -80,8 +84,27 @@ with sync_playwright() as playwright:
         page.locator("#research-sheet .research-actions-bottom").scroll_into_view_if_needed()
         assert page.evaluate("window.scrollY > 0"), (width, height)
     page.set_viewport_size({"width": 1440, "height": 900})
-    page.goto(f"{BASE}/spacetech/?mode=cloud")
+    nav = page.locator(".research-lesson-nav")
+    expect(nav.locator("button")).to_have_count(4)
+    expect(page.locator(".research-stage:visible")).to_have_count(2)
+    expect(page.get_by_role("link", name="למאגר הכתבות")).to_have_attribute("target", "_blank")
+    page.locator(".research-question:visible").first.locator("textarea").fill("קושי בהשקיה")
+    expect(nav.locator('[data-lesson-progress="5"]')).to_have_text("נענו 1/15")
+    nav.get_by_role("button", name=re.compile(r"^6 ·")).click()
+    expect(page.locator(".research-stage:visible")).to_have_count(1)
+    nav.get_by_role("button", name=re.compile(r"^7 ·")).click()
+    expect(page.locator(".research-stage:visible")).to_have_count(2)
+    expect(page.locator(".research-product-brief")).to_contain_text("קושי בהשקיה")
+    page.locator('.research-product-types input[value="smart"]').check()
+    page.locator(".research-question:visible").first.locator("textarea").fill("שם שלא ידרוס")
+    nav.get_by_role("button", name=re.compile(r"^8 ·")).click()
+    expect(page.locator(".research-stage:visible")).to_have_count(1)
+    page.locator(".spacetech-header-nav a").nth(1).click()
+    expect(page).to_have_url(re.compile(r"/spacetech/\?mode=cloud"))
+    expect(page.locator("#research-sheet")).to_be_hidden()
+    expect(page.locator("#problem")).to_have_value("קושי בהשקיה")
     expect(page.locator("#poster-project")).to_have_value("קבוצה ראשונה")
+    expect(page.locator("#solution-type")).to_have_value("smart")
     page.locator("[data-tab=content]").click()
     page.locator("#poster-visualization").click()
     expect(page).to_have_url(re.compile(r"/prompt\.html\?posterBrief="))
@@ -91,14 +114,31 @@ with sync_playwright() as playwright:
     page.goto(f"{BASE}/spacetech/prompt/?mode=cloud")
     expect(page).to_have_url(re.compile(r"/prompt\.html\?mode=cloud$"))
     assert page.evaluate("KEY").endswith(groups["123456"]["id"])
-
+    page.wait_for_function("state.values.name === 'קבוצה ראשונה'")
+    expect(page.locator("#project-image-handoff")).to_be_visible()
+    expect(page.locator("#prompt-cloud-sync")).to_be_visible()
+    page.evaluate("state.values.appearance = 'חיישן בצד המוצר'; save()")
+    expect(page.locator("#prompt-cloud-sync")).to_contain_text("טיוטת ההדמיות נשמרה בענן")
+    assert groups["123456"]["state"]["modules"]["prompt"]["state"]["spacetechWizard"]["values"]["appearance"] == "חיישן בצד המוצר"
+    page.evaluate("localStorage.removeItem(KEY); localStorage.removeItem(KEY+':cloud-wizard-baseline')")
+    page.reload()
+    expect(page.locator("#project-image-handoff")).to_be_visible()
+    page.wait_for_function("state.values.appearance === 'חיישן בצד המוצר'")
+    page.locator("#prompt-image-main").set_input_files({"name":"test.png","mimeType":"image/png","buffer":pixel})
+    page.locator("#project-image-handoff").get_by_role("button", name="שמירה בפוסטר").click()
+    expect(page.get_by_text("ההדמיות נשמרו בפוסטר.")).to_be_visible()
+    assert re.fullmatch(r"[0-9a-f]{64}", groups["123456"]["state"]["media"]["main"])
+    expect(page.locator("#prompt-image-main")).to_be_disabled()
+    
     page.goto(f"{BASE}/spacetech/pitch/?mode=cloud")
     first_role = page.locator("input[id^=pitch-role-]").first
     first_role.fill("מציגה מקבוצה ראשונה")
+    page.locator("#pitch-rehearsal-roles").check()
     page.get_by_role("button", name="שמירה בענן").click()
     expect(page.get_by_text("נשמר בענן")).to_be_visible()
     page.reload()
     expect(first_role).to_have_value("מציגה מקבוצה ראשונה")
+    expect(page.locator("#pitch-rehearsal-roles")).to_be_checked()
     assert groups["123456"]["state"]["values"]["poster-project"] == "קבוצה ראשונה"
     expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פיץ׳")
     first_role.fill("טיוטה לפני מעבר")
@@ -123,6 +163,7 @@ with sync_playwright() as playwright:
     page.goto(f"{BASE}/spacetech/pitch/?mode=cloud")
     expect(first_role).to_have_value("")
     assert "modules" not in groups["654321"]["state"]
+    assert not groups["654321"]["state"]["media"]
     # Every ordered pair uses the same group session and the same header geometry.
     modules = ("research", "poster", "prompt", "pitch")
     for width, height, language in ((1440, 900, "he"), (1440, 900, "ar"),

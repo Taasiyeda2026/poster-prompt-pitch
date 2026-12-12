@@ -53,6 +53,10 @@ export function mountApprovedSpeech(root, ctx, pitchCard) {
       });
       body.append(section(name, lines));
     }
+    body.append(action(t('ק.ת.י.מ.ב.ה · פתיחת הפעילות המלאה', 'ص.ح.ي.ن.ث.ح · فتح النشاط الكامل'), () => {
+      const page = language === 'ar' ? 'presentation-ar.html' : 'presentation.html';
+      window.open(new URL('../../biomimicry-elementary/pitch/' + page, import.meta.url), '_blank');
+    }));
     body.append(element('details', { className: 'module-section' }, [
       element('summary', { textContent: 'ק.ת.י.מ.ב.ה · ' + t('תרגול ההצגה', 'التدرّب على العرض') }),
       element('p', { textContent: t('הציגו פעם אחת ברצף. בקשו מהקהל משוב על כל מיומנות ובחרו מה לתרגל שוב.',

@@ -28,6 +28,10 @@ test('AI tool card background has a dedicated colour picker and persists with th
   assert.match(editorHtml, /id="ai-tool-bg-control" hidden/);
   assert.equal((editorHtml.match(/id="ai-tool-bg-color"/g) || []).length, 1);
   assert.match(editorHtml, /id="ai-tool-bg-color" value="#eef4ff"/);
+  for (const program of ['premium', 'rokhim-olam', 'biomimicry-elementary', 'biomimicry-middle', 'artificial-intelligence', 'applied-ai']) {
+    const route = read('../' + program + '/index.html');
+    assert.equal((route.match(/id="ai-tool-bg-color"/g) || []).length, 1, program + ' route is generated with the AI colour control');
+  }
   assert.match(startJs, /aiToolBgControl\.hidden = document\.documentElement\.dataset\.posterTemplate !== 'artificial-intelligence'/);
   assert.match(editorJs, /aiToolCardBg:G\('ai-tool-bg-color'\)\?\.value\|\|'#eef4ff'/);
   assert.match(editorJs, /d\.aiToolCardBg/);

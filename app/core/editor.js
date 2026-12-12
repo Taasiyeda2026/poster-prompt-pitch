@@ -626,7 +626,7 @@ function refreshPosterImageChecks(){if(!posterProfile.captionField)return;for(co
 function updateCounterFor(el){if(el.id===posterProfile.captionField?.id)updateOrganismCaption();if(posterProfile.captionField&&el.closest('#poster .box'))fitElementaryAnswers();const max=parseInt(el.dataset.max||el.getAttribute('maxlength')||0,10);if(!max)return;qs(`.counter[data-for="${el.id}"]`).forEach(c=>{c.textContent=`${el.value.length}/${max}`;c.classList.toggle('full',el.value.length>=max);c.classList.toggle('good',el.value.length>0&&el.value.length<max)});if(el.id==='poster-project'){layoutPosterHeader();measureGlow('title');}if(el.id==='short-desc')updateSolutionDescription();if(el.id==='slogan')updateSlogan();syncPanelField(el.id)}function bindLimits(){qs('.limited').forEach(el=>{el.addEventListener('input',()=>updateCounterFor(el));updateCounterFor(el)});['poster-class','poster-school','poster-students'].forEach(id=>{const el=G(id);if(el)el.addEventListener('input',()=>{syncPanelField(id);if(id==='poster-students')syncNamesToPanel()})})}
 const GLOW_KINDS=['title','desc','slogan','logo'];
 const GLOW_HOSTS={title:'p-hdr',desc:'short-desc-box',slogan:'slogan-output'};
-const isAiPosterTemplate=()=>posterProfile.posterTemplate==='artificial-intelligence';
+const isAiPosterTemplate=()=>posterProfile.posterTemplate==='artificial-intelligence'||posterProfile.program==='artificial-intelligence';
 const activeGlowKinds=()=>isAiPosterTemplate()?GLOW_KINDS.filter(kind=>kind!=='slogan'):GLOW_KINDS;
 let glowState={title:'none',logo:'none',desc:'none',slogan:'none'};
 let glowIntensity={title:100,logo:100,desc:100,slogan:100};

@@ -419,7 +419,7 @@ html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-pairs {
   gap: 8px; text-align: center; width: 100%;
 }
 html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-card {
-  display: flex; flex: 0 1 168px; min-width: 0; flex-direction: column;
+  display: flex; flex: 1 1 168px; max-width: 220px; min-width: 0; flex-direction: column;
   justify-content: center; align-items: center; gap: 2px; padding: 4px;
   border: 1px solid var(--border); border-radius: 6px; text-align: center;
 }

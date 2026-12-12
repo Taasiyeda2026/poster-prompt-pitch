@@ -283,18 +283,126 @@ def approved_sources_check(page):
 
     page.goto(base + "/app/biomimicry-elementary/pitch/?mode=cloud&lang=he")
     expect(page.get_by_role("heading", name="מפגש 10 · פיץ׳ ופרזנטציה")).to_be_visible()
+    expect(page.get_by_role("tab", name="עריכת הנאום")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab", name="חלוקת תפקידים")).to_be_visible()
+    expect(page.get_by_role("tab", name="תרגול ההצגה")).to_be_visible()
+    parts = page.locator("textarea.bio-speech-editor")
+    expect(parts).to_have_count(4)
+    first_text = parts.first.input_value()
+    assert first_text.startswith("שלום,"), first_text
+    assert parts.last.input_value().endswith("תודה על ההקשבה.")
+    parts.first.fill(first_text.replace("שלום,", "שלום לכיתה,", 1))
+    page.get_by_role("tab", name="חלוקת תפקידים").click()
     expect(page.get_by_role("heading", name="אור")).to_be_visible()
     expect(page.get_by_role("heading", name="נור")).to_be_visible()
-    original = page.locator(".module-card textarea")
-    expect(original.first).to_have_value("שלום,")
-    expect(original.last).to_have_value("תודה על ההקשבה.")
-    original.first.fill("שלום לכיתה,")
+    page.get_by_role("tab", name="תרגול ההצגה").click()
+    expect(page.locator(".bio-practice-turn")).to_have_count(2)
+    expect(page.get_by_text("ק.ת.י.מ.ב.ה · תרגול ההצגה")).to_be_visible()
     page.get_by_role("button", name="שמירה וסיום").click()
     expect(page.get_by_text("הנאום נשמר.")).to_be_visible()
     page.goto(base + "/app/biomimicry-elementary/pitch/?mode=cloud&lang=ar")
-    expect(page.locator(".module-card textarea").first).to_have_value("مرحبًا،")
+    expect(page.locator("textarea.bio-speech-editor").first).to_have_value(re.compile(r"^مرحبًا،"))
     page.goto(base + "/app/biomimicry-elementary/pitch/?mode=cloud&lang=he")
-    expect(page.locator(".module-card textarea").first).to_have_value("שלום לכיתה,")
+    expect(page.locator("textarea.bio-speech-editor").first).to_have_value(re.compile(r"^שלום לכיתה,"))
+
+    # Verify all 8 group sizes (1..8 students) in Hebrew and Arabic, manual override preservation,
+    # group composition change protection, redistribute confirmation, and desktop/mobile layout.
+    all_names = {
+        "he": ["נועה", "יואב", "מאיה", "איתי", "תמר", "דניאל", "יעל", "עומר"],
+        "ar": ["نور", "آدم", "ليان", "عمر", "سارة", "كريم", "مايا", "طارق"],
+    }
+    active_participants = ["נועה"]
+    pitch_state = {"state": {}, "revision": 1, "status": "not_started"}
+
+    def route_central_poster(route):
+        body = route.request.post_data_json or {}
+        if body.get("p_action") in ("load", "read", "get", "resume"):
+            response = route.fetch()
+            payload = response.json()
+            if isinstance(payload, dict) and isinstance(payload.get("state"), dict):
+                payload["state"]["participants"] = list(active_participants)
+                payload["state"].setdefault("values", {})["poster-project"] = "מוצר חכם בהשראת הטבע עם יותר מארבע מילים"
+            route.fulfill(status=response.status, json=payload)
+            return
+        route.continue_()
+
+    def route_biomimicry_module(route):
+        body = route.request.post_data_json or {}
+        p = body.get("p") or {}
+        if p.get("module") == "pitch":
+            if body.get("p_action") == "save":
+                pitch_state["state"] = json.loads(json.dumps(p.get("state") or {}))
+                pitch_state["status"] = p.get("status") or "in_progress"
+                pitch_state["revision"] += 1
+            route.fulfill(status=200, json={
+                "module_id": "pitch",
+                "status": pitch_state["status"],
+                "revision": pitch_state["revision"],
+                "state": pitch_state["state"],
+            })
+            return
+        route.continue_()
+
+    page.route("**/rest/v1/rpc/central_poster", route_central_poster)
+    page.route("**/rest/v1/rpc/biomimicry_project_module", route_biomimicry_module)
+    try:
+        for lang, tabs in [
+            ("he", ("עריכת הנאום", "חלוקת תפקידים", "תרגול ההצגה")),
+            ("ar", ("تحرير الخطاب", "توزيع الأدوار", "التدرّب على العرض")),
+        ]:
+            for count in range(1, 9):
+                pitch_state["state"] = {}
+                pitch_state["status"] = "not_started"
+                active_participants[:] = all_names[lang][:count]
+                page.set_viewport_size({"width": 1280 if count % 2 else 375, "height": 900})
+                page.goto(f"{base}/app/biomimicry-elementary/pitch/?mode=cloud&lang={lang}")
+                expect(page.locator("textarea.bio-speech-editor")).to_have_count(4)
+                expect(page.locator(".bio-speech-part-summary")).to_have_count(4)
+                # 4-word product name limit warning must not appear.
+                expect(page.locator('[role="note"]')).to_have_count(0)
+                page.get_by_role("tab", name=tabs[1]).click()
+                expect(page.locator(".bio-speaker-card")).to_have_count(count)
+                expect(page.locator(".bio-speaker-line")).to_have_count(21)
+                for idx, student_name in enumerate(active_participants):
+                    expect(page.locator(f'.bio-speaker-card[data-speaker-index="{idx}"] .bio-speaker-name')).to_have_text(student_name)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (lang, count)
+                page.get_by_role("tab", name=tabs[2]).click()
+                expect(page.locator(".bio-practice-turn")).to_have_count(count)
+                expect(page.locator(".bio-practice-chip")).to_have_count(count)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (lang, count)
+
+        # Manual override protection across speech edit, reload, and group composition change.
+        pitch_state["state"] = {}
+        pitch_state["status"] = "not_started"
+        active_participants[:] = ["נועה", "יואב", "מאיה"]
+        page.set_viewport_size({"width": 1280, "height": 900})
+        page.goto(f"{base}/app/biomimicry-elementary/pitch/?mode=cloud&lang=he")
+        page.get_by_role("tab", name="חלוקת תפקידים").click()
+        first_select = page.locator('.bio-speaker-line[data-segment-id="1-0"] select.bio-sentence-assign')
+        first_select.select_option("2")
+        expect(page.locator('.bio-speaker-card[data-speaker-index="2"] .bio-speaker-line[data-segment-id="1-0"]')).to_have_count(1)
+        page.get_by_role("button", name="שמירה וסיום").click()
+        expect(page.get_by_text("הנאום נשמר.")).to_be_visible()
+
+        # Reload preserves manual assignment.
+        page.reload()
+        page.get_by_role("tab", name="חלוקת תפקידים").click()
+        expect(page.locator('.bio-speaker-card[data-speaker-index="2"] .bio-speaker-line[data-segment-id="1-0"]')).to_have_count(1)
+
+        # Group composition change does NOT overwrite manual assignment; displays confirmation banner.
+        active_participants[:] = ["נועה", "יואב", "מאיה", "איתי"]
+        page.reload()
+        page.get_by_role("tab", name="חלוקת תפקידים").click()
+        expect(page.locator(".bio-composition-notice")).to_be_visible()
+        expect(page.locator('.bio-speaker-card[data-speaker-index="2"] .bio-speaker-line[data-segment-id="1-0"]')).to_have_count(1)
+
+        # Explicit redistribute replaces manual assignment with balanced auto split.
+        page.locator(".bio-composition-notice").get_by_role("button", name="חלוקה מחדש").click()
+        expect(page.locator('.bio-speaker-card[data-speaker-index="0"] .bio-speaker-line[data-segment-id="1-0"]')).to_have_count(1)
+        expect(page.locator(".bio-speaker-card")).to_have_count(4)
+    finally:
+        page.unroute("**/rest/v1/rpc/central_poster", route_central_poster)
+        page.unroute("**/rest/v1/rpc/biomimicry_project_module", route_biomimicry_module)
 
 
 if __name__ == "__main__":

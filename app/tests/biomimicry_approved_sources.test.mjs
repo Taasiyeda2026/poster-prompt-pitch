@@ -2,7 +2,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { resolvePromptValues, currentPromptVersion, buildCombinedPrompt, POSTER_IMAGE_FORMATS, buildApprovedPrompt, promptInputs, promptIssues, SCENES } from '../modules/biomimicry/prompt-source.js';
-import { speakerParts, speechInputs, speechSegments } from '../modules/biomimicry/speech-source.js';
+import {
+  applyPartText,
+  buildAssignmentMap,
+  formatDuration,
+  resolveSegments,
+  resolveSpeakerPlan,
+  speakerParts,
+  speechInputs,
+  speechParts,
+  speechSegments,
+  totalSpeakingSeconds,
+} from '../modules/biomimicry/speech-source.js';
 
 import { PRODUCT_OPTIONS, materialSummary, suggestResearchQuestion, productValue } from '../modules/biomimicry/product-options.js';
 
@@ -53,19 +64,74 @@ test('the input map covers all source fields and prefers the localized habitat e
   assert.equal(existing.team, undefined);
 });
 
-test('speaker assignment preserves PDF order and gives 1–8 participants content', () => {
-  const template = speechSegments(speech, { name: 'מוצר בדיקה', organism: 'צפרדע' }, 'he');
-  assert.equal(template[0].text, 'שלום,');
-  assert.equal(template.at(-1).text, 'תודה על ההקשבה.');
-  for (let count = 1; count <= 8; count++) {
-    const names = Array.from({ length: count }, (_, i) => 'תלמיד ' + (i + 1));
-    const assigned = speakerParts(template, names);
-    assert.deepEqual(assigned.map(speaker => speaker.name), names);
-    assert.deepEqual(assigned.flatMap(speaker => speaker.lines), template);
-    assert.ok(assigned.every(speaker => speaker.lines.length > 0));
-    if (count === 4) assert.ok(assigned.every((speaker, i) => speaker.lines.every(line => Number(line.part) === i + 1)));
+test('dynamic speaker assignment balances 1–8 participants in Hebrew and Arabic without omitting or duplicating any of the 21 lines', () => {
+  for (const lang of ['he', 'ar']) {
+    const template = speechSegments(speech, { name: 'מוצר ארוך במיוחד עם יותר מארבע מילים', organism: 'צפרדע' }, lang);
+    assert.equal(template.length, 21);
+    assert.equal(template[0].text, lang === 'he' ? 'שלום,' : 'مرحبًا،');
+    assert.equal(template.at(-1).text, lang === 'he' ? 'תודה על ההקשבה.' : 'شكرًا لحسن الإصغاء.');
+    // Placeholder no longer advertises a 4-word limit on product name.
+    const emptyName = speechSegments(speech, {}, lang).find(line => line.id === '1-2').text;
+    assert.ok(!emptyName.includes('4 מילים') && !emptyName.includes('4 كلمات'), emptyName);
+
+    for (let count = 1; count <= 8; count++) {
+      const names = Array.from({ length: count }, (_, i) => (lang === 'he' ? 'תלמיד ' : 'طالب ') + (i + 1));
+      const assigned = speakerParts(template, names);
+      assert.equal(assigned.length, count);
+      assert.deepEqual(assigned.map(speaker => speaker.name), names);
+      assert.deepEqual(assigned.flatMap(speaker => speaker.lines), template);
+      assert.ok(assigned.every(speaker => speaker.lines.length > 0));
+      if (count > 1) {
+        // No speaker should receive only the 1-word opener "שלום," / "مرحبًا،".
+        assert.ok(assigned[0].lines.length >= 2, `count=${count} lang=${lang}`);
+      }
+      const plan = resolveSpeakerPlan(resolveSegments(template, {}, lang), names, null, lang);
+      assert.equal(plan.count, count);
+      assert.equal(plan.speakers.length, count);
+      assert.equal(plan.turns.reduce((sum, turn) => sum + turn.lines.length, 0), 21);
+      assert.ok(plan.totalSeconds > 30);
+      assert.ok(formatDuration(plan.totalSeconds, lang).length > 0);
+      const times = plan.speakers.map(s => s.seconds);
+      assert.ok(Math.min(...times) > 0);
+      if (count > 1) {
+        // Balanced distribution: max speaker time stays reasonably close to min speaker time.
+        assert.ok(Math.max(...times) <= Math.min(...times) * 2.5, `unbalanced times for count=${count}: ${times}`);
+      }
+    }
   }
-  assert.equal(speechSegments(speech, {}, 'ar')[0].text, 'مرحبًا،');
+});
+
+test('4-part continuous editor maps cleanly to all 21 segment IDs and preserves manual role assignments', () => {
+  const base = speechSegments(speech, { name: 'מוצר בדיקה', organism: 'שממית' }, 'he');
+  const edits = {};
+  const parts = speechParts(speech, base, edits, 'he');
+  assert.equal(parts.length, 4);
+  assert.deepEqual(parts.map(p => p.segments.length), [4, 7, 4, 6]);
+
+  const updatedFirstPart = parts[0].text.replace('שלום,', 'שלום לכיתה,');
+  applyPartText(parts[0].segments, updatedFirstPart, edits, 'he');
+  assert.equal(edits['1-0'].he, 'שלום לכיתה,');
+  assert.equal(Object.keys(edits).length, 4);
+
+  const names = ['אור', 'נור', 'טל'];
+  const resolved = resolveSegments(base, edits, 'he');
+  const initialPlan = resolveSpeakerPlan(resolved, names, null, 'he');
+  const manualBySegment = { ...initialPlan.bySegment, '1-0': 2 };
+  const manualAssignment = { mode: 'manual', bySegment: manualBySegment, participants: [...names] };
+
+  // Speech edits must not overwrite manual assignment.
+  applyPartText(parts[1].segments, parts[1].text + ' תוספת.', edits, 'he');
+  const afterEdit = resolveSpeakerPlan(resolveSegments(base, edits, 'he'), names, manualAssignment, 'he');
+  assert.equal(afterEdit.isManual, true);
+  assert.equal(afterEdit.compositionChanged, false);
+  assert.equal(afterEdit.bySegment['1-0'], 2);
+
+  // Group composition change flags compositionChanged without overwriting manual assignment.
+  const expandedNames = ['אור', 'נור', 'טל', 'מאיה'];
+  const afterGroupChange = resolveSpeakerPlan(resolveSegments(base, edits, 'he'), expandedNames, manualAssignment, 'he');
+  assert.equal(afterGroupChange.isManual, true);
+  assert.equal(afterGroupChange.compositionChanged, true);
+  assert.equal(afterGroupChange.bySegment['1-0'], 2);
 });
 
 test('simplified product options keep stable unique IDs and cover approved appearance choices', () => {

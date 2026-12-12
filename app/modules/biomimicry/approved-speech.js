@@ -497,7 +497,11 @@ export function mountApprovedSpeech(root, ctx) {
         }, readOnly),
       ])),
     ]);
-    workspace.append(tabBar, panelHost, ktimba, status);
+    const openActivity = action(t('ק.ת.י.מ.ב.ה · פתיחת הפעילות המלאה', 'ص.ح.ي.ن.ث.ح · فتح النشاط الكامل'), () => {
+      const page = language === 'ar' ? 'presentation-ar.html' : 'presentation.html';
+      window.open(new URL('../../biomimicry-elementary/pitch/' + page, import.meta.url), '_blank');
+    });
+    workspace.append(tabBar, panelHost, openActivity, ktimba, status);
 
     if (!readOnly) {
       workspace.append(element('div', { className: 'bio-pitch-footer' }, [

@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#020817" />
+  <title>קתימב״ה | פעילות פרזנטציה</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet" media="screen" />
+  <style>
+/* KATIMBA — single design system for the ביומימיקרי יסודי space learning experience.
+   All interactive styling lives here; the original A4 print rules follow unchanged. */
+:root {
+  --space: #020817;
+  --space-mid: #071833;
+  --space-panel: #081d3d;
+  --space-card: #0b2850;
+  --line: rgba(108, 214, 255, .29);
+  --line-bright: rgba(127, 234, 255, .64);
+  --white: #f3fbff;
+  --muted: #bfd6e7;
+  --cyan: #7cecff;
+  --deep-shadow: 0 15px 37px rgba(0, 4, 24, .36);
+}
+* { box-sizing: border-box; }
+html { min-width: 320px; scroll-behavior: smooth; }
+body { margin: 0; font-family: Arial, "Heebo", sans-serif; }
+.print-only { display: none; }
+
+@media screen {
+  body {
+    zoom: .80;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    color: var(--white);
+    font: 400 1rem/1.5 "Heebo", Arial, sans-serif;
+    background: linear-gradient(#042d32aa, #042d3288), url("../../assets/ui/biomimicry-elementary.webp") center / cover fixed;
+  }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  button { font-family: inherit; }
+  button:focus-visible, a:focus-visible, summary:focus-visible {
+    outline: 2px solid #a0f5ff;
+    outline-offset: 3px;
+  }
+
+  /* Shared spacing and layered surfaces */
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1120px, calc(100% - 30px));
+    margin: 0 auto;
+    padding: 13px 0 23px;
+  }
+  .hero, .letters-panel, .content-card, .summary {
+    border: 1px solid var(--line);
+    background: linear-gradient(152deg, rgba(10,37,79,.93), rgba(4,18,44,.96));
+    border-radius: 22px;
+    box-shadow: var(--deep-shadow), inset 0 1px 0 rgba(180,239,255,.085);
+  }
+  .site-nav {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    min-height: 54px;
+    padding: 4px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid rgba(100,211,252,.26);
+    background: rgba(2,10,28,.94);
+    backdrop-filter: blur(13px);
+    box-shadow: 0 3px 16px rgba(0,7,25,.24);
+  }
+  .home-btn {
+    display: grid;
+    place-items: center;
+    width: 39px;
+    height: 39px;
+    border: 1px solid rgba(112,223,251,.52);
+    border-radius: 11px;
+    background: rgba(9,31,68,.85);
+    text-decoration: none;
+    color: #e6faff;
+    font-size: 20px;
+    line-height: 1;
+  }
+  .home-btn:hover { border-color: #9bf5ff; box-shadow: 0 0 13px rgba(74,213,255,.18); }
+  .space-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    direction: ltr;
+    color: #8cefff;
+    font-size: .91rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-decoration: none;
+  }
+  .space-brand img { width: 38px; height: 42px; object-fit: contain; display: block; }
+
+  /* 01 — Inviting launch screen */
+  .hero {
+    position: relative;
+    padding: 22px 24px 20px;
+    text-align: center;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 17% 55%, rgba(39,157,242,.12), transparent 38%),
+      linear-gradient(145deg, rgba(15,50,100,.94), rgba(5,24,57,.96));
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    width: 245px;
+    height: 245px;
+    left: -66px;
+    top: -122px;
+    border-radius: 50%;
+    border: 1px solid rgba(100,202,255,.14);
+    box-shadow: 0 0 0 29px rgba(86,158,255,.032), 0 0 0 65px rgba(110,76,238,.025);
+    pointer-events: none;
+  }
+  .hero-content { position: relative; z-index: 1; }
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(3.5rem, 6.6vw, 5.3rem);
+    font-weight: 900;
+    line-height: 1.03;
+    letter-spacing: .012em;
+    color: #f8fdff;
+    text-shadow: 0 0 21px rgba(75,212,255,.22), 0 7px 25px rgba(0,7,29,.36);
+  }
+  .subtitle {
+    margin: 5px auto 0;
+    max-width: 720px;
+    font-size: 1.11rem;
+    font-weight: 400;
+    line-height: 1.45;
+    color: #cbe3f5;
+  }
+  .letters-panel {
+    margin-top: 10px;
+    padding: 10px 11px 11px;
+    background: rgba(6,24,55,.88);
+    border-color: rgba(100,214,255,.32);
+    border-radius: 19px;
+  }
+  .letters-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 9px; }
+  .letter-card {
+    --letter-glow: 60,200,242;
+    position: relative;
+    display: grid;
+    place-content: center;
+    min-width: 0;
+    min-height: 98px;
+    padding: 9px 8px;
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 15px;
+    color: #fff;
+    text-align: center;
+    cursor: pointer;
+    isolation: isolate;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, filter .18s ease;
+    box-shadow: 0 0 12px rgba(var(--letter-glow),.13), 0 6px 15px rgba(0,8,27,.22), inset 0 1px 0 rgba(255,255,255,.20);
+  }
+  .letter-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 36% 3%, rgba(255,255,255,.34), transparent 59%),
+      linear-gradient(135deg,rgba(255,255,255,.10),transparent 58%);
+  }
+  .letter-card[data-key="voice"] { --letter-glow:42,216,239; background: linear-gradient(135deg,#0f73bd,#21bfd0); }
+  .letter-card[data-key="movement"] { --letter-glow:255,111,146; background:linear-gradient(135deg,#e84d8a,#f47855); }
+  .letter-card[data-key="hands"] { --letter-glow:125,116,255; background:linear-gradient(135deg,#5d56d7,#1593d1); }
+  .letter-card[data-key="eyes"] { --letter-glow:65,220,169; background:linear-gradient(135deg,#22a56e,#22c7b8); }
+  .letter-card[data-key="confidence"] { --letter-glow:217,97,220; background:linear-gradient(135deg,#923cba,#e84d8a); }
+  .letter-card[data-key="energy"] { --letter-glow:255,170,80; background:linear-gradient(135deg,#f0992e,#f05c71); }
+  .letter-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(var(--letter-glow),.95);
+    box-shadow: 0 0 0 1px rgba(var(--letter-glow),.55), 0 0 19px rgba(var(--letter-glow),.29), 0 8px 16px rgba(0,5,22,.25);
+  }
+  .letter-card.active,
+  .letter-card.active:hover {
+    z-index: 2;
+    transform: translateY(-2px) scale(1.025);
+    border: 2px solid #e8fdff;
+    box-shadow: 0 0 0 2px rgba(var(--letter-glow),.92),
+                0 0 22px 4px rgba(var(--letter-glow),.42),
+                0 10px 18px rgba(0,7,28,.32),
+                inset 0 0 15px rgba(255,255,255,.12);
+  }
+  .letter-card.active::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 7px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 2px rgba(var(--letter-glow),.55), 0 0 11px 3px rgba(var(--letter-glow),.84);
+    pointer-events: none;
+  }
+  .letter { position: relative; font-size: 2.85rem; line-height: 1; font-weight: 900; text-shadow: 0 2px 8px rgba(0,9,32,.22); }
+  .letter-card.active .letter { text-shadow: 0 0 12px rgba(255,255,255,.6), 0 2px 8px rgba(0,9,32,.22); }
+  .letter-title { position: relative; margin-top: 3px; font-size: 1rem; line-height: 1.2; font-weight: 650; }
+  .letter-hint { display: none; }
+  .start-action { display: flex; justify-content: center; margin-top: 13px; }
+
+  /* Distinct controls: launch > practice > restrained continue > small reveal. */
+  .start-lesson-button, .practice-cta-button,
+  .step-actions .next-button, .step-actions .summary-button {
+    width: auto;
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 18px;
+    border: 1px solid rgba(137,239,255,.75);
+    border-radius: 12px;
+    background: linear-gradient(135deg,#13bce6,#0c77d1 60%,#393db0);
+    color: #fff;
+    font-size: .95rem;
+    font-weight: 750;
+    line-height: 1.25;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(49,198,249,.19), 0 5px 12px rgba(0,8,29,.23);
+    transition: box-shadow .16s ease, filter .16s ease;
+  }
+  .start-lesson-button { min-width: 132px; }
+  .practice-cta-button { min-width: 144px; }
+  .step-actions .next-button, .step-actions .summary-button {
+    padding: 7px 16px;
+    min-height: 37px;
+    font-size: .91rem;
+    font-weight: 700;
+    background: linear-gradient(135deg,#0a679d,#155db3);
+    box-shadow: 0 0 10px rgba(50,188,243,.15), 0 5px 12px rgba(0,6,27,.22);
+  }
+  .start-lesson-button:hover, .practice-cta-button:hover,
+  .step-actions .next-button:hover, .step-actions .summary-button:hover {
+    filter: brightness(1.09);
+    box-shadow: 0 0 18px rgba(57,212,255,.28), 0 6px 13px rgba(0,5,27,.26);
+  }
+
+  /* 02 — Learning one letter: simple title and high-comprehension columns. */
+  .content-card { margin-top: 9px; overflow: hidden; border-radius: 22px; }
+  .content-card.is-hidden, .summary.is-hidden { display: none; }
+  .content-header {
+    display: grid;
+    grid-template-columns: 112px minmax(0,1fr) 112px;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    background: linear-gradient(100deg,rgba(14,48,94,.90),rgba(5,23,52,.98));
+    border-bottom: 1px solid rgba(119,218,255,.22);
+  }
+  .badge-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 112px;
+    min-width: 0;
+    gap: 6px;
+  }
+  .lesson-step-label {
+    display: inline-block;
+    max-width: 112px;
+    padding: 3px 8px;
+    border: 1px solid rgba(119,218,244,.34);
+    border-radius: 999px;
+    background: rgba(10,63,101,.85);
+    color: #aaf4ff;
+    font-size: .77rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .lesson-step-label[hidden] { display: none !important; }
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 57px;
+    height: 57px;
+    border-radius: 17px;
+    color: #fff;
+    font-size: 2.12rem;
+    font-weight: 850;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 0 15px rgba(41,174,250,.14);
+  }
+  .content-title-wrap { min-width: 0; }
+  .content-title-wrap h2 {
+    margin: 0;
+    color: #f9fdff;
+    font-size: 1.82rem;
+    font-weight: 850;
+    line-height: 1.15;
+  }
+  .content-title-wrap p {
+    margin: 5px 0 0;
+    color: #c8deed;
+    font-size: 1.01rem;
+    font-weight: 400;
+    line-height: 1.48;
+  }
+  .rule-visual {
+    margin: 0;
+    width: 112px;
+    aspect-ratio: 1;
+    padding: 5px;
+    border: 1px solid rgba(106,216,253,.39);
+    border-radius: 16px;
+    background: rgba(10,37,72,.74);
+    box-shadow: 0 0 11px rgba(45,182,240,.11), 0 6px 14px rgba(0,6,27,.23);
+    justify-self: end;
+    overflow: hidden;
+  }
+  .image-enlarge-trigger {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 11px;
+    overflow: hidden;
+    background: transparent;
+    cursor: zoom-in;
+  }
+  .rule-visual img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 11px; }
+  .image-enlarge-trigger::after {
+    content: "⌕";
+    position: absolute;
+    left: 5px;
+    bottom: 5px;
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    border: 1px solid rgba(190,239,255,.23);
+    border-radius: 50%;
+    background: rgba(3,19,47,.82);
+    color: #fff;
+    font-size: 21px;
+    line-height: 1;
+  }
+  .content-body {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 11px;
+    padding: 11px 12px 7px;
+  }
+  .content-body[hidden], .practice-panel[hidden] { display: none !important; }
+  .deep-box {
+    position: relative;
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid rgba(105,208,253,.22);
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgba(238,252,255,.045), 0 6px 15px rgba(0,7,27,.15);
+    overflow: hidden;
+  }
+  .deep-box::before {
+    content: "";
+    position: absolute;
+    inset: 0 18% auto 18%;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg,transparent,rgba(255,255,255,.20),transparent);
+  }
+  .deep-box.yes {
+    background: linear-gradient(155deg,#154E5B,#104553);
+    border-color: rgba(85,238,186,.58);
+    box-shadow: 0 0 13px rgba(34,212,165,.12), 0 6px 15px rgba(0,6,28,.14);
+  }
+  .deep-box.no {
+    background: linear-gradient(155deg,#593753,#482F4D);
+    border-color: rgba(255,131,177,.58);
+    box-shadow: 0 0 13px rgba(236,82,139,.12), 0 6px 15px rgba(0,6,28,.14);
+  }
+  .deep-box h3 {
+    margin: 0 0 8px;
+    font-size: 1.16rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  .deep-box.yes h3, .deep-box.no h3 { color: #FFFFFF; }
+  .main-list, .avoid-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .main-list li, .avoid-list li {
+    display: grid;
+    grid-template-columns: 24px minmax(0,1fr);
+    gap: 9px;
+    align-items: center;
+    min-width: 0;
+    padding: 6px 9px;
+    border-radius: 10px;
+    color: #edf8ff;
+    font-size: 1.02rem;
+    font-weight: 400;
+    line-height: 1.35;
+  }
+  .main-list li { background: #1B6571; border: 1px solid rgba(115,245,201,.19); }
+  .avoid-list li { background: #674165; border: 1px solid rgba(255,161,197,.19); }
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    color: white;
+    font-size: .86rem;
+    font-weight: 850;
+  }
+  .yes .mark {
+    background: #0a9875;
+    border: 1px solid rgba(139,254,204,.87);
+    box-shadow: 0 0 0 2px rgba(31,242,159,.09), 0 0 10px rgba(36,245,145,.34), inset 0 0 5px rgba(200,255,218,.15);
+  }
+  .no .mark {
+    background: #c34475;
+    border: 1px solid rgba(255,151,179,.87);
+    box-shadow: 0 0 0 2px rgba(255,71,130,.09), 0 0 10px rgba(251,79,130,.31), inset 0 0 5px rgba(255,198,215,.15);
+  }
+  .step-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 7px 14px 4px;
+  }
+  .step-actions button[hidden],
+  .step-actions .is-hidden { display: none !important; }
+  .back-to-rule-button {
+    border: 0;
+    padding: 5px 10px;
+    background: transparent;
+    color: #a7e7f7;
+    font-size: .84rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .progress-line {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 3px 0 10px;
+    color: #b3d1e8;
+    font-size: .84rem;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .progress-dots { display: flex; gap: 7px; direction: ltr; }
+  .progress-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(137,183,221,.25); }
+  .progress-dot.current { background: #76edff; box-shadow: 0 0 10px rgba(73,230,255,.62); }
+  .progress-dot.done { background: #50d9d0; }
+
+  /* 03 — Practice has a compact lesson label, a highlighted sentence, and
+           two visually distinct rounds without extra clicks. */
+  .practice-panel {
+    margin: 8px 12px 6px;
+    padding: 13px 14px 12px;
+    border: 1px solid rgba(103,215,255,.34);
+    border-radius: 18px;
+    background: linear-gradient(148deg,rgba(12,43,80,.90),rgba(6,25,55,.97));
+    box-shadow: inset 0 1px 0 rgba(211,249,255,.05);
+    text-align: center;
+  }
+  .practice-intro h3 {
+    margin: 0;
+    color: #8eedff;
+    font-size: 1.21rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  .practice-intro p {
+    margin: 3px 0 0;
+    color: #c3dcec;
+    font-size: .96rem;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .practice-quote {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: none;
+    min-height: 64px;
+    margin: 9px 0 7px;
+    padding: 11px 56px;
+    border: 1px solid rgba(131,230,255,.59);
+    border-radius: 15px;
+    background: linear-gradient(145deg,rgba(5,21,50,.97),rgba(5,30,66,.93));
+    box-shadow: 0 0 17px rgba(40,193,250,.17), inset 0 1px 0 rgba(205,249,255,.09);
+  }
+  .practice-sentence {
+    margin: 0;
+    color: #f9fdff;
+    font-size: clamp(1.43rem,2.4vw,1.85rem);
+    font-weight: 850;
+    line-height: 1.35;
+    letter-spacing: -.012em;
+  }
+  .another-sentence-button {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid rgba(112,236,255,.65);
+    border-radius: 10px;
+    background: rgba(7,49,93,.90);
+    color: #aaf4ff;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(48,202,253,.18), inset 0 1px 0 rgba(220,251,255,.1);
+  }
+  .sentence-retry-icon {
+    display: block;
+    font-size: 1.62rem;
+    font-weight: 500;
+    line-height: 1;
+    transition: transform .17s ease;
+  }
+  .another-sentence-button:hover,
+  .another-sentence-button:focus-visible {
+    color: #ecfeff;
+    border-color: #aff9ff;
+    background: rgba(10,73,122,.96);
+    box-shadow: 0 0 16px rgba(68,218,255,.33), inset 0 1px 0 rgba(220,251,255,.14);
+  }
+  .another-sentence-button:hover .sentence-retry-icon { transform: rotate(35deg); }
+  .sentence-retry-tooltip {
+    position: absolute;
+    bottom: calc(100% + 7px);
+    left: 0;
+    z-index: 10;
+    display: block;
+    width: max-content;
+    padding: 5px 9px;
+    border: 1px solid rgba(126,230,255,.58);
+    border-radius: 8px;
+    background: rgba(5,31,67,.98);
+    box-shadow: 0 0 11px rgba(51,186,249,.2);
+    color: #e7faff;
+    font-size: .76rem;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .16s ease, visibility .16s ease;
+  }
+  .another-sentence-button:hover .sentence-retry-tooltip,
+  .another-sentence-button:focus-visible .sentence-retry-tooltip {
+    opacity: 1;
+    visibility: visible;
+  }
+  .practice-comparison {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+    margin-top: 10px;
+    text-align: right;
+  }
+  .practice-way {
+    position: relative;
+    min-width: 0;
+    padding: 11px 13px 12px;
+    border: 1px solid rgba(119,216,248,.20);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .practice-way::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    pointer-events: none;
+  }
+  .practice-way-poor {
+    border-color: rgba(255,130,181,.51);
+    background: linear-gradient(150deg,#51345B,#422E54);
+    box-shadow: 0 0 12px rgba(232,77,138,.11);
+  }
+  .practice-way-poor::before { background: linear-gradient(90deg,transparent,#f078ab,transparent); }
+  .practice-way-better {
+    border-color: rgba(93,242,210,.53);
+    background: linear-gradient(150deg,#165B66,#124A61);
+    box-shadow: 0 0 12px rgba(46,216,195,.13);
+  }
+  .practice-way-better::before { background: linear-gradient(90deg,transparent,#55e7c9,transparent); }
+  .practice-way h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    color: #f3fbff;
+    font-size: 1.04rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  .practice-number {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    border-radius: 50%;
+    color: #fff;
+    background: #c44a80;
+    font-size: .83rem;
+    font-weight: 800;
+  }
+  .practice-way-better .practice-number { background: #079c9c; }
+  .practice-way p { margin: 0; font-size: 1.01rem; font-weight: 400; color: #e6f3ff; line-height: 1.46; }
+
+  /* Reveal is not a full-width pill: the answer is its own meaningful moment. */
+  .practice-discovery { width: 100%; margin: 10px 0 0; }
+  .practice-discovery summary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    width: max-content;
+    max-width: 100%;
+    min-width: 158px;
+    min-height: 37px;
+    margin: auto;
+    padding: 5px 14px;
+    border: 1px solid rgba(143,238,255,.67);
+    border-radius: 11px;
+    background: linear-gradient(135deg,rgba(10,77,124,.96),rgba(9,48,99,.96));
+    box-shadow: 0 0 12px rgba(46,196,248,.23), 0 4px 11px rgba(0,7,28,.23);
+    color: #bcf7ff;
+    font-size: .96rem;
+    font-weight: 700;
+    line-height: 1.2;
+    list-style: none;
+    cursor: pointer;
+  }
+  .practice-discovery summary::-webkit-details-marker { display: none; }
+  .practice-discovery summary::marker { content: ""; }
+  .practice-discovery summary:hover { border-color: #b5fcff; box-shadow: 0 0 17px rgba(52,215,255,.29); }
+  .discovery-hint { color: #bdd8e9; font-size: .67rem; font-weight: 400; line-height: 1.25; }
+  .practice-discovery[open] .discovery-hint { display: none; }
+  .practice-discovery[open] > summary { display: none; }
+  .practice-discovery-answer {
+    position: relative;
+    width: 100%;
+    margin-top: 0;
+    padding: 13px 17px;
+    border: 1px solid rgba(113,231,255,.52);
+    border-radius: 14px;
+    background:
+      radial-gradient(ellipse at center top, rgba(36,184,247,.13),transparent 69%),
+      linear-gradient(145deg,rgba(7,41,77,.97),rgba(6,25,57,.97));
+    box-shadow: 0 0 18px rgba(50,195,248,.17), inset 0 1px 0 rgba(180,243,255,.10);
+    text-align: center;
+  }
+  .practice-discovery-answer::before {
+    content: "";
+    position: absolute;
+    left: 28%;
+    right: 28%;
+    top: 0;
+    height: 2px;
+    background: linear-gradient(90deg,transparent,#85efff,transparent);
+    box-shadow: 0 0 9px rgba(91,224,255,.55);
+  }
+  .practice-reflection {
+    display: block;
+    margin: 0 0 6px;
+    color: #a1f1ff;
+    font-size: 1.04rem;
+    font-weight: 700;
+    line-height: 1.38;
+  }
+  #practiceTakeaway {
+    display: block;
+    margin: 0;
+    color: #e0f3ff;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  /* 04 — Short, considered finale. */
+  .summary {
+    position: relative;
+    width: min(100%, 860px);
+    max-width: 100%;
+    margin: 13px auto 0;
+    padding: 27px 38px 25px;
+    overflow: hidden;
+    text-align: center;
+    background:
+      radial-gradient(ellipse at 50% 0%,rgba(35,166,245,.14),transparent 63%),
+      linear-gradient(148deg,#103361,#081B3D);
+    border: 1px solid #86EEFF;
+    box-shadow: 0 0 0 1px rgba(85,221,255,.43),
+                0 0 19px rgba(68,229,255,.32),
+                0 0 36px rgba(31,180,255,.17),
+                0 16px 35px rgba(0,5,27,.30),
+                inset 0 1px 0 rgba(204,250,255,.15);
+  }
+  .summary::before {
+    content: "";
+    display: block;
+    height: 3px;
+    width: 116px;
+    margin: 0 auto 16px;
+    border-radius: 100px;
+    background: linear-gradient(90deg,#4b84ff,#76ecff,#8764f1);
+    box-shadow: 0 0 13px rgba(65,203,255,.28);
+  }
+  .summary h2 { margin: 0 0 17px; color: #f9fdff; font-size: clamp(1.65rem,3vw,2.2rem); font-weight: 850; text-wrap: balance; }
+  .summary p {
+    max-width: 650px;
+    margin: 0 auto;
+    color: #d4e9f8;
+    font-size: 1.07rem;
+    font-weight: 400;
+    line-height: 1.64;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .summary p + p { margin-top: 12px; }
+  .summary .summary-emphasis { color: #96f0ff; font-weight: 800; font-size: 1.13rem; }
+  .summary .summary-finale { color: #faffff; font-weight: 750; font-size: 1.12rem; }
+  .print-row { display: flex; justify-content: center; margin-top: 17px; }
+  .small-action {
+    padding: 7px 16px;
+    border: 1px solid rgba(145,233,255,.53);
+    border-radius: 10px;
+    background: rgba(12,67,114,.83);
+    color: #e8fcff;
+    font-size: .92rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .small-action:hover { border-color: #b4f7ff; }
+  .has-open-rule .hero, .has-open-rule .start-action { display: none; }
+  .has-open-rule .letters-panel { margin-top: 0; padding: 6px 9px; }
+  .has-open-rule .letter-card { min-height: 50px; padding: 4px 6px; border-radius: 11px; }
+  .has-open-rule .letter { font-size: 1.75rem; }
+  .has-open-rule .letter-title { margin-top: 1px; font-size: .80rem; }
+  .has-open-rule .content-card { margin-top: 9px; }
+  .is-summary-view .letters-panel, .is-summary-view .content-card { display: none; }
+  .is-summary-view .summary { margin: 13px auto 0; }
+  .content-card.is-practicing .content-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 9px 13px;
+  }
+  .content-card.is-practicing .badge-stack { width: auto; display: block; }
+  .content-card.is-practicing .badge { width: 47px; height: 47px; font-size: 1.87rem; border-radius: 14px; }
+  .content-card.is-practicing .content-title-wrap h2 { font-size: 1.7rem; }
+  .content-card.is-practicing .lesson-step-label,
+  .content-card.is-practicing .content-title-wrap p,
+  .content-card.is-practicing .rule-visual { display: none !important; }
+
+  /* Accessible enlarged educational illustrations */
+  .image-lightbox {
+    width: max-content;
+    max-width: min(94vw,680px);
+    max-height: 94dvh;
+    padding: 27px 20px 17px;
+    border: 1px solid rgba(111,224,255,.67);
+    border-radius: 20px;
+    color: #e4faff;
+    background: #071a36;
+    box-shadow: 0 27px 76px rgba(0,4,28,.65), 0 0 23px rgba(43,184,250,.13);
+    text-align: center;
+    overflow: auto;
+  }
+  .image-lightbox[open] { display: grid; place-items: center; gap: 7px; }
+  .image-lightbox::backdrop { background: rgba(1,7,26,.86); backdrop-filter: blur(5px); }
+  .image-lightbox img {
+    display: block;
+    width: min(540px,82vw);
+    max-height: 77dvh;
+    object-fit: contain;
+    border-radius: 13px;
+  }
+  .image-lightbox p { margin: 0; color: #d4f4ff; font-size: 1.09rem; font-weight: 500; }
+  .lightbox-close {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    width: 31px;
+    height: 31px;
+    border: 1px solid rgba(143,231,255,.46);
+    border-radius: 10px;
+    background: rgba(15,53,90,.92);
+    color: #fff;
+    font-size: 23px;
+    line-height: 1;
+    cursor: pointer;
+  }
+}
+
+/* Touch and smaller viewport composition */
+@media screen and (max-width: 940px) {
+  body { zoom: 1; }
+  .letters-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .content-body { grid-template-columns: 1fr; }
+  .content-header { grid-template-columns: 86px minmax(0,1fr) 92px; }
+  .badge-stack { width: 86px; }
+  .lesson-step-label { white-space: normal; font-size: .7rem; }
+  .rule-visual { width: 92px; }
+  .has-open-rule .letters-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .has-open-rule .letter-card { min-height: 55px; }
+}
+@media screen and (max-width: 560px) {
+  .site-nav { padding: 3px 10px; min-height: 49px; }
+  .home-btn { width: 35px; height: 35px; }
+  .space-brand { gap: 6px; font-size: .78rem; }
+  .space-brand img { width: 33px; height: 37px; }
+  .page { width: calc(100% - 18px); padding-top: 10px; }
+  .hero { padding: 20px 12px 17px; }
+  .hero h1 { font-size: clamp(2.7rem,12vw,4rem); }
+  .subtitle { font-size: .96rem; }
+  .letters-panel { padding: 9px; }
+  .letters-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .letter-card { min-height: 83px; }
+  .letter { font-size: 2.48rem; }
+  .letter-title { font-size: .9rem; }
+  .content-header { grid-template-columns: 76px minmax(0,1fr) 82px; gap: 8px; padding: 10px; }
+  .badge-stack { width: 76px; }
+  .badge { width: 47px; height: 47px; font-size: 1.8rem; }
+  .content-title-wrap h2 { font-size: 1.44rem; }
+  .content-title-wrap p { font-size: .91rem; line-height: 1.42; }
+  .rule-visual { width: 82px; }
+  .content-body { padding: 9px; gap: 8px; }
+  .deep-box { padding: 11px; }
+  .main-list li, .avoid-list li { font-size: .96rem; line-height: 1.4; }
+  .practice-panel { margin: 7px 8px 6px; padding: 11px 10px; }
+  .practice-quote { min-height: 61px; padding: 10px 50px; }
+  .another-sentence-button { width: 32px; height: 32px; left: 8px; }
+  .practice-sentence { font-size: 1.38rem; }
+  .practice-comparison { grid-template-columns: 1fr; gap: 7px; }
+  .practice-way { padding: 10px; }
+  .practice-way p { font-size: .96rem; }
+  .practice-discovery { width: 100%; }
+  .summary { width: 100%; padding: 21px 16px; }
+  .summary p { font-size: 1rem; text-wrap: pretty; }
+}
+@media screen and (max-width: 390px) {
+  .content-header { grid-template-columns: 64px minmax(0,1fr); gap: 8px; }
+  .badge-stack { width: 64px; }
+  .rule-visual { grid-column: 1 / -1; justify-self: center; width: 93px; }
+  .content-title-wrap p { font-size: .90rem; }
+  .content-card.is-practicing .content-header { display: flex; }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+/* Original approved A4 print layout, byte-for-byte preserved. */
+@media print {
+      @page {
+        size: A4 portrait;
+        margin: 16mm;
+      }
+
+      body {
+        background: #fff;
+        color: #123044;
+      }
+
+      body::before,
+      .site-nav,
+      .hero,
+      .letters-panel,
+      .content-card,
+      .summary,
+      .print-row {
+        display: none !important;
+      }
+
+      .page {
+        width: 100%;
+        padding: 0;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .print-summary h1 {
+        margin: 0 0 18mm;
+        text-align: center;
+        font-size: 54pt;
+        line-height: 1;
+        font-weight: 950;
+        color: #123044;
+        text-shadow: none;
+        letter-spacing: 0.02em;
+      }
+
+      .print-list {
+        display: grid;
+        gap: 8mm;
+      }
+
+      .print-list div {
+        display: grid;
+        grid-template-columns: 34mm 1fr;
+        gap: 8mm;
+        align-items: start;
+        padding: 6mm 7mm;
+        border: 1px solid #d8e1e7;
+        border-radius: 8mm;
+        break-inside: avoid;
+      }
+
+      .print-list strong {
+        font-size: 18pt;
+        line-height: 1.2;
+        color: #0b5f89;
+      }
+
+      .print-list p {
+        margin: 0;
+        font-size: 13.5pt;
+        line-height: 1.55;
+        font-weight: 600;
+        color: #263f4d;
+      }
+      /* Fit the longer approved descriptions onto the existing A4 print sheet. */
+      .print-summary h1 { font-size: 46pt; margin-bottom: 9mm; }
+      .print-list { gap: 5mm; }
+      .print-list div { padding: 4mm 6mm; gap: 6mm; grid-template-columns: 32mm 1fr; }
+      .print-list strong { font-size: 16pt; }
+      .print-list p { font-size: 12pt; line-height: 1.42; }
+    }
+@media print {
+    .image-lightbox { display: none !important; }
+  }
+</style>
+</head>
+<body>
+  <header class="site-nav" aria-label="ניווט ראשי">
+    <a href="./" class="home-btn" aria-label="חזרה למפגש 10" title="חזרה למפגש 10">⌂</a>
+    <a href="./" class="space-brand" aria-label="ביומימיקרי יסודי — חזרה למפגש 10">
+      <img src="../../../logo.png" width="38" height="42" alt="לוגו תעשיידע" />
+      <span lang="he">ביומימיקרי יסודי</span>
+    </a>
+  </header>
+  <main class="page">
+    <section class="hero" aria-labelledby="main-title">
+      <div class="hero-content">
+        <h1 id="main-title">ק.ת.י.מ.ב.ה</h1>
+        <p class="subtitle">כללי זהב להצגה טובה מול קהל</p>
+      </div>
+    </section>
+
+    <section class="letters-panel" aria-label="בחירת כלל מתוך קתימבה">
+      <div class="letters-grid" id="lettersGrid"></div>
+      <div class="start-action">
+        <button class="start-lesson-button" id="startLessonButton" type="button">מתחילים <span aria-hidden="true">←</span></button>
+      </div>
+    </section>
+
+    <section class="content-card is-hidden" id="contentCard" aria-live="polite">
+      <div class="content-header">
+        <div class="badge-stack">
+          <span class="lesson-step-label" id="lessonStepLabel">מכירים את הכלל</span>
+          <div class="badge" id="contentBadge">ק</div>
+        </div>
+        <div class="content-title-wrap">
+          <h2 id="contentTitle">קול</h2>
+          <p id="contentLead">הקול הוא הדבר הראשון שהקהל שומע. המטרה היא לדבר בקול ברור, יציב ונעים.</p>
+        </div>
+        <figure class="rule-visual">
+          <button class="image-enlarge-trigger" id="imageEnlargeButton" type="button" aria-label="הגדלת תמונת קול" title="לחצו להגדלת התמונה">
+            <img id="contentImage" src="presentation/1.png" alt="איור קול" />
+          </button>
+        </figure>
+      </div>
+      <div class="content-body" id="tipsPanel">
+        <div class="deep-box yes">
+          <h3>מה כדאי לעשות?</h3>
+          <ul class="main-list" id="doList"></ul>
+        </div>
+        <div class="deep-box no">
+          <h3>מה פחות כדאי?</h3>
+          <ul class="avoid-list" id="avoidList"></ul>
+        </div>
+      </div>
+      <section class="practice-panel" id="practicePanel" aria-labelledby="practiceHeading" hidden>
+        <div class="practice-intro">
+          <h3 id="practiceHeading">עכשיו תורכם!</h3>
+          <p>אותו משפט, שתי הצגות שונות לגמרי. בואו נראה מה עובד טוב יותר!</p>
+        </div>
+        <div class="practice-quote">
+          <p class="practice-sentence" id="practiceSentence" aria-live="polite" aria-atomic="true"></p>
+          <button type="button" class="another-sentence-button" id="anotherSentenceButton" aria-label="משפט אחר">
+            <span class="sentence-retry-icon" aria-hidden="true">↻</span>
+            <span class="sentence-retry-tooltip" aria-hidden="true">משפט אחר</span>
+          </button>
+        </div>
+        <div class="practice-comparison" aria-label="שני סיבובי התרגול">
+          <div class="practice-way practice-way-poor">
+            <h4><span class="practice-number">1</span> סיבוב ראשון – פחות טוב</h4>
+            <p id="practicePoor"></p>
+          </div>
+          <div class="practice-way practice-way-better">
+            <h4><span class="practice-number">2</span> סיבוב שני – טוב יותר</h4>
+            <p id="practiceBetter"></p>
+          </div>
+        </div>
+        <details class="practice-discovery" id="practiceDiscovery">
+          <summary><span>מה גילינו?</span><span class="discovery-hint">לחצו כדי לגלות</span></summary>
+          <div class="practice-discovery-answer">
+            <p class="practice-reflection" id="practiceReflection"></p>
+            <p id="practiceTakeaway"></p>
+          </div>
+        </details>
+      </section>
+      <div class="step-actions" id="stepActions">
+        <button class="practice-cta-button" type="button" id="practiceModeButton">עכשיו תורכם! <span aria-hidden="true">←</span></button>
+        <button class="next-button is-hidden" type="button" id="nextButton">המשך לאות הבאה <span aria-hidden="true">←</span></button>
+        <button class="summary-button is-hidden" type="button" id="summaryButton">לסיכום הפעילות <span aria-hidden="true">←</span></button>
+        <button class="back-to-rule-button" id="learnModeButton" type="button" hidden>חזרה לכלל</button>
+      </div>
+      <div class="progress-line" id="progressLine" aria-live="polite">
+        <span id="progressText">בחרו אות כדי להתחיל</span>
+        <span class="progress-dots" id="progressDots" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <section class="summary is-hidden" id="summarySection">
+      <h2>סיכום קתימב״ה</h2>
+      <p>קתימב״ה לימדה אותנו שהצגה טובה היא הרבה יותר מלדבר מול קהל. למדנו להשתמש בקול, בתנועה, בידיים ובמבט, להציג בביטחון ולהעביר התלהבות.</p>
+      <p class="summary-emphasis">לא צריך להיות מושלמים כדי להציג בצורה טובה!</p>
+      <p>כשאנחנו מכירים את הרעיון שלנו, מתכוננים ומתרגלים, אנחנו מרגישים בטוחים יותר ומצליחים להעביר את המסר בצורה ברורה ומעניינת.</p>
+      <p class="summary-finale">עכשיו אתם מוכנים להציג את הרעיונות שלכם!</p>
+      <div class="print-row">
+        <button class="small-action" type="button" onclick="window.print()">הדפסה</button>
+      </div>
+    </section>
+
+    <section class="print-only print-summary" aria-label="גרסת הדפסה">
+      <h1>ק.ת.י.מ.ב.ה</h1>
+      <div class="print-list">
+        <div><strong>ק — קול</strong><p>הקול הוא הדרך שלכם להוביל את הקהל ברעיון שאתם מציגים. כשמדברים בעוצמה מתאימה, בקצב נוח ועם הדגשות, קל יותר להבין את המסר. נסו לחשוב אילו מילים חשוב במיוחד שכולם ישמעו ויזכרו בפיץ׳ הקרוב שלכם ובכלל.</p></div>
+        <div><strong>ת — תנועה</strong><p>גם המקום שבו אתם עומדים והדרך שבה אתם נעים משפיעים על ההצגה. תנועה קטנה ומכוונת יכולה לעזור לקהל לעקוב אחר ההסבר ולראות את הפוסטר שלכם. לא חייבים לזוז כל הזמן — לפעמים דווקא עמידה יציבה מאוד עוזרת.</p></div>
+        <div><strong>י — ידיים</strong><p>הידיים הן כלי נהדר להמחיש רעיון גם בלי להוסיף עוד מילים. אפשר להראות בעזרתן גודל, כיוון או להצביע על חלק חשוב בפוסטר. כדאי להשתמש בהן בטבעיות, כך שהמחוות יעזרו להבין את המסר ולא ימשכו את תשומת הלב.</p></div>
+        <div><strong>מ — מבט</strong><p>המבט עוזר לכם ליצור קשר עם האנשים שמקשיבים להצגה. כשמרימים את הראש ומפנים מבט לאזורים שונים בקהל, ההסבר מרגיש אישי ומזמין יותר. אפשר להיעזר בפוסטר או בדף, אבל חשוב גם לחזור ולהביט קדימה אל כל הקהל.</p></div>
+        <div><strong>ב — ביטחון</strong><p>גם מציגים מנוסים מתרגשים לפעמים וזה טבעי מאוד. ביטחון נבנה כשמכירים את הרעיון, מתרגלים בקול ויודעים שגם אם מתבלבלים אפשר להמשיך. לא צריך להציג בצורה מושלמת, אלא לדבר בנחת ולהאמין במה שעשיתם בעצמכם.</p></div>
+        <div><strong>ה — התלהבות</strong><p>הקהל רוצה להבין לא רק מה המצאתם, אלא גם למה זה חשוב לכם. כשמספרים מתוך סקרנות ועניין, קל יותר לסחוף אחרים ולהראות את ערך הרעיון. התלהבות לא חייבת להיות רועשת — היא יכולה להופיע גם בחיוך ובקול נלהב.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="image-lightbox" id="imageLightbox" aria-labelledby="lightboxCaption">
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="סגירת התמונה">×</button>
+    <img id="lightboxImage" src="presentation/1.png" alt="" />
+    <p id="lightboxCaption">קול</p>
+  </dialog>
+
+  <script>
+    if (window.opener) {
+      document.querySelectorAll(".site-nav a").forEach(link => {
+        link.onclick = event => {
+          event.preventDefault();
+          window.close();
+        };
+      });
+    }
+    const rules = [
+      {
+        key: "voice",
+        letter: "ק",
+        title: "קול",
+        lead: "הקול הוא הדרך שלכם להוביל את הקהל ברעיון שאתם מציגים. כשמדברים בעוצמה מתאימה, בקצב נוח ועם הדגשות, קל יותר להבין את המסר. נסו לחשוב אילו מילים חשוב במיוחד שכולם ישמעו ויזכרו בפיץ׳ הקרוב שלכם ובכלל.",
+        image: "presentation/1.png",
+        practice: {
+          sentences: ["גיליתי עלה שמנקה את עצמו בגשם!", "הנעליים שלנו נצמדות לקיר כמו רגלי שממית!", "מצאנו חיפושית ששותה מים מהערפל!"],
+          poor: "אמרו את המשפט מהר מאוד ובקול חלש, בלי להדגיש אף מילה.",
+          better: "אמרו שוב בקול ברור ובקצב נוח. הדגישו את החלק הכי מפתיע במשפט!",
+          reflection: "איזה סיבוב היה ברור ומעניין יותר?",
+          takeaway: "אותן מילים יכולות להישמע אחרת לגמרי! קול ברור, קצב נוח והדגשה עוזרים לקהל להבין ולהתעניין."
+        },
+        color: "linear-gradient(135deg, #0f73bd, #21bfd0)",
+        do: [
+          "לדבר כך שגם מי שיושב רחוק ישמע.",
+          "לבחור קצב שמאפשר לקהל לעקוב.",
+          "להדגיש מילים שמספרות מה הכי חשוב.",
+          "לעצור לרגע בין רעיונות."
+        ],
+        avoid: [
+          "ללחוש כך שקשה לשמוע.",
+          "לדבר מהר עד שהמילים נבלעות.",
+          "לצעוק כדי להישמע בטוחים.",
+          "לומר הכול באותו טון."
+        ]
+      },
+      {
+        key: "movement",
+        letter: "ת",
+        title: "תנועה",
+        lead: "גם המקום שבו אתם עומדים והדרך שבה אתם נעים משפיעים על ההצגה. תנועה קטנה ומכוונת יכולה לעזור לקהל לעקוב אחר ההסבר ולראות את הפוסטר שלכם. לא חייבים לזוז כל הזמן — לפעמים דווקא עמידה יציבה מאוד עוזרת.",
+        image: "presentation/2.png",
+        practice: {
+          sentences: ["כאן הפרח ושם מחכה הכוורת!", "הרובוט זחל כמו זחל מהענף עד לקן!", "בצד הזה כנף של ציפור ובצד השני הכנף שבנינו!"],
+          poor: "אמרו את המשפט תוך כדי הליכה הלוך ושוב, בלי מטרה.",
+          better: "עמדו בצורה יציבה. השתמשו בתנועה קטנה רק כשהיא עוזרת להמחיש את מה שאתם מספרים.",
+          reflection: "מתי התנועה עזרה לקהל להבין את הסיפור?",
+          takeaway: "תנועה טובה עוזרת לקהל לעקוב אחרי הסיפור. לא צריך לזוז כל הזמן."
+        },
+        color: "linear-gradient(135deg, #e84d8a, #f47855)",
+        do: [
+          "לעמוד במקום שבו כולם רואים את הפוסטר.",
+          "לנוע כשצריך להציג חלק אחר.",
+          "לעצור כשמסבירים נקודה חשובה.",
+          "להפנות את הגוף אל הקהל."
+        ],
+        avoid: [
+          "להתנדנד מצד לצד ללא מטרה.",
+          "ללכת הלוך ושוב בזמן ההסבר.",
+          "לעמוד באופן שמסתיר את המוצר.",
+          "להסתובב עם הגב לקהל כשמדברים."
+        ]
+      },
+      {
+        key: "hands",
+        letter: "י",
+        title: "ידיים",
+        lead: "הידיים הן כלי נהדר להמחיש רעיון גם בלי להוסיף עוד מילים. אפשר להראות בעזרתן גודל, כיוון או להצביע על חלק חשוב בפוסטר. כדאי להשתמש בהן בטבעיות, כך שהמחוות יעזרו להבין את המסר ולא ימשכו את תשומת הלב.",
+        image: "presentation/3.png",
+        practice: {
+          sentences: ["הכנפיים של הרחפן נפתחות לרוחב של שולחן!", "מצאנו עלה עגול ענקי כמו שמשייה!", "האוהל שלנו מתקפל כמו כנף של חיפושית לתוך תיק קטן!"],
+          poor: "הכניסו את הידיים לכיסים ואמרו את המשפט בלי להמחיש דבר.",
+          better: "הוציאו את הידיים והשתמשו בהן כדי להמחיש את הגודל או הצורה שאתם מתארים.",
+          reflection: "באיזה סיבוב היה קל יותר לדמיין את מה שמתארים?",
+          takeaway: "מחוות ידיים פשוטות יכולות להמחיש רעיון ולעזור לקהל להבין אותו."
+        },
+        color: "linear-gradient(135deg, #5d56d7, #1593d1)",
+        do: [
+          "להצביע על החלק שמסבירים.",
+          "להמחיש גודל או כיוון באמצעות הידיים.",
+          "להשאיר את הידיים נינוחות בין משפטים.",
+          "להשתמש במחוות שמחזקות את המסר."
+        ],
+        avoid: [
+          "לשחק בעט או בחפצים תוך כדי דיבור.",
+          "לנופף בידיים ללא קשר לתוכן.",
+          "להשאיר את הידיים בכיסים לאורך ההצגה.",
+          "להצביע בלי להסביר מה רואים."
+        ]
+      },
+      {
+        key: "eyes",
+        letter: "מ",
+        title: "מבט",
+        lead: "המבט עוזר לכם ליצור קשר עם האנשים שמקשיבים להצגה. כשמרימים את הראש ומפנים מבט לאזורים שונים בקהל, ההסבר מרגיש אישי ומזמין יותר. אפשר להיעזר בפוסטר או בדף, אבל חשוב גם לחזור ולהביט קדימה אל כל הקהל.",
+        image: "presentation/4.png",
+        practice: {
+          sentences: ["יש לי סוד: למדנו מהינשוף איך לעוף בשקט!", "לא תאמינו מה נדבק לגרביים שלנו בטיול!", "מי רוצה לשמוע איך הנמלים מוצאות את הדרך הביתה?"],
+          poor: "אמרו את המשפט כשהראש מורכן והמבט מופנה רק לרצפה או לדף.",
+          better: "קראו את המשפט כדי להכיר אותו. עכשיו הרימו את הראש ואמרו אותו תוך הפניית המבט לאזורים שונים בקהל.",
+          reflection: "מתי הקהל הרגיש שהמציג באמת פונה אליו?",
+          takeaway: "כשפונים אל הקהל במבט, הוא מרגיש שמדברים אליו ולא רק מקריאים טקסט."
+        },
+        color: "linear-gradient(135deg, #22a56e, #22c7b8)",
+        do: [
+          "להפנות מבט לכמה אזורים בקהל.",
+          "להרים את הראש כשמגיעים למסר חשוב.",
+          "להציץ בפוסטר ואז לחזור לקהל.",
+          "להיעזר בדף רק כדי להיזכר בנקודה."
+        ],
+        avoid: [
+          "להתמקד רק בדף או בפוסטר.",
+          "לבהות ברצפה לאורך ההצגה.",
+          "להסתכל רק על חבר אחד בצוות.",
+          "לנעוץ מבט ממושך באדם אחד."
+        ]
+      },
+      {
+        key: "confidence",
+        letter: "ב",
+        title: "ביטחון",
+        lead: "גם מציגים מנוסים מתרגשים לפעמים וזה טבעי מאוד. ביטחון נבנה כשמכירים את הרעיון, מתרגלים בקול ויודעים שגם אם מתבלבלים אפשר להמשיך. לא צריך להציג בצורה מושלמת, אלא לדבר בנחת ולהאמין במה שעשיתם בעצמכם.",
+        image: "presentation/5.png",
+        practice: {
+          sentences: ["המצאתי מעיל שדוחה מים כמו עלה לוטוס!", "הבאתי לכם רובוט שמטפס כמו שממית!", "בניתי זרוע גמישה כמו חדק של פיל!"],
+          poor: "נסו להציג את המשפט מיד, בלי לקרוא אותו מראש ובלי להתכונן. אם התבלבלתם, עצרו והתנצלו שוב ושוב.",
+          better: "קראו את המשפט וודאו שהבנתם אותו ותרגלו פעם אחת. עכשיו הציגו בנחת. אם התבלבלתם, קחו נשימה והמשיכו.",
+          reflection: "מה עזר לכם להרגיש בטוחים יותר בסיבוב השני?",
+          takeaway: "ביטחון מתחיל בידע ובהכנה ולא בכך שלעולם לא טועים. כשמכירים את הנושא ומתרגלים מראש, קל יותר להציג בביטחון ולהמשיך גם אחרי טעות."
+        },
+        color: "linear-gradient(135deg, #923cba, #e84d8a)",
+        do: [
+          "להתאמן בקול לפני שמציגים.",
+          "להתחיל בנשימה רגועה ובעמידה נוחה.",
+          "להמשיך גם אם התבלבלתם.",
+          "לומר בכנות כשלא יודעים תשובה."
+        ],
+        avoid: [
+          "לנסות לזכור כל מילה בעל פה.",
+          "לוותר על ההצגה בגלל התרגשות.",
+          "להתנצל שוב ושוב על טעות קטנה.",
+          "להעמיד פנים שיודעים תשובה כשלא יודעים."
+        ]
+      },
+      {
+        key: "energy",
+        letter: "ה",
+        title: "התלהבות",
+        lead: "הקהל רוצה להבין לא רק מה המצאתם, אלא גם למה זה חשוב לכם. כשמספרים מתוך סקרנות ועניין, קל יותר לסחוף אחרים ולהראות את ערך הרעיון. התלהבות לא חייבת להיות רועשת — היא יכולה להופיע גם בחיוך ובקול נלהב.",
+        image: "presentation/6.png",
+        practice: {
+          sentences: ["לא תאמינו! הצלחנו לאסוף מים מהאוויר כמו חיפושית!", "וואו! הרחפן שלנו מרחף במקום כמו שפירית!", "יש! הסירה שלנו שוחה כמו דולפין!"],
+          poor: "אמרו את המשפט באדישות, כאילו מדובר במשהו שלא מעניין אתכם.",
+          better: "דמיינו שזה גילוי מדהים שאתם ממש רוצים לשתף. אמרו את המשפט בסקרנות, בחיוך ובהתלהבות טבעית!",
+          reflection: "באיזה סיבוב היה לקהל יותר חשק להקשיב?",
+          takeaway: "התלהבות היא לא צעקה. היא עוזרת לקהל להרגיש למה הסיפור חשוב לכם."
+        },
+        color: "linear-gradient(135deg, #f0992e, #f05c71)",
+        do: [
+          "להסביר למה הרעיון חשוב לכם.",
+          "לספר מה הפתיע או סיקרן אתכם.",
+          "להראות בקול ובהבעה שאתם מתעניינים.",
+          "לתת דוגמה שמחברת את הרעיון לחיים."
+        ],
+        avoid: [
+          "להקריא את הפיץ׳ בלי הבעה.",
+          "להתמקד בפרטים בלי להסביר למה הם חשובים.",
+          "לדבר בסיסמאות במקום להסביר.",
+          "לנסות להרשים בהתלהבות מוגזמת."
+        ]
+      }
+    ];
+    const grid = document.getElementById("lettersGrid");
+    const badge = document.getElementById("contentBadge");
+    const title = document.getElementById("contentTitle");
+    const lead = document.getElementById("contentLead");
+    const contentImage = document.getElementById("contentImage");
+    const imageEnlargeButton = document.getElementById("imageEnlargeButton");
+    const imageLightbox = document.getElementById("imageLightbox");
+    const lightboxImage = document.getElementById("lightboxImage");
+    const lightboxCaption = document.getElementById("lightboxCaption");
+    const lightboxClose = document.getElementById("lightboxClose");
+    const doList = document.getElementById("doList");
+    const avoidList = document.getElementById("avoidList");
+    const tipsPanel = document.getElementById("tipsPanel");
+    const practicePanel = document.getElementById("practicePanel");
+    const learnModeButton = document.getElementById("learnModeButton");
+    const practiceModeButton = document.getElementById("practiceModeButton");
+    const startLessonButton = document.getElementById("startLessonButton");
+    const lessonStepLabel = document.getElementById("lessonStepLabel");
+    const practiceSentence = document.getElementById("practiceSentence");
+    const practicePoor = document.getElementById("practicePoor");
+    const practiceBetter = document.getElementById("practiceBetter");
+    const practiceReflection = document.getElementById("practiceReflection");
+    const practiceTakeaway = document.getElementById("practiceTakeaway");
+    const practiceDiscovery = document.getElementById("practiceDiscovery");
+    const anotherSentenceButton = document.getElementById("anotherSentenceButton");
+    const contentCard = document.getElementById("contentCard");
+    const summarySection = document.getElementById("summarySection");
+    const nextButton = document.getElementById("nextButton");
+    const summaryButton = document.getElementById("summaryButton");
+    const progressText = document.getElementById("progressText");
+    const progressDots = document.getElementById("progressDots");
+    const visitedRules = new Set();
+    let currentRuleIndex = -1;
+    let currentSentenceIndex = 0;
+
+    function updateCompletionButton() {
+      const canContinue = !practicePanel.hidden && practiceDiscovery.open;
+      nextButton.classList.toggle("is-hidden", !canContinue || currentRuleIndex === rules.length - 1);
+      summaryButton.classList.toggle("is-hidden", !canContinue || currentRuleIndex !== rules.length - 1);
+    }
+
+    function showLessonMode(mode) {
+      const showingPractice = mode === "practice";
+      contentCard.classList.toggle("is-practicing", showingPractice);
+      tipsPanel.hidden = showingPractice;
+      practicePanel.hidden = !showingPractice;
+      if (showingPractice) practiceDiscovery.open = false;
+      // Learn → perform twice → reveal discovery → continue.
+      practiceModeButton.hidden = showingPractice;
+      learnModeButton.hidden = !showingPractice;
+      lessonStepLabel.textContent = "מכירים את הכלל";
+      updateCompletionButton();
+    }
+
+    function updatePracticeSentence() {
+      const current = rules[currentRuleIndex];
+      if (!current) return;
+      practiceSentence.textContent = current.practice.sentences[currentSentenceIndex];
+      practicePoor.textContent = current.practice.poor;
+      practiceBetter.textContent = current.practice.better;
+      practiceReflection.textContent = current.practice.reflection;
+      practiceTakeaway.textContent = current.practice.takeaway;
+    }
+
+    function renderButtons() {
+      grid.innerHTML = rules.map((rule) => `
+        <button class="letter-card" data-key="${rule.key}" type="button" aria-label="פתיחת כלל ${rule.title}" aria-pressed="false">
+          <span class="letter">${rule.letter}</span>
+          <span class="letter-title">${rule.title}</span>
+          <span class="letter-hint">לחיצה לפתיחה</span>
+        </button>
+      `).join("");
+
+      progressDots.innerHTML = rules.map(() => `<span class="progress-dot"></span>`).join("");
+    }
+
+    function renderRule(rule) {
+      currentRuleIndex = rules.findIndex(item => item.key === rule.key);
+      document.body.classList.add("has-open-rule");
+      document.body.classList.remove("is-summary-view");
+      contentCard.classList.remove("is-hidden");
+      lessonStepLabel.hidden = false;
+      summarySection.classList.add("is-hidden");
+      updateProgress();
+      currentSentenceIndex = 0;
+      updatePracticeSentence();
+      showLessonMode("learn");
+
+      badge.textContent = rule.letter;
+      badge.style.background = rule.color;
+      title.textContent = rule.title;
+      lead.textContent = rule.lead;
+      contentImage.src = rule.image;
+      contentImage.alt = `איור ${rule.title}`;
+      imageEnlargeButton.setAttribute("aria-label", `הגדלת תמונת ${rule.title}`);
+
+      doList.innerHTML = rule.do.map(item => `
+        <li><span class="mark">✓</span><span>${item}</span></li>
+      `).join("");
+
+      avoidList.innerHTML = rule.avoid.map(item => `
+        <li><span class="mark">×</span><span>${item}</span></li>
+      `).join("");
+
+      document.querySelectorAll(".letter-card").forEach(button => {
+        const selected = button.dataset.key === rule.key;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+    }
+
+    function updateProgress() {
+      if (currentRuleIndex < 0) {
+        progressText.textContent = "בחרו אות כדי להתחיל";
+      } else {
+        progressText.textContent = `${rules[currentRuleIndex].title} · ${currentRuleIndex + 1} מתוך ${rules.length}`;
+      }
+
+      document.querySelectorAll(".progress-dot").forEach((dot, index) => {
+        dot.classList.toggle("done", visitedRules.has(rules[index].key));
+        dot.classList.toggle("current", index === currentRuleIndex);
+      });
+    }
+
+    function focusCurrentView() {
+      // A letter change starts at the top of the compact page; do not crop its navigation.
+      requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
+    }
+
+    renderButtons();
+
+    startLessonButton.addEventListener("click", () => {
+      renderRule(rules[0]);
+      focusCurrentView();
+    });
+    learnModeButton.addEventListener("click", () => {
+      showLessonMode("learn");
+      focusCurrentView();
+    });
+    practiceDiscovery.addEventListener("toggle", updateCompletionButton);
+    practiceModeButton.addEventListener("click", () => {
+      showLessonMode("practice");
+      focusCurrentView();
+    });
+    anotherSentenceButton.addEventListener("click", () => {
+      if (currentRuleIndex < 0) return;
+      const sentences = rules[currentRuleIndex].practice.sentences;
+      currentSentenceIndex = (currentSentenceIndex + 1) % sentences.length;
+      practiceDiscovery.open = false;
+      updatePracticeSentence();
+      updateCompletionButton();
+    });
+
+    grid.addEventListener("click", (event) => {
+      const button = event.target.closest(".letter-card");
+      if (!button) return;
+      const rule = rules.find(item => item.key === button.dataset.key);
+      if (!rule) return;
+      renderRule(rule);
+      focusCurrentView(contentCard);
+    });
+
+    nextButton.addEventListener("click", () => {
+      visitedRules.add(rules[currentRuleIndex].key);
+      const nextIndex = Math.min(currentRuleIndex + 1, rules.length - 1);
+      renderRule(rules[nextIndex]);
+      focusCurrentView(contentCard);
+    });
+
+    summaryButton.addEventListener("click", () => {
+      visitedRules.add(rules[currentRuleIndex].key);
+      updateProgress();
+      summarySection.classList.remove("is-hidden");
+      document.body.classList.add("is-summary-view");
+      lessonStepLabel.textContent = "סיימנו את ששת הכללים!";
+      focusCurrentView();
+    });
+
+    imageEnlargeButton.addEventListener("click", () => {
+      lightboxImage.src = contentImage.currentSrc || contentImage.src;
+      lightboxImage.alt = contentImage.alt;
+      lightboxCaption.textContent = title.textContent;
+      imageLightbox.showModal();
+    });
+
+    lightboxClose.addEventListener("click", () => imageLightbox.close());
+    imageLightbox.addEventListener("click", event => {
+      if (event.target === imageLightbox) imageLightbox.close();
+    });
+  </script>
+</body>
+</html>

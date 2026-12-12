@@ -101,6 +101,12 @@ let selectedBackgroundVersion = defaultBackground?.version ?? null;
 function backgroundVersion(entry, version){return version ? entry?.versions.find(v=>v.version===version) : entry;}
 let backgroundReady = Promise.resolve(false);
 function selectPosterBackground(id, persist = false, version = null) {
+  // Older AI drafts used the course-interface artwork as a poster background.
+  // It now belongs only to the editor chrome, so migrate those drafts to the poster default.
+  if(id==='ai-course'){
+    id=defaultBackground?.id||'';
+    version=defaultBackground?.version??null;
+  }
   const source = id ? approvedBackgrounds.find(item => item.id === id) : approvedBackgrounds.find(item=>!item.retired);
   const entry = backgroundVersion(source, version);
   selectedBackgroundId = id || source?.id || '';

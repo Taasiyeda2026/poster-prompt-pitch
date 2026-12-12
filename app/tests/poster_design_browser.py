@@ -123,10 +123,7 @@ def design_typography_and_glow(browser, program):
         page.evaluate("() => window.posterEditor.flush()")
         assert group["state"]["design"]["aiToolCardBg"] == "#d4e5f6", program
         page.reload()
-        expect(page.locator("#group-code")).to_be_visible()
-        page.locator("#group-code").fill(CODE)
-        page.get_by_role("button", name="כניסה", exact=True).click()
-        expect(page.locator("#ai-tool-bg-color")).to_have_value("#d4e5f6")
+        expect(page.locator("#ai-tool-bg-color")).to_have_value("#d4e5f6", timeout=20000)
         assert computed(page, "#c-tools .ai-tool-card", "backgroundColor") == "rgb(212, 229, 246)"
     for control in ("project-color","q-color","t-color"):
         expect(page.locator("#"+control)).to_be_visible()

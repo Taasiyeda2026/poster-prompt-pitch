@@ -409,7 +409,9 @@ def backgrounds(browser, program):
         applied_profile = json.loads((APP / "programs" / "applied-ai.json").read_text())
         ai_ids = [b["id"] for b in ai_profile["backgrounds"] if not b["retired"]]
         applied_ids = [b["id"] for b in applied_profile["backgrounds"] if not b["retired"]]
+        assert ai_profile["backgrounds"] == applied_profile["backgrounds"]
         assert ai_ids == applied_ids == ["white", "shared-bg38", "shared-bg39", "shared-bg40"], (ai_ids, applied_ids)
+        assert (APP / "assets" / "backgrounds" / "artificial-intelligence-bg.webp").is_file()
         ai_legacy = next(b for b in ai_profile["backgrounds"] if b["id"] == "ai-course")
         applied_legacy = next(b for b in applied_profile["backgrounds"] if b["id"] == "ai-course")
         assert ai_legacy["retired"] is True and applied_legacy["retired"] is True

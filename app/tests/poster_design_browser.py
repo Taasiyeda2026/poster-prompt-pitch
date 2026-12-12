@@ -64,6 +64,7 @@ def open_editor(browser, program, group, language="he", viewport=(1440, 900)):
         assert not poster_assets, (program, poster_assets)
         if program in ("artificial-intelligence", "applied-ai"):
             assert "artificial-intelligence-bg.webp" in computed(page, "body", "backgroundImage"), program
+            assert any(url.endswith("/assets/backgrounds/artificial-intelligence-bg.webp") for url in course_ui_assets), (program, course_ui_assets)
 
     suffix = "&lang=ar" if language == "ar" else ""
     enter = "כניסה" if language == "he" else "دخول"
@@ -249,7 +250,14 @@ def design_typography_and_glow(browser, program):
     if program in ("artificial-intelligence", "applied-ai"):
         assert page.locator("#slogan-glow-none").count() == 0
         expect(page.locator("#slogan-output > span")).to_have_text("משפט סיום לדוגמה")
-        assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
+        slogan_style = page.evaluate("""() => {
+            const style = getComputedStyle(document.querySelector('#slogan-output'), '::before');
+            return {content: style.content, opacity: Number(style.opacity), background: style.backgroundColor, filter: style.filter};
+        }""")
+        assert slogan_style["content"] == "none", (program, slogan_style)
+        assert slogan_style["opacity"] == 0, (program, slogan_style)
+        assert slogan_style["background"] in ("rgba(0, 0, 0, 0)", "transparent"), (program, slogan_style)
+        assert slogan_style["filter"] == "none", (program, slogan_style)
     else:
         expect(page.locator("#ai-tool-bg-control")).to_be_hidden()
     if program not in ("artificial-intelligence", "applied-ai") and page.locator("#slogan-glow-none").count():

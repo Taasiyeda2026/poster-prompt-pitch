@@ -120,6 +120,14 @@ def design_typography_and_glow(browser, program):
         expect(page.locator("#ai-tool-bg-control")).to_be_visible()
         page.locator("#ai-tool-bg-color").evaluate("(el)=>{el.value='#d4e5f6';el.dispatchEvent(new Event('input',{bubbles:true}));}")
         assert computed(page, "#c-tools .ai-tool-card", "backgroundColor") == "rgb(212, 229, 246)"
+        page.evaluate("() => window.posterEditor.flush()")
+        assert group["state"]["design"]["aiToolCardBg"] == "#d4e5f6", program
+        page.reload()
+        expect(page.locator("#group-code")).to_be_visible()
+        page.locator("#group-code").fill(CODE)
+        page.get_by_role("button", name="כניסה", exact=True).click()
+        expect(page.locator("#ai-tool-bg-color")).to_have_value("#d4e5f6")
+        assert computed(page, "#c-tools .ai-tool-card", "backgroundColor") == "rgb(212, 229, 246)"
     for control in ("project-color","q-color","t-color"):
         expect(page.locator("#"+control)).to_be_visible()
     desc = page.locator("#description-color")
@@ -235,7 +243,9 @@ def design_typography_and_glow(browser, program):
         assert page.locator("#slogan-glow-none").count() == 0
         expect(page.locator("#slogan-output > span")).to_have_text("משפט סיום לדוגמה")
         assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
-    elif page.locator("#slogan-glow-none").count():
+    else:
+        expect(page.locator("#ai-tool-bg-control")).to_be_hidden()
+    if program not in ("artificial-intelligence", "applied-ai") and page.locator("#slogan-glow-none").count():
         assert page.locator("#slogan-glow-none").get_attribute("aria-pressed") == "true"
         assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
     # Legacy design values restore at full strength; the slider scales them.

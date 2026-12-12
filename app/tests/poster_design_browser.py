@@ -114,9 +114,36 @@ def design_typography_and_glow(browser, program):
         name = page.locator("#c-tools .ai-tool-card .ai-tool-name").first
         usage = page.locator("#c-tools .ai-tool-card .ai-tool-usage").first
         assert name.count() == 1 and usage.count() == 1
-        assert int(name.evaluate("(el)=>getComputedStyle(el).fontWeight")) >= 800
-        assert int(float(name.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) >= 14
-        assert int(float(usage.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) <= 12
+        assert int(name.evaluate("(el)=>getComputedStyle(el).fontWeight")) >= 900
+        assert int(float(name.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) >= 16
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-name", "backgroundColor") == "rgb(35, 79, 145)"
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-name", "color") == "rgb(255, 255, 255)"
+        assert int(float(usage.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) <= 11
+        # Simulate a legacy dark slogan state and run the same cleanup path used on draft restore.
+        slogan_cleanup = page.evaluate("""() => {
+            const node = document.querySelector('#slogan-output');
+            node.classList.add('glow-dark', 'glow-light', 'glow-empty');
+            node.dataset.glowMode = 'dark';
+            node.style.setProperty('--glow-strength', '1');
+            applyAllGlow();
+            const text = node.firstElementChild;
+            const before = getComputedStyle(node, '::before');
+            const style = getComputedStyle(node);
+            const textStyle = getComputedStyle(text);
+            return {
+                classes: node.className, mode: node.dataset.glowMode,
+                beforeContent: before.content, beforeOpacity: before.opacity,
+                background: style.backgroundColor, boxShadow: style.boxShadow,
+                filter: style.filter, textShadow: textStyle.textShadow,
+                textBackground: textStyle.backgroundColor
+            };
+        }""")
+        assert not any(mode in slogan_cleanup["classes"].split() for mode in ("glow-dark", "glow-light", "glow-empty")), slogan_cleanup
+        assert slogan_cleanup["mode"] == "none" and slogan_cleanup["beforeContent"] == "none", slogan_cleanup
+        assert float(slogan_cleanup["beforeOpacity"]) == 0, slogan_cleanup
+        assert slogan_cleanup["background"] == "rgba(0, 0, 0, 0)", slogan_cleanup
+        assert slogan_cleanup["boxShadow"] == "none" and slogan_cleanup["filter"] == "none", slogan_cleanup
+        assert slogan_cleanup["textShadow"] == "none" and slogan_cleanup["textBackground"] == "rgba(0, 0, 0, 0)", slogan_cleanup
         expect(page.locator("#ai-tool-bg-control")).to_be_visible()
         page.locator("#ai-tool-bg-color").evaluate("(el)=>{el.value='#d4e5f6';el.dispatchEvent(new Event('input',{bubbles:true}));}")
         assert computed(page, "#c-tools .ai-tool-card", "backgroundColor") == "rgb(212, 229, 246)"
@@ -233,6 +260,10 @@ def design_typography_and_glow(browser, program):
         assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == ("700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400"), program
     assert "Rubik" in computed(page, "#poster-project", "fontFamily")
     assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
+    if program in ("artificial-intelligence", "applied-ai"):
+        tool_name = page.locator("#c-tools .ai-tool-card .ai-tool-name").first
+        assert int(computed(page, "#c-tools .ai-tool-card .ai-tool-name", "fontWeight")) >= 900
+        assert float(computed(page, "#c-tools .ai-tool-card .ai-tool-name", "fontSize").replace("px", "")) >= 16
     page.locator("#typography-section [data-target=poster]").click()
     # The "background behind text" section is collapsed by default; open it first.
     assert page.locator("[data-section=glow] .dp-head").get_attribute("aria-expanded") == "false"

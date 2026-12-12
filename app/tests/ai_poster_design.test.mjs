@@ -22,6 +22,10 @@ test('AI poster closing slogans never render a dark or light blur', () => {
   assert.match(editorJs, /activeGlowKinds=\(\)=>isAiPosterTemplate\(\)\?GLOW_KINDS\.filter\(kind=>kind!=='slogan'\):GLOW_KINDS/);
   assert.match(editorJs, /posterProfile\.posterTemplate==='artificial-intelligence'\|\|posterProfile\.program==='artificial-intelligence'/);
   assert.match(editorJs, /if\(isAiPosterTemplate\(\)\)\{glowState\.slogan='none';glowIntensity\.slogan=0;\}/);
+  assert.match(editorJs, /function clearAiSloganBacking\(\)/);
+  assert.match(editorJs, /function applyAllGlow\(\)\{activeGlowKinds\(\)\.forEach\(applyGlow\);if\(isAiPosterTemplate\(\)\)applyGlow\('slogan'\)\}/);
+  assert.match(editorCss, /#poster #slogan-output,\s*html\[data-poster-template="artificial-intelligence"\] #poster #slogan-output > span\s*\{[^}]*background:\s*transparent !important;[^}]*text-shadow:\s*none !important;/s);
+  assert.match(editorCss, /#234f91 !important; color: #fff !important;[^}]*font-size: 16px !important; font-weight: 900 !important;/s);
   assert.match(editorJs, /kinds:activeGlowKinds\(\)/);
 });
 
@@ -40,6 +44,16 @@ test('AI tool card background has a dedicated colour picker and persists with th
   assert.match(editorCss, /#c-tools \.ai-tool-card\s*\{[^}]*background:\s*var\(--ai-tool-card-bg, #eef4ff\)/s);
   assert.match(editorJs, /צבע רקע תיבות כלי הבינה/);
   assert.match(editorJs, /لون خلفية بطاقات أدوات الذكاء الاصطناعي/);
+});
+
+test('AI background galleries remain identical and the interface-only background stays retired', () => {
+  const ai = JSON.parse(read('../programs/artificial-intelligence.json'));
+  const applied = JSON.parse(read('../programs/applied-ai.json'));
+  assert.deepEqual(ai.backgrounds, applied.backgrounds);
+  assert.deepEqual(ai.backgrounds.filter(item => !item.retired).map(item => item.id),
+    ['white', 'shared-bg38', 'shared-bg39', 'shared-bg40']);
+  assert.equal(ai.backgrounds.find(item => item.id === 'ai-course').retired, true);
+  assert.equal(applied.backgrounds.find(item => item.id === 'ai-course').retired, true);
 });
 
 test('updated editor and startup scripts remain syntactically valid', () => {

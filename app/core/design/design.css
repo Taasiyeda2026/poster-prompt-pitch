@@ -148,3 +148,21 @@ html[dir="rtl"] .dp-font-card, .dp-font-card:lang(he), .dp-font-card:lang(ar) { 
   #poster-submit-status:empty, #poster-submit-status.is-stale { display: none; }
 }
 @media print { #poster-submit-status { display: none !important; } }
+
+
+/* Keep the slogan backing in lockstep with the selected control.
+   A missing/none mode must never leave a stale dark blur on the poster. */
+#poster #slogan-output:not([data-glow-mode])::before,
+#poster #slogan-output[data-glow-mode="none"]::before {
+  background: transparent !important;
+  opacity: 0 !important;
+  box-shadow: none !important;
+}
+#poster #slogan-output[data-glow-mode="light"]::before {
+  background: rgba(255,255,255,.72) !important;
+  opacity: var(--glow-strength,1) !important;
+}
+#poster #slogan-output[data-glow-mode="dark"]::before {
+  background: rgba(0,0,0,.38) !important;
+  opacity: var(--glow-strength,1) !important;
+}

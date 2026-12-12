@@ -688,7 +688,7 @@ function applyGlow(kind){
  if(kind==='logo'&&logoHeaderSettings().show)mode='none';
  const strength=PosterGlowControls.strength(mode,glowIntensity[kind]);
  const hosts=kind==='logo'?[G('logo-box'),G('school-logo-box')]:[G(GLOW_HOSTS[kind])];
- for(const el of hosts){if(!el)continue;el.classList.remove('glow-light','glow-dark');el.style.setProperty('--glow-strength',String(strength));el.style.setProperty('--glow-boost',String(PosterGlowControls.boost(mode,glowIntensity[kind])));if(strength>0)el.classList.add('glow-'+mode);}
+ for(const el of hosts){if(!el)continue;el.classList.remove('glow-light','glow-dark');el.dataset.glowMode=mode;el.style.setProperty('--glow-strength',String(mode==='none'?0:strength));el.style.setProperty('--glow-boost',String(PosterGlowControls.boost(mode,glowIntensity[kind])));if(strength>0)el.classList.add('glow-'+mode);}
  measureGlow(kind);
 }
 function setGlow(kind,mode){

@@ -106,6 +106,7 @@ def check_header(page, program, viewport):
 
 def design_typography_and_glow(browser, program):
     group = make_group("מיזם בדיקה", "he", {"glow": {"title": "light"}})
+    group["state"]["values"]["slogan"] = "משפט סיום לדוגמה"
     context, page, errors = open_editor(browser, program, group)
     check_header(page, program, (1440, 900))
     page.locator("[data-tab=design]").first.click()
@@ -220,6 +221,17 @@ def design_typography_and_glow(browser, program):
     # The "background behind text" section is collapsed by default; open it first.
     assert page.locator("[data-section=glow] .dp-head").get_attribute("aria-expanded") == "false"
     page.locator("[data-section=glow] .dp-head").click()
+    # The slogan control and rendered backing must always agree.
+    if page.locator("#slogan-glow-none").count():
+        assert page.locator("#slogan-glow-none").get_attribute("aria-pressed") == "true"
+        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "none"
+        assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
+        page.locator("#slogan-glow-dark").click()
+        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "dark"
+        assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) > 0
+        page.locator("#slogan-glow-none").click()
+        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "none"
+        assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
     # Legacy design values restore at full strength; the slider scales them.
     assert page.locator("#title-glow-light").get_attribute("aria-pressed") == "true"
     assert page.locator("#title-glow-intensity").input_value() == "100"
@@ -289,6 +301,10 @@ def design_typography_and_glow(browser, program):
         if page.locator(f"#{kind}-glow-light").count():
             page.locator(f"#{kind}-glow-light").click()
             page.locator(f"#{kind}-glow-intensity").fill("30")
+    if page.locator("#slogan-glow-none").count():
+        page.locator("#slogan-glow-none").click()
+        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "none"
+        assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
     # Text stays opaque and sharp.
     assert computed(page, "#poster-project", "opacity") == "1"
     assert computed(page, "#poster-project", "filter") == "none"
@@ -307,6 +323,8 @@ def design_typography_and_glow(browser, program):
     assert saved["typography"]["questions"] == {"font":"playpen-sans-hebrew","weight":800}
     assert saved["typography"]["answers"] == {"font":"alef","weight":None}
     assert saved["glowIntensity"]["title"] == 55 and saved["glow"]["title"] == "dark", saved
+    if page.locator("#slogan-output").count():
+        assert saved["glow"]["slogan"] == "none", saved["glow"]
     assert glow_opacity(page, "#p-hdr") == 0.55
 
     # PDF paths wait for the chosen fonts before printing.
@@ -331,6 +349,9 @@ def design_typography_and_glow(browser, program):
     assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
     assert "Alef" in page.locator("#poster .box textarea:not([hidden]), #poster .numbered-answer span").first.evaluate("(el)=>getComputedStyle(el).fontFamily")
     assert abs(glow_opacity(page, "#p-hdr") - 0.55) < 0.02
+    if page.locator("#slogan-output").count():
+        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "none"
+        assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
     page.locator("[data-tab=design]").first.click()
     page.locator("#typography-section .dp-head").click()
     expect(page.locator("#typography-section [data-font=rubik]")).to_have_attribute("aria-pressed", "true")

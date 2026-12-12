@@ -1,0 +1,114 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "qrhwyn7TNRBzgROlZ7bgo"
+uri = "file://generated-artifacts/pitch-group-1.jpg"
+type = "image"
+title = "חלוקת תפקידים – תלמיד 1"
+description = "תצוגת חלוקת התפקידים המאוזנת עבור קבוצה של 1 תלמיד בביומימיקרי יסודי."
+logical_id = "87567d01-90e8-4601-9fce-05314bd8675d"
+content_hash = "sha256:17d9a8605dcb758c60a135fc52595797644b77a0f7686e23fa6b0a97324fdfd2"
+size = 161110
+mtime_ms = 1797033388873
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:ecae299e-4aa1-4498-b4dd-85b127398643/87567d01-90e8-4601-9fce-05314bd8675d/fdd05dc8-4b88-4ee4-b0e8-48f06122fc13"
+storage_version_token = "1797034520325180"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "mN1XtrXV0FUWb0BNwTaJ8"
+uri = "file://generated-artifacts/pitch-group-2.jpg"
+type = "image"
+title = "חלוקת תפקידים – 2 תלמידים"
+description = "תצוגת חלוקת התפקידים המאוזנת עבור קבוצה של 2 תלמידים בביומימיקרי יסודי."
+logical_id = "0850c317-4402-4e4a-8fa0-a03be796a7ff"
+content_hash = "sha256:2b008688a178de4ee02472b0d6e0af780484acbe4c973efc5b1bfb6035bad6aa"
+size = 191460
+mtime_ms = 1797033390461
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:ecae299e-4aa1-4498-b4dd-85b127398643/0850c317-4402-4e4a-8fa0-a03be796a7ff/ffcfa2e4-8e06-4cbf-a254-68fdf5d700c7"
+storage_version_token = "1797034521642386"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "3YGxe3Ou4vWVaQJl_qRqq"
+uri = "file://generated-artifacts/pitch-group-3.jpg"
+type = "image"
+title = "חלוקת תפקידים – 3 תלמידים"
+description = "תצוגת חלוקת התפקידים המאוזנת עבור קבוצה של 3 תלמידים בביומימיקרי יסודי."
+logical_id = "07e678cd-4a4d-4829-920a-5bc3ddb4db3c"
+content_hash = "sha256:56bf1379c3a366678d9bcffbbd31f68ea0a8e097bc113729c5ad5607aa720880"
+size = 199301
+mtime_ms = 1797033392113
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:ecae299e-4aa1-4498-b4dd-85b127398643/07e678cd-4a4d-4829-920a-5bc3ddb4db3c/8efe8cff-c2f5-4a04-b433-54abe00d8699"
+storage_version_token = "1797034522937681"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "fEvkjrX4pBav2jQUYmrGI"
+uri = "file://generated-artifacts/pitch-group-4.jpg"
+type = "image"
+title = "חלוקת תפקידים – 4 תלמידים"
+description = "תצוגת חלוקת התפקידים המאוזנת עבור קבוצה של 4 תלמידים בביומימיקרי יסודי."
+logical_id = "db375d2f-0af5-4770-ad59-e0477b896a10"
+content_hash = "sha256:ced7d728b24f87cdc549d067814951fbc6d6ab4674dc20c1fee922a0c6d93611"
+size = 206583
+mtime_ms = 1797033393677
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:ecae299e-4aa1-4498-b4dd-85b127398643/db375d2f-0af5-4770-ad59-e0477b896a10/111daf84-a0f2-4053-95eb-a26d12326577"
+storage_version_token = "1797034524259814"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "UXDyoKZVmFri2fuaynJnn"
+uri = "file://generated-artifacts/pitch-group-5.jpg"
+type = "image"
+title = "חלוקת תפקידים – 5 תלמידים"
+description = "תצוגת חלוקת התפקידים המאוזנת עבור קבוצה של 5 תלמידים בביומימיקרי יסודי."
+logical_id = "41511f18-70d3-4d8a-8674-bd34767d03b3"
+content_hash = "sha256:c0fc202e655a0720ef1e664550227ae80648102126ff49c6acfdbab5697dc4eb"
+size = 211902
+mtime_ms = 1797033407829
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:ecae299e-4aa1-4498-b4dd-85b127398643/41511f18-70d3-4d8a-8674-bd34767d03b3/fc6f4513-587b-4ba9-ae55-b857fab7e1b3"
+storage_version_token = "1797034525560043"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "R1CwfCtZKk7wja-uz2XD9"
+uri = "file://generated-artifacts/pitch-group-6.jpg"
+type = "image"
+title = "חלוקת תפקידים – 6 תלמידים"
+description = "תצוגת חלוקת התפקידים המאוזנת עבור קבוצה של 6 תלמידים בביומימיקרי יסודי."
+logical_id = "35909e6e-47ee-4369-bf55-b778739a7001"
+content_hash = "sha256:5b14d4110adf65ed4e74874f684d25a61cde0ab7694507fe4abcf6cdb7d1c5f4"
+size = 216883
+mtime_ms = 1797033409433
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:ecae299e-4aa1-4498-b4dd-85b127398643/35909e6e-47ee-4369-bf55-b778739a7001/b69f2b91-4bfc-43ec-a1a8-a5f555ed6c7f"
+storage_version_token = "1797034526820163"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "FPNpYaESBEUaE5tS8xgUp"
+uri = "file://generated-artifacts/pitch-group-7.jpg"
+type = "image"
+title = "חלוקת תפקידים – 7 תלמידים"
+description = "תצוגת חלוקת התפקידים המאוזנת עבור קבוצה של 7 תלמידים בביומימיקרי יסודי."
+logical_id = "05806f92-d690-4921-9939-7e81e21b11c8"
+content_hash = "sha256:c657f33b3b019c234b4eb673b5bdb6a8089f3db5d3d93602dce9cf714862e1dc"
+size = 222941
+mtime_ms = 1797033410977
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:ecae299e-4aa1-4498-b4dd-85b127398643/05806f92-d690-4921-9939-7e81e21b11c8/a8c660fe-301f-460a-bf92-f62515c246b0"
+storage_version_token = "1797034528115317"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "8UH24vKVZJKDJ1rt4oLoH"
+uri = "file://generated-artifacts/pitch-group-8.jpg"
+type = "image"
+title = "חלוקת תפקידים – 8 תלמידים"
+description = "תצוגת חלוקת התפקידים המאוזנת עבור קבוצה של 8 תלמידים בביומימיקרי יסודי."
+logical_id = "f5f8f50a-1ede-4d67-b2c5-0844b8ee5c28"
+content_hash = "sha256:2c40c4bcd29b6d7749d878bd20cdecbf3cf71d8576687f93be4f07bb99c6d948"
+size = 227460
+mtime_ms = 1797033412585
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:ecae299e-4aa1-4498-b4dd-85b127398643/f5f8f50a-1ede-4d67-b2c5-0844b8ee5c28/435404af-143f-4b13-a86d-81fa437ad6a4"
+storage_version_token = "1797034529397341"
+content_type = "image/jpeg"

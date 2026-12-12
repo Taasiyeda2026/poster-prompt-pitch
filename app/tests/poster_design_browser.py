@@ -49,13 +49,21 @@ def open_editor(browser, program, group, language="he", viewport=(1440, 900)):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     poster_assets = []
-    page.on("request", lambda request: poster_assets.append(request.url) if any(
-        path in request.url for path in ("/assets/backgrounds/", "/assets/poster-background-uploads/", "/assets/biomimicry/")
-    ) else None)
+    course_ui_assets = []
+    def track_asset(request):
+        url = request.url
+        if program in ("artificial-intelligence", "applied-ai") and url.endswith("/assets/backgrounds/artificial-intelligence-bg.webp"):
+            course_ui_assets.append(url)
+            return
+        if any(path in url for path in ("/assets/backgrounds/", "/assets/poster-background-uploads/", "/assets/biomimicry/")):
+            poster_assets.append(url)
+    page.on("request", track_asset)
     def assert_login_has_no_poster_art():
         expect(page.locator("#group-code")).to_be_visible()
         expect(page.locator("#approved-bg-image[src]")).to_have_count(0)
         assert not poster_assets, (program, poster_assets)
+        if program in ("artificial-intelligence", "applied-ai"):
+            assert "artificial-intelligence-bg.webp" in computed(page, "body", "backgroundImage"), program
 
     suffix = "&lang=ar" if language == "ar" else ""
     enter = "כניסה" if language == "he" else "دخول"

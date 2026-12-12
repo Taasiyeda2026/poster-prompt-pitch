@@ -124,6 +124,8 @@ def design_typography_and_glow(browser, program):
         assert group["state"]["design"]["aiToolCardBg"] == "#d4e5f6", program
         page.reload()
         expect(page.locator("#ai-tool-bg-color")).to_have_value("#d4e5f6", timeout=20000)
+        page.locator("[data-tab=design]").first.click()
+        expect(page.locator("#ai-tool-bg-control")).to_be_visible()
         assert computed(page, "#c-tools .ai-tool-card", "backgroundColor") == "rgb(212, 229, 246)"
     for control in ("project-color","q-color","t-color"):
         expect(page.locator("#"+control)).to_be_visible()

@@ -249,6 +249,9 @@ def design_typography_and_glow(browser, program):
     # AI slogans are deliberately text-only: no glow control and no backing pseudo-element.
     if program in ("artificial-intelligence", "applied-ai"):
         assert page.locator("#slogan-glow-none").count() == 0
+        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "none"
+        assert "glow-dark" not in (page.locator("#slogan-output").get_attribute("class") or "")
+        assert "glow-light" not in (page.locator("#slogan-output").get_attribute("class") or "")
         expect(page.locator("#slogan-output > span")).to_have_text("משפט סיום לדוגמה")
         slogan_style = page.evaluate("""() => {
             const style = getComputedStyle(document.querySelector('#slogan-output'), '::before');

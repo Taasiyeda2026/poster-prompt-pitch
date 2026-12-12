@@ -1,4 +1,4 @@
-const CACHE = 'taasiyeda-poster-pilot-static-v65';
+const CACHE = 'taasiyeda-poster-pilot-static-v66';
 const PREFIX = 'taasiyeda-poster-pilot-static-';
 const SCOPE = new URL('./', self.location.href).pathname;
 const STATIC_PATHS = new Set([

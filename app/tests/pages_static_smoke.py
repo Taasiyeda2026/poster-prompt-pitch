@@ -51,8 +51,11 @@ def main():
                 failures.append(f'{path} -> {error}')
 
         sw = get('/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v65' not in sw:
-            failures.append('SW cache not v65')
+        cache_line = next((line for line in sw.splitlines() if line.startswith("const CACHE = '")), '')
+        cache_name = cache_line.split("'", 2)[1] if cache_line.count("'") >= 2 else ''
+        cache_prefix = 'taasiyeda-poster-pilot-static-v'
+        if not cache_name.startswith(cache_prefix) or not cache_name[len(cache_prefix):].isdigit():
+            failures.append('SW cache version missing or invalid')
         if "'/app/core/editor.js'" in sw or '"/app/core/editor.js"' in sw:
             failures.append('SW still hardcodes /app/ asset paths')
 

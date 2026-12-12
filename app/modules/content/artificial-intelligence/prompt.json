@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "module": "prompt",
   "program": "artificial-intelligence",
-  "approvalNeeded": true,
-  "approvalNote": "Poster prompt wizard from Premium #77; local clone missing file — structure taken from spin-off prompt-v2.html per pedagogy cross-reference",
+  "approvalNeeded": false,
+  "approvalNote": "Approved shared AI visualization workflow; three solution types and poster-linked AI concept.",
   "sourceProvenance": {
     "repository": "Premium",
     "commit": "c7d6504f670e8bced3147474b7bcf08e73e2b44e",
@@ -15,22 +15,22 @@
       {
         "id": 0,
         "title": {
-          "he": "1. הרעיון שלנו",
-          "ar": "1. فكرتنا"
+          "he": "1. המיזם שלנו",
+          "ar": "1. مشروعنا"
         }
       },
       {
         "id": 1,
         "title": {
-          "he": "2. איך הוא נראה",
-          "ar": "2. كيف يبدو"
+          "he": "2. עיצוב הפתרון",
+          "ar": "2. تصميم الحل"
         }
       },
       {
         "id": 2,
         "title": {
-          "he": "3. יוצרים תמונות",
-          "ar": "3. ننشئ الصور"
+          "he": "3. יוצרים הדמיות",
+          "ar": "3. ننشئ التصوّرات"
         }
       }
     ],
@@ -695,67 +695,6 @@
         ],
         "coreCount": 5
       },
-      "space": {
-        "choices": [
-          {
-            "he": "חיישנים ומדידה",
-            "ar": "المستشعرات والقياس"
-          },
-          {
-            "he": "סינון מים",
-            "ar": "تنقية المياه"
-          },
-          {
-            "he": "אוורור ונשימה",
-            "ar": "التهوية والتنفس"
-          },
-          {
-            "he": "הגנה ובידוד",
-            "ar": "الحماية والعزل"
-          },
-          {
-            "he": "תקשורת ובקרה",
-            "ar": "الاتصال والتحكم"
-          },
-          {
-            "he": "אנרגיה סולארית",
-            "ar": "الطاقة الشمسية"
-          },
-          {
-            "he": "חומרים מתקדמים",
-            "ar": "مواد متقدمة"
-          },
-          {
-            "he": "רובוטיקה",
-            "ar": "الروبوتات"
-          },
-          {
-            "he": "ניווט ואיתור",
-            "ar": "الملاحة وتحديد الموقع"
-          },
-          {
-            "he": "בקרת טמפרטורה",
-            "ar": "التحكم في درجة الحرارة"
-          },
-          {
-            "he": "צילום מרחוק",
-            "ar": "التصوير عن بُعد"
-          },
-          {
-            "he": "מחזור משאבים",
-            "ar": "إعادة تدوير الموارد"
-          },
-          {
-            "he": "גידול צמחים",
-            "ar": "زراعة النباتات"
-          },
-          {
-            "he": "אגירת אנרגיה",
-            "ar": "تخزين الطاقة"
-          }
-        ],
-        "coreCount": 7
-      },
       "look": {
         "choices": [
           {
@@ -878,6 +817,15 @@
           }
         ],
         "coreCount": null
+      }
+    },
+    "aiVisualization": true,
+    "imageOutput": {
+      "steps": 3,
+      "aspectByProductType": {
+        "smart": "1:1",
+        "app": "9:16",
+        "web": "16:9"
       }
     }
   },

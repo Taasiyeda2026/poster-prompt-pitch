@@ -32,6 +32,7 @@ const STATIC_PATHS = new Set([
   'core/cloud/instructor-codes-panel.js',
   'core/cloud/poster-print.js',
   'core/cloud/direct-poster-pdf.js',
+  'assets/backgrounds/artificial-intelligence-bg.webp',
   'core/cloud/module-cloud.js',
   'modules/shell.css',
   'spacetech/group-header.css',

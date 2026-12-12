@@ -106,9 +106,17 @@ def check_header(page, program, viewport):
 
 def design_typography_and_glow(browser, program):
     group = make_group("מיזם בדיקה", "he", {"glow": {"title": "light"}})
+    group["state"]["values"]["slogan"] = "משפט סיום לדוגמה"
     context, page, errors = open_editor(browser, program, group)
     check_header(page, program, (1440, 900))
     page.locator("[data-tab=design]").first.click()
+    if program in ("artificial-intelligence", "applied-ai"):
+        name = page.locator("#c-tools .ai-tool-card .ai-tool-name").first
+        usage = page.locator("#c-tools .ai-tool-card .ai-tool-usage").first
+        assert name.count() == 1 and usage.count() == 1
+        assert int(name.evaluate("(el)=>getComputedStyle(el).fontWeight")) >= 800
+        assert int(float(name.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) >= 14
+        assert int(float(usage.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) <= 12
     for control in ("project-color","q-color","t-color"):
         expect(page.locator("#"+control)).to_be_visible()
     desc = page.locator("#description-color")
@@ -216,10 +224,20 @@ def design_typography_and_glow(browser, program):
     assert "Rubik" in computed(page, "#poster-project", "fontFamily")
     assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
     page.locator("#typography-section [data-target=poster]").click()
-
     # The "background behind text" section is collapsed by default; open it first.
     assert page.locator("[data-section=glow] .dp-head").get_attribute("aria-expanded") == "false"
     page.locator("[data-section=glow] .dp-head").click()
+    # The slogan control and rendered backing must always agree.
+    if page.locator("#slogan-glow-none").count():
+        assert page.locator("#slogan-glow-none").get_attribute("aria-pressed") == "true"
+        assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
+        if program in ("artificial-intelligence", "applied-ai"):
+            expect(page.locator("#slogan-output > span")).to_have_text("משפט סיום לדוגמה")
+            page.locator("#slogan-glow-dark").click()
+            assert "glow-dark" in page.locator("#slogan-output").get_attribute("class")
+            assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) > 0
+            page.locator("#slogan-glow-none").click()
+        assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
     # Legacy design values restore at full strength; the slider scales them.
     assert page.locator("#title-glow-light").get_attribute("aria-pressed") == "true"
     assert page.locator("#title-glow-intensity").input_value() == "100"
@@ -289,6 +307,9 @@ def design_typography_and_glow(browser, program):
         if page.locator(f"#{kind}-glow-light").count():
             page.locator(f"#{kind}-glow-light").click()
             page.locator(f"#{kind}-glow-intensity").fill("30")
+    if page.locator("#slogan-glow-none").count():
+        page.locator("#slogan-glow-none").click()
+        assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
     # Text stays opaque and sharp.
     assert computed(page, "#poster-project", "opacity") == "1"
     assert computed(page, "#poster-project", "filter") == "none"
@@ -307,6 +328,8 @@ def design_typography_and_glow(browser, program):
     assert saved["typography"]["questions"] == {"font":"playpen-sans-hebrew","weight":800}
     assert saved["typography"]["answers"] == {"font":"alef","weight":None}
     assert saved["glowIntensity"]["title"] == 55 and saved["glow"]["title"] == "dark", saved
+    if page.locator("#slogan-output").count():
+        assert saved["glow"]["slogan"] == "none", saved["glow"]
     assert glow_opacity(page, "#p-hdr") == 0.55
 
     # PDF paths wait for the chosen fonts before printing.
@@ -331,6 +354,8 @@ def design_typography_and_glow(browser, program):
     assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
     assert "Alef" in page.locator("#poster .box textarea:not([hidden]), #poster .numbered-answer span").first.evaluate("(el)=>getComputedStyle(el).fontFamily")
     assert abs(glow_opacity(page, "#p-hdr") - 0.55) < 0.02
+    if page.locator("#slogan-output").count():
+        assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
     page.locator("[data-tab=design]").first.click()
     page.locator("#typography-section .dp-head").click()
     expect(page.locator("#typography-section [data-font=rubik]")).to_have_attribute("aria-pressed", "true")
@@ -378,6 +403,19 @@ def backgrounds(browser, program):
     """Each course shows exactly its non-retired gallery; every choice swaps instantly, is saved and restored."""
     profile = json.loads((APP / "programs" / f"{program}.json").read_text())
     expected = [b["id"] for b in profile["backgrounds"] if not b["retired"]]
+    if program in ("artificial-intelligence", "applied-ai"):
+        ai_profile = json.loads((APP / "programs" / "artificial-intelligence.json").read_text())
+        applied_profile = json.loads((APP / "programs" / "applied-ai.json").read_text())
+        ai_ids = [b["id"] for b in ai_profile["backgrounds"] if not b["retired"]]
+        applied_ids = [b["id"] for b in applied_profile["backgrounds"] if not b["retired"]]
+        assert ai_profile["backgrounds"] == applied_profile["backgrounds"]
+        assert ai_ids == applied_ids == ["white", "shared-bg38", "shared-bg39", "shared-bg40"], (ai_ids, applied_ids)
+        assert (APP / "assets" / "backgrounds" / "artificial-intelligence-bg.webp").is_file()
+        ai_legacy = next(b for b in ai_profile["backgrounds"] if b["id"] == "ai-course")
+        applied_legacy = next(b for b in applied_profile["backgrounds"] if b["id"] == "ai-course")
+        assert ai_legacy["retired"] is True and applied_legacy["retired"] is True
+        assignments = json.loads((APP / "assets" / "poster-background-uploads" / "assignments.json").read_text())
+        assert assignments["courses"]["artificial-intelligence"] == assignments["courses"]["applied-ai"] == [38, 39, 40]
     group = make_group("מיזם בדיקה", "he", {})
     context, page, errors = open_editor(browser, program, group)
     page.locator("[data-tab=design]").first.click()
@@ -424,10 +462,14 @@ def backgrounds(browser, program):
 
 def historical_background(browser, program):
     """A saved retired background must remain intact and selectable only as the saved choice."""
-    if program not in ("spacetech", "rokhim-olam"):
+    if program not in ("spacetech", "rokhim-olam", "artificial-intelligence", "applied-ai"):
         return
     profile = json.loads((APP / "programs" / f"{program}.json").read_text())
-    old = next(b for b in profile["backgrounds"] if b["id"] == ("bg1" if program == "spacetech" else "molecule"))
+    old_id = {"spacetech": "bg1", "rokhim-olam": "molecule",
+              "artificial-intelligence": "ai-course", "applied-ai": "ai-course"}[program]
+    old = next(b for b in profile["backgrounds"] if b["id"] == old_id)
+    if program in ("artificial-intelligence", "applied-ai"):
+        assert old["retired"] is True
     saved_version = old["legacyVersion"]
     group = make_group("מיזם בדיקה", "he", {"bgId": old["id"], "bgVersion": saved_version})
     context, page, errors = open_editor(browser, program, group)

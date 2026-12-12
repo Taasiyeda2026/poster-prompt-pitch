@@ -126,7 +126,8 @@ def main():
                 for tab in ('students', 'content', 'design'):
                     page.locator(f'[data-tab="{tab}"]').click()
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-                background = page.locator('[data-background-id="ai-course"]')
+                expect(page.locator('[data-background-id="ai-course"]')).to_have_count(0)
+                background = page.locator('[data-background-id="shared-bg38"]')
                 background.click()
                 expect(background).to_have_attribute('aria-pressed', 'true')
                 page.locator('[data-tab="content"]').click()
@@ -139,6 +140,10 @@ def main():
                         {'name': f'test-{slot}.png', 'mimeType': 'image/png', 'buffer': image.getvalue()})
             expect(page.locator('.poster-cloud-toolbar [role=status]')).to_have_text('נשמר', timeout=10000)
             page.reload()
+            if program in ('artificial-intelligence', 'applied-ai'):
+                page.locator('[data-tab="design"]').click()
+                expect(page.locator('[data-background-id="ai-course"]')).to_have_count(0)
+                expect(page.locator('[data-background-id="shared-bg38"]')).to_have_attribute('aria-pressed', 'true')
             page.locator('[data-tab="content"]').click()
             expect(page.locator('#panel-poster-project')).to_have_value(title)
             if program in ('artificial-intelligence', 'applied-ai'):

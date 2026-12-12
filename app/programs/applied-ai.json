@@ -56,7 +56,7 @@
       "legacyVersion": "v1",
       "image": "assets/backgrounds/artificial-intelligence-bg.webp",
       "thumb": "assets/backgrounds/artificial-intelligence-bg.webp",
-      "retired": false,
+      "retired": true,
       "versions": [
         {
           "version": "v1",

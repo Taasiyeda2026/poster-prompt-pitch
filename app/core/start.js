@@ -64,8 +64,9 @@ function mountBoxes(profile) {
         answer.classList.add('ai-tool-pairs');
         for (let index = 0; index < group.fields.length; index += 2) {
           const card = element('div', { className: 'ai-tool-card', hidden: true });
-          for (const id of group.fields.slice(index, index + 2)) {
-            card.append(element('span', { id: id + '-out' }));
+          for (const [partIndex, id] of group.fields.slice(index, index + 2).entries()) {
+            const role = partIndex === 0 ? 'ai-tool-name' : 'ai-tool-usage';
+            card.append(element('span', { id: id + '-out', className: role }));
             sources.append(createAnswer(fields.find(field => field.id === id)));
           }
           answer.append(card);
@@ -82,6 +83,7 @@ function mountBoxes(profile) {
       const field = fields[0];
       if (field.id === 'slogan') {
         const output = element('div', { id: 'slogan-output' });
+        output.dataset.glowMode = 'none';
         output.append(element('span', { dir: 'auto' }));
         inner.append(output);
       }

@@ -41,7 +41,8 @@ test('AI poster closing slogans never render a dark or light blur', () => {
   assert.match(editorJs, /activeGlowKinds=\(\)=>isAiPosterTemplate\(\)\?GLOW_KINDS\.filter\(kind=>kind!=='slogan'\):GLOW_KINDS/);
   assert.match(editorJs, /posterProfile\.posterTemplate==='artificial-intelligence'\|\|posterProfile\.program==='artificial-intelligence'/);
   assert.match(editorJs, /if\(isAiPosterTemplate\(\)\)\{glowState\.slogan='none';glowIntensity\.slogan=0;\}/);
-  assert.match(editorJs, /kinds:activeGlowKinds\(\)/);\n  assert.match(editorJs, /function applyAllGlow\(\)\{activeGlowKinds\(\)\.forEach\(applyGlow\);if\(isAiPosterTemplate\(\)\)applyGlow\('slogan'\)\}/);
+  assert.match(editorJs, /kinds:activeGlowKinds\(\)/);
+  assert.match(editorJs, /function applyAllGlow\(\)\{activeGlowKinds\(\)\.forEach\(applyGlow\);if\(isAiPosterTemplate\(\)\)applyGlow\('slogan'\)\}/);
 });
 
 test('AI tool card background has a dedicated colour picker and persists with the draft', () => {

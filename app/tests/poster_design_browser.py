@@ -410,7 +410,9 @@ def backgrounds(browser, program):
         ai_ids = [b["id"] for b in ai_profile["backgrounds"] if not b["retired"]]
         applied_ids = [b["id"] for b in applied_profile["backgrounds"] if not b["retired"]]
         assert ai_ids == applied_ids == ["white", "shared-bg38", "shared-bg39", "shared-bg40"], (ai_ids, applied_ids)
-        assert "ai-course" not in ai_ids
+        ai_legacy = next(b for b in ai_profile["backgrounds"] if b["id"] == "ai-course")
+        applied_legacy = next(b for b in applied_profile["backgrounds"] if b["id"] == "ai-course")
+        assert ai_legacy["retired"] is True and applied_legacy["retired"] is True
         assignments = json.loads((APP / "assets" / "poster-background-uploads" / "assignments.json").read_text())
         assert assignments["courses"]["artificial-intelligence"] == assignments["courses"]["applied-ai"] == [38, 39, 40]
     group = make_group("מיזם בדיקה", "he", {})

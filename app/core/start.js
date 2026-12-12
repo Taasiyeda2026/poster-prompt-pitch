@@ -82,6 +82,7 @@ function mountBoxes(profile) {
       const field = fields[0];
       if (field.id === 'slogan') {
         const output = element('div', { id: 'slogan-output' });
+        output.dataset.glowMode = 'none';
         output.append(element('span', { dir: 'auto' }));
         inner.append(output);
       }

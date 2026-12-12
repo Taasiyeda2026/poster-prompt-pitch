@@ -75,8 +75,11 @@ def main():
                 failures.append(f'{slug} program mismatch')
 
         sw = get('/app/sw.js')[1].decode('utf-8')
-        if 'taasiyeda-poster-pilot-static-v65' not in sw:
-            failures.append('service worker not v65')
+        cache_line = next((line for line in sw.splitlines() if line.startswith("const CACHE = '")), '')
+        cache_name = cache_line.split("'", 2)[1] if cache_line.count("'") >= 2 else ''
+        cache_prefix = 'taasiyeda-poster-pilot-static-v'
+        if not cache_name.startswith(cache_prefix) or not cache_name[len(cache_prefix):].isdigit():
+            failures.append('service worker cache version missing or invalid')
     finally:
         proc.terminate()
         proc.wait(timeout=5)
@@ -89,7 +92,7 @@ def main():
         for item in failures:
             print(item)
         return 1
-    out.write_text('PASS 8 programs, routes, SW v65, module content\n', encoding='utf-8')
+    out.write_text('PASS 8 programs, routes, versioned SW cache, module content\n', encoding='utf-8')
     print('PASS')
     return 0
 

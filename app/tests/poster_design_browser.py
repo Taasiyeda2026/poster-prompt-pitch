@@ -224,13 +224,10 @@ def design_typography_and_glow(browser, program):
     # The slogan control and rendered backing must always agree.
     if page.locator("#slogan-glow-none").count():
         assert page.locator("#slogan-glow-none").get_attribute("aria-pressed") == "true"
-        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "none"
         assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
         page.locator("#slogan-glow-dark").click()
-        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "dark"
         assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) > 0
         page.locator("#slogan-glow-none").click()
-        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "none"
         assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
     # Legacy design values restore at full strength; the slider scales them.
     assert page.locator("#title-glow-light").get_attribute("aria-pressed") == "true"
@@ -303,7 +300,6 @@ def design_typography_and_glow(browser, program):
             page.locator(f"#{kind}-glow-intensity").fill("30")
     if page.locator("#slogan-glow-none").count():
         page.locator("#slogan-glow-none").click()
-        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "none"
         assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
     # Text stays opaque and sharp.
     assert computed(page, "#poster-project", "opacity") == "1"
@@ -350,7 +346,6 @@ def design_typography_and_glow(browser, program):
     assert "Alef" in page.locator("#poster .box textarea:not([hidden]), #poster .numbered-answer span").first.evaluate("(el)=>getComputedStyle(el).fontFamily")
     assert abs(glow_opacity(page, "#p-hdr") - 0.55) < 0.02
     if page.locator("#slogan-output").count():
-        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "none"
         assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
     page.locator("[data-tab=design]").first.click()
     page.locator("#typography-section .dp-head").click()

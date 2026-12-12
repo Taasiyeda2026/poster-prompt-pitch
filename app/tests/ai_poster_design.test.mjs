@@ -20,6 +20,7 @@ test('the AI and applied-AI programs share the same poster template', () => {
 test('AI poster closing slogans never render a dark or light blur', () => {
   assert.match(editorCss, /html\[data-poster-template="artificial-intelligence"\] #poster #slogan-output::before\s*\{[^}]*content:\s*none\s*!important;[^}]*display:\s*none\s*!important;/s);
   assert.match(editorJs, /activeGlowKinds=\(\)=>isAiPosterTemplate\(\)\?GLOW_KINDS\.filter\(kind=>kind!=='slogan'\):GLOW_KINDS/);
+  assert.match(editorJs, /posterProfile\.posterTemplate==='artificial-intelligence'\|\|posterProfile\.program==='artificial-intelligence'/);
   assert.match(editorJs, /if\(isAiPosterTemplate\(\)\)\{glowState\.slogan='none';glowIntensity\.slogan=0;\}/);
   assert.match(editorJs, /kinds:activeGlowKinds\(\)/);
 });

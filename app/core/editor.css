@@ -428,7 +428,16 @@ html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-card span
   flex: 0 0 auto; max-width: 100%; text-align: center; line-height: 1.28;
   overflow-wrap: anywhere;
 }
-html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-card span:first-child { font-weight: 500; }
+html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-card .ai-tool-name {
+  display: inline-block; box-sizing: border-box; width: 100%; max-width: 100%;
+  padding: 3px 7px; border: 1px solid rgba(45,127,249,.2); border-radius: 5px;
+  background: rgba(45,127,249,.1); color: var(--title) !important;
+  font-size: 14px !important; font-weight: 900 !important; line-height: 1.2;
+}
+html[data-poster-template="artificial-intelligence"] #c-tools .ai-tool-card .ai-tool-usage {
+  color: var(--text) !important; font-size: 11px !important;
+  font-weight: 500 !important; line-height: 1.25;
+}
 
 /* Compact fixed AI layout: reserve space for the approved answer limits. */
 html[data-poster-template="artificial-intelligence"] #poster .box .bi { padding: 5px 9px; gap: 3px; }

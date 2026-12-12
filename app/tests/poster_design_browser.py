@@ -216,6 +216,11 @@ def design_typography_and_glow(browser, program):
         assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == ("700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400"), program
     assert "Rubik" in computed(page, "#poster-project", "fontFamily")
     assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
+    if program in ("artificial-intelligence", "applied-ai"):
+        # Verify default AI tool-name emphasis separately from the user-selected
+        # answer typography above; explicit answer styling must remain in control.
+        page.locator("#typography-section [data-target=answers]").click()
+        page.locator("#typography-section .dp-default").click()
     page.locator("#typography-section [data-target=poster]").click()
 
     if program in ("artificial-intelligence", "applied-ai"):

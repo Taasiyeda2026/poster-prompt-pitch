@@ -110,7 +110,7 @@ function fitPrintAnswers(changedStyles) {
   const answers = document.querySelectorAll('#poster .box textarea:not([hidden]), #poster .numbered-answer');
   for (const answer of answers) {
     if (!printAnswerOverflows(answer)) continue;
-    const text = [answer, ...answer.querySelectorAll('.na-line > span')];
+    const text = [answer, ...answer.querySelectorAll('.na-line > span, .ai-tool-card > span')];
     const sizes = text.map(element => parseFloat(getComputedStyle(element).fontSize));
     for (const element of text) {
       changedStyles.push([element, element.style.getPropertyValue('font-size'), element.style.getPropertyPriority('font-size')]);

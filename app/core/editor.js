@@ -684,10 +684,23 @@ function measureGlow(kind){
  host.classList.toggle('glow-empty',!w||!ht);
 }
 function refreshContentGlows(){activeGlowKinds().forEach(measureGlow)}
+function clearAiSloganBacking(){
+ const slogan=G('slogan-output');
+ if(!slogan)return;
+ slogan.classList.remove('glow-light','glow-dark','glow-empty');
+ slogan.dataset.glowMode='none';
+ slogan.style.setProperty('--glow-strength','0');
+ for(const property of ['--glow-boost','--glow-x','--glow-y','--glow-w','--glow-h'])slogan.style.removeProperty(property);
+ for(const node of [slogan,slogan.firstElementChild].filter(Boolean)){
+  node.style.setProperty('background','transparent','important');
+  node.style.setProperty('box-shadow','none','important');
+  node.style.setProperty('filter','none','important');
+  node.style.setProperty('text-shadow','none','important');
+ }
+}
 function applyGlow(kind){
  if(kind==='slogan'&&isAiPosterTemplate()){
-  const slogan=G('slogan-output');
-  if(slogan){slogan.classList.remove('glow-light','glow-dark','glow-empty');slogan.dataset.glowMode='none';slogan.style.setProperty('--glow-strength','0');}
+  clearAiSloganBacking();
   return;
  }
  let mode=glowState[kind]||'none';
@@ -706,7 +719,7 @@ function setGlow(kind,mode){
  glowState[kind]=mode;applyGlow(kind);scheduleAutosave()
 }
 function setGlowIntensity(kind,value){glowIntensity[kind]=PosterGlowControls.clampIntensity(value,100,PosterGlowControls.maxIntensity(kind));applyGlow(kind);scheduleAutosave()}
-function applyAllGlow(){activeGlowKinds().forEach(applyGlow)}
+function applyAllGlow(){activeGlowKinds().forEach(applyGlow);if(isAiPosterTemplate())applyGlow('slogan')}
 function boxOpacityActual(){return Math.round(30+.7*Number(G('box-opacity')?.value??68.5714285714286));}
 function applyDesign(){const bg=G('bg-color').value,border=G('border-color').value,border2=posterProfile.theme.secondaryBorder,qc=G('q-color').value,tc=G('t-color').value,op=boxOpacityActual();G('poster').style.setProperty('--arrow-color',G('arrow-color').value);G('poster').style.setProperty('--poster-bg',bg);G('poster').style.setProperty('--border',border);G('poster').style.setProperty('--border-2',border2);G('poster').style.setProperty('--project-color',G('project-color').value);G('poster').style.setProperty('--description-color',G('description-color').value);if(G('organism-caption-color'))G('poster').style.setProperty('--organism-caption-color',G('organism-caption-color').value);G('poster').style.setProperty('--slogan-color',G('slogan-color').value);G('poster').style.setProperty('--title',qc);G('poster').style.setProperty('--text',tc);G('poster').style.setProperty('--accent',border);G('poster').style.setProperty('--box-bg',`rgba(${posterProfile.theme.boxRgb||'8,18,44'},${parseInt(op,10)/100})`);G('poster').style.setProperty('--ai-tool-card-bg',G('ai-tool-bg-color')?.value||'#eef4ff');qs('#poster .box,#poster .image-box').forEach(e=>e.style.borderColor=border);qs('#p-bar,#p-names').forEach(e=>e.style.border=`1px solid ${border}`);qs('#p-bar .bar-div').forEach(e=>e.style.background=`linear-gradient(180deg,rgba(88,231,255,.15),${border},rgba(179,102,255,.75))`);G('box-op-v').textContent=Math.round(Number(G('box-opacity').value))+'%';G('poster-project').style.fontSize=SZ.h+'px';const compact='#c-feedback,#c-improvement,#c-value';qs('.bq').forEach(e=>e.style.fontSize=(e.closest(compact)?13:SZ.q)+'px');qs('.box textarea,.box input[type=text],.numbered-answer').forEach(e=>e.style.fontSize=(e.closest(compact)?11:SZ.t)+'px');qs('#poster-class,#poster-school').forEach(e=>e.style.fontSize='13px');G('poster-students').style.fontSize='12px';fitSolutionDescription();qs('#p-bar label,#p-bar input').forEach(e=>e.style.color=tc);G('poster-students').style.color=tc;fitSlogan();if(!logoHeaderStrokeManual&&G('logo-frame-stroke'))G('logo-frame-stroke').value=border;layoutLogoHeader();applyGlow('logo')}
 function wireDesign(){G('organism-caption-color')?.addEventListener('input',applyDesign);['border-color','project-color','description-color','q-color','t-color','slogan-color','arrow-color','box-opacity','ai-tool-bg-color'].forEach(id=>G(id)?.addEventListener('input',applyDesign));['logo-frame-show','logo-frame-ornament'].forEach(id=>G(id)?.addEventListener('change',()=>{if(id==='logo-frame-show'&&G('logo-frame-show').value==='on'&&glowState.logo!=='none'){glowState.logo='none'}applyDesign();scheduleAutosave()}));G('logo-frame-color')?.addEventListener('input',()=>{applyDesign();scheduleAutosave()});G('logo-frame-stroke')?.addEventListener('input',()=>{logoHeaderStrokeManual=true;applyDesign();scheduleAutosave()});G('logo-frame-opacity')?.addEventListener('input',()=>{applyDesign();scheduleAutosave()})}const pendingImageReads=new Set();function loadImg(inp,imgId,phId){if(!inp.files?.[0])return;const pending=new Promise((resolve,reject)=>{const r=new FileReader();r.onload=e=>{const img=G(imgId);img.src=e.target.result;img.classList.add('show');G(phId).style.display='none';refreshPosterImageChecks();scheduleAutosave();resolve()};r.onerror=()=>reject(r.error);r.readAsDataURL(inp.files[0])});pendingImageReads.add(pending);pending.finally(()=>pendingImageReads.delete(pending)).catch(()=>{})}function autoWidth(inp){const m=document.createElement('span');m.style.cssText='position:fixed;visibility:hidden;white-space:pre;font:'+getComputedStyle(inp).font;m.textContent=inp.value||inp.placeholder||'x';document.body.appendChild(m);inp.style.width=Math.max(38,Math.min(220,m.offsetWidth+8))+'px';m.remove()}

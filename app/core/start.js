@@ -108,37 +108,33 @@ function mountBoxes(profile) {
 }
 
 function mountModuleLinks(program, profile) {
-  const params = new URLSearchParams(location.search);
-  const cloud = params.get('mode') === 'cloud';
-  const linked = id => {
-    const url = new URL(modulePath(program, id), location.origin);
-    if (cloud) url.searchParams.set('mode', 'cloud');
-    if (['he','ar'].includes(params.get('lang'))) url.searchParams.set('lang', params.get('lang'));
-    return url.pathname + url.search;
-  };
   const preferred = profile.studentWorkspace?.modules
     || enabledModules(profile).filter(id => id !== 'presentation' || program === 'premium');
   const others = preferred.filter(id => id !== 'poster' && profile.modules?.[id]);
   const host = document.querySelector('.tb-acts');
   if (!host) return;
   const bar = element('div', { className: 'poster-module-links' });
-  bar.setAttribute('aria-label', 'מודולים נוספים');
-  const hub = element('a', {
-    className: 'tbb sec',
-    href: linked('hub'),
-    textContent: 'מרחב העבודה',
-  });
-  bar.append(hub);
-  for (const id of others) {
-    const href = linked(id);
-    const link = element('a', {
-      className: 'tbb sec',
-      href,
-      textContent: MODULE_LABELS[id]?.he ?? id,
-    });
+  const labels = { ...MODULE_LABELS, hub: { he: 'מרחב העבודה', ar: 'مساحة العمل' } };
+  const links = ['hub', ...others].map(id => {
+    const link = element('a', { className: 'tbb sec' });
     bar.append(link);
+    return [id, link];
+  });
+  function localize() {
+    const params = new URLSearchParams(location.search);
+    const lang = params.get('lang') === 'ar' ? 'ar' : 'he';
+    bar.setAttribute('aria-label', lang === 'ar' ? 'وحدات إضافية' : 'מודולים נוספים');
+    for (const [id, link] of links) {
+      const url = new URL(modulePath(program, id), location.origin);
+      if (params.get('mode') === 'cloud') url.searchParams.set('mode', 'cloud');
+      url.searchParams.set('lang', lang);
+      link.href = url.pathname + url.search;
+      link.textContent = labels[id]?.[lang] ?? id;
+    }
   }
   host.append(bar);
+  localize();
+  window.addEventListener('poster:language-changed', localize);
 }
 
 function loadScript(src) {
@@ -253,6 +249,7 @@ async function start() {
   await loadScript('core/drafts.js');
   for (const module of ['fonts', 'typography', 'glow-controls', 'panel-sections', 'toolbar']) await loadScript(`core/design/${module}.js`);
   await loadScript('core/preview-scale.js');
+  await loadScript('core/poster-draft-fields.js');
   await loadScript('core/editor.js');
 
   const params = new URLSearchParams(location.search);

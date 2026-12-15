@@ -1,3 +1,4 @@
+import { participantNames, posterIdentityDefaults, posterLanguage, preparePosterRoster } from './poster-identity.js';
 import { mountPosterDetails } from './management-details.js';
 import { projectModuleUrl } from '../base-path.js';
 import {professionalPdfLabel} from './direct-poster-pdf.js';
@@ -169,7 +170,7 @@ const accessRoot = document.getElementById('poster-access');
 
 function languageDestination() {
   const url = new URL(location.href);
-  if (arabic) url.searchParams.delete('lang');
+  if (arabic) url.searchParams.set('lang', 'he');
   else url.searchParams.set('lang', 'ar');
   return url;
 }
@@ -181,7 +182,7 @@ function syncLanguageControls() {
     toggle.textContent=language.textContent;toggle.lang=language.lang;
     toggle.setAttribute('aria-label',arabic?'מעבר לעברית':'التبديل إلى العربية');
   }
-  accessRoot.lang = toolbar.lang = arabic ? 'ar' : 'he';
+  document.documentElement.lang = accessRoot.lang = toolbar.lang = arabic ? 'ar' : 'he';
   const homeLabel = arabic ? 'العودة إلى الصفحة الرئيسية' : 'חזרה לדף הבית';
   for (const link of [editorHome]) {
     link.title = homeLabel;
@@ -373,10 +374,17 @@ function createDetails(ticket, activities) {
   for (const item of activities) element('option', activityLabel(item, showProgram), activity).value = item.id;
   accessChoicesRefresh=()=>{for(const option of activity.options){const item=activities.find(item=>item.id===option.value);option.textContent=item?activityLabel(item, showProgram):t('בחרו פעילות')}};
   const access = { session: newToken() };
+  const participantsLabel = element('label', t('שמות חברי הקבוצה, מופרדים בפסיקים'), form);
+  const participantsInput = element('input', '', participantsLabel);
+  participantsInput.type = 'text';
+  participantsInput.dir = 'auto';
+  participantsInput.maxLength = 660;
   const requestId = crypto.randomUUID();
   let created;
   submit(form, 'יצירת פוסטר', async () => {
-    created ??= await posterRequest('create', { requestId, ticket, activityId: activity.value, participants: [] }, access);
+    const participants = participantNames(participantsInput.value);
+    if (participants.length > 8 || participants.some(name => [...name].length > 80)) throw new Error('invalid');
+    created ??= await posterRequest('create', { requestId, ticket, activityId: activity.value, participants }, access);
     rememberGroupSession(created, access);
     if (redirectToPosterProgram(created)) return;
     if (fromResearchHub()) { openGroupHub(); return; }
@@ -419,7 +427,9 @@ function openGroupHub() {
   location.assign(url.pathname + url.search);
 }
 
-function openStaffModule(poster, moduleId, readOnly) {
+async function openStaffModule(poster, moduleId, readOnly) {
+  const loaded = await posterRequest('load', { id: poster.id }, staff);
+  if (loaded.id !== poster.id) throw new Error('denied');
   saveStaffModuleContext({
     program: window.posterProfile.program,
     posterId: poster.id,
@@ -428,9 +438,9 @@ function openStaffModule(poster, moduleId, readOnly) {
     moduleId,
     readOnly,
   });
-  const language = arabic ? 'ar' : 'he';
+  const language = posterLanguage(loaded.state, arabic ? 'ar' : 'he');
   const url = new URL(moduleUrl(window.posterProfile.program, moduleId), location.origin);
-  if (language === 'ar') url.searchParams.set('lang', 'ar');
+  url.searchParams.set('lang', language);
   url.searchParams.set('mode', 'cloud');
   if (profile.projectWorkspace?.enabled) url.searchParams.set('staff', '1');
   location.assign(url.pathname + url.search);
@@ -466,7 +476,7 @@ const printLabel = (he, ar) => arabic ? ar : he;
 function printPosterFromManagement(mode, poster) {
   return printManagedPoster(mode, {
     program: (arabic ? brandNameArabic : brandName) || brandName,
-    school: poster.schoolDefault,
+    school: document.getElementById('poster-school')?.value || posterIdentityDefaults(poster)['poster-school'][arabic ? 'ar' : 'he'],
     label: printLabel,
   });
 }
@@ -641,14 +651,14 @@ function renderManagement(data, previous = null) {
             }
             button(`${label} · ${statusName}`, () => {
               if (moduleId === 'poster') return openFromManagement(poster.id, 'view', captureSelection()).catch(showError);
-              return openStaffModule(poster, moduleId, true);
+              return openStaffModule(poster, moduleId, true).catch(showError);
             }, moduleBar).className = 'pm-module-btn';
           }
           else for (const [moduleId, label] of [['research', 'חקר'], ['prompt', 'פרומפט'], ['pitch', 'פיץ׳'], ...(profile.program==='rokhim-olam'?[['presentation','פרזנטציה']]:[])]) {
             if (!window.posterProfile.modules?.[moduleId]) continue;
             const mark = progress[moduleId] ? '●' : '○';
             const moduleBtn = button(`${mark} ${t(label)}`, () => {
-              openStaffModule(poster, moduleId, Boolean(poster.archived));
+              openStaffModule(poster, moduleId, Boolean(poster.archived)).catch(showError);
             }, moduleBar);
             moduleBtn.className = 'pm-module-btn';
           }
@@ -710,16 +720,13 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     const generation=++logoGeneration;
     const shared = current.schoolId ? await sharedPosterLogo(poster.id, access).catch(() => null) : null;
     const hash = shared?.shared ? shared.logo : current.schoolLogo;
-    const source = hash && current.schoolId
+    const source = cloudDraft.images.logo || (hash && current.schoolId
       ? await schoolLogoMedia(current.schoolId, access, poster.id, Boolean(shared?.shared)).download(hash)
-      : null;
+      : null);
     if(generation===logoGeneration) await editor.schoolLogo(source);
   }
   window.refreshSchoolLogo=async()=>updateSchoolLogo(await posterRequest('load',{id:poster.id},access));
-  const defaults=poster.schoolDefault===undefined?null:{
-    'poster-school':{original:poster.schoolDefault,he:poster.schoolDefault,ar:schoolNameArabic(poster.schoolId,poster.schoolDefault)},
-    'poster-class':{original:poster.classDefault,he:poster.classDefault,ar:classNameArabic(poster.classDefault??'')}
-  };
+  const defaults = posterIdentityDefaults(poster);
   const media = createPosterMedia(poster.id, access);
   const cloudDraft = await decodePosterState(poster.state, media);
   const durable = readOnly || poster.archived ? null
@@ -737,15 +744,12 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       drafts.set(poster.id + ':conflict', backup);
     }
   }
-  const savedLanguage=draft.language;
-  const requestedLanguage=new URLSearchParams(location.search).get('lang');
-  if(!access.bearer && ['he','ar'].includes(requestedLanguage)) setPosterLanguage(requestedLanguage==='ar');
-  else if(savedLanguage==='ar'||savedLanguage==='he') setPosterLanguage(savedLanguage==='ar');
-  else if(access.bearer || poster.revision>0){
-    const authored=Object.entries(draft.values??{}).filter(([k])=>!['poster-school','poster-class'].includes(k)).map(([,v])=>String(v)).join(' ');
-    const arCount=(authored.match(/[\u0600-\u06ff]/g)||[]).length, heCount=(authored.match(/[\u0590-\u05ff]/g)||[]).length;
-    if(arCount||heCount)setPosterLanguage(arCount>heCount);
-  }
+  const savedLanguage = draft.language;
+  const requestedLanguage = new URLSearchParams(location.search).get('lang');
+  const languageOverride = !access.bearer && ['he', 'ar'].includes(requestedLanguage);
+  const resolvedLanguage = languageOverride ? requestedLanguage : posterLanguage(draft, arabic ? 'ar' : 'he');
+  setPosterLanguage(resolvedLanguage === 'ar');
+  draft = preparePosterRoster(draft, poster.groupMembers ?? poster.participants);
   const projectEnabled = profile.projectWorkspace?.enabled;
   let projectPrefilled = false;
   let projectImageErrors = [];
@@ -816,7 +820,8 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
           element('span', t(messages[error.message] ?? messages.network), toolbar);
         }
       }, toolbar);
-      await editor.open({ id: poster.id, draft: current.draft, save, readOnly: true });
+      setPosterLanguage(posterLanguage(current.draft, arabic ? 'ar' : 'he') === 'ar');
+      await editor.open({ id: poster.id, draft: preparePosterRoster(current.draft), save, defaults, readOnly: true });
     }, toolbar);
   }
 
@@ -835,6 +840,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   }
   let revision = poster.revision;
   function save(snapshot) {
+    snapshot = { ...draft, ...snapshot, design: { ...draft.design, ...snapshot.design } };
     if (projectReview) snapshot = { ...snapshot, biomimicryReview: structuredClone(projectReview) };
     pendingSaves++;
     const sequence = ++latest;
@@ -945,7 +951,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         : t(messages[error.message] ?? messages.network);
     } finally {submitting=false;panel.inert=art.inert=false;document.getElementById('toolbar').inert=false;languageControl.disabled=false;submit.disabled=false;}
   };
-  await editor.open({ id: poster.id, draft, save, defaults:access.bearer?null:defaults, readOnly: readOnly || poster.archived });
+  await editor.open({ id: poster.id, draft, save, defaults, readOnly: readOnly || poster.archived });
   if (profile.projectWorkspace?.enabled) {
     const { mountPosterSources } = await import('../../modules/biomimicry/editor-handoff.js');
     detachProjectSources = mountPosterSources(poster.state, profile, {
@@ -974,7 +980,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     warning.setAttribute('role','status');
     toolbar.append(warning);
   }
-  if (projectPrefilled || pendingBackup || (!access.bearer && !poster.archived && !readOnly && !savedLanguage)) editor.markChanged();
+  if (projectPrefilled || pendingBackup || (!access.bearer && !poster.archived && !readOnly && savedLanguage !== resolvedLanguage)) editor.markChanged();
 }
 
 window.addEventListener('online', () => editor.save());
@@ -998,8 +1004,8 @@ async function openArchivedPosterFromUrl(token) {
   if (context.mode === 'pdf-large' && !canPrintProfessional(staff?.role)) throw new Error('denied');
   const result = await prepareArchivedPoster(context, token);
   if (!result.poster?.archived) throw new Error('denied');
-  const requestedLanguage = params.get('lang');
-  if (requestedLanguage === 'he' || requestedLanguage === 'ar') setPosterLanguage(requestedLanguage === 'ar');
+  setPosterLanguage(posterLanguage(result.draft, params.get('lang') === 'ar' ? 'ar' : 'he') === 'ar');
+  language.disabled = true;
   activePoster = null;
   window.posterSubmit = null;
   window.posterOpenPrompt = null;
@@ -1012,7 +1018,7 @@ async function openArchivedPosterFromUrl(token) {
     location.assign(appBasePath());
   }, toolbar);
   managementPdfButton(toolbar, () => printPosterFromManagement('pdf', result.poster).catch(showError), context);
-  await editor.open({ id: result.poster.id, draft: result.draft, readOnly: true });
+  await editor.open({ id: result.poster.id, draft: preparePosterRoster(result.draft), defaults: posterIdentityDefaults(result.poster, result.activity), readOnly: true });
   await editor.schoolLogo(result.schoolLogo);
   await printPosterFromManagement(context.mode, result.poster);
   return true;

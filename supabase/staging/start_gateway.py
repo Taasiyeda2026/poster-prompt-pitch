@@ -22,7 +22,7 @@ docker('cp',str(Path(__file__).with_name('gateway.conf')),'poster3-gateway:/etc/
 legacy = root/'spacetech-source/supabase/functions/poster-media'
 docker('create','--name','poster3-legacy-edge','--network','poster3-stage','--env-file',str(env),
        '-e','SUPABASE_URL=http://gateway:8080','-e','NO_PROXY=gateway','-e','no_proxy=gateway',
-       'supabase/edge-runtime:v1.67.4','start','--main-service','/legacy')
+       'denoland/deno:2.2.12','run','--allow-env','--allow-net=gateway:8080,0.0.0.0:8000','/legacy/index.ts')
 docker('cp',str(legacy),'poster3-legacy-edge:/legacy')
 docker('start','poster3-legacy-edge')
 docker('start','poster3-gateway')

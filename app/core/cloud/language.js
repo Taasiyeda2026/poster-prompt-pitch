@@ -1,5 +1,5 @@
 // The existing poster artwork and teaching text stay as authored.
-export let arabic = new URLSearchParams(location.search).get('lang') === 'ar';
+export let arabic = new URLSearchParams(globalThis.location?.search).get('lang') === 'ar';
 
 export function setArabic(value) { arabic = Boolean(value); }
 
@@ -134,9 +134,10 @@ const schoolNamesArabic = {
 export function schoolNameArabic(id,name) { return schoolNamesArabic[String(id)]??name; }
 export function classNameArabic(value='') {
   const grades={'א':'الأول','ב':'الثاني','ג':'الثالث','ד':'الرابع','ה':'الخامس','ו':'السادس','ז':'السابع','ח':'الثامن','ט':'التاسع','י':'العاشر','יא':'الحادي عشر','יב':'الثاني عشر'};
-  return value.replace(/קבוצה/g,'المجموعة').replace(/כיתה/g,'الصف')
-    .replace(/מצויינות/g,'التميّز').replace(/אמירים/g,'أميريم')
-    .replace(/(יב|יא|[אבגדהוזחטי])(?:[׳'״"])?(?=\s|\d|[-+]|$)/g,(_,grade)=>grades[grade]+' ')
+  return String(value ?? '').replace(/קבוצה/g,'المجموعة').replace(/כית[הת]/g,'الصف')
+    .replace(/מצו?ינות/g,'التميّز').replace(/אמירים/g,'أميريم')
+    .replace(/(?<![א-ת])(י[״"]?[אב]|[אבגדהוזחטי])(?:[׳'״"])?(?=\s|\d|[-+–]|$)/g,
+      (_, grade) => grades[grade.replace(/[״"]/g, '')] + ' ')
     .replace(/\s*\+\s*/g,' و').replace(/\s*-\s*/g,'–').replace(/\s+/g,' ').trim();
 }
 

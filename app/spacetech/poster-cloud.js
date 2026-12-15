@@ -155,23 +155,7 @@ export function createPosterMedia(id, access, schoolId = null, shared = false, s
   return { upload, download };
 }
 
-export async function encodePosterState(draft, media) {
-  const { images, savedAt, design: { bgImage, bgOpacity, ...design }, ...state } = draft;
-  const { logo, ...slots } = images ?? {};
-  const uploaded = await Promise.all(Object.entries(slots)
-    .filter(([, source]) => source?.startsWith('data:image/'))
-    .map(async ([slot, source]) => [slot, await media.upload(source)]));
-  return { ...state, design, media: Object.fromEntries(uploaded) };
-}
-
-export async function decodePosterState(state, media) {
-  const sources = await Promise.all(Object.entries(state.media ?? {})
-    .filter(([slot]) => !['background', 'logo'].includes(slot))
-    .map(async ([slot, hash]) => [slot, await media.download(hash)]));
-  const images = Object.fromEntries(sources);
-  const { bgImage, bgOpacity, ...design } = state.design ?? {};
-  return { ...state, images, design };
-}
+export { encodePosterState, decodePosterState } from '../core/cloud/poster-media-state.js';
 
 export async function schoolLogoRequest(action, params, access, shared = true, scope = 'spacetech', timeout) {
   return jsonRequest('/rest/v1/rpc/' + (shared ? 'poster_shared_school_logo' : 'spacetech_school_logo'),

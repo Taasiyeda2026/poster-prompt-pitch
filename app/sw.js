@@ -1,4 +1,4 @@
-const CACHE = 'taasiyeda-poster-pilot-static-v71';
+const CACHE = 'taasiyeda-poster-pilot-static-v72';
 const PREFIX = 'taasiyeda-poster-pilot-static-';
 const SCOPE = new URL('./', self.location.href).pathname;
 const STATIC_PATHS = new Set([
@@ -9,6 +9,7 @@ const STATIC_PATHS = new Set([
   'core/themes/rokhim-light.css',
   'core/themes/biomimicry.css',
   'core/editor.js',
+  'core/poster-draft-fields.js',
   'core/start.js',
   'core/design/fonts.js',
   'core/design/typography.js',

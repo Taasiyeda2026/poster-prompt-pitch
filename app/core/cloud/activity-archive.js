@@ -1,3 +1,4 @@
+import { mountPosterDetails } from './management-details.js';
 import {professionalPdfLabel} from './direct-poster-pdf.js';
 import { ACTIVE_ACTIVITY_SEASON, filterActiveSeasonActivities, isActiveSeason, seasonLabel } from './active-season.js';
 
@@ -79,11 +80,11 @@ export function loadDeletedPoster(params, bearer) {
 export async function prepareArchivedPoster(context, bearer) {
   const result = await loadDeletedPoster(context, bearer);
   const media = createArchiveMedia(context, bearer);
-  const { decodePosterState } = await import('./transport.js');
+  const { decodePosterState } = await import('./poster-media-state.js');
   const draft = await decodePosterState(result.poster.state, media);
-  const schoolLogo = result.poster.schoolLogo && result.poster.schoolId
+  const schoolLogo = draft.images.logo || (result.poster.schoolLogo && result.poster.schoolId
     ? await media.download(result.poster.schoolLogo, result.poster.schoolId)
-    : null;
+    : null);
   return { ...result, draft, media, schoolLogo };
 }
 
@@ -291,6 +292,10 @@ export function mountActivityArchive({ container, getBearer, getLanguage, onOpen
           actions.append(press);
         }
         card.append(title, detail, actions);
+        mountPosterDetails(card, group.program, group, { ...item.snapshot, id: item.activityId },
+          async () => (await loadDeletedPoster(context, getBearer())).poster,
+          getBearer, getLanguage() === 'ar',
+          hash => createArchiveMedia(context, getBearer()).download(hash));
         row.append(card);
       }
       results.append(row);

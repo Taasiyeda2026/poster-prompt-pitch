@@ -1,5 +1,6 @@
 // Shared editor adapted from Spin-off db846f8. Program-specific data comes from the profile.
-const G=id=>document.getElementById(id);const qs=(s,root=document)=>Array.from(root.querySelectorAll(s));const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const esc=s=>String(s||'').replace(/[&<>\"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[ch]));const SZ=Object.freeze({h:30,q:14,t:12});
+const G=id=>document.getElementById(id);const qs=(s,root=document)=>Array.from(root.querySelectorAll(s));const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const esc=s=>String(s||'').replace(/[&<>\"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[ch]));const SZ={h:30,q:14,t:12};
+const DEFAULT_SIZES={...SZ};
 // A null poster ID selects the pre-upgrade local draft.
 let localPosterId = null;
 let cloudEditor = null;
@@ -13,6 +14,7 @@ let identityDefaults=null;
 // Elementary redesign: retain only the explicitly retired answer keys, scoped
 // to the currently opened poster. Never copy old answers into newly split fields.
 let legacyPosterValues={};
+let retainedValues = {};
 function preserveLegacyValues(values){
   return Object.fromEntries((posterProfile.legacyValueKeys??[])
     .filter(key=>Object.hasOwn(values??{},key)).map(key=>[key,values[key]]));
@@ -37,15 +39,46 @@ function renderLegacyAnswers(){
   }
   G('tab-students')?.append(details);
 }
-function localizeIdentityDefaults(){
-  for(const [id,labels] of Object.entries(identityDefaults??{})){
-    const field=G(id);if(!field)continue;
-    // Only authored automatic defaults follow the UI language. Student edits remain verbatim.
-    if([labels.original,labels.he,labels.ar].includes(field.value))field.value=(BG_ARABIC()?labels.ar:labels.he)??labels.original;
-  }
+function localizeIdentityDefaults() {
+  identityDefaults?.localize(BG_ARABIC() ? 'ar' : 'he');
 }
+let rosterEdited = false;
+function markGroupField(event) {
+  if (restoringDraft) return;
+  const field = event.target;
+  identityDefaults?.edit(field.id.replace(/^panel-/, ''));
+  if (field.id === 'poster-students' || field.id === 'pc-cnt' || field.closest('#pcf')) rosterEdited = true;
+}
+document.addEventListener('input', markGroupField, true);
+document.addEventListener('change', markGroupField, true);
 const BG_ARABIC = () => new URLSearchParams(location.search).get('lang') === 'ar';
-const EDITOR_AR = { 'פרטי הקבוצה':'تفاصيل المجموعة', 'משתתפים':'المشاركون', 'שמירה ושליחה':'حفظ وإرسال', 'הכנת הדמיות':'إعداد تصوّرات', 'צבע תיאור המוצר':'لون وصف المنتج', 'צבע רקע תיבות כלי הבינה':'لون خلفية بطاقات أدوات الذكاء الاصطناعي', 'צבע שם האורגניזם':'لون اسم الكائن الحي', ...posterProfile.translations };
+const EDITOR_AR = {
+  'פרטי הקבוצה':'تفاصيل المجموعة', 'משתתפים':'المشاركون', 'שמירה ושליחה':'حفظ وإرسال',
+  'הכנת הדמיות':'إعداد تصوّرات', 'צבע תיאור המוצר':'لون وصف المنتج',
+  'צבע רקע תיבות כלי הבינה':'لون خلفية بطاقات أدوات الذكاء الاصطناعي',
+  'צבע שם האורגניזם':'لون اسم الكائن الحي', 'לוח עריכה':'لوحة التحرير',
+  'סגירת לוח העריכה':'إغلاق لوحة التحرير', 'עיצוב':'تصميم', 'מילוי':'تعبئة',
+  'צבע מסגרת תיבות':'لون إطار المربعات', 'צבע כותרת ראשית':'لون العنوان الرئيسي',
+  'צבע תיאור הפתרון':'لون وصف الحلّ', 'צבע כותרות השאלות':'لون عناوين الأسئلة',
+  'צבע תוכן התשובות':'لون نص الإجابات', 'צבע משפט הסיום':'لون الجملة الختامية',
+  'שקיפות תיבות':'شفافية المربعات', 'נקה תוכן':'مسح المحتوى', 'שאלות למילוי':'أسئلة للإجابة',
+  'בחרו סוג פתרון':'اختاروا نوع الحلّ',
+  'תמונות המוצר – הדמיות דיגיטליות של הפתרון המתוכנן.':'صور المنتج – تصوّرات رقمية للحلّ المخطّط.',
+  'כל שינוי כאן מתעדכן מיד בפוסטר.':'يظهر كل تغيير هنا فورًا على الملصق.',
+  'שם בית הספר':'اسم المدرسة', 'כיתה':'الصف', 'מספר משתתפים':'عدد المشاركين',
+  'שמות':'الأسماء', 'שם':'الاسم', 'לוגו':'الشعار', 'שם הפתרון':'اسم الحلّ', 'כיתה:':'الصف:',
+  'בית הספר:':'المدرسة:', 'שנה':'السنة', 'שמות המשתתפים':'أسماء المشاركين',
+  'תארו את הבעיה והצורך...':'صفوا المشكلة والحاجة…',
+  'תארו למי הפתרון מיועד...':'صفوا الفئة التي يستهدفها الحلّ…',
+  'תארו מה חקרתם ומה גיליתם...':'صفوا ما بحثتم فيه وما اكتشفتموه…',
+  'כיצד ניתן...?':'كيف يمكن…؟', 'הפתרון שלנו...':'حلّنا…',
+  'תחילה חקרנו... לאחר מכן תכננו... ולבסוף פיתחנו ושיפרנו...':'بحثنا أولًا… ثم خطّطنا… وأخيرًا طوّرنا وحسّنّا…',
+  'תארו את האב־טיפוס או הדגם...':'صفوا النموذج الأولي أو المجسّم…',
+  'בדקנו... עבד טוב... דורש שיפור...':'اختبرنا… نجح… يحتاج إلى تحسين…',
+  'למדנו כי... בשלב הבא נרצה לשפר...':'تعلّمنا أنّ… وفي المرحلة التالية نريد تحسين…',
+  'ה1':'الخامس 1', 'חזרה לדף הבית':'العودة إلى الصفحة الرئيسية',
+  ...posterProfile.translations,
+};
 function editorText(text) {
   if (!BG_ARABIC()) return text;
   if(Object.hasOwn(EDITOR_AR,text))return EDITOR_AR[text];
@@ -60,10 +93,12 @@ function captureEditorLanguage() {
     while(walker.nextNode()){
       const node=walker.currentNode,key=node.nodeValue.trim();
       if(node.parentElement.closest('textarea,.numbered-answer,#fill-list,#pcf,#poster-background-gallery,#solution-description-heading,#slogan-output'))continue;
-      if(Object.hasOwn(EDITOR_AR,key))editorTextNodes.push([node,node.nodeValue,key]);
+      if (Object.hasOwn(EDITOR_AR, key) || Object.hasOwn(EDITOR_AR, key.replace(/^\d+\.\s*/, ''))) {
+        editorTextNodes.push([node, node.nodeValue, key]);
+      }
     }
-    for(const el of root.querySelectorAll('[placeholder],[aria-label],[title]')){
-      for(const attr of ['placeholder','aria-label','title']){
+    for(const el of root.querySelectorAll('[placeholder],[aria-label],[title],[alt]')){
+      for(const attr of ['placeholder','aria-label','title','alt']){
         const key=el.getAttribute(attr);
         if(Object.hasOwn(EDITOR_AR,key))editorAttrs.push([el,attr,key]);
       }
@@ -100,7 +135,11 @@ let selectedBackgroundId = defaultBackground?.id || '';
 let selectedBackgroundVersion = defaultBackground?.version ?? null;
 function backgroundVersion(entry, version){return version ? entry?.versions.find(v=>v.version===version) : entry;}
 let backgroundReady = Promise.resolve(false);
-function selectPosterBackground(id, persist = false, version = null) {
+let uploadedBackground = '';
+let savedPosterLogo = '';
+function selectPosterBackground(id, persist = false, version = null, uploaded = '') {
+  uploadedBackground = uploaded;
+
   // Older AI drafts used the course-interface artwork as a poster background.
   // It now belongs only to the editor chrome, so migrate those drafts to the poster default.
   if(id==='ai-course'){
@@ -113,16 +152,16 @@ function selectPosterBackground(id, persist = false, version = null) {
   selectedBackgroundVersion = version || entry?.version || null;
   const img = G('approved-bg-image');
 
-  G('poster').classList.toggle('approved-background', Boolean(entry));
-  qs('#poster-background-gallery button').forEach(btn => {const saved=btn.dataset.savedBackgroundId;const item=approvedBackgrounds.find(e=>e.id===(saved||btn.dataset.backgroundId));const version=saved?btn.dataset.backgroundVersion:item?.version;const current=item?.id===selectedBackgroundId&&version===selectedBackgroundVersion;btn.setAttribute('aria-pressed',String(current));if(saved)btn.hidden=!current;});
+  G('poster').classList.toggle('approved-background', Boolean(entry || uploaded));
+  qs('#poster-background-gallery button').forEach(btn => {const saved=btn.dataset.savedBackgroundId;const item=approvedBackgrounds.find(e=>e.id===(saved||btn.dataset.backgroundId));const version=saved?btn.dataset.backgroundVersion:item?.version;const current=!uploaded&&item?.id===selectedBackgroundId&&version===selectedBackgroundVersion;btn.setAttribute('aria-pressed',String(current));if(saved)btn.hidden=!current;});
   G('poster-background-status').textContent = '';
-  if (!entry) {
+  if (!entry && !uploaded) {
     img.removeAttribute('src');
     G('poster-background-status').textContent = BG_ARABIC() ? 'الخلفيات غير متاحة الآن.' : 'הרקעים אינם זמינים כרגע.';
     backgroundReady = Promise.resolve(false);
     return backgroundReady;
   }
-  const src = entry.image;
+  const src = uploaded || entry.image;
   if (img.getAttribute('src') !== src) img.src = src;
   const decoding = img.decode().then(() => true, () => {
     if (backgroundReady === decoding) G('poster-background-status').textContent =
@@ -138,6 +177,7 @@ function renderBackgroundGallery() {
   if (G('wrap').hidden) return;
   const gallery = G('poster-background-gallery');
   gallery.replaceChildren();
+  gallery.previousUpload?.remove();
   G('poster-background-label').textContent = BG_ARABIC() ? 'اختيار خلفية الملصق' : 'בחירת רקע לפוסטר';
   let backgroundNumber=0;
   approvedBackgrounds.filter(entry=>!entry.retired).forEach((entry, i) => {
@@ -167,7 +207,17 @@ function renderBackgroundGallery() {
       btn.addEventListener('click',()=>selectPosterBackground(selected.id,true,saved.version));gallery.append(btn);
     }
   }
-  selectPosterBackground(selectedBackgroundId,false,selectedBackgroundVersion);
+  if (!cloudEditor?.readOnly) {
+    window.PosterDraftFields.backgroundUpload(gallery, BG_ARABIC(), read => {
+      const pending = read.then(source => {
+        if (!source) return;
+        selectPosterBackground(selectedBackgroundId, true, selectedBackgroundVersion, source);
+      });
+      pendingImageReads.add(pending);
+      pending.finally(() => pendingImageReads.delete(pending)).catch(() => {});
+    });
+  }
+  selectPosterBackground(selectedBackgroundId,false,selectedBackgroundVersion,uploadedBackground);
 }
 
 
@@ -176,7 +226,7 @@ function queueLocalWrite(operation) {
   localWrite = pending.catch(() => {});
   return pending;
 }
-function collectDraft(){const values={...legacyPosterValues};if(typeof FILL_FIELDS!=='undefined')FILL_FIELDS.forEach(f=>{const el=G(f.id);if(el)values[f.id]=el.value||''});if(G('poster-students'))values['poster-students']=G('poster-students').value||'';const logoHeader=logoHeaderSettings();return{version:1,savedAt:Date.now(),language:BG_ARABIC()?'ar':'he',values,participants:qs('.prow input').map(input=>input.value),design:{bgColor:G('bg-color')?.value||'#071325',borderColor:G('border-color')?.value||'#58e7ff',projectColor:G('project-color')?.value||'#eefbff',descriptionColor:G('description-color')?.value||'#d7ebff',...(G('organism-caption-color')?{organismCaptionColor:G('organism-caption-color').value}:{}),qColor:G('q-color')?.value||'#eefbff',tColor:G('t-color')?.value||'#e6f6ff',sloganColor:G('slogan-color')?.value||'#ffffff',arrowColor:G('arrow-color')?.value||'#58e7ff',aiToolCardBg:G('ai-tool-bg-color')?.value||'#eef4ff',opacity:String(boxOpacityActual()),sizes:{...SZ},glow:{...glowState},glowIntensity:{...glowIntensity},typography:posterTypography?.getState()||{},logoHeader:{show:logoHeader.show,ornament:logoHeader.ornament,fill:logoHeader.fill,stroke:logoHeader.stroke,opacity:logoHeader.opacity,strokeManual:logoHeaderStrokeManual},bgId:selectedBackgroundId,bgVersion:selectedBackgroundVersion},images:{main:G('img-main')?.getAttribute('src')||'',one:G('img-1')?.getAttribute('src')||'',two:G('img-2')?.getAttribute('src')||'',}}}
+function collectDraft(){const values={...retainedValues};if(typeof FILL_FIELDS!=='undefined')FILL_FIELDS.forEach(f=>{const el=G(f.id);if(el)values[f.id]=el.value||''});for(const id of ['poster-school','poster-class','poster-students'])values[id]=G(id).value||'';const logoHeader=logoHeaderSettings();return{version:1,savedAt:Date.now(),language:BG_ARABIC()?'ar':'he',values,participants:qs('.prow input').map(input=>input.value),identityAuto:identityDefaults?.state(),rosterEdited,design:{bgColor:G('bg-color')?.value||'#071325',borderColor:G('border-color')?.value||'#58e7ff',projectColor:G('project-color')?.value||'#eefbff',descriptionColor:G('description-color')?.value||'#d7ebff',...(G('organism-caption-color')?{organismCaptionColor:G('organism-caption-color').value}:{}),qColor:G('q-color')?.value||'#eefbff',tColor:G('t-color')?.value||'#e6f6ff',sloganColor:G('slogan-color')?.value||'#ffffff',arrowColor:G('arrow-color')?.value||'#58e7ff',aiToolCardBg:G('ai-tool-bg-color')?.value||'#eef4ff',opacity:String(boxOpacityActual()),sizes:{...SZ},glow:{...glowState},glowIntensity:{...glowIntensity},typography:posterTypography?.getState()||{},logoHeader:{show:logoHeader.show,ornament:logoHeader.ornament,fill:logoHeader.fill,stroke:logoHeader.stroke,opacity:logoHeader.opacity,strokeManual:logoHeaderStrokeManual},bgId:selectedBackgroundId,bgVersion:selectedBackgroundVersion},images:{main:G('img-main')?.getAttribute('src')||'',one:G('img-1')?.getAttribute('src')||'',two:G('img-2')?.getAttribute('src')||'',background:uploadedBackground,logo:savedPosterLogo,}}}
 async function saveDraft() {
   clearTimeout(autosaveTimer);
   if (restoringDraft || !draftDirty) return;
@@ -214,7 +264,14 @@ function applyLogoHeaderDraft(d){
  if(G('logo-frame-stroke'))G('logo-frame-stroke').value=/^#[0-9a-f]{6}$/i.test(lh.stroke||'')?lh.stroke:(G('border-color')?.value||'#58e7ff');
  if(G('logo-frame-opacity'))G('logo-frame-opacity').value=String(clamp(Number(lh.opacity??92),30,100));
 }
-async function applyDraft(draft, { artwork = true } = {}){restoringDraft=true;try{legacyPosterValues=preserveLegacyValues(draft.values);Object.entries(draft.values||{}).forEach(([id,value])=>{const el=G(id);if(el)el.value=String(value??'')});const d=draft.design||{};if(d.bgColor&&G('bg-color'))G('bg-color').value=d.bgColor;if(d.borderColor&&G('border-color'))G('border-color').value=d.borderColor;G('q-color').value=/^#[0-9a-f]{6}$/i.test(d.qColor||'')?d.qColor:'#eefbff';G('project-color').value=/^#[0-9a-f]{6}$/i.test(d.projectColor||'')?d.projectColor:G('q-color').value;G('description-color').value=/^#[0-9a-f]{6}$/i.test(d.descriptionColor||'')?d.descriptionColor:(posterProfile.theme['description-color']||'#d7ebff');if(G('organism-caption-color'))G('organism-caption-color').value=/^#[0-9a-f]{6}$/i.test(d.organismCaptionColor||'')?d.organismCaptionColor:'#254f39';if(d.tColor&&G('t-color'))G('t-color').value=d.tColor;G('slogan-color').value=/^#[0-9a-f]{6}$/i.test(d.sloganColor||'')?d.sloganColor:'#ffffff';G('arrow-color').value=/^#[0-9a-f]{6}$/i.test(d.arrowColor||'')?d.arrowColor:'#58e7ff';if(G('ai-tool-bg-color'))G('ai-tool-bg-color').value=/^#[0-9a-f]{6}$/i.test(d.aiToolCardBg||'')?d.aiToolCardBg:'#eef4ff';if(d.opacity!=null&&G('box-opacity'))G('box-opacity').value=String(clamp((Number(d.opacity)-30)/.7,0,100));for(const kind of activeGlowKinds()){const mode=d.glow?.[kind];if(['none','light','dark'].includes(mode))glowState[kind]=mode;glowIntensity[kind]=PosterGlowControls.clampIntensity(d.glowIntensity?.[kind],100,PosterGlowControls.maxIntensity(kind))}if(isAiPosterTemplate()){glowState.slogan='none';glowIntensity.slogan=0;}if(posterTypography)await Promise.race([posterTypography.setState(d.typography),new Promise(resolve=>setTimeout(resolve,4000))]);applyLogoHeaderDraft(d);if(artwork){selectPosterBackground(d.bgId,false,d.bgVersion || approvedBackgrounds.find(e=>e.id===d.bgId)?.legacyVersion);renderBackgroundGallery();}restoreImage(draft.images?.main,'img-main','img-main-ph');restoreImage(draft.images?.one,'img-1','img-1-ph');restoreImage(draft.images?.two,'img-2','img-2-ph');G('logo-img').src=posterProfile.brand.logo;G('logo-img').style.display='block';G('logo-txt').style.display='none';if(Array.isArray(draft.participants)&&draft.participants.length){setParts(draft.participants.length,draft.participants.map(name=>String(name??'')),true)}else{syncNamesToPanel()}localizeIdentityDefaults();updateSolutionTypeHeading();updateAllCombinedFields();renderLegacyAnswers();renderFillPanel();qs('.limited').forEach(updateCounterFor);autoWidth(G('poster-class'));autoWidth(G('poster-school'));applyDesign();applyAllGlow();glowControls?.refresh();applyLayout();fitPreview()}finally{restoringDraft=false}}
+async function applyDraft(draft, { artwork = true } = {}){restoringDraft=true;try{legacyPosterValues=preserveLegacyValues(draft.values);const fields = new Set([...FILL_FIELDS.map(field => field.id), 'poster-school', 'poster-class', 'poster-students']);
+  retainedValues = Object.fromEntries(Object.entries(draft.values ?? {}).filter(([id]) => !fields.has(id)));
+  for (const id of fields) if (G(id) && Object.hasOwn(draft.values ?? {}, id)) G(id).value = String(draft.values[id] ?? '');const d=draft.design||{};
+  for (const [key, size] of Object.entries(DEFAULT_SIZES)) {
+    const saved = Number(d.sizes?.[key]);
+    SZ[key] = Number.isFinite(saved) && saved >= 8 && saved <= 100 ? saved : size;
+  }
+  if(d.bgColor&&G('bg-color'))G('bg-color').value=d.bgColor;if(d.borderColor&&G('border-color'))G('border-color').value=d.borderColor;G('q-color').value=/^#[0-9a-f]{6}$/i.test(d.qColor||'')?d.qColor:'#eefbff';G('project-color').value=/^#[0-9a-f]{6}$/i.test(d.projectColor||'')?d.projectColor:G('q-color').value;G('description-color').value=/^#[0-9a-f]{6}$/i.test(d.descriptionColor||'')?d.descriptionColor:(posterProfile.theme['description-color']||'#d7ebff');if(G('organism-caption-color'))G('organism-caption-color').value=/^#[0-9a-f]{6}$/i.test(d.organismCaptionColor||'')?d.organismCaptionColor:'#254f39';if(d.tColor&&G('t-color'))G('t-color').value=d.tColor;G('slogan-color').value=/^#[0-9a-f]{6}$/i.test(d.sloganColor||'')?d.sloganColor:'#ffffff';G('arrow-color').value=/^#[0-9a-f]{6}$/i.test(d.arrowColor||'')?d.arrowColor:'#58e7ff';if(G('ai-tool-bg-color'))G('ai-tool-bg-color').value=/^#[0-9a-f]{6}$/i.test(d.aiToolCardBg||'')?d.aiToolCardBg:'#eef4ff';if(d.opacity!=null&&G('box-opacity'))G('box-opacity').value=String(clamp((Number(d.opacity)-30)/.7,0,100));for(const kind of activeGlowKinds()){const mode=d.glow?.[kind];if(['none','light','dark'].includes(mode))glowState[kind]=mode;glowIntensity[kind]=PosterGlowControls.clampIntensity(d.glowIntensity?.[kind],100,PosterGlowControls.maxIntensity(kind))}if(isAiPosterTemplate()){glowState.slogan='none';glowIntensity.slogan=0;}if(posterTypography)await Promise.race([posterTypography.setState(d.typography),new Promise(resolve=>setTimeout(resolve,4000))]);applyLogoHeaderDraft(d);if(artwork){selectPosterBackground(d.bgId,false,d.bgVersion || approvedBackgrounds.find(e=>e.id===d.bgId)?.legacyVersion,draft.images?.background);renderBackgroundGallery();}savedPosterLogo=draft.images?.logo||'';restoreImage(draft.images?.main,'img-main','img-main-ph');restoreImage(draft.images?.one,'img-1','img-1-ph');restoreImage(draft.images?.two,'img-2','img-2-ph');G('logo-img').src=posterProfile.brand.logo;G('logo-img').style.display='block';G('logo-txt').style.display='none';if(Array.isArray(draft.participants)&&draft.participants.length){setParts(draft.participants.length,draft.participants.map(name=>String(name??'')),true)}else{syncNamesToPanel()}localizeIdentityDefaults();updateSolutionTypeHeading();updateAllCombinedFields();renderLegacyAnswers();renderFillPanel();qs('.limited').forEach(updateCounterFor);autoWidth(G('poster-class'));autoWidth(G('poster-school'));applyDesign();applyAllGlow();glowControls?.refresh();applyLayout();fitPreview()}finally{restoringDraft=false}}
 async function offerRestoreDraft() {
   restoringDraft = true;
   const editor = [G('toolbar'), G('sp'), G('wrap')];
@@ -729,7 +786,7 @@ function applyAllGlow(){activeGlowKinds().forEach(applyGlow);if(isAiPosterTempla
 function boxOpacityActual(){return Math.round(30+.7*Number(G('box-opacity')?.value??68.5714285714286));}
 function applyDesign(){const bg=G('bg-color').value,border=G('border-color').value,border2=posterProfile.theme.secondaryBorder,qc=G('q-color').value,tc=G('t-color').value,op=boxOpacityActual();G('poster').style.setProperty('--arrow-color',G('arrow-color').value);G('poster').style.setProperty('--poster-bg',bg);G('poster').style.setProperty('--border',border);G('poster').style.setProperty('--border-2',border2);G('poster').style.setProperty('--project-color',G('project-color').value);G('poster').style.setProperty('--description-color',G('description-color').value);if(G('organism-caption-color'))G('poster').style.setProperty('--organism-caption-color',G('organism-caption-color').value);G('poster').style.setProperty('--slogan-color',G('slogan-color').value);G('poster').style.setProperty('--title',qc);G('poster').style.setProperty('--text',tc);G('poster').style.setProperty('--accent',border);G('poster').style.setProperty('--box-bg',`rgba(${posterProfile.theme.boxRgb||'8,18,44'},${parseInt(op,10)/100})`);G('poster').style.setProperty('--ai-tool-card-bg',G('ai-tool-bg-color')?.value||'#eef4ff');qs('#poster .box,#poster .image-box').forEach(e=>e.style.borderColor=border);qs('#p-bar,#p-names').forEach(e=>e.style.border=`1px solid ${border}`);qs('#p-bar .bar-div').forEach(e=>e.style.background=`linear-gradient(180deg,rgba(88,231,255,.15),${border},rgba(179,102,255,.75))`);G('box-op-v').textContent=Math.round(Number(G('box-opacity').value))+'%';G('poster-project').style.fontSize=SZ.h+'px';const compact='#c-feedback,#c-improvement,#c-value';qs('.bq').forEach(e=>e.style.fontSize=(e.closest(compact)?13:SZ.q)+'px');qs('.box textarea,.box input[type=text],.numbered-answer').forEach(e=>e.style.fontSize=(e.closest(compact)?11:SZ.t)+'px');qs('#poster-class,#poster-school').forEach(e=>e.style.fontSize='13px');G('poster-students').style.fontSize='12px';fitSolutionDescription();qs('#p-bar label,#p-bar input').forEach(e=>e.style.color=tc);G('poster-students').style.color=tc;fitSlogan();if(!logoHeaderStrokeManual&&G('logo-frame-stroke'))G('logo-frame-stroke').value=border;layoutLogoHeader();applyGlow('logo')}
 function wireDesign(){G('organism-caption-color')?.addEventListener('input',applyDesign);['border-color','project-color','description-color','q-color','t-color','slogan-color','arrow-color','box-opacity','ai-tool-bg-color'].forEach(id=>G(id)?.addEventListener('input',applyDesign));['logo-frame-show','logo-frame-ornament'].forEach(id=>G(id)?.addEventListener('change',()=>{if(id==='logo-frame-show'&&G('logo-frame-show').value==='on'&&glowState.logo!=='none'){glowState.logo='none'}applyDesign();scheduleAutosave()}));G('logo-frame-color')?.addEventListener('input',()=>{applyDesign();scheduleAutosave()});G('logo-frame-stroke')?.addEventListener('input',()=>{logoHeaderStrokeManual=true;applyDesign();scheduleAutosave()});G('logo-frame-opacity')?.addEventListener('input',()=>{applyDesign();scheduleAutosave()})}const pendingImageReads=new Set();function loadImg(inp,imgId,phId){if(!inp.files?.[0])return;const pending=new Promise((resolve,reject)=>{const r=new FileReader();r.onload=e=>{const img=G(imgId);img.src=e.target.result;img.classList.add('show');G(phId).style.display='none';refreshPosterImageChecks();scheduleAutosave();resolve()};r.onerror=()=>reject(r.error);r.readAsDataURL(inp.files[0])});pendingImageReads.add(pending);pending.finally(()=>pendingImageReads.delete(pending)).catch(()=>{})}function autoWidth(inp){const m=document.createElement('span');m.style.cssText='position:fixed;visibility:hidden;white-space:pre;font:'+getComputedStyle(inp).font;m.textContent=inp.value||inp.placeholder||'x';document.body.appendChild(m);inp.style.width=Math.max(38,Math.min(220,m.offsetWidth+8))+'px';m.remove()}
-function setParts(n,names=[],skipSync=false){n=clamp(parseInt(n)||1,1,8);G('pc-cnt').value=String(n);const wrap=G('pcf');const previous=qs('.prow input',wrap).map(input=>input.value);wrap.replaceChildren();const vals=names.length?names:previous;for(let i=1;i<=n;i++){const row=document.createElement('div');row.className='prow';row.innerHTML=`<span>${BG_ARABIC()?'ط':'ת'}${i}</span><input type="text" placeholder="${editorText('שם')}" value="${esc(vals[i-1]||'')}">`;row.querySelector('input').addEventListener('input',syncNames);wrap.appendChild(row)}if(!skipSync){syncNames();scheduleAutosave()}}function syncNames(){const text=qs('.prow input').map(i=>i.value.trim()).filter(Boolean).join(', ');G('poster-students').value=text;layoutPosterHeader()}function syncNamesToPanel(){const names=G('poster-students').value.split(/[,،;\n]+/).map(s=>s.trim()).filter(Boolean);setParts(Math.max(1,names.length||1),names.length?names:[''],true);layoutPosterHeader()}function clearPoster(){if(cloudEditor?.readOnly)return;if(!confirm(editorText('לנקות את כל התוכן?')))return;qs('#wrap input[type=text], #wrap textarea, #sp input[type=text], #sp textarea').forEach(el=>{if(el.id!=='poster-students'&&!el.readOnly)el.value=''});G('solution-type').value='';updateSolutionTypeHeading();G('poster-students').value='';qs('#poster img:not(#approved-bg-image)').forEach(img=>{if(img.id==='logo-img'){img.src=posterProfile.brand.logo;img.style.display='block'}else{img.removeAttribute('src');img.classList.remove('show')}});qs('.iph').forEach(ph=>ph.style.display='flex');G('logo-txt').style.display='none';setParts(1,[]);updateAllCombinedFields();renderFillPanel();if(cloudEditor){scheduleAutosave();return}clearTimeout(autosaveTimer);draftDirty=false;queueLocalWrite(()=>posterDrafts.remove(localPosterId)).catch(error=>console.warn('Poster draft could not be cleared',error))}
+function setParts(n,names=[],skipSync=false){n=Math.max(1,parseInt(n)||1);const count=G('pc-cnt');window.PosterDraftFields.participantRows(count,n);count.value=String(n);const wrap=G('pcf');const previous=qs('.prow input',wrap).map(input=>input.value);wrap.replaceChildren();const vals=names.length?names:previous;for(let i=1;i<=n;i++){const row=document.createElement('div');row.className='prow';row.innerHTML=`<span>${BG_ARABIC()?'ط':'ת'}${i}</span><input type="text" placeholder="${editorText('שם')}" value="${esc(vals[i-1]||'')}">`;row.querySelector('input').addEventListener('input',syncNames);wrap.appendChild(row)}if(!skipSync){syncNames();scheduleAutosave()}}function syncNames(){const text=qs('.prow input').map(i=>i.value.trim()).filter(Boolean).join(', ');G('poster-students').value=text;layoutPosterHeader()}function syncNamesToPanel(){const names=G('poster-students').value.split(/[,،;\n]+/).map(s=>s.trim()).filter(Boolean);setParts(Math.max(1,names.length||1),names.length?names:[''],true);layoutPosterHeader()}function clearPoster(){if(cloudEditor?.readOnly)return;if(!confirm(editorText('לנקות את כל התוכן?')))return;for(const id of ['poster-school','poster-class'])identityDefaults?.edit(id);rosterEdited=true;qs('#wrap input[type=text], #wrap textarea, #sp input[type=text], #sp textarea').forEach(el=>{if(el.id!=='poster-students'&&!el.readOnly)el.value=''});G('solution-type').value='';updateSolutionTypeHeading();G('poster-students').value='';qs('#poster img:not(#approved-bg-image)').forEach(img=>{if(img.id==='logo-img'){img.src=posterProfile.brand.logo;img.style.display='block'}else{img.removeAttribute('src');img.classList.remove('show')}});qs('.iph').forEach(ph=>ph.style.display='flex');G('logo-txt').style.display='none';setParts(1,[]);updateAllCombinedFields();renderFillPanel();if(cloudEditor){scheduleAutosave();return}clearTimeout(autosaveTimer);draftDirty=false;queueLocalWrite(()=>posterDrafts.remove(localPosterId)).catch(error=>console.warn('Poster draft could not be cleared',error))}
 for(const id of ['poster-school','poster-class']){const panel=G('panel-'+id);if(panel)panel.addEventListener('input',()=>{G(id).value=panel.value;autoWidth(G(id));layoutPosterHeader();scheduleAutosave();});}
 captureEditorLanguage();setParts(1);bindLimits();wireDesign();initDesignPanels();applyDesign();applyAllGlow();updateAllCombinedFields();renderFillPanel();wireAutosave();window.addEventListener('resize',()=>{positionFlowArrows();fitPreview()});window.addEventListener('beforeprint',()=>{if(G('poster'))G('poster').style.zoom='1';fitSolutionDescription();fitSlogan();fitElementaryAnswers();refreshContentGlows()});document.fonts?.ready.then(()=>{fitSolutionDescription();fitSlogan();fitElementaryAnswers();refreshContentGlows()});G('logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});G('school-logo-img').addEventListener('load',()=>{layoutLogoHeader();measureGlow('logo');layoutPosterHeader()});window.addEventListener('afterprint',()=>{if(printTitleBackup){document.title=printTitleBackup;printTitleBackup=''}fitPreview()});if(window.ResizeObserver){const ro=new ResizeObserver(()=>layoutLogoHeader());const area=G('logo-header');if(area)ro.observe(area)}applyLayout();layoutLogoHeader();autoWidth(G('poster-class'));autoWidth(G('poster-school'));fitPreview();
 applyEditorLanguage();
@@ -746,11 +803,12 @@ const blankPoster = collectDraft();
 window.posterEditor = {
   async open({ id = null, draft, save, readOnly = false, defaults = null } = {}) {
     document.body.classList.remove('poster-access-mode');
-    identityDefaults=defaults;
+    identityDefaults = window.PosterDraftFields.identity(defaults, draft);
+    rosterEdited = Boolean(draft?.rosterEdited);
     clearTimeout(autosaveTimer);
     draftDirty = false;
     localPosterId = id;
-    cloudEditor = save ? { save, readOnly } : null;
+    cloudEditor = save || readOnly ? { save, readOnly } : null;
     const elements = [G('toolbar'), G('sp'), G('wrap')];
     elements.forEach(element => {
       element.inert = true;
@@ -761,11 +819,11 @@ window.posterEditor = {
       await applyDraft({
         ...blankPoster,
         ...draft,
-        values: { ...preserveLegacyValues(draft?.values), ...Object.fromEntries(Object.keys(blankPoster.values)
+        values: { ...draft?.values, ...Object.fromEntries(Object.keys(blankPoster.values)
           .map(key => [key, draft?.values?.[key] ?? blankPoster.values[key]])) },
         design: { ...blankPoster.design, ...draft?.design, projectColor: draft?.design?.projectColor ?? draft?.design?.qColor ?? blankPoster.design.projectColor, bgVersion: draft?.design?.bgVersion ?? (draft?.design?.bgId ? approvedBackgrounds.find(e=>e.id===draft.design.bgId)?.legacyVersion : blankPoster.design.bgVersion) },
         images: draft?.images ?? blankPoster.images,
-        participants: draft?.participants ?? blankPoster.participants,
+        participants: draft?.participants ?? [],
       });
     } finally {
       elements.forEach(element => { element.inert = false; });
@@ -789,6 +847,7 @@ window.posterEditor = {
     if (flush) await saveDraft();
     restoringDraft = true;
     cloudEditor = null;
+    identityDefaults = null;
     [G('sp'), G('wrap')].forEach(element => { element.hidden = true; });
     G('poster-background-gallery').replaceChildren();
     G('approved-bg-image').removeAttribute('src');
@@ -807,6 +866,7 @@ window.posterEditor = {
   save: saveDraft,
   async flush() { if (cloudEditor?.readOnly) return true; await Promise.all([...pendingImageReads]); await saveDraft(); return !draftDirty; },
   async schoolLogo(source) {
+    source = savedPosterLogo || source;
     const image=G('school-logo-img'),box=G('school-logo-box');
     box.hidden=true;image.removeAttribute('src');
     if(source){image.src=source;await image.decode();box.hidden=false;}

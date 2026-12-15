@@ -1,3 +1,4 @@
+import { participantNames, posterIdentityDefaults, posterLanguage, preparePosterRoster } from '../core/cloud/poster-identity.js';
 import { mountPosterDetails } from '../core/cloud/management-details.js';
 import {professionalPdfLabel} from '../core/cloud/direct-poster-pdf.js';
 import {
@@ -125,7 +126,7 @@ function syncLanguageControls() {
     toggle.textContent=language.textContent;toggle.lang=language.lang;
     toggle.setAttribute('aria-label',arabic?'מעבר לעברית':'التبديل إلى العربية');
   }
-  accessRoot.lang = toolbar.lang = arabic ? 'ar' : 'he';
+  document.documentElement.lang = accessRoot.lang = toolbar.lang = arabic ? 'ar' : 'he';
   const homeLabel = arabic ? 'العودة إلى الصفحة الرئيسية' : 'חזרה לדף הבית';
   for (const link of [editorHome]) {
     link.title = homeLabel;
@@ -277,10 +278,17 @@ function createDetails(ticket, activities) {
   for (const item of activities) element('option', activityLabel(item), activity).value = item.id;
   accessChoicesRefresh=()=>{for(const option of activity.options){const item=activities.find(item=>item.id===option.value);option.textContent=item?activityLabel(item):t('בחרו פעילות')}};
   const access = { session: newToken() };
+  const participantsLabel = element('label', t('שמות חברי הקבוצה, מופרדים בפסיקים'), form);
+  const participantsInput = element('input', '', participantsLabel);
+  participantsInput.type = 'text';
+  participantsInput.dir = 'auto';
+  participantsInput.maxLength = 660;
   const requestId = crypto.randomUUID();
   let created;
   submit(form, 'יצירת פוסטר', async () => {
-    created ??= await posterRequest('create', { requestId, ticket, activityId: activity.value, participants: [] }, access);
+    const participants = participantNames(participantsInput.value);
+    if (participants.length > 8 || participants.some(name => [...name].length > 80)) throw new Error('invalid');
+    created ??= await posterRequest('create', { requestId, ticket, activityId: activity.value, participants }, access);
     await openGroupPoster(created, access, false);
     document.querySelector('[data-tab="students"]').click();
     document.querySelector('#pcf input')?.focus();
@@ -369,8 +377,8 @@ async function openArchivedPosterFromUrl(token) {
   if (context.mode === 'pdf-large' && !canPrintProfessional(staff?.role)) throw new Error('denied');
   const result = await prepareArchivedPoster(context, token);
   if (!result.poster?.archived) throw new Error('denied');
-  const requestedLanguage = params.get('lang');
-  if (requestedLanguage === 'he' || requestedLanguage === 'ar') setPosterLanguage(requestedLanguage === 'ar');
+  setPosterLanguage(posterLanguage(result.draft, params.get('lang') === 'ar' ? 'ar' : 'he') === 'ar');
+  language.disabled = true;
   window.posterSubmit = null;
   window.posterOpenPrompt = null;
   window.refreshSchoolLogo = async () => editor.schoolLogo(result.schoolLogo);
@@ -381,7 +389,7 @@ async function openArchivedPosterFromUrl(token) {
     location.assign(groupGateUrl('poster', arabic ? 'ar' : 'he').href);
   }, toolbar);
   managementPdfButton(toolbar, () => printPosterFromManagement('pdf', result.poster).catch(showError), context);
-  await editor.open({ id: result.poster.id, draft: result.draft, readOnly: true });
+  await editor.open({ id: result.poster.id, draft: preparePosterRoster(result.draft), defaults: posterIdentityDefaults(result.poster, result.activity), readOnly: true });
   await editor.schoolLogo(result.schoolLogo);
   await printPosterFromManagement(context.mode, result.poster);
   return true;
@@ -431,7 +439,7 @@ const printLabel = (he, ar) => arabic ? ar : he;
 function printPosterFromManagement(mode, poster) {
   return printManagedPoster(mode, {
     program: t('טכנולוגיות החלל'),
-    school: poster.schoolDefault,
+    school: document.getElementById('poster-school')?.value || posterIdentityDefaults(poster)['poster-school'][arabic ? 'ar' : 'he'],
     label: printLabel,
   });
 }
@@ -637,16 +645,13 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     const generation=++logoGeneration;
     const shared = current.schoolId ? await sharedPosterLogo(poster.id, access).catch(() => null) : null;
     const hash = shared?.shared ? shared.logo : current.schoolLogo;
-    const source = hash && current.schoolId
+    const source = cloudDraft.images.logo || (hash && current.schoolId
       ? await schoolLogoMedia(current.schoolId, access, poster.id, Boolean(shared?.shared)).download(hash)
-      : null;
+      : null);
     if(generation===logoGeneration) await editor.schoolLogo(source);
   }
   window.refreshSchoolLogo=async()=>updateSchoolLogo(await posterRequest('load',{id:poster.id},access));
-  const defaults=poster.schoolDefault===undefined?null:{
-    'poster-school':{original:poster.schoolDefault,he:poster.schoolDefault,ar:schoolNameArabic(poster.schoolId,poster.schoolDefault)},
-    'poster-class':{original:poster.classDefault,he:poster.classDefault,ar:classNameArabic(poster.classDefault??'')}
-  };
+  const defaults = posterIdentityDefaults(poster);
   const media = createPosterMedia(poster.id, access);
   const cloudDraft = await decodePosterState(poster.state, media);
   if (!temporaryDrafts.has(access)) temporaryDrafts.set(access, new Map());
@@ -668,15 +673,12 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       localDrafts.set(poster.id + ':conflict', backup);
     }
   }
-  const savedLanguage=draft.language;
+  const savedLanguage = draft.language;
   const requestedLanguage = new URLSearchParams(location.search).get('lang');
-  if (!access.bearer && new URLSearchParams(location.search).get('mode') === 'cloud' && ['he', 'ar'].includes(requestedLanguage)) setPosterLanguage(requestedLanguage === 'ar');
-  else if(savedLanguage==='ar'||savedLanguage==='he') setPosterLanguage(savedLanguage==='ar');
-  else if(access.bearer || poster.revision>0){
-    const authored=Object.entries(draft.values??{}).filter(([k])=>!['poster-school','poster-class'].includes(k)).map(([,v])=>String(v)).join(' ');
-    const arCount=(authored.match(/[\u0600-\u06ff]/g)||[]).length, heCount=(authored.match(/[\u0590-\u05ff]/g)||[]).length;
-    if(arCount||heCount)setPosterLanguage(arCount>heCount);
-  }
+  const languageOverride = !access.bearer && ['he', 'ar'].includes(requestedLanguage);
+  const resolvedLanguage = languageOverride ? requestedLanguage : posterLanguage(draft, arabic ? 'ar' : 'he');
+  setPosterLanguage(resolvedLanguage === 'ar');
+  draft = preparePosterRoster(draft, poster.groupMembers ?? poster.participants);
   language.disabled=Boolean(readOnly||poster.archived);
   toolbar.replaceChildren();
   const indicator = toolbarKit.posterIdBox(toolbar, poster.code);
@@ -725,7 +727,8 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
           element('span', t(messages[error.message] ?? messages.network), toolbar);
         }
       }, toolbar);
-      await editor.open({ id: poster.id, draft: current.draft, save, readOnly: true });
+      setPosterLanguage(posterLanguage(current.draft, arabic ? 'ar' : 'he') === 'ar');
+      await editor.open({ id: poster.id, draft: preparePosterRoster(current.draft), save, defaults, readOnly: true });
     }, toolbar);
   }
 
@@ -744,6 +747,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   }
   let revision = poster.revision;
   function save(snapshot) {
+    snapshot = { ...draft, ...snapshot, design: { ...draft.design, ...snapshot.design } };
     pendingSaves++;
     const sequence = ++latest;
     const local = { id: crypto.randomUUID(), revision, draft: snapshot, pending: true };
@@ -830,9 +834,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         : t(messages[error.message] ?? messages.network);
     } finally {submitting=false;panel.inert=art.inert=false;document.getElementById('toolbar').inert=false;languageControl.disabled=false;submit.disabled=false;}
   };
-  await editor.open({ id: poster.id, draft, save, defaults:access.bearer?null:defaults, readOnly: readOnly || poster.archived });
+  await editor.open({ id: poster.id, draft, save, defaults, readOnly: readOnly || poster.archived });
   await updateSchoolLogo();
-  if (pendingBackup || (!access.bearer && !poster.archived && !readOnly && !savedLanguage)) editor.markChanged();
+  if (pendingBackup || (!access.bearer && !poster.archived && !readOnly && savedLanguage !== resolvedLanguage)) editor.markChanged();
 }
 
 window.addEventListener('online', () => editor.save());

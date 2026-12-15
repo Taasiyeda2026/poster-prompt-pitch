@@ -1,3 +1,5 @@
+import { isPosterImage } from './poster-media-state.js';
+import { participantNames, posterIdentityDefaults, posterLanguage } from './poster-identity.js';
 import { AI_UI, WIZARD_UI } from '../../modules/prompt/wizard-strings.js';
 import { researchFields } from '../../modules/biomimicry/research-fields.js';
 import { appBasePath } from '../base-path.js';
@@ -44,21 +46,11 @@ function overrides(rows) {
 }
 
 export function roster(state) {
-  const names = new Set();
-  function add(value) {
-    if (Array.isArray(value)) return value.forEach(add);
-    if (typeof value === 'object' && value) return add(value.name ?? value.fullName);
-    if (typeof value === 'string')
-      for (const name of value.split(/[,،;\n]+/)) {
-        if (name.trim()) names.add(name.trim());
-      }
-  }
-  add(state.participants);
-  add(state.values?.['poster-students']);
-  add(state.values?.students);
-  add(state.values?.studentNames);
-  for (const [key, value] of Object.entries(state.values ?? {})) if (/^student\d+$/.test(key)) add(value);
-  return [...names].join(', ');
+  if (state.rosterEdited) return participantNames(state.values?.['poster-students'] ?? state.participants).join(', ');
+  return [...new Set(participantNames([
+    state.participants, state.values?.['poster-students'], state.values?.students, state.values?.studentNames,
+    ...Object.entries(state.values ?? {}).filter(([key]) => /^student\d+$/.test(key)).map(([, value]) => value),
+  ]))].join(', ');
 }
 
 function append(parent, tag, text) {
@@ -68,9 +60,9 @@ function append(parent, tag, text) {
   return node;
 }
 
-function render(body, poster, activity, profile, content, download) {
+function render(body, poster, activity, profile, content, download, fallbackLanguage) {
   const state = poster.state;
-  const lang = state.language === 'ar' ? 'ar' : 'he';
+  const lang = posterLanguage(state, fallbackLanguage);
   body.lang = lang;
   body.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;text-align:start';
   const t = (he, ar) => (lang === 'ar' ? ar : he);
@@ -97,6 +89,10 @@ function render(body, poster, activity, profile, content, download) {
     title: t('כותרת', 'العنوان'),
     subtitle: t('כותרת משנה', 'العنوان الفرعي'),
     participants: t('חברי הקבוצה', 'أعضاء المجموعة'),
+    participantCount: t('מספר חברי הקבוצה', 'عدد أعضاء المجموعة'),
+    background: t('רקע הפוסטר', 'خلفية الملصق'),
+    logo: t('לוגו', 'الشعار'),
+    research: t('שאלות חקר', 'أسئلة البحث'),
     design: t('עיצוב', 'التصميم'),
     biomimicryReview: t('משוב', 'ملاحظات'),
     media: t('תמונות', 'الصور'),
@@ -118,6 +114,14 @@ function render(body, poster, activity, profile, content, download) {
           Array.isArray(value) ? Number(id) + 1 : undefined,
           key === 'images' ? 'project' : media,
         );
+      return;
+    }
+    if (isPosterImage(value)) {
+      const img = append(row, 'img');
+      img.alt = title;
+      img.loading = 'lazy';
+      img.style.maxWidth = '100%';
+      img.src = value;
       return;
     }
     const answer = append(row, 'div', value);
@@ -153,14 +157,23 @@ function render(body, poster, activity, profile, content, download) {
     'revision',
   ])
     field(body, key, poster[key]);
-  for (const key of ['school', 'authority', 'grade', 'classGroup', 'instructors'])
-    field(body, key, activity[key]);
-  field(body, 'participants', roster(state));
+  const defaults = posterIdentityDefaults(poster, activity);
+  field(body, 'school', defaults['poster-school'][lang]);
+  field(body, 'classGroup', defaults['poster-class'][lang]);
+  for (const key of ['authority', 'grade', 'instructors']) field(body, key, activity[key]);
+  const names = roster(state) || (!state.rosterEdited ? participantNames(poster.groupMembers ?? poster.participants).join(', ') : '');
+  field(body, 'participants', names);
+  field(body, 'participantCount', participantNames(names).length);
   for (const key of ['posterName', 'groupName', 'title', 'subtitle']) field(body, key, poster[key]);
-  if (!activity.school) field(body, 'schoolDefault', poster.schoolDefault, labels.school);
-  if (!activity.classGroup) field(body, 'classDefault', poster.classDefault, labels.classGroup);
   const { values = {}, modules = {}, participants, media, ...extra } = state;
   const remaining = new Map(Object.entries(values ?? {}));
+  for (const [id, localized] of Object.entries(defaults)) {
+    const value = remaining.get(id);
+    if (state.identityAuto?.[id] !== false && (!String(value ?? '').trim() ||
+        value === state.identityAuto?.[id] || Object.values(localized).includes(value))) {
+      remaining.set(id, localized[lang]);
+    }
+  }
   remaining.delete('poster-students');
   if (typeof values?.students === 'string') remaining.delete('students');
   append(body, 'h3', local(profile.brand?.title ?? MODULE_LABELS.poster));
@@ -204,7 +217,7 @@ function render(body, poster, activity, profile, content, download) {
   }
   for (const [key, value] of Object.entries(media ?? {})) {
     const index = ['main', 'one', 'two'].indexOf(key);
-    field(body, key, value, local(profile.imageLabels?.[index]) ?? labels.media + ' · ' + key, true);
+    field(body, key, value, local(profile.imageLabels?.[index]) ?? labels[key] ?? labels.media + ' · ' + key, true);
   }
   const moduleIds = new Set([...(profile.studentWorkspace?.modules ?? []), ...Object.keys(modules ?? {})]);
   for (const id of moduleIds) {
@@ -293,6 +306,7 @@ function render(body, poster, activity, profile, content, download) {
       for (const [key, value] of Object.entries(entry)) if (key !== 'state') field(body, key, value);
   }
   for (const [key, value] of Object.entries(extra)) {
+    if (['identityAuto', 'rosterEdited'].includes(key)) continue;
     if (['questions_config','pitch_questions'].includes(key) && profile.program === 'portzot-derech') continue;
     const parent = key === 'design' ? append(body, 'details') : body;
     if (parent !== body) append(parent, 'summary', labels.design);
@@ -301,7 +315,7 @@ function render(body, poster, activity, profile, content, download) {
 }
 
 // Fetch on expansion, never open an editor, restore a local draft or start a group session.
-export function mountPosterDetails(card, program, summary, activity, load, getBearer, arabic) {
+export function mountPosterDetails(card, program, summary, activity, load, getBearer, arabic, downloadArchived) {
   const panel = append(card, 'details');
   panel.className = 'poster-details';
   panel.style.cssText = 'grid-column:1/-1;min-width:0';
@@ -336,6 +350,7 @@ export function mountPosterDetails(card, program, summary, activity, load, getBe
       if (ticket !== generation || !panel.isConnected || !panel.open) return;
       body.replaceChildren();
       async function download(hash, project) {
+        if (downloadArchived) return downloadArchived(hash);
         const access = { bearer: getBearer(), program };
         if (!access.bearer) throw Error('denied');
         if (registry[program].managementBackend === 'legacy')
@@ -352,7 +367,7 @@ export function mountPosterDetails(card, program, summary, activity, load, getBe
           reader.readAsDataURL(blob);
         });
       }
-      render(body, poster, activity, profile, content, download);
+      render(body, poster, activity, profile, content, download, arabic ? 'ar' : 'he');
     } catch {
       if (ticket === generation) body.textContent = arabic ? 'تعذّر تحميل الملصق' : 'טעינת הפוסטר נכשלה';
     }

@@ -74,6 +74,7 @@ jobs:
           POSTER_PRINT_OUTPUT=acceptance-results/print-pdfs python app/tests/professional_print_browser.py | tee acceptance-results/print.txt
           POSTER_PRINT_BASE=http://127.0.0.1:8056/app python app/tests/class_professional_print_browser.py | tee acceptance-results/class-print.txt
           POSTER_ACCEPTANCE_SCREENSHOTS=acceptance-results/screenshots python app/tests/staging_browser.py | tee acceptance-results/browser.txt
+          POSTER_TEST_BASE=http://127.0.0.1:8056/app python app/tests/poster_roundtrip_browser.py | tee acceptance-results/roundtrip.txt
       - name: Check database and gateway error counts
         if: always()
         run: |

@@ -33,6 +33,15 @@ elif kind == "cloud":
         raise RuntimeError("Upstream cloud background expectations changed")
     text = text.replace(old_path, '"../assets/poster-background-uploads/bg3.webp"')
     text = text.replace('"bg3"', '"shared-bg3"')
+    # The shared entry now accepts an optional roster before opening the editor.
+    # Keep the blank-roster and subsequent editable participant-slot assertions.
+    text = replace_once(
+        text,
+        'expect(student.get_by_label("שמות חברי הקבוצה, מופרדים בפסיקים")).to_have_count(0)',
+        'expect(student.get_by_label("שמות חברי הקבוצה, מופרדים בפסיקים")).to_be_visible()\n'
+        '    expect(student.get_by_label("שמות חברי הקבוצה, מופרדים בפסיקים")).to_be_editable()\n'
+        '    expect(student.get_by_label("שמות חברי הקבוצה, מופרדים בפסיקים")).to_have_value("")',
+    )
 elif kind == "submit":
     path = Path("tests/poster-submit-logo.browser.py")
     text = path.read_text()

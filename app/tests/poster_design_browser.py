@@ -49,13 +49,22 @@ def open_editor(browser, program, group, language="he", viewport=(1440, 900)):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     poster_assets = []
-    page.on("request", lambda request: poster_assets.append(request.url) if any(
-        path in request.url for path in ("/assets/backgrounds/", "/assets/poster-background-uploads/", "/assets/biomimicry/")
-    ) else None)
+    course_ui_assets = []
+    def track_asset(request):
+        url = request.url
+        if program in ("artificial-intelligence", "applied-ai") and url.endswith("/assets/backgrounds/artificial-intelligence-bg.webp"):
+            course_ui_assets.append(url)
+            return
+        if any(path in url for path in ("/assets/backgrounds/", "/assets/poster-background-uploads/", "/assets/biomimicry/")):
+            poster_assets.append(url)
+    page.on("request", track_asset)
     def assert_login_has_no_poster_art():
         expect(page.locator("#group-code")).to_be_visible()
         expect(page.locator("#approved-bg-image[src]")).to_have_count(0)
         assert not poster_assets, (program, poster_assets)
+        if program in ("artificial-intelligence", "applied-ai"):
+            assert "artificial-intelligence-bg.webp" in computed(page, "body", "backgroundImage"), program
+            assert any(url.endswith("/assets/backgrounds/artificial-intelligence-bg.webp") for url in course_ui_assets), (program, course_ui_assets)
 
     suffix = "&lang=ar" if language == "ar" else ""
     enter = "כניסה" if language == "he" else "دخول"
@@ -114,9 +123,36 @@ def design_typography_and_glow(browser, program):
         name = page.locator("#c-tools .ai-tool-card .ai-tool-name").first
         usage = page.locator("#c-tools .ai-tool-card .ai-tool-usage").first
         assert name.count() == 1 and usage.count() == 1
-        assert int(name.evaluate("(el)=>getComputedStyle(el).fontWeight")) >= 800
-        assert int(float(name.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) >= 14
-        assert int(float(usage.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) <= 12
+        assert int(name.evaluate("(el)=>getComputedStyle(el).fontWeight")) >= 900
+        assert int(float(name.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) >= 16
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-name", "backgroundColor") == "rgb(35, 79, 145)"
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-name", "color") == "rgb(255, 255, 255)"
+        assert int(float(usage.evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)"))) <= 11
+        # Simulate a legacy dark slogan state and run the same cleanup path used on draft restore.
+        slogan_cleanup = page.evaluate("""() => {
+            const node = document.querySelector('#slogan-output');
+            node.classList.add('glow-dark', 'glow-light', 'glow-empty');
+            node.dataset.glowMode = 'dark';
+            node.style.setProperty('--glow-strength', '1');
+            applyAllGlow();
+            const text = node.firstElementChild;
+            const before = getComputedStyle(node, '::before');
+            const style = getComputedStyle(node);
+            const textStyle = getComputedStyle(text);
+            return {
+                classes: node.className, mode: node.dataset.glowMode,
+                beforeContent: before.content, beforeOpacity: before.opacity,
+                background: style.backgroundColor, boxShadow: style.boxShadow,
+                filter: style.filter, textShadow: textStyle.textShadow,
+                textBackground: textStyle.backgroundColor
+            };
+        }""")
+        assert not any(mode in slogan_cleanup["classes"].split() for mode in ("glow-dark", "glow-light", "glow-empty")), slogan_cleanup
+        assert slogan_cleanup["mode"] == "none" and slogan_cleanup["beforeContent"] == "none", slogan_cleanup
+        assert float(slogan_cleanup["beforeOpacity"]) == 0, slogan_cleanup
+        assert slogan_cleanup["background"] == "rgba(0, 0, 0, 0)", slogan_cleanup
+        assert slogan_cleanup["boxShadow"] == "none" and slogan_cleanup["filter"] == "none", slogan_cleanup
+        assert slogan_cleanup["textShadow"] == "none" and slogan_cleanup["textBackground"] == "rgba(0, 0, 0, 0)", slogan_cleanup
         expect(page.locator("#ai-tool-bg-control")).to_be_visible()
         page.locator("#ai-tool-bg-color").evaluate("(el)=>{el.value='#d4e5f6';el.dispatchEvent(new Event('input',{bubbles:true}));}")
         assert computed(page, "#c-tools .ai-tool-card", "backgroundColor") == "rgb(212, 229, 246)"
@@ -230,7 +266,12 @@ def design_typography_and_glow(browser, program):
     assert answers.count() > 0
     for answer in answers.all():
         assert "Alef" in answer.evaluate("(el)=>getComputedStyle(el).fontFamily"), program
-        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == ("700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400"), program
+        is_ai = program in ("artificial-intelligence", "applied-ai")
+        expected_weight = "900" if is_ai and answer.evaluate("(el)=>el.classList.contains('ai-tool-name')") else "500" if is_ai and answer.evaluate("(el)=>el.classList.contains('ai-tool-usage')") else "700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400"
+        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == expected_weight, (program, expected_weight, answer.get_attribute("class"))
+    if program in ("artificial-intelligence", "applied-ai"):
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-name", "fontWeight") == "900"
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-name", "fontSize") == "16px"
     assert "Rubik" in computed(page, "#poster-project", "fontFamily")
     assert "Playpen Sans Hebrew" in computed(page, ".bq", "fontFamily")
     page.locator("#typography-section [data-target=poster]").click()
@@ -240,8 +281,18 @@ def design_typography_and_glow(browser, program):
     # AI slogans are deliberately text-only: no glow control and no backing pseudo-element.
     if program in ("artificial-intelligence", "applied-ai"):
         assert page.locator("#slogan-glow-none").count() == 0
+        assert page.locator("#slogan-output").get_attribute("data-glow-mode") == "none"
+        assert "glow-dark" not in (page.locator("#slogan-output").get_attribute("class") or "")
+        assert "glow-light" not in (page.locator("#slogan-output").get_attribute("class") or "")
         expect(page.locator("#slogan-output > span")).to_have_text("משפט סיום לדוגמה")
-        assert float(page.evaluate("getComputedStyle(document.querySelector('#slogan-output'),'::before').opacity")) == 0
+        slogan_style = page.evaluate("""() => {
+            const style = getComputedStyle(document.querySelector('#slogan-output'), '::before');
+            return {content: style.content, opacity: Number(style.opacity), background: style.backgroundColor, filter: style.filter};
+        }""")
+        assert slogan_style["content"] == "none", (program, slogan_style)
+        assert slogan_style["opacity"] == 0, (program, slogan_style)
+        assert slogan_style["background"] in ("rgba(0, 0, 0, 0)", "transparent"), (program, slogan_style)
+        assert slogan_style["filter"] == "none", (program, slogan_style)
     else:
         expect(page.locator("#ai-tool-bg-control")).to_be_hidden()
     if program not in ("artificial-intelligence", "applied-ai") and page.locator("#slogan-glow-none").count():
@@ -400,7 +451,13 @@ def arabic_fonts(browser, program):
     page.wait_for_function("document.fonts.check(\"400 16px 'Tajawal'\")")
     for answer in page.locator("#poster .box textarea:not([hidden]), #poster .numbered-answer span").all():
         assert "Tajawal" in answer.evaluate("(el)=>getComputedStyle(el).fontFamily")
-        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == ("700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400")
+        is_ai = program in ("artificial-intelligence", "applied-ai")
+        expected_weight = "900" if is_ai and answer.evaluate("(el)=>el.classList.contains('ai-tool-name')") else "500" if is_ai and answer.evaluate("(el)=>el.classList.contains('ai-tool-usage')") else "700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400"
+        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == expected_weight, (program, expected_weight, answer.get_attribute("class"))
+    if program in ("artificial-intelligence", "applied-ai"):
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-name", "fontWeight") == "900"
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-name", "fontSize") == "16px"
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-usage", "fontSize") == "11px"
     assert "Cairo" in computed(page, "#poster-project", "fontFamily")
     tools = page.locator("#toolbar .tb-tool .tb-label").all_inner_texts()
     assert tools == ["تحرير", "تصميم", "إرسال", "PDF"], tools
@@ -419,10 +476,10 @@ def backgrounds(browser, program):
         applied_ids = [b["id"] for b in applied_profile["backgrounds"] if not b["retired"]]
         assert ai_profile["backgrounds"] == applied_profile["backgrounds"]
         assert ai_ids == applied_ids == ["white", "shared-bg38", "shared-bg39", "shared-bg40"], (ai_ids, applied_ids)
-        assert (APP / "assets" / "backgrounds" / "artificial-intelligence-bg.webp").is_file()
-        ai_legacy = next(b for b in ai_profile["backgrounds"] if b["id"] == "ai-course")
-        applied_legacy = next(b for b in applied_profile["backgrounds"] if b["id"] == "ai-course")
-        assert ai_legacy["retired"] is True and applied_legacy["retired"] is True
+        expected_ui_background = "assets/backgrounds/artificial-intelligence-bg.webp"
+        assert ai_profile["uiBackground"] == applied_profile["uiBackground"] == expected_ui_background
+        assert not any(b["id"] == "ai-course" for b in ai_profile["backgrounds"] + applied_profile["backgrounds"])
+        assert (APP / expected_ui_background).is_file()
         assignments = json.loads((APP / "assets" / "poster-background-uploads" / "assignments.json").read_text())
         assert assignments["courses"]["artificial-intelligence"] == assignments["courses"]["applied-ai"] == [38, 39, 40]
     group = make_group("מיזם בדיקה", "he", {})
@@ -444,6 +501,9 @@ def backgrounds(browser, program):
             }))""")
 
     chrome = chrome_backgrounds()
+    if program in ("artificial-intelligence", "applied-ai"):
+        assert "artificial-intelligence-bg.webp" in computed(page, "body", "backgroundImage"), program
+        assert page.locator("#poster-background-gallery [data-background-id='ai-course']").count() == 0
     for bid in ids:
         page.locator(f"#poster-background-gallery [data-background-id='{bid}']").click()
         assert page.evaluate("async () => await backgroundReady") is not False
@@ -470,15 +530,27 @@ def backgrounds(browser, program):
 
 
 def historical_background(browser, program):
-    """A saved retired background must remain intact and selectable only as the saved choice."""
-    if program not in ("spacetech", "rokhim-olam", "artificial-intelligence", "applied-ai"):
+    """Legacy poster selections remain recoverable; AI course artwork migrates to the UI chrome."""
+    if program in ("artificial-intelligence", "applied-ai"):
+        profile = json.loads((APP / "programs" / f"{program}.json").read_text())
+        assert not any(b["id"] == "ai-course" for b in profile["backgrounds"])
+        group = make_group("מיזם בדיקה", "he", {"bgId": "ai-course", "bgVersion": "v1"})
+        context, page, errors = open_editor(browser, program, group)
+        page.locator("[data-tab=design]").first.click()
+        assert page.locator("#poster-background-gallery [data-background-id='ai-course']").count() == 0
+        assert page.locator("#poster-background-gallery [data-saved-background-id='ai-course']").count() == 0
+        assert page.evaluate("selectedBackgroundId") == "white"
+        assert page.locator("#approved-bg-image").get_attribute("src").endswith("assets/biomimicry/white-v1.svg")
+        assert "artificial-intelligence-bg.webp" in computed(page, "body", "backgroundImage")
+        assert page.evaluate("async () => await backgroundReady")
+        assert not errors, (program, errors)
+        context.close()
+        return
+    if program not in ("spacetech", "rokhim-olam"):
         return
     profile = json.loads((APP / "programs" / f"{program}.json").read_text())
-    old_id = {"spacetech": "bg1", "rokhim-olam": "molecule",
-              "artificial-intelligence": "ai-course", "applied-ai": "ai-course"}[program]
+    old_id = {"spacetech": "bg1", "rokhim-olam": "molecule"}[program]
     old = next(b for b in profile["backgrounds"] if b["id"] == old_id)
-    if program in ("artificial-intelligence", "applied-ai"):
-        assert old["retired"] is True
     saved_version = old["legacyVersion"]
     group = make_group("מיזם בדיקה", "he", {"bgId": old["id"], "bgVersion": saved_version})
     context, page, errors = open_editor(browser, program, group)

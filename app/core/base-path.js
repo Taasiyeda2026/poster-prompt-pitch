@@ -56,7 +56,16 @@ export async function applyCourseUiTheme(profile) {
   const themes={'premium-light':'core/themes/premium-light.css','rokhim-light':'core/themes/rokhim-light.css','biomimicry-elementary':'core/themes/biomimicry.css','biomimicry-middle':'core/themes/biomimicry.css'};
   const name=profile?.uiTheme;
   if(!Object.hasOwn(themes,name))return;
-  document.documentElement.dataset.uiTheme=name;
+  const root=document.documentElement;
+  root.dataset.uiTheme=name;
+  const artwork=typeof profile?.uiBackground==='string'?profile.uiBackground.trim():'';
+  if(artwork){
+    root.dataset.courseUiBackground='true';
+    root.style.setProperty('--course-ui-artwork',`url("${appUrl(artwork)}")`);
+  }else{
+    delete root.dataset.courseUiBackground;
+    root.style.removeProperty('--course-ui-artwork');
+  }
   if(document.querySelector('link[data-course-ui-theme]'))return;
   const link=document.createElement('link');link.rel='stylesheet';link.href=appUrl(themes[name]);link.dataset.courseUiTheme=name;
   await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=()=>reject(new Error('Course UI stylesheet unavailable'));document.head.append(link);});

@@ -23,6 +23,14 @@ html[data-ui-theme="rokhim-light"] {
 html[data-ui-theme="rokhim-light"] body {
   background:var(--ui-bg);color:var(--ui-text);
 }
+html[data-ui-theme="rokhim-light"][data-course-ui-background="true"] body {
+  background-image:var(--course-ui-artwork)!important;
+  background-position:center!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+  background-attachment:fixed!important;
+  min-height:100vh;
+}
 html[data-ui-theme="rokhim-light"] body::before,
 html[data-ui-theme="rokhim-light"] body::after {
   content:none!important;background:none!important;

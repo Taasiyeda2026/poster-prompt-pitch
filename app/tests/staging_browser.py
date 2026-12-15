@@ -290,6 +290,31 @@ def main():
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 capture(page,role+'-'+size)
             page.set_viewport_size({'width':1440,'height':900})
+            if role == 'activities_manager':
+                for program, pid in identities['detail_ids'].items():
+                    course = overview.locator(f'.mgmt-course[data-program="{program}"]')
+                    course.locator('.mgmt-course-toggle').click()
+                    course.locator('.mgmt-group-toggle').first.click()
+                    details = course.locator(f'[data-poster-id="{pid}"] .poster-details')
+                    details.locator(':scope > summary').click()
+                    if program == 'applied-ai':
+                        expect(details.locator('[data-field="posterName"]')).to_contain_text('Poster alpha')
+                        expect(details.locator('[data-field="groupName"]')).to_contain_text('Group beta')
+                        expect(details.locator('[data-field="poster-project"]')).to_contain_text(re.compile('First|Second'))
+                    elif program == 'spacetech':
+                        expect(details).to_contain_text('SpaceTech browser acceptance')
+                    endpoint = '/poster-media?' if program == 'spacetech' else '/central-poster-media?'
+                    with page.expect_response(lambda r: r.request.method == 'GET' and endpoint in r.url and pid in r.url) as read:
+                        details.locator('[data-field="main"] button').click()
+                    assert read.value.status == 200
+                    expect(details.locator('[data-field="main"] img')).to_be_visible()
+                    if program == 'biomimicry-elementary':
+                        with page.expect_response(lambda r: r.request.method == 'GET' and 'project=1' in r.url) as product:
+                            details.locator('[data-field="overview"] button').click()
+                        assert product.value.status == 200
+                        expect(details.locator('[data-field="overview"] img')).to_be_visible()
+                    course.locator('.mgmt-course-toggle').click()
+                    print('PASS manager detail and decoded media', program, flush=True)
             if role == 'instructor':
                 expect(overview.locator('.mgmt-course-code-bar')).to_have_count(7)
                 expect(page.locator('#management-codes-toggle')).to_be_hidden()

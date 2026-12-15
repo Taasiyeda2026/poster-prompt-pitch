@@ -32,6 +32,12 @@ with sync_playwright() as pw:
     page.route('**/programs/registry.json', lambda route: route.fulfill(json=registry))
     page.route('**/rest/v1/rpc/*poster', reply)
     page.route('**/functions/v1/*poster-media?*', lambda route: route.fulfill(body=pixel, content_type='image/png'))
+    def catalog(route):
+        assert route.request.headers['accept-profile'] == 'portzot'
+        assert 'is_active=eq.true' in route.request.url
+        route.fulfill(json=[{'id':'project_name', 'label':'current pitch', 'order_index':2},
+                            {'id':'problem', 'label':'first pitch', 'order_index':1}])
+    page.route('**/rest/v1/pitch_questions?*', catalog)
     page.set_default_timeout(4000)
     for revision in range(2):
         page.reload()
@@ -69,6 +75,11 @@ with sync_playwright() as pw:
             }
             if program == 'portzot-derech':
                 state['values']['productType'] = 'website'
+                state['questions_config'] = [['description','school description',10], {'id':'problem','label':'school problem'}]
+                state['modules']['pitch']['sections']['problem'] = 'saved answer'
+                if revision:
+                    state['pitch_questions'] = [{'id':'project_name','label':'saved pitch','order_index':2},
+                                                {'id':'problem','label':'first pitch','order_index':1}]
             if program == 'rokhim-olam':
                 state['values']['project'] = state['values'].pop('poster-project')
             state['biomimicryReview'] = {'improvements': 'review-entry'}
@@ -78,6 +89,10 @@ with sync_playwright() as pw:
                 expect(panel).to_contain_text(marker)
             if program == 'portzot-derech':
                 expect(panel).to_contain_text('מה המשתמש עושה באתר? 1')
+                expect(panel).to_contain_text('school description')
+                expect(panel).to_contain_text('school problem')
+                text = panel.inner_text()
+                assert text.index('first pitch') < text.index('saved pitch' if revision else 'current pitch')
             if program == 'rokhim-olam':
                 expect(panel.locator('[data-field="project"]')).to_contain_text('poster-project')
             if program == 'biomimicry-elementary':

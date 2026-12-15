@@ -13,6 +13,36 @@ async function readJson(path) {
   return response.json();
 }
 
+// Only Portzot uses the external question catalog. Prefer historical snapshots.
+async function pitchQuestions(poster, activity) {
+  const pitch = poster.state.modules?.pitch;
+  const saved = pitch?.state?.pitch_questions ?? pitch?.pitch_questions ??
+    poster.state.pitch_questions ?? poster.pitch_questions ?? activity.pitch_questions;
+  if (Array.isArray(saved)) return saved;
+  if (!pitch) return [];
+  const runtime = await readJson('cloud-runtime.json');
+  const url = new URL('/rest/v1/pitch_questions', runtime.url);
+  url.search = new URLSearchParams({ select:'id,label,order_index', is_active:'eq.true', order:'order_index.asc' });
+  const response = await fetch(url, {
+    headers: { apikey: runtime.publishableKey, 'Accept-Profile':'portzot' },
+    credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw Error('network');
+  return response.json();
+}
+
+function overrides(rows) {
+  const result = new Map();
+  if (!Array.isArray(rows)) return result;
+  for (const row of rows) {
+    const id = row?.id ?? row?.[0];
+    const label = row?.label ?? row?.[1];
+    if (typeof id === 'string' && (typeof label === 'string' ? label.trim() : label?.he || label?.ar))
+      result.set(id, label);
+  }
+  return result;
+}
+
 export function roster(state) {
   const names = new Set();
   function add(value) {
@@ -26,6 +56,7 @@ export function roster(state) {
   add(state.participants);
   add(state.values?.['poster-students']);
   add(state.values?.students);
+  add(state.values?.studentNames);
   for (const [key, value] of Object.entries(state.values ?? {})) if (/^student\d+$/.test(key)) add(value);
   return [...names].join(', ');
 }
@@ -137,6 +168,8 @@ function render(body, poster, activity, profile, content, download) {
   if (profile.fixedSubtitle) append(body, 'h4', local(profile.fixedSubtitle));
   const chapters = new Set();
   const questions = [...profile.questions];
+  const schoolLabels = overrides(profile.program === 'portzot-derech'
+    ? state.questions_config ?? poster.questions_config ?? activity.questions_config : null);
   if (profile.captionField?.id && !questions.some((q) => q.id === profile.captionField.id))
     questions.push(profile.captionField);
   for (const q of questions) {
@@ -163,11 +196,11 @@ function render(body, poster, activity, profile, content, download) {
     const variant = values?.productType ?? values?.['solution-type'] ?? state.productType;
     const dynamic = profile.dynamicQuestions?.[base ?? q.id]?.[variant]?.question;
     const label = dynamic ? dynamic + (ordinal ? ' ' + ordinal : '') : q.label ?? q.accessibleLabel ?? q.id;
-    field(body, key, remaining.get(key) ?? '', local(label));
+    field(body, key, remaining.get(key) ?? '', local(schoolLabels.get(q.id) ?? label));
     remaining.delete(key);
   }
   for (const [key, value] of remaining) {
-    if (!/^student\d+$/.test(key)) field(body, key, value, local(profile.legacyFieldLabels?.[key]));
+    if (!/^student\d+$/.test(key)) field(body, key, value, local(schoolLabels.get(key) ?? profile.legacyFieldLabels?.[key]));
   }
   for (const [key, value] of Object.entries(media ?? {})) {
     const index = ['main', 'one', 'two'].indexOf(key);
@@ -179,8 +212,14 @@ function render(body, poster, activity, profile, content, download) {
     const entry = modules[id];
     append(body, 'h3', local(MODULE_LABELS[id]) ?? id);
     const data = content[id] ?? {};
+    const configured = id === 'pitch' && Array.isArray(content.pitchRows)
+      ? overrides(content.pitchRows.filter(row => row && row.is_active !== false)
+          .sort((a,b) => a.order_index - b.order_index)) : new Map();
+    const pitchDefs = [...configured].map(([id,label]) => ({id,label}));
     const sections = id === 'research' ? (normalizeResearchSections(data, lang) ?? []) : [];
-    if (!sections.length && data.questions && !data.sections) sections.push({ questions: data.questions });
+    if (pitchDefs.length || (!sections.length && data.questions && !data.sections)) {
+      sections.push({ questions: [...pitchDefs, ...(data.questions ?? []).filter(q => !configured.has(q.id))] });
+    }
     const source = entry?.state ?? entry;
     const bag = source?.answers ?? source?.values ?? source;
     if (data.title) append(body, 'h4', local(data.title));
@@ -211,7 +250,7 @@ function render(body, poster, activity, profile, content, download) {
         { id:'intro', title:{he:'הפתרון שלנו', ar:'حلّنا'} }
       ]);
       ordered(source, 'roles', data.presenterRoles);
-      ordered(source, 'sections', data.sections);
+      ordered(source, 'sections', pitchDefs.length ? sections[0].questions : data.sections ?? data.questions);
       for (const [container, key, defs] of [
         ['approvedPrompt', 'completions', data.fields],
         [
@@ -254,6 +293,7 @@ function render(body, poster, activity, profile, content, download) {
       for (const [key, value] of Object.entries(entry)) if (key !== 'state') field(body, key, value);
   }
   for (const [key, value] of Object.entries(extra)) {
+    if (['questions_config','pitch_questions'].includes(key) && profile.program === 'portzot-derech') continue;
     const parent = key === 'design' ? append(body, 'details') : body;
     if (parent !== body) append(parent, 'summary', labels.design);
     field(parent, key, value);
@@ -285,6 +325,8 @@ export function mountPosterDetails(card, program, summary, activity, load, getBe
         throw Error('denied');
       const profile = await loadProgramProfile(program, registry[program], readJson);
       const content = Object.create(null);
+      if (program === 'portzot-derech')
+        content.pitchRows = await pitchQuestions(poster, activity).catch(() => []);
       await Promise.all(
         Object.keys(poster.state.modules ?? {}).map(async (id) => {
           const path = profile.moduleContent?.[id];

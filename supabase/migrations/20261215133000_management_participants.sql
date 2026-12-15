@@ -26,12 +26,11 @@ declare
 begin
   foreach target in array array[
     'central_poster_private.central_poster_before_biomimicry(text,jsonb)'::regprocedure,
-    to_regprocedure('public.spacetech_poster(text,jsonb)')
+    coalesce(to_regprocedure('poster_sandbox_private.spacetech_poster_before_sandbox(text,jsonb)'),
+             to_regprocedure('public.spacetech_poster(text,jsonb)'))
   ] loop
     continue when target is null;
     source := pg_get_functiondef(target);
-    -- Some legacy deployments delegate to a different backend.
-    continue when target = to_regprocedure('public.spacetech_poster(text,jsonb)') and strpos(source,old_projection)=0;
     continue when strpos(source,new_projection)>0;
     if cardinality(string_to_array(source,old_projection)) <> 2 then
       raise exception 'Unexpected management projection in %', target;

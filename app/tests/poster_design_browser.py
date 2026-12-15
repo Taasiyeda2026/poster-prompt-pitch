@@ -451,7 +451,13 @@ def arabic_fonts(browser, program):
     page.wait_for_function("document.fonts.check(\"400 16px 'Tajawal'\")")
     for answer in page.locator("#poster .box textarea:not([hidden]), #poster .numbered-answer span").all():
         assert "Tajawal" in answer.evaluate("(el)=>getComputedStyle(el).fontFamily")
-        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == ("700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400")
+        is_ai = program in ("artificial-intelligence", "applied-ai")
+        expected_weight = "900" if is_ai and answer.evaluate("(el)=>el.classList.contains('ai-tool-name')") else "500" if is_ai and answer.evaluate("(el)=>el.classList.contains('ai-tool-usage')") else "700" if program == "biomimicry-elementary" and answer.get_attribute("id") == "question" else "400"
+        assert answer.evaluate("(el)=>getComputedStyle(el).fontWeight") == expected_weight, (program, expected_weight, answer.get_attribute("class"))
+    if program in ("artificial-intelligence", "applied-ai"):
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-name", "fontWeight") == "900"
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-name", "fontSize") == "16px"
+        assert computed(page, "#c-tools .ai-tool-card .ai-tool-usage", "fontSize") == "11px"
     assert "Cairo" in computed(page, "#poster-project", "fontFamily")
     tools = page.locator("#toolbar .tb-tool .tb-label").all_inner_texts()
     assert tools == ["تحرير", "تصميم", "إرسال", "PDF"], tools

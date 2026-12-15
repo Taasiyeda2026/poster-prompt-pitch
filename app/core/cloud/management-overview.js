@@ -1,3 +1,4 @@
+import { mountPosterDetails } from './management-details.js';
 import { appBasePath } from '../base-path.js';
 import { professionalPdfLabel } from './direct-poster-pdf.js';
 import {
@@ -68,6 +69,7 @@ export function mountManagementOverview(root, {
   onPrint,
   onClassPrint,
   onPosterAction,
+  getBearer,
   onGroupAction,
   onMessage,
 }) {
@@ -398,6 +400,7 @@ export function mountManagementOverview(root, {
         let shareOutput = null;
 
         if (!poster.deleted) {
+          mountPosterDetails(card, scope.program, poster, activity, () => onPosterAction(scope.program, 'load', { id:poster.id }), getBearer, getLanguage() === 'ar');
           const viewBtn = el('button', label('צפייה', 'عرض'), actionsBar, 'mgmt-btn mgmt-btn-outline');
           viewBtn.type = 'button';
           viewBtn.addEventListener('click', () => onOpen(scope.program, { posterId: poster.id, mode: 'view' }));

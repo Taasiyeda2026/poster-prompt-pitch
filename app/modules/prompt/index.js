@@ -7,7 +7,7 @@ import {
 } from '../contract.js';
 import { showContentMissing } from '../shell.js';
 import { generatePrompt, applyAiPoster } from './wizard-generate.js';
-import { WIZARD_UI, t as uiT } from './wizard-strings.js';
+import { AI_UI, WIZARD_UI, t as uiT } from './wizard-strings.js';
 
 const SENSITIVE = /participant|student|poster-class|poster-school|names/i;
 
@@ -225,14 +225,7 @@ async function mountWizard(root, ctx) {
   const { language, content } = ctx;
   const wizard = content.wizard;
   const ai = wizard.aiVisualization === true;
-  const AI_UI = {
-    imported: {he:'המידע שמילאתם בפוסטר כבר מופיע כאן. השלימו רק מה שחסר.',ar:'المعلومات التي أدخلتموها في الملصق تظهر هنا. أكملوا ما ينقص فقط.'},
-    aiIntegration:{he:'כיצד שילבנו בינה מלאכותית במיזם?',ar:'كيف دمجنا الذكاء الاصطناعي في المشروع؟'},
-    aiPlaceholder:{he:'היכולת של הבינה המלאכותית בפתרון',ar:'قدرة الذكاء الاصطناعي في الحل'},
-    solution:{he:'מהו הפתרון שפיתחנו?',ar:'ما الحل الذي طورناه؟'},
-    target:{he:'קהל יעד',ar:'الفئة المستهدفة'},
-    missingAI:{he:'השלימו כיצד הבינה המלאכותית משתלבת בפתרון.',ar:'أكملوا كيف يندمج الذكاء الاصطناعي في الحل.'}
-  };
+
   const posterValues = safePosterValues(await modulePosterValues(ctx.program, ctx.cloud));
   localState = ai ? applyAiPoster(localState, posterValues, wizard.productTypes, language) : applyPosterToWizard(localState, posterValues, wizard.productTypes);
 

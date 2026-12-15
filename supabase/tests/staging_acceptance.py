@@ -110,9 +110,11 @@ def main():
              ('qa-applied-previous','101','Fixture','7','Old','53819','school_2026',1)
       on conflict(row_id) do nothing;
       update public.activities set activity_manager=(select activity_manager from public.activities where row_id='premium-960')
-      where row_id in ('qa-ai','qa-applied');
+      where row_id in ('qa-ai','qa-applied','qa-be');
+      update central_poster_private.program_rollout set modules=jsonb_set(modules,'{prompt}','true') where program='biomimicry-elementary';
       update central_poster_private.program_rollout set cloud_enabled=true, modules=jsonb_set(modules,'{poster}','true') where program in ('rokhim-olam','biomimicry-elementary','biomimicry-middle');""")
     instructor_codes = set()
+    detail_ids = {}
     for program, activity in (('spacetech','space'),('premium','premium-960'),('rokhim-olam','qa-ro'),('biomimicry-elementary','qa-be'),('biomimicry-middle','qa-bm'),('artificial-intelligence','qa-ai'),('applied-ai','qa-applied')):
         code = rpc('manage',program,instructor)['code']
         instructor_codes.add(code)
@@ -151,6 +153,9 @@ def main():
         media(program,'PUT',school='1',token=admin,expected=204)
         assert logo('set',admin,program,schoolId='1',hash=digest)['saved']
         state={'values':{'poster-project':'Synthetic'},'media':{'main':digest}}
+        if program == 'applied-ai':
+            detail_ids[program] = pid
+            state.update(posterName='Poster alpha', groupName='Group beta')
         second_session = secrets.token_hex(32)
         assert rpc('resume',program,code=poster['code'],session=second_session)['id']==pid
         def save(args):
@@ -161,6 +166,11 @@ def main():
         assert sorted(result.get('error','saved') for result in results)==['conflict','saved'], results
         winner = 'First' if results[0].get('revision')==1 else 'Second'
         assert rpc('load',program,id=pid,session=second_session)['state']['values']['poster-project']==winner
+        if program == 'applied-ai':
+            expected_state = {**state, 'values': {'poster-project': winner}}
+            assert rpc('load', program, manager, id=pid)['state'] == expected_state
+            assert media(program,'GET',poster=pid,token=manager) == png
+            media(program,'GET',poster=pid,token=unassigned,expected=403)
         assert media(program,'GET',poster=pid,session=session) == png
         assert media(program,'GET',poster=pid,school='1',session=session) == png
         media(other,'GET',poster=pid,session=session,expected=403)
@@ -184,6 +194,16 @@ def main():
         assert rpc('load',program,instructor,id=pid)['error']=='denied'
         assert not rpc('restore',program,admin,id=pid)['deleted']
         assert rpc('load',program,instructor,id=pid)['state']['values']['poster-project']==winner
+        if program == 'biomimicry-elementary':
+            detail_ids[program] = pid
+            result = request('/rest/v1/rpc/biomimicry_project_module', token=instructor, data={
+                'p_action':'save', 'p':{'id':pid, 'program':program, 'module':'prompt',
+                'revision':0, 'status':'in_progress', 'state':{'images':{'overview':digest}}}})
+            assert result.get('revision') == 1, result.get('error')
+            product = '/functions/v1/central-poster-media?' + urlencode(
+                {'program':program,'id':pid,'project':'1','image':digest})
+            assert request(product,method='GET',token=manager) == png
+            request(product,method='GET',token=unassigned,expected=403)
         print(f'PASS {program}: real media and logo round trips, save, conflict, submission, archive, logout, rotation and program isolation',flush=True)
     assert len(instructor_codes) == 1, f'Expected single unified instructor code, got {instructor_codes}'
     unassigned_code = rpc('manage', 'premium', unassigned)['code']
@@ -214,20 +234,58 @@ def main():
                            requestId=str(uuid.uuid4()), participants=[])
     assert legacy_poster.get('code'), legacy_poster.get('error')
     legacy_id = legacy_poster['id']
+    detail_ids['spacetech'] = legacy_id
+    legacy_url = '/functions/v1/poster-media?' + urlencode({'id':legacy_id,'image':digest})
+    request(legacy_url, method='PUT', data=png, headers={'x-poster-session':session}, expected=204)
     assert legacy('save', id=legacy_id, session=session, revision=0,
-                  state={'values': {'poster-project': 'Legacy fixture'}, 'media': {}})['revision'] == 1
+                  state={'values': {'poster-project': 'Legacy fixture'}, 'participants':['One','Two'], 'media': {'main':digest}})['revision'] == 1
+    assert request(legacy_url, method='GET', token=manager) == png
+    request(legacy_url, method='GET', token=unassigned, expected=403)
+    assert legacy('load', manager, id=legacy_id)['state']['media']['main'] == digest
+    assert legacy('load', unassigned, id=legacy_id)['error'] == 'denied'
+    assert any(p['id']==legacy_id and p['participants']=='One, Two'
+               for a in legacy('manage',manager)['activities'] for p in a['posters'])
     assert legacy('submit', id=legacy_id, session=session, revision=1).get('error') is None
     assert legacy('delete', unassigned, id=legacy_id)['error'] == 'denied'
     assert legacy('delete', admin, id=legacy_id)['deleted']
     assert not legacy('restore', admin, id=legacy_id)['deleted']
     assert legacy('load', instructor, id=legacy_id)['state']['values']['poster-project'] == 'Legacy fixture'
     print('PASS legacy SpaceTech: save, approval receipt, role scope, delete and restore', flush=True)
+    # Compare both RPC bodies, ownership, ACLs and complete rows across rollback and reapply.
+    root = Path(__file__).resolve().parents[1]
+    up = (root/'migrations/20261215133000_management_participants.sql').read_text()
+    down = (root/'rollback/management_participants.sql').read_text()
+    exec_sql("""
+      begin;
+      create temp view integrity_snapshot as
+        select (select jsonb_agg(to_jsonb(p) order by id) from central_poster_private.posters p) central_rows,
+               (select jsonb_agg(to_jsonb(p) order by id) from poster_private.posters p) legacy_rows,
+               (select jsonb_agg(jsonb_build_array(oid,proowner,proacl,pg_get_functiondef(oid)) order by oid)
+                from pg_proc where oid in (
+                  'central_poster_private.central_poster_before_biomimicry(text,jsonb)'::regprocedure,
+                  'poster_sandbox_private.spacetech_poster_before_sandbox(text,jsonb)'::regprocedure)) functions;
+      create temp table baseline as select * from integrity_snapshot;
+    """ + down + down + """
+      do $$ begin
+        if (select functions::text like '%first_seen%' from integrity_snapshot) then
+          raise exception 'rollback incomplete';
+        end if;
+      end $$;
+    """ + up + up + """
+      do $$ begin
+        if exists (select * from baseline except select * from integrity_snapshot) then
+          raise exception 'migration changed persisted data or function metadata';
+        end if;
+      end $$;
+      rollback;
+    """)
+    print('PASS management migration reversal and reapply on both backends', flush=True)
     role_file = args.keys.with_name('fixture-roles.json')
     role_file.touch(mode=0o600, exist_ok=True)
     role_file.chmod(0o600)
     role_file.write_text(json.dumps({**{role: credentials[1] for role, credentials in accounts.items()},
                                      'instructor_code': rpc('manage', 'premium', instructor)['code'],
-                                     'legacy_group_code': legacy_poster['code']}))
+                                     'detail_ids':detail_ids, 'legacy_group_code': legacy_poster['code']}))
 
 
 if __name__ == '__main__':

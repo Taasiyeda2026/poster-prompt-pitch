@@ -159,6 +159,7 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
     allowProfessionalPrint: () => data?.professionalPrint === true,
     onPrint: print,
     onClassPrint: printClass,
+    getBearer: () => token,
     onPosterAction: (program, action, params) => runProgramAction(program, action, params),
     onGroupAction: handleGroupAction,
     onMessage: message => { status.textContent = message; },

@@ -1,3 +1,4 @@
+import { mountPosterDetails } from '../core/cloud/management-details.js';
 import {professionalPdfLabel} from '../core/cloud/direct-poster-pdf.js';
 import {
   classProfessionalPdfErrorMessage,
@@ -581,6 +582,7 @@ function renderManagement(data, previous = null) {
         const card = element('article', '', row);
         card.className='pm-card';const top=element('div','',card);top.className='pm-card-top';element('h2',poster.title||t('פוסטר ללא שם'),top);const badge=element('span',t(poster.deleted?'נמחק':poster.archived?'בארכיון':poster.submittedAt?'הוגש':'טיוטה'),top);badge.className='pm-status '+(poster.archived?'archive':poster.submittedAt?'submitted':'draft');const code=button('העתקת קוד',()=>copyCode(poster.code),top);code.textContent=String(poster.code??'')+' ⧉';code.className='pm-code';code.setAttribute('aria-label',t('העתקת קוד'));const meta=element('p',[poster.participants,new Date(poster.updatedAt).toLocaleString(arabic?'ar':'he-IL')].filter(Boolean).join(' · '),card);meta.className='pm-meta';const bar=element('div','',card);bar.className='pm-button-row';
         if (!poster.deleted) {
+          mountPosterDetails(card, 'spacetech', poster, activity, () => posterRequest('load', { id:poster.id }, staff), () => staff?.bearer, arabic);
           button('צפייה', () => openFromManagement(poster.id, 'view', captureSelection()).catch(showError), bar,true);
           if (!poster.archived) button('עריכה', () => openFromManagement(poster.id, 'edit', captureSelection()).catch(showError), bar);
           managementPdfButton(bar, () => openFromManagement(poster.id, 'pdf', captureSelection()).catch(showError), {posterId: poster.id});

@@ -6,6 +6,9 @@ window.PosterDraftFields = {
     for (const [id, labels] of Object.entries(defaults ?? {})) {
       const current = draft?.values?.[id];
       if (provenance[id] === false) continue;
+      // Missing activity metadata is not evidence of a manual edit. Keep the
+      // provenance unknown until authoritative defaults are available.
+      if (!Object.values(labels).some(value => String(value ?? '').trim())) continue;
       if (!String(current ?? '').trim() || (typeof provenance[id] === 'string'
         ? current === provenance[id] : Object.values(labels).includes(current))) {
         automatic.set(id, labels);

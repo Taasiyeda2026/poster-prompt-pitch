@@ -4,34 +4,7 @@ import { action, check, formatResearch, mountProject, section, summary, textFiel
 import { INVENTION_AREAS, MATERIAL_PROPERTIES, PALETTE, PRODUCT_OPTIONS, paletteIds, colorNotes, productColors, describeMaterial, materialSummary, suggestResearchQuestion, materialPropertyIds, optionLabel, productIdea, productIdeas, productValue } from './product-options.js';
 export { validate, serialize, restore, renderPrint } from './workspace.js';
 
-const fields = {
-  problemCategory: ['איזו בעיה המוצר נועד לפתור?', 'ما المشكلة التي صُمم المنتج لحلها؟'],
-  solutionType: ['איזה סוג פתרון אנחנו מציעים?', 'ما نوع الحل الذي نقترحه؟'],
-  ideaUpdate: ['האם תרצו לעדכן את הרעיון שבחרתם?', 'هل تريدون تعديل الفكرة التي اخترتموها؟'],
-  ideaReason: ['למה בחרתם ברעיון הזה?', 'لماذا اخترتم هذه الفكرة؟'],
-  problem: ['מה הבעיה שנרצה לפתור?', 'ما المشكلة التي نريد حلّها؟'],
-  need: ['מה המשתמשים צריכים שהמוצר יעזור להם לעשות?', 'ما الذي يحتاج المستخدمون إلى أن يساعدهم المنتج على فعله؟'],
-  audience: ['למי מיועד המוצר?', 'لمن صُمّم المنتج؟'],
-  where: ['איפה משתמשים במוצר?', 'أين يُستخدم المنتج؟'],
-  when: ['מתי משתמשים בו?', 'متى يُستخدم؟'],
-  name: ['שם המוצר', 'اسم المنتج'],
-  function: ['מה המוצר עושה?', 'ماذا يفعل المنتج؟'],
-  howWorks: ['כיצד המוצר פועל?', 'كيف يعمل المنتج؟'],
-  usageSteps: ['איך משתמשים במוצר? כתבו כל פעולה בשורה.', 'كيف نستخدم المنتج؟ اكتبوا كل خطوة في سطر.'],
-  natureLink: ['איך המוצר מחקה את המנגנון בטבע?', 'كيف يحاكي المنتج الآلية في الطبيعة؟'],
-  materials: ['מאילו חומרים יהיה עשוי המוצר?', 'ما المواد التي سيُصنع منها المنتج؟'],
-  materialsReason: ['למה החומרים מתאימים?', 'لماذا تناسب المواد المنتج؟'],
-  shape: ['צורה', 'الشكل'],
-  color: ['צבע', 'اللون'],
-  texture: ['מרקם', 'الملمس'],
-  size: ['גודל', 'الحجم'],
-  appearanceOther: ['מאפיין נוסף (אם יש)', 'صفة إضافية إن وجدت'],
-  peerFeedback: ['איזה משוב קיבלתם מחברים?', 'ما الملاحظات التي تلقّيتموها من زملائكم؟'],
-  improvement: ['מה החלטתם לשנות בעקבות המשוב?', 'ماذا قرّرتم تغييره بعد تلقّي الملاحظات؟'],
-  marketFindings: ['האם מצאתם מוצר דומה? מה גיליתם?', 'هل وجدتم منتجًا مشابهًا؟ ماذا اكتشفتم؟'],
-  uniqueness: ['מה ייחודי ברעיון שלכם?', 'ما الذي يميّز فكرتكم؟'],
-  researchQuestion: ['מה שאלת החקר שלנו?', 'ما سؤال البحث لدينا؟'],
-};
+import { fields } from './product-fields.js';
 
 const principles = {
   need: ['ההמצאה פותרת בעיה אמיתית או עונה על צורך ברור.', 'يحلّ الاختراع مشكلةً حقيقية أو يلبّي حاجةً واضحة.'],

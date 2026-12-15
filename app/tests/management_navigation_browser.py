@@ -75,11 +75,12 @@ def check(browser, role, language, viewport):
     context.close()
 
 
-with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
-    for role in ("admin", "activities_manager", "instructor"):
-        for language in ("he", "ar"):
-            for viewport in ((1280, 800), (390, 844)):
-                check(browser, role, language, viewport)
-    browser.close()
-print("PASS management navigation: entry only on course picker, language switch in the title row, compact consistent actions")
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
+        for role in ("admin", "activities_manager", "instructor"):
+            for language in ("he", "ar"):
+                for viewport in ((1280, 800), (390, 844)):
+                    check(browser, role, language, viewport)
+        browser.close()
+    print("PASS management navigation: entry only on course picker, language switch in the title row, compact consistent actions")

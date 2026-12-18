@@ -173,8 +173,10 @@ def check_editor_transition(browser, program):
     with_context = browser.new_context(service_workers="block")
     try:
         page = with_context.new_page()
-        page.goto(f"{BASE}/{program}/?mode=cloud&view=home")
+        query = '' if program == 'spacetech' else '?mode=cloud&view=home'
+        page.goto(f"{BASE}/{program}/{query}")
         page.wait_for_function("window.posterEditor && window.PosterWorkspace")
+        expect(page.locator('#poster-access')).to_be_visible()
         result = page.evaluate("""async image => {
           const make = (id, title, images = {}) => ({
             id, draft: { values: { 'poster-project': title }, images }, readOnly: true,

@@ -767,7 +767,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   const resolvedLanguage = languageOverride ? requestedLanguage : posterLanguage(draft, arabic ? 'ar' : 'he');
   setPosterLanguage(resolvedLanguage === 'ar');
   draft = preparePosterRoster(draft, poster.groupMembers ?? poster.participants);
-  if (!poster.sandbox && !poster.archived) {
+  const researchSession = loadGroupSession(profile.program);
+  if (!poster.sandbox && !poster.archived &&
+      (access.bearer || (researchSession?.posterId === poster.id && researchSession.researchWorkspace))) {
     const researchProfile = profile;
     const research = await researchGroupForPoster(researchProfile, poster.id, access).catch(() => null);
     if (!ownsLoad()) return;

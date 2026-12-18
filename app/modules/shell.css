@@ -119,6 +119,28 @@ body.module-shell-body {
   background: var(--shell-surface);
 }
 
+.research-approval-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+@media (min-width: 900px) {
+  .research-approval-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem 1rem;
+    padding: .85rem 1.05rem;
+  }
+  .research-approval-form > :not(.module-field),
+  .research-approval-form > .module-field:has([name="solution"]) {
+    grid-column: 1 / -1;
+    margin-block: 0;
+  }
+  .research-approval-form > .module-field { margin-bottom: 0; }
+}
+
 .module-section h2 {
   margin: 0 0 0.75rem;
   font-size: 1.05rem;

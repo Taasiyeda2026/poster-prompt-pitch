@@ -5,7 +5,7 @@
 export const CENTRAL_PROGRAMS = Object.freeze({
   spacetech: { slug: 'spacetech', gefen: ['57651'], modules: ['poster', 'research', 'prompt', 'presentation'], publicEntry: true },
   premium: { slug: 'premium', gefen: ['960', '52279'], modules: ['poster', 'research', 'prompt', 'presentation', 'pitch'], publicEntry: true },
-  'portzot-derech': { slug: 'portzot-derech', gefen: ['67861'], modules: ['poster', 'prompt', 'pitch'], publicEntry: false },
+  'portzot-derech': { slug: 'portzot-derech', gefen: ['3604', '67861'], modules: ['poster', 'prompt', 'pitch'], publicEntry: false },
   'rokhim-olam': { slug: 'rokhim-olam', gefen: ['46091'], modules: ['poster', 'presentation', 'pitch'], publicEntry: false },
   'biomimicry-elementary': { slug: 'biomimicry-elementary', gefen: ['6089'], modules: [], publicEntry: false },
   'biomimicry-middle': { slug: 'biomimicry-middle', gefen: ['53828'], modules: [], publicEntry: false },

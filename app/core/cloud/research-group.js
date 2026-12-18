@@ -1,6 +1,6 @@
 import { appBasePath } from '../base-path.js';
 import { element } from '../../modules/contract.js';
-import { clearGroupSession, saveGroupSession } from './group-session.js';
+import { clearGroupSession, loadGroupSession, saveGroupSession } from './group-session.js';
 import { newSessionToken } from './module-cloud.js';
 
 let configRequest;
@@ -40,7 +40,7 @@ export async function resumeResearchGroup(code, language) {
   const result = await researchGroupRequest('resume', { code }, { session });
   if (!result) throw Error('network');
   clearGroupSession();
-  saveGroupSession({ program: result.program, posterId: result.id, session, code });
+  saveGroupSession({ program: result.program, posterId: result.id, session, code, researchWorkspace: result.linked });
   const url = new URL(appBasePath() + result.program + '/hub/', location.origin);
   url.search = new URLSearchParams({ mode: 'cloud', lang: language });
   location.assign(url);
@@ -129,7 +129,21 @@ export function prefillResearchPoster(profile, draft, group) {
 }
 
 export async function researchGroupForPoster(profile, posterId, access) {
-  return researchGroupRequest('load', { id: posterId }, { ...access, program: profile.program });
+  const current = loadGroupSession(profile.program);
+  const ownsGroup = current?.posterId === posterId && current.session === access.session && Boolean(access.session);
+  try {
+    const group = await researchGroupRequest('load', { id: posterId }, { ...access, program: profile.program });
+    if (group?.linked && ownsGroup) {
+      const latest = loadGroupSession(profile.program);
+      if (latest?.posterId === posterId && latest.session === access.session) {
+        saveGroupSession({ ...latest, researchWorkspace: true });
+      }
+    }
+    return group;
+  } catch (error) {
+    if (ownsGroup && current.researchWorkspace) throw error;
+    return null;
+  }
 }
 
 export function mountResearchGroup(container, { profile, group, initial, language, save, onDone, step }) {

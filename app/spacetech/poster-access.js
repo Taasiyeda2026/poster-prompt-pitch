@@ -1,3 +1,5 @@
+import { recordProposalImports, watchResearchSuggestions } from '../core/research-transfer.js';
+import { prefillSpacePoster } from './research-poster.js';
 import { prefillResearchPoster, researchGroupForPoster } from '../core/cloud/research-group.js';
 import { recheckGroupPageAfterBack } from '../core/cloud/group-session.js';
 import { participantNames, posterIdentityDefaults, posterLanguage, preparePosterRoster } from '../core/cloud/poster-identity.js';
@@ -650,9 +652,12 @@ function renderManagement(data, previous = null) {
   managementLanguageRefresh = () => {refreshFilters();refreshLabels();render(new Set(Array.from(results.querySelectorAll('.pm-activity[open]'),row=>row.dataset.activityId)));};
 }
 
+let stopResearchSuggestions;
+
 async function openPoster(poster, access, back, readOnly = false, useCloud = false, ownsLoad) {
   if (!ownsLoad) return PosterWorkspace.load(current => openPoster(poster, access, back, readOnly, useCloud, current));
   if (!ownsLoad()) return;
+  stopResearchSuggestions?.();
   window.posterSubmit=null;
   if (poster.sandbox) mountSandboxBanner(arabic ? 'ar' : 'he');
   else removeSandboxBanner();
@@ -706,9 +711,16 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       const profileUrl = new URL('../programs/spacetech.json', import.meta.url);
       const researchProfile = await fetch(profileUrl).then(response => response.json());
       if (!ownsLoad()) return;
-      draft = prefillResearchPoster(researchProfile, draft, research);
+      draft = recordProposalImports(draft, prefillResearchPoster(researchProfile, draft, research));
+      draft.researchTransfer.proposalAudience = research.proposal?.audience ?? '';
     }
   }
+  const beforeResearch = draft;
+  const limits = window.researchWorksheet?.limits ?? {};
+  if (!readOnly && !poster.archived && draft.research) draft = prefillSpacePoster(draft, resolvedLanguage, limits);
+  const { researchSuggestions, ...transferred } = draft;
+  draft = transferred;
+  const transferredAnswers = JSON.stringify(beforeResearch.values) !== JSON.stringify(draft.values);
   language.disabled=Boolean(readOnly||poster.archived);
   toolbar.replaceChildren();
   const indicator = toolbarKit.posterIdBox(toolbar, poster.code);
@@ -882,7 +894,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       }
     }
   };
-  await editor.open({ id: poster.id, draft, save, defaults, readOnly: readOnly || poster.archived, ownsLoad });
+  await editor.open({ id: poster.id, draft, researchSuggestions, save, defaults, readOnly: readOnly || poster.archived, ownsLoad });
   if (!ownsLoad()) return;
   try {
     await updateSchoolLogo();
@@ -893,7 +905,12 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     }
   }
   if (!ownsLoad()) return;
-  if (pendingBackup || (!access.bearer && !poster.archived && !readOnly && savedLanguage !== resolvedLanguage)) editor.markChanged();
+  if (!readOnly && !poster.archived) {
+    stopResearchSuggestions = watchResearchSuggestions(document.getElementById('fill-list'),
+      () => window.researchWorksheet?.suggestions() ?? {}, () => arabic ? 'ar' : 'he',
+      id => window.researchWorksheet?.markPosterEdited(id));
+  }
+  if (transferredAnswers || pendingBackup || (!access.bearer && !poster.archived && !readOnly && savedLanguage !== resolvedLanguage)) editor.markChanged();
 }
 
 window.addEventListener('online', () => editor.save());

@@ -25,6 +25,9 @@ export async function mount(root, ctx) {
     }
     const { research } = sources;
     const source = formatResearch(research.state, ctx.language);
+    if (!readOnly && !Object.hasOwn(state, 'name') && ctx.proposal?.name?.trim()) {
+      state.name = ctx.proposal.name;
+    }
     state.ideas ??= structuredClone(research.state.ideas ?? []);
     const ideas = productIdeas(state, research.state);
     if (!readOnly) while (ideas.length < 2) ideas.push({ id: crypto.randomUUID() });
@@ -319,9 +322,9 @@ export async function mount(root, ctx) {
     if ('IntersectionObserver' in window) { const observer = new IntersectionObserver(entries=>{const visible=entries.filter(entry=>entry.isIntersecting);if(visible.length)activate(sections.indexOf(visible[0].target));},{rootMargin:'-15% 0px -65% 0px'}); sections.forEach(step=>observer.observe(step)); }
     if (!readOnly) {
       imagingActions.append(action(t('סיימנו להגדיר את המוצר', 'أنهينا تحديد المنتج'), async () => {
-        if (!draw.isComplete(state, sources)) {
-          completeMessage.textContent = t('השלימו את פרטי המוצר, את תפקיד החלקים ואת החומרים.',
-            'أكملوا تفاصيل المنتج ووظائف الأجزاء والمواد.');
+        const missing = missingProductAnswers(state, sources);
+        if (missing.length) {
+          completeMessage.textContent = t('חסר להשלמה: ', 'المطلوب للإكمال: ') + missing.join(' · ');
           return;
         }
         if (await finish()) completeMessage.textContent = t('האפיון נשמר והושלם.', 'حُفظت المواصفات واكتمل العمل.');
@@ -332,16 +335,40 @@ export async function mount(root, ctx) {
     }));
   };
   draw.describe = state => Object.entries(fields).map(([key, labels]) => [labels[ctx.language === 'ar' ? 1 : 0], key==='color'?productColors(state,ctx.language):productValue(state,key,ctx.language)]).filter(([,value])=>value);
-  draw.isComplete = (state, { research }) =>
-    new Set(productIdeas(state, research.state).filter(idea => idea.area &&
-      (idea.area !== 'other' || idea.areaOther?.trim()) && idea.problem?.trim() && idea.idea?.trim()).map(idea => idea.area)).size >= 2 &&
-    required.every(key => (key === 'color' ? productColors(state, ctx.language) : productValue(state, key, ctx.language))?.trim()) &&
-    Boolean(state.researchQuestion?.trim() || research.state.researchQuestion?.trim()) &&
-
-    required.every(key => ![state.options?.[key]].flat().includes('other') || state[key]?.trim()) && state.parts?.length > 0 && state.parts.every(part => part.name?.trim() && part.role?.trim() &&
-      part.material?.trim() && (materialPropertyIds(part).length || part.materialReason?.trim()) &&
-      (!part.properties?.includes('other') || part.propertyOther?.trim())) &&
-    Boolean(productIdea(state, research.state)?.trim() || formatResearch(research.state, ctx.language).idea) &&
-    (!research.revision || state.researchReviewedRevision === research.revision);
+  function missingProductAnswers(state, { research }) {
+    const t = (he, ar) => ctx.language === 'ar' ? ar : he;
+    const missing = [];
+    const ideas = productIdeas(state, research.state);
+    const validIdeas = ideas.filter(idea => idea.area && (idea.area !== 'other' || idea.areaOther?.trim()) &&
+      idea.problem?.trim() && idea.idea?.trim());
+    if (new Set(validIdeas.map(idea => idea.area)).size < 2) {
+      missing.push(t('שני תחומים שונים עם בעיה ורעיון בכל תחום', 'مجالان مختلفان مع مشكلة وفكرة لكل مجال'));
+    }
+    for (const key of required) {
+      const value = key === 'color' ? productColors(state, ctx.language) : productValue(state, key, ctx.language);
+      if (!value?.trim() || ([state.options?.[key]].flat().includes('other') && !state[key]?.trim())) {
+        missing.push(t(...fields[key]));
+      }
+    }
+    if (!(state.researchQuestion?.trim() || research.state.researchQuestion?.trim())) missing.push(t(...fields.researchQuestion));
+    if (!state.parts?.length) missing.push(t('הוספת חלק למוצר', 'إضافة جزء إلى المنتج'));
+    for (const [index, part] of (state.parts ?? []).entries()) {
+      const details = [];
+      if (!part.name?.trim()) details.push(t('שם', 'الاسم'));
+      if (!part.role?.trim()) details.push(t('תפקיד', 'الوظيفة'));
+      if (!part.material?.trim()) details.push(t('חומר', 'المادة'));
+      if (!(materialPropertyIds(part).length || part.materialReason?.trim())) details.push(t('תכונת החומר', 'خاصية المادة'));
+      if (part.properties?.includes('other') && !part.propertyOther?.trim()) details.push(t('פירוט התכונה הנוספת', 'تفصيل الخاصية الإضافية'));
+      if (details.length) missing.push(t('חלק ', 'الجزء ') + (index + 1) + ' – ' + details.join(', '));
+    }
+    if (!(productIdea(state, research.state)?.trim() || formatResearch(research.state, ctx.language).idea)) {
+      missing.push(t('בחירת הרעיון לפיתוח', 'اختيار فكرة للتطوير'));
+    }
+    if (research.revision && state.researchReviewedRevision !== research.revision) {
+      missing.push(t('אישור בדיקת החקר העדכני', 'تأكيد مراجعة البحث المحدّث'));
+    }
+    return missing;
+  }
+  draw.isComplete = (state, sources) => missingProductAnswers(state, sources).length === 0;
   return mountProject(root, ctx, 'product', ['research'], draw);
 }

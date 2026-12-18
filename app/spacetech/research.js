@@ -1,3 +1,5 @@
+import { prefillSpacePoster } from './research-poster.js';
+
 (()=> {
 'use strict';
 const root=document.getElementById('research-sheet'), content=document.getElementById('research-content'), toggle=document.getElementById('research-toggle');
@@ -26,48 +28,36 @@ function selectLesson(number){
  lesson.stages.forEach(index=>openStages.add(index));
  if(shown)render();
 }
-const answer=(key)=>typeof answers[key]==='string'?answers[key].trim():'';
-const joined=(...keys)=>keys.map(answer).filter(Boolean).join(' – ');
-function audience(){
- const options=window.researchSource[ar()?'ar':'he'].split('\n').find(line=>line.startsWith('2|'))?.split('|')[2]?.slice(1).split(';')??[];
- const selected=Array.isArray(answers['q2-0'])?answers['q2-0']:[];
- return [...selected.map(index=>index===options.length-1?answer('q2-0-other')||options[index]:options[index]).filter(Boolean),answer('q5-0')].filter(Boolean).join(' – ');
+const answer = key => typeof answers[key] === 'string' ? answers[key].trim() : '';
+const joined = (...keys) => keys.map(answer).filter(Boolean).join(' – ');
+let researchTransfer = {};
+let researchSuggestions = {};
+function transferAnswers() {
+  if (readonly || !enabled) return;
+  const fields = Object.keys(posterLimits);
+  const values = Object.fromEntries(fields.map(id => [id, document.getElementById(id)?.value ?? '']));
+  const next = prefillSpacePoster({ research: answers, values, researchTransfer }, ar() ? 'ar' : 'he', posterLimits);
+  researchSuggestions = next.researchSuggestions;
+  researchTransfer = next.researchTransfer;
+  let altered = false;
+  for (const id of fields) {
+    if (next.values[id] === values[id]) continue;
+    const field = document.getElementById(id);
+    field.value = next.values[id];
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    altered = true;
+  }
+  if (altered) {
+    window.posterEditor?.refreshResearchImport?.();
+    changed();
+  }
 }
-function transferAnswers(){
- if(readonly||!enabled)return;
- const candidates={
- 'poster-project':answer('q23-0'),
- 'solution-type':productTypes.some(([id])=>id===answers.__productType)?answers.__productType:'',
- problem:answer('q1-0'),
- target:audience()||joined('q4-0','q5-0'),
- research1:answer('q13-0'),
- research2:joined('q15-0','q15-1'),
- findings1:answer('q16-0'),findings2:answer('q16-1'),findings3:answer('q16-2'),
- question:joined('q20-0','q21-0'),
- requirements1:answer('q7-1'),requirements2:answer('q7-2'),requirements3:answer('q7-3'),
- 'short-desc':joined('q20-0','q24-0'),
- solution:joined('q25-1','q25-2','q25-3')||answer('q24-0'),
- use1:answer('q29-1'),use2:answer('q29-2'),use3:answer('q29-3'),
- feedback:answer('q31-0'),
- improvement:joined('q35-1','q35-2'),
- value:joined('q36-1','q36-2'),
- slogan:answer('q37-0')
- };
- const prior=answers.__posterImported;
- const imported=prior&&typeof prior==='object'&&!Array.isArray(prior)?{...prior}:{};
- let count=0,skipped=0;
- for(const [id,value] of Object.entries(candidates)){
-  const el=document.getElementById(id);
-  if(!el||!value)continue;
-  if(Object.hasOwn(imported,id)?el.value!==imported[id]:Boolean(el.value.trim()))continue;
-  const limit=Number(el.dataset.max||el.getAttribute('maxlength')||0);
-  if(limit&&value.length>limit){skipped++;continue;}
-  if(el.value===value)continue;
-  el.value=value; imported[id]=value; count++;
-  el.dispatchEvent(new Event('input',{bubbles:true}));
- }
- if(count){answers.__posterImported=imported;window.posterEditor?.refreshResearchImport?.();changed();}
- return {count,skipped};
+const posterLimits = {};
+for (const id of ['poster-project','solution-type','short-desc','problem','target','research1','research2',
+  'findings1','findings2','findings3','question','requirements1','requirements2','requirements3',
+  'solution','use1','use2','use3','feedback','improvement','value','slogan']) {
+  const field = document.getElementById(id);
+  posterLimits[id] = Number(field?.dataset.max || field?.getAttribute('maxlength') || 0);
 }
 async function finishToPoster(){
  if(!readonly){
@@ -77,6 +67,10 @@ async function finishToPoster(){
   }
  }
  hide();
+ const url = new URL(location.href);
+ if (url.searchParams.get('view') === 'research') url.searchParams.delete('view');
+ url.searchParams.delete('lesson');
+ history.replaceState(history.state, '', url);
 }
 const ar=()=>new URLSearchParams(location.search).get('lang')==='ar';
 const tr=(he,arabic)=>ar()?arabic:he;
@@ -193,5 +187,9 @@ function show(){if(!enabled||shown)return;shown=true;openStages.clear();lessons.
 function hide(){shown=false;root.hidden=true;document.body.classList.remove('research-active');if(panelWasOpen&&!readonly)document.body.classList.add('panel-open');toggle.textContent=tr('שאלות חקר','أسئلة الاستقصاء');window.dispatchEvent(new Event('resize'));}
 toggle.onclick=()=>shown?void finishToPoster():show();
 window.addEventListener('poster:language-changed',()=>{toggle.textContent=shown?tr('פוסטר חקר','ملصق البحث'):tr('שאלות חקר','أسئلة الاستقصاء');if(shown)render();});
-window.researchWorksheet={transferAnswers,snapshot:()=>structuredClone(answers),load(data,readOnly,allowed){hide();activeLesson=requestedLesson();answers=data&&typeof data==='object'&&!Array.isArray(data)?structuredClone(data):{};readonly=readOnly;enabled=allowed;toggle.hidden=!enabled;},close(){hide();enabled=false;readonly=true;answers={};toggle.hidden=true;content.replaceChildren();},show};
+window.researchWorksheet={transferAnswers,limits:posterLimits,snapshot:()=>structuredClone(answers),
+ transferSnapshot:()=>structuredClone(researchTransfer), suggestions:()=>researchSuggestions,
+ markPosterEdited(id){if(Object.hasOwn(posterLimits,id)){(researchTransfer.edited??={})[id]=true;delete researchSuggestions[id];}},
+ load(data,readOnly,allowed,transfer,suggestions){
+ researchTransfer=structuredClone(transfer??{});researchSuggestions={...suggestions};hide();activeLesson=requestedLesson();answers=data&&typeof data==='object'&&!Array.isArray(data)?structuredClone(data):{};readonly=readOnly;enabled=allowed;toggle.hidden=!enabled;},close(){hide();enabled=false;readonly=true;answers={};researchTransfer={};researchSuggestions={};toggle.hidden=true;content.replaceChildren();},show};
 })();

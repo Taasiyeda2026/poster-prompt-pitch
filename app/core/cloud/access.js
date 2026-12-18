@@ -1,3 +1,4 @@
+import { recordProposalImports, watchResearchSuggestions } from '../research-transfer.js';
 import { prefillResearchPoster, researchGroupForPoster } from './research-group.js';
 import { recheckGroupPageAfterBack } from './group-session.js';
 import { participantNames, posterIdentityDefaults, posterLanguage, preparePosterRoster } from './poster-identity.js';
@@ -714,9 +715,12 @@ function renderManagement(data, previous = null) {
   managementLanguageRefresh = () => {refreshFilters();refreshLabels();render(new Set(Array.from(results.querySelectorAll('.pm-activity[open]'),row=>row.dataset.activityId)));};
 }
 
+let stopResearchSuggestions;
+
 async function openPoster(poster, access, back, readOnly = false, useCloud = false, ownsLoad) {
   if (!ownsLoad) return PosterWorkspace.load(current => openPoster(poster, access, back, readOnly, useCloud, current));
   if (!ownsLoad()) return;
+  stopResearchSuggestions?.();
   window.posterSubmit=null;
   window.posterOpenPrompt=null;
   detachProjectSources?.();
@@ -767,22 +771,51 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   const resolvedLanguage = languageOverride ? requestedLanguage : posterLanguage(draft, arabic ? 'ar' : 'he');
   setPosterLanguage(resolvedLanguage === 'ar');
   draft = preparePosterRoster(draft, poster.groupMembers ?? poster.participants);
+  const proposalImports = {};
   const researchSession = loadGroupSession(profile.program);
   if (!poster.sandbox && !poster.archived &&
       (access.bearer || (researchSession?.posterId === poster.id && researchSession.researchWorkspace))) {
     const researchProfile = profile;
     const research = await researchGroupForPoster(researchProfile, poster.id, access).catch(() => null);
     if (!ownsLoad()) return;
-    draft = prefillResearchPoster(researchProfile, draft, research);
+    const filled = prefillResearchPoster(researchProfile, draft, research);
+    if (profile.program === 'biomimicry-elementary') {
+      const knownFallbacks = prefillResearchPoster(researchProfile, { values: {} }, research).values;
+      for (const [id, value] of Object.entries(filled.values)) {
+        if (!draft.values?.[id] || (draft.biomimicryReview?.importedValues && value === knownFallbacks[id])) {
+          proposalImports[id] = value;
+        }
+      }
+    }
+    draft = profile.program === 'premium' ? recordProposalImports(draft, filled) : filled;
   }
+  const beforeResearch = draft;
+  if (profile.program === 'premium' && !readOnly && !poster.archived) {
+    const { prefillPremiumPoster } = await import('../../modules/research/premium-poster.js');
+    if (!ownsLoad()) return;
+    draft = prefillPremiumPoster(draft, profile.questions);
+  }
+  let { researchSuggestions, ...transferred } = draft;
+  draft = transferred;
+  const transferredAnswers = JSON.stringify(beforeResearch.values) !== JSON.stringify(draft.values);
   const projectEnabled = profile.projectWorkspace?.enabled;
   let projectPrefilled = false;
+  let researchedName = '';
+  let researchNeedsProductReview = false;
   let projectImageErrors = [];
   if (projectEnabled && !readOnly && !poster.archived) {
     const { prefillPosterValues, syncPosterImages } = await import('../../modules/biomimicry/project-inputs.js');
     const { projectMedia } = await import('../../modules/biomimicry/media.js');
     const sourceMedia = projectMedia({poster,access:{...access,program:profile.program},runtime:window.posterCloudConfig});
-    const filled = prefillPosterValues(draft, poster.state, profile.questions, arabic ? 'ar' : 'he');
+    const upstream = poster.state?.modules?.research;
+    const organism = (upstream?.state ?? upstream)?.organism;
+    researchedName = organism?.name?.[resolvedLanguage] || organism?.name?.he || organism?.name?.ar || '';
+    const product = poster.state?.modules?.product;
+    researchNeedsProductReview = Boolean(organism?.id && upstream?.revision &&
+      (product?.state ?? product)?.researchReviewedRevision !== upstream.revision);
+    const imported = prefillPosterValues(draft, poster.state, profile.questions, resolvedLanguage, proposalImports);
+    const { researchSuggestions: projectSuggestions, ...filled } = imported;
+    researchSuggestions = projectSuggestions;
     const synced = await syncPosterImages(filled, poster.state, async hash => {
       const blob = await sourceMedia.read(hash);
       return new Promise((resolve,reject) => {
@@ -793,7 +826,8 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       });
     }, {sandbox:Boolean(poster.sandbox) && !pendingBackup});
     if (!ownsLoad()) return;
-    projectPrefilled = synced.draft !== draft;
+    projectPrefilled = Object.keys(synced.draft.values).some(id => synced.draft.values[id] !== draft.values[id]) ||
+      synced.draft.images !== draft.images;
     projectImageErrors = synced.errors;
     draft = synced.draft;
   }
@@ -957,7 +991,19 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   }, toolbar);
   let submitting=false;
   window.posterSubmit=readOnly||poster.archived?null:async()=>{
-    if (submitting || !ownsLoad() || !PosterWorkspace.confirmIncomplete()) return;
+    if (submitting || !ownsLoad()) return;
+    const submitNotice = document.getElementById('poster-submit-status');
+    if (researchNeedsProductReview) {
+      submitNotice.textContent = arabic ? 'راجعوا توصيف المنتج وفق بحث الطبيعة المحدّث قبل إرسال الملصق.'
+        : 'לפני השליחה, חזרו לאפיון המוצר ואשרו שבדקתם אותו מול חקר הטבע העדכני.';
+      return;
+    }
+    if (researchedName && document.getElementById('organism')?.value.trim().normalize('NFC') !== researchedName.trim().normalize('NFC')) {
+      submitNotice.textContent = arabic ? 'أكّدوا في الملصق اسم الكائن الحي الذي بحثتموه.'
+        : 'לפני השליחה, התאימו את שם האורגניזם בפוסטר לאורגניזם שנחקר.';
+      return;
+    }
+    if (!PosterWorkspace.confirmIncomplete()) return;
     submitting=true;
     const panel=document.getElementById('sp'),art=document.getElementById('poster');
     const languageControl=document.getElementById('poster-editor-language');
@@ -987,6 +1033,14 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   };
   await editor.open({ id: poster.id, draft, save, defaults, readOnly: readOnly || poster.archived, ownsLoad });
   if (!ownsLoad()) return;
+  if (researchSuggestions && !readOnly && !poster.archived) {
+    stopResearchSuggestions = watchResearchSuggestions(document.getElementById('fill-list'),
+      () => researchSuggestions, () => arabic ? 'ar' : 'he', id => {
+        if (projectReview) (projectReview.edited ??= {})[id] = true;
+        else window.markResearchPosterEdited(id);
+        delete researchSuggestions[id];
+      });
+  }
   if (profile.projectWorkspace?.enabled) {
     const { mountPosterSources } = await import('../../modules/biomimicry/editor-handoff.js');
     if (!ownsLoad()) return;
@@ -1024,7 +1078,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     warning.setAttribute('role','status');
     toolbar.append(warning);
   }
-  if (projectPrefilled || pendingBackup || (!access.bearer && !poster.archived && !readOnly && savedLanguage !== resolvedLanguage)) editor.markChanged();
+  if (transferredAnswers || projectPrefilled || pendingBackup || (!access.bearer && !poster.archived && !readOnly && savedLanguage !== resolvedLanguage)) editor.markChanged();
 }
 
 window.addEventListener('online', () => editor.save());

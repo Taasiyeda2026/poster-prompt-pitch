@@ -19,7 +19,7 @@ import {
 } from './cloud/module-cloud.js';
 import {
   mountSandboxBanner,
-  openBiomimicrySandboxResearch,
+  openBiomimicryResearch,
   receiveSandboxHandoff,
   removeSandboxBanner,
 } from './cloud/sandbox-handoff.js';
@@ -339,7 +339,8 @@ async function start() {
       location.replace(groupModuleUrl(requested, language).href);
       return;
     }
-    if (program !== 'spacetech' && studentModules(profile).includes(requested)) {
+    if (program !== 'spacetech' && studentModules(profile).includes(requested) &&
+        !(program === 'biomimicry-elementary' && requested === 'research')) {
       location.replace(moduleHref(program, requested, language, true, profile));
       return;
     }
@@ -404,28 +405,18 @@ async function start() {
       }
       if (research.feedback) actions.before(element('p', { textContent: research.feedback }));
     }
-    if (isSandbox && program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled) {
-      const researchHref = projectModuleUrl(profile, 'research', language)?.href;
-      if (researchHref) {
-        const attach = rootEl => {
-          rootEl?.querySelectorAll('a[href]').forEach(link => {
-            if (link.href === researchHref) {
-              link.addEventListener('click', event => {
-                event.preventDefault();
-                const current = loadGroupSession(program);
-                if (!current?.session) return;
-                try {
-                  openBiomimicrySandboxResearch(researchHref, current);
-                } catch {
-                  alert(language === 'ar' ? 'يرجى السماح بالنوافذ المنبثقة لفتح أسئلة البحث.' : 'יש לאפשר חלונות קופצים בדפדפן כדי לפתוח את שאלות החקר.');
-                }
-              });
-            }
-          });
-        };
-        attach(main);
-        attach(document.querySelector('.spacetech-group-header'));
-      }
+    const researchCard = main.querySelector('[data-step="research"]');
+    if (program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled && researchCard) {
+      researchCard.addEventListener('click', event => {
+        const current = loadGroupSession(program);
+        if (!current?.session) return;
+        event.preventDefault();
+        try {
+          openBiomimicryResearch(researchCard.href, current);
+        } catch {
+          alert(language === 'ar' ? 'يرجى السماح بالنوافذ المنبثقة لفتح أسئلة البحث.' : 'יש לאפשר חלונות קופצים בדפדפן כדי לפתוח את שאלות החקר.');
+        }
+      });
     }
   }
 

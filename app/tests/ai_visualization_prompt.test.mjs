@@ -12,9 +12,16 @@ test('prefill latest poster, exclude identities and development tool names, pres
  state.values.appearance='מסך נקי';state.outputs=[{body:'old'}];state.step=2;
  const unchanged=applyAiPoster(state,{...poster,'solution-type':'app'},wizard.productTypes,'he');
  assert.equal(unchanged.step,2);assert.equal(unchanged.values.appearance,'מסך נקי');
+ const stored = JSON.parse(JSON.stringify(state));
+ stored.posterContext = Object.fromEntries(Object.entries(stored.posterContext).reverse());
+ assert.deepEqual(applyAiPoster(stored,{...poster,'solution-type':'app'},wizard.productTypes,'he').outputs,state.outputs);
+ state.values.purpose='תיאור שהקבוצה ערכה';
+ state.values.target='';
  const updated=applyAiPoster(state,{...poster,'solution-type':'web','ai-integration':'זיהוי תמונות'},wizard.productTypes,'ar');
- assert.equal(updated.kind,'web');assert.equal(updated.values.aiIntegration,'זיהוי תמונות');assert.equal(updated.step,0);assert.equal(updated.outputs.length,0);
- assert.equal(updated.values.operation,'מזינים משימה\nמקבלים המלצה');assert.equal(updated.values.appearance,undefined);
+ assert.equal(updated.kind,'web');assert.equal(updated.values.aiIntegration,'זיהוי תמונות');assert.equal(updated.step,2);assert.equal(updated.outputs.length,0);
+ assert.equal(updated.values.operation,'מזינים משימה\nמקבלים המלצה');assert.equal(updated.values.appearance,'מסך נקי');
+ assert.equal(updated.values.purpose,'תיאור שהקבוצה ערכה');
+ assert.equal(updated.values.target,'');
  assert.ok(!JSON.stringify(updated).includes('PRIVATE'));assert.ok(!JSON.stringify(updated).includes('DESIGN_TOOL'));
 });
 for(const [kind,ratio,lang] of [['app','9:16','he'],['web','16:9','ar'],['smart','1:1','he']]){

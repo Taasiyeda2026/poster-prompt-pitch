@@ -1,6 +1,6 @@
 /** Secure in-memory handoff and visual indicator for Admin Sandbox sessions. */
 
-import { saveGroupSession } from './group-session.js';
+import { loadGroupSession, saveGroupSession } from './group-session.js';
 
 const posterIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const tokenPattern = /^[a-f0-9]{64}$/;
@@ -10,7 +10,7 @@ function randomNonce() {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function sanitizePayload(data) {
+function sanitizePayload(data, sandbox = true) {
   if (!data || typeof data !== 'object') return null;
   if (!programPattern.test(data.program ?? '') || !posterIdPattern.test(data.posterId ?? '') || !tokenPattern.test(data.session ?? '')) {
     return null;
@@ -19,8 +19,8 @@ function sanitizePayload(data) {
     program: data.program,
     posterId: data.posterId,
     session: data.session,
-    code: 'SANDBOX',
-    sandbox: true,
+    code: sandbox ? 'SANDBOX' : '',
+    sandbox,
     title: typeof data.title === 'string' ? data.title.slice(0, 120) : '',
     revision: Number.isFinite(Number(data.revision)) ? Number(data.revision) : 0,
   };
@@ -115,29 +115,35 @@ export function receiveSandboxHandoff(expectedProgram, win = window) {
   });
 }
 
-/** Open Biomimicry research page on taasiyeda.work with cross-origin postMessage sandbox handoff. */
-export function openBiomimicrySandboxResearch(targetUrl, sessionData, win = window) {
-  const clean = sanitizePayload({ ...sessionData, program: 'biomimicry-elementary' });
+/** Hand off the current student session only to the configured research page. */
+export function openBiomimicryResearch(targetUrl, sessionData, flush, win = window) {
+  const program = 'biomimicry-elementary';
+  const clean = sanitizePayload({ ...sessionData, program }, Boolean(sessionData?.sandbox));
   if (!clean) throw new Error('invalid');
   const destination = new URL(targetUrl);
   const nonce = randomNonce();
-  destination.searchParams.set('sandboxHandoff', nonce);
-
+  const channel = clean.sandbox ? 'poster-sandbox' : 'poster-group';
+  destination.searchParams.set(clean.sandbox ? 'sandboxHandoff' : 'groupHandoff', nonce);
   let child;
   let timer;
   const cleanup = () => {
     win.removeEventListener('message', receive);
     clearTimeout(timer);
   };
-  const receive = event => {
+  const receive = async event => {
     if (event.origin !== destination.origin || event.source !== child ||
-        event.data?.type !== 'poster-sandbox:ready' || event.data?.state !== nonce) return;
-    child.postMessage({
-      type: 'poster-sandbox:session',
-      state: nonce,
-      payload: clean,
-    }, destination.origin);
+        event.data?.type !== channel + ':ready' || event.data?.state !== nonce) return;
     cleanup();
+    let payload = null;
+    try {
+      if (await flush?.() !== false) {
+        const active = loadGroupSession(program);
+        if (active?.session === clean.session && active.posterId === clean.posterId) payload = clean;
+      }
+    } catch {
+      // The receiving page falls back to its normal entry on a failed save or an expired session.
+    }
+    child.postMessage({ type: channel + ':session', state: nonce, payload }, destination.origin);
   };
   win.addEventListener('message', receive);
   child = win.open(destination.href, '_blank');

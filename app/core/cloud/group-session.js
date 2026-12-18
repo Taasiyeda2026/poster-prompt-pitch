@@ -136,6 +136,7 @@ export function saveGroupSession(session) {
     bearer: session.bearer || null,
     code: session.code || '',
     sandbox: Boolean(session.sandbox || (sameSession && previous?.sandbox)),
+    researchWorkspace: Boolean(session.researchWorkspace || (sameSession && previous?.researchWorkspace)),
     title: session.title || '',
     revision: Number(session.revision) || 0,
     savedAt: Date.now(),

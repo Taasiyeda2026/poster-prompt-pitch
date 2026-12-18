@@ -30,6 +30,7 @@
   "portzot-derech": {
     "name": "פורצות דרך",
     "profile": "portzot-derech.json",
+    "researchGroupManagement": true,
     "publicEntry": false
   },
   "artificial-intelligence": {

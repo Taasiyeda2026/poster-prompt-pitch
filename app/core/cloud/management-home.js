@@ -1,3 +1,4 @@
+import { researchGroupRequest } from './research-group.js';
 import { canPrintProfessional } from './poster-print.js';
 import { mountManagementOverview } from './management-overview.js';
 import { mountInstructorCodesPanel } from './instructor-codes-panel.js';
@@ -138,6 +139,9 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
   }
 
   async function handleGroupAction(program, action, params = {}) {
+    if (['list','create','adopt'].includes(action)) {
+      return researchGroupRequest(action, params, { program, bearer: token });
+    }
     if (action === 'staff_create') {
       return runProgramAction(program, 'staff_create', {
         activityId: params.activityId,
@@ -305,7 +309,8 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
       if (!Array.isArray(scoped?.activities)) throw Error('denied');
       return { ...scoped, program, activities: filterActiveSeasonActivities(scoped.activities) };
     }));
-    const scopes = results.filter(result => result.status === 'fulfilled' && result.value).map(result => result.value);
+    const researchGroups = await researchGroupRequest('available').then(result => Boolean(result?.available)).catch(() => false);
+    const scopes = results.filter(result => result.status === 'fulfilled' && result.value).map(result => ({ ...result.value, researchGroups }));
     if (!scopes.length) throw Error('network');
     return { scopes, registry: configuration.registry, unavailable: results.filter(result => result.status === 'rejected') };
   }

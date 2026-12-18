@@ -288,19 +288,34 @@ export function mountManagementOverview(root, {
       const tools = el('div', '', container, 'mgmt-group-tools');
 
       if (scope.code && onGroupAction) {
-        const createBtn = el('button', '+ ' + label('יצירת קבוצה', 'إنشاء مجموعة'), tools, 'mgmt-btn mgmt-btn-primary');
+        const count = el('select', '', tools, 'mgmt-btn');
+        count.hidden = !scope.researchGroups;
+        count.setAttribute('aria-label', label('מספר קבוצות לפתיחה', 'عدد المجموعات'));
+        for (let n=1; n<=(scope.researchGroups ? 20 : 1); n++) count.add(new Option(String(n), String(n)));
+        let pendingBatch;
+        const createBtn = el('button', '+ ' + label('פתיחת קבוצות', 'فتح مجموعات'), tools, 'mgmt-btn mgmt-btn-primary');
         createBtn.type = 'button';
         createBtn.addEventListener('click', async () => {
-          createBtn.disabled = true;
+          if (!pendingBatch || pendingBatch.count !== Number(count.value)) {
+            if (scope.researchGroups && !window.confirm(label(
+              'לפתוח ' + count.value + ' קבוצות?', 'فتح ' + count.value + ' مجموعات؟'))) return;
+            pendingBatch = { count: Number(count.value), requestId: crypto.randomUUID() };
+          }
+          count.disabled = createBtn.disabled = true;
           try {
-            await onGroupAction(scope.program, 'staff_create', { activityId: activity.id });
+            if (scope.researchGroups) {
+              await onGroupAction(scope.program, 'create', { activityId: activity.id, ...pendingBatch });
+            } else {
+              await onGroupAction(scope.program, 'staff_create', { activityId: activity.id });
+            }
+            pendingBatch = null;
             expandedCourses.add(scope.program);
             expandedGroups.add(groupKey);
             await onRefresh();
           } catch {
             onMessage?.(label('לא ניתן ליצור קבוצה חדשה כרגע.', 'تعذّر إنشاء مجموعة جديدة حاليًا.'));
           } finally {
-            createBtn.disabled = false;
+            count.disabled = createBtn.disabled = false;
           }
         });
       }
@@ -361,6 +376,9 @@ export function mountManagementOverview(root, {
       }
 
       const posterList = el('div', '', container, 'mgmt-poster-list');
+      const groups = scope.researchGroups && onGroupAction
+        ? onGroupAction(scope.program, 'list', { activityId: activity.id }).catch(() => null)
+        : Promise.resolve(null);
       for (const poster of visiblePosters) {
         const card = el('div', '', posterList, 'mgmt-poster-card');
         const statusKey = posterStatus(poster);
@@ -398,6 +416,60 @@ export function mountManagementOverview(root, {
 
         const actionsBar = el('div', '', card, 'mgmt-poster-actions');
         let shareOutput = null;
+        void groups.then(data => {
+          if (!data || !card.isConnected || poster.archived || poster.deleted) return;
+          const group = data.groups[poster.id];
+          if (group) {
+            const heading = label('קבוצה ', 'المجموعة ') + group.number + (group.name ? ' · ' + group.name : '');
+            titleGroup.prepend(el('strong', heading));
+            const states = {
+              draft: label('טיוטת רעיון', 'مسودة فكرة'), submitted: label('ממתין לאישור', 'بانتظار الموافقة'),
+              approved: label('מאושר', 'تمت الموافقة'), needs_fix: label('נדרש תיקון', 'يلزم التعديل'),
+              rejected: label('לא אושר', 'لم تتم الموافقة'),
+            };
+            const progress = group.hasProposal ? label('אפיון בתהליך', 'جارٍ التوصيف')
+              : group.members.length ? label('הקבוצה הוגדרה', 'تم تعريف المجموعة') : label('ממתין לכניסת הקבוצה', 'بانتظار دخول المجموعة');
+            const text = [group.members.join(', '), progress, states[group.status]].filter(Boolean).join(' · ');
+            card.append(el('p', text, null, 'mgmt-poster-meta'));
+            return;
+          }
+          if (!scope.code) return;
+          const link = el('button', label('חיבור למרחב החקר', 'ربط بمساحة البحث'), actionsBar, 'mgmt-btn mgmt-btn-subtle');
+          link.type = 'button';
+          link.addEventListener('click', async () => {
+            let ideaId;
+            if (data.manual.length) {
+              // Explicit choice from the assigned activity; a group number alone is never used for matching.
+              const selector = el('select', '', actionsBar, 'mgmt-btn');
+              selector.setAttribute('aria-label', label('שיוך לטיוטת רעיון קיימת', 'الربط بمسودة فكرة موجودة'));
+              selector.add(new Option(label('בחרו טיוטה קיימת', 'اختاروا مسودة موجودة'), ''));
+              for (const item of data.manual) selector.add(new Option(
+                label('קבוצה ', 'المجموعة ') + item.number + (item.name ? ' · ' + item.name : ''), item.id));
+              link.hidden = true;
+              selector.addEventListener('change', async () => {
+                if (!selector.value || !window.confirm(label('לחבר את הפוסטר לטיוטה שנבחרה?', 'ربط الملصق بالمسودة المختارة؟'))) return;
+                selector.disabled = true;
+                try {
+                  await onGroupAction(scope.program, 'adopt', { activityId: activity.id, id: poster.id, ideaId: selector.value });
+                  await onRefresh();
+                } catch {
+                  selector.disabled = false;
+                  onMessage?.(label('לא ניתן לחבר את הקבוצה.', 'تعذّر ربط المجموعة.'));
+                }
+              });
+              return;
+            }
+            if (!window.confirm(label('לחבר את הפוסטר הקיים למרחב החקר?', 'ربط الملصق الموجود بمساحة البحث؟'))) return;
+            link.disabled = true;
+            try {
+              await onGroupAction(scope.program, 'adopt', { activityId: activity.id, id: poster.id, ideaId });
+              await onRefresh();
+            } catch {
+              link.disabled = false;
+              onMessage?.(label('לא ניתן לחבר את הקבוצה.', 'تعذّر ربط المجموعة.'));
+            }
+          });
+        });
 
         if (!poster.deleted) {
           mountPosterDetails(card, scope.program, poster, activity, () => onPosterAction(scope.program, 'load', { id:poster.id }), getBearer, getLanguage() === 'ar');

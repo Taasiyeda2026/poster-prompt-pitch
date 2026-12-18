@@ -1,3 +1,4 @@
+import { prefillResearchPoster, researchGroupForPoster } from './research-group.js';
 import { recheckGroupPageAfterBack } from './group-session.js';
 import { participantNames, posterIdentityDefaults, posterLanguage, preparePosterRoster } from './poster-identity.js';
 import { mountPosterDetails } from './management-details.js';
@@ -766,6 +767,12 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   const resolvedLanguage = languageOverride ? requestedLanguage : posterLanguage(draft, arabic ? 'ar' : 'he');
   setPosterLanguage(resolvedLanguage === 'ar');
   draft = preparePosterRoster(draft, poster.groupMembers ?? poster.participants);
+  if (!poster.sandbox && !poster.archived) {
+    const researchProfile = profile;
+    const research = await researchGroupForPoster(researchProfile, poster.id, access).catch(() => null);
+    if (!ownsLoad()) return;
+    draft = prefillResearchPoster(researchProfile, draft, research);
+  }
   const projectEnabled = profile.projectWorkspace?.enabled;
   let projectPrefilled = false;
   let projectImageErrors = [];

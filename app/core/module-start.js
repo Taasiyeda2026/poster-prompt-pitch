@@ -1,3 +1,4 @@
+import { prefillResearchPoster, researchGroupForPoster } from './cloud/research-group.js';
 import { loadProgramProfile } from './program-profile.js';
 import {
   applyCourseUiTheme,
@@ -119,6 +120,14 @@ async function start() {
       if (isProjectModule && ['prompt', 'pitch'].includes(moduleId)) {
         const { bindExistingProjectModule } = await import('../modules/biomimicry/existing-module-cloud.js');
         cloud = bindExistingProjectModule(binding, moduleId, language);
+      }
+      const research = binding.poster.sandbox ? null : await researchGroupForPoster(profile, binding.poster.id, binding.access);
+      if (research?.linked) {
+        const readPosterValues = cloud.readPosterValues.bind(cloud);
+        cloud.readPosterValues = async () => prefillResearchPoster(profile, {
+          values: await readPosterValues(),
+        }, research).values;
+        cloud.groupTitle = research.name || (language === 'ar' ? 'المجموعة ' : 'קבוצה ') + research.number;
       }
       groupTitle = cloud.groupTitle;
       studentGroup = !binding.fromStaff && Boolean(binding.access.session);

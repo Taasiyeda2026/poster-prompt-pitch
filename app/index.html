@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>פוסטר חקר</title>
+<title>מרחב החקר</title>
 <script>(function(){var p=location.pathname.split('/').filter(Boolean);var i=p.indexOf('app');if(i<0)return;document.write('<base href="/'+p.slice(0,i+1).join('/')+'/">');})();</script>
 <link rel="stylesheet" href="assets/fonts/heebo.css">
 <style>
@@ -394,6 +394,11 @@ a.module-action:hover{background:#dceefa;filter:none}
   .codes-col-num::before{content:attr(data-label) ': ';font-weight:600}
   .codes-col-action{grid-column:1 / -1;width:auto;padding-top:4px}
 }
+#group-code-form:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:0 auto 12px;color:var(--ink)}
+#group-code-form input{width:7ch;padding:7px;border:1px solid #7caed0;border-radius:7px;font:inherit}
+#group-code-form button{padding:7px 12px;border:1px solid #7caed0;border-radius:7px;background:#fff;color:inherit;font:inherit;cursor:pointer}
+#group-code-form output:empty{display:none}
+#group-code-form output{flex-basis:100%;text-align:center}
 </style>
 <style>
 .language-bar{align-items:center;gap:8px}
@@ -529,7 +534,13 @@ body:has(>.shell:not(.is-management)){display:flow-root}
 <body>
 <main class="shell">
   <div class="language-bar"><div class="poster-guide-actions" role="group" aria-label="סרטוני הדרכה"><button class="poster-guide-button" type="button" data-guide="he" lang="he" dir="rtl" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span>הדרכה בעברית</span></button></div><nav class="language-switch" aria-label="בחירת שפה"><button type="button" lang="he" data-lang="he" aria-pressed="true">עברית</button><button type="button" lang="ar" data-lang="ar" aria-pressed="false">العربية</button></nav><button id="management-toggle" type="button">ניהול</button></div>
-  <div id="student-panel"><h1 class="brand">פוסטר חקר</h1>
+  <div id="student-panel"><h1 class="brand">מרחב החקר</h1>
+  <form id="group-code-form" hidden>
+    <label for="group-code">קוד הקבוצה</label>
+    <input id="group-code" required pattern="[1-9][0-9]{5}" maxlength="6" inputmode="numeric" dir="ltr" autocomplete="off">
+    <button type="submit">כניסה</button>
+    <output role="status"></output>
+  </form>
   <p id="picker-status" role="status">טוען תוכניות…</p>
   <ul id="program-nav" class="program-list" hidden></ul></div>
   <section id="management-panel" hidden>
@@ -638,7 +649,8 @@ body:has(>.shell:not(.is-management)){display:flow-root}
 </script>
 <script type="module">
   import { appBasePath } from './core/base-path.js';
-  import { mountManagementHome } from './core/cloud/management-home.js?v=42';
+  import { researchGroupRequest, resumeResearchGroup } from './core/cloud/research-group.js';
+  import { mountManagementHome } from './core/cloud/management-home.js?v=43';
 
   const PROGRAM_ORDER = [
     'spacetech',
@@ -676,11 +688,32 @@ body:has(>.shell:not(.is-management)){display:flow-root}
     if (program === 'spacetech' || cloud) url.searchParams.set('mode', 'cloud');
     return url.href;
   }
+  const codeForm = document.getElementById('group-code-form');
+  researchGroupRequest('available').then(result => {
+    codeForm.hidden = !result?.available;
+  }).catch(() => {});
+  codeForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = codeForm.querySelector('button');
+    const output = codeForm.querySelector('output');
+    button.disabled = true;
+    output.textContent = '';
+    try {
+      await resumeResearchGroup(codeForm.querySelector('input').value.trim(), language);
+    } catch (error) {
+      output.textContent = error.message === 'code'
+        ? (language === 'ar' ? 'الرمز غير متاح. ادخلوا من بطاقة البرنامج أو راجعوا المدرّب.' : 'הקוד אינו זמין. היכנסו דרך כרטיס הקורס או פנו למדריך.')
+        : (language === 'ar' ? 'تعذّر الدخول الآن. حاولوا مجددًا.' : 'לא ניתן להיכנס כרגע. נסו שוב.');
+    } finally { button.disabled = false; }
+  });
   function applyLanguage(next) {
     language = next === 'ar' ? 'ar' : 'he';
     document.documentElement.lang = language;
     document.documentElement.dir = 'rtl';
-    document.title = document.querySelector('.brand').textContent = language === 'ar' ? 'ملصق البحث' : 'פוסטר חקר';
+    document.title = document.querySelector('.brand').textContent = language === 'ar' ? 'مساحة البحث' : 'מרחב החקר';
+    codeForm.querySelector('label').textContent = language === 'ar' ? 'رمز المجموعة' : 'קוד הקבוצה';
+    codeForm.querySelector('button').textContent = language === 'ar' ? 'دخول' : 'כניסה';
+    codeForm.querySelector('output').textContent = '';
     document.querySelector('.language-switch').setAttribute('aria-label', language === 'ar' ? 'اختيار اللغة' : 'בחירת שפה');
     document.querySelectorAll('[data-lang]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lang === language)));
     const status = document.getElementById('picker-status');

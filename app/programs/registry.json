@@ -30,6 +30,7 @@
   "portzot-derech": {
     "name": "פורצות דרך",
     "profile": "portzot-derech.json",
+    "centralCloudEnabled": true,
     "publicEntry": false
   },
   "artificial-intelligence": {

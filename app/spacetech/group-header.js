@@ -11,7 +11,7 @@ export const elementaryLessons = {
   he: { research: 'חקר הטבע', product: 'אפיון מוצר', prompt: 'יצירת הדמיה', poster: 'פוסטר חקר', pitch: 'פיץ׳ ופרזנטציה' },
   ar: { research: 'بحث الطبيعة', product: 'توصيف المنتج', prompt: 'إنشاء تصوّر', poster: 'ملصق البحث', pitch: 'العرض التقديمي' },
 };
-export const groupModules = ['research', 'poster', 'prompt', 'pitch'];
+export const groupModules = ['research', 'prompt', 'poster', 'pitch'];
 const icons = { research: '⌕', poster: '▤', prompt: '✦', pitch: '▸', hub: '⌂' };
 const stylesheet = new URL('./group-header.css', import.meta.url).href;
 

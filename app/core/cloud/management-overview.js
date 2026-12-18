@@ -421,7 +421,9 @@ export function mountManagementOverview(root, {
           const group = data.groups[poster.id];
           if (group) {
             const heading = label('קבוצה ', 'المجموعة ') + group.number + (group.name ? ' · ' + group.name : '');
-            titleGroup.prepend(el('strong', heading));
+            const title = titleGroup.querySelector('.mgmt-poster-title');
+            title.textContent = poster.title ? heading + ' · ' + poster.title : heading;
+            actionsBar.querySelector('[data-poster-action="rotate"]')?.remove();
             const states = {
               draft: label('טיוטת רעיון', 'مسودة فكرة'), submitted: label('ממתין לאישור', 'بانتظار الموافقة'),
               approved: label('מאושר', 'تمت الموافقة'), needs_fix: label('נדרש תיקון', 'يلزم التعديل'),

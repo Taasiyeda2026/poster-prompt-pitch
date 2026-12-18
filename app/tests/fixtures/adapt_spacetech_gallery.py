@@ -46,6 +46,29 @@ elif kind == "submit":
     path = Path("tests/poster-submit-logo.browser.py")
     text = path.read_text()
     text = replace_once(text, "for bg in ['bg1','bg2','bg3','bg4']:", "for bg in ['shared-bg1','shared-bg2','shared-bg3','shared-bg4']:")
+    # The pinned fixtures deliberately leave some answers blank. Acknowledge only the new warning.
+    text = replace_once(
+        text,
+        "def context(browser):\n",
+        "incomplete_warnings = []\n"
+        "def handle_dialog(dialog):\n"
+        "    if dialog.type == 'confirm' and dialog.message in (\n"
+        "        'חלק מהשדות בפוסטר עדיין ריקים. לשלוח אותו בכל זאת?',\n"
+        "        'بعض حقول الملصق فارغة. هل تريدون إرساله الآن؟',\n"
+        "    ):\n"
+        "        incomplete_warnings.append(dialog.message)\n"
+        "        dialog.accept()\n"
+        "    else:\n"
+        "        dialog.dismiss()\n\n"
+        "def context(browser):\n",
+    )
+    text = replace_once(text, "c.route('**/*',handle);return c", "c.route('**/*',handle);c.on('dialog',handle_dialog);return c")
+    text = replace_once(
+        text,
+        "assert len(receipts)==1 and posters[ids[0]]['state']['media']['main']==hash_",
+        "assert incomplete_warnings == ['חלק מהשדות בפוסטר עדיין ריקים. לשלוח אותו בכל זאת?']\n"
+        "    assert len(receipts)==1 and posters[ids[0]]['state']['media']['main']==hash_",
+    )
     # Approved toolbar change: send and PDF moved from the fill panel to the top toolbar (edit | design | send | PDF).
     # The pinned assertion that the toolbar has no PDF button encoded the old placement; it now asserts the new one
     # (exactly one visible PDF button, directly after send, same size as the other tools) - stricter, not skipped.

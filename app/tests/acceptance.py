@@ -6,6 +6,7 @@ from pathlib import Path
 import fitz
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect, sync_playwright
+from poster_roundtrip_browser import run as check_spacetech_roundtrip
 
 
 GEOMETRY = """() => {
@@ -203,7 +204,10 @@ def main():
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.on('request', lambda request: outsiders.append(request.url)
                 if not request.url.startswith((args.base + '/', 'data:')) else None)
-        test_program(page, args.base, 'spacetech', args.output)
+        # SpaceTech has its own authenticated editor and readiness contract.
+        for language in ('he', 'ar'):
+            check_spacetech_roundtrip(browser, 'spacetech', language, base=args.base + '/app')
+        page.on('dialog', lambda dialog: dialog.accept() if dialog.type == 'confirm' else dialog.dismiss())
         open_editor(page, args.base, 'premium')
         assert page.locator('#panel-poster-project').input_value() == ''
         test_program(page, args.base, 'premium', args.output)
@@ -220,8 +224,8 @@ def main():
             next(box for box in data['boxes'] if box['id'] == 'c-problem')['height'] = 82
             route.fulfill(response=response, json=data)
 
-        isolated.route('**/programs/spacetech.json', modified_profile)
-        open_editor(isolated, args.base, 'spacetech')
+        isolated.route('**/programs/premium.json', modified_profile)
+        open_editor(isolated, args.base, 'premium')
         expect(isolated.locator('label[for="panel-poster-project"]')).to_have_text('כותרת בדיקה')
         assert isolated.locator('#c-problem').evaluate('(el) => el.style.height') == '82px'
         print('Changing configuration alone updated questions and geometry', flush=True)
@@ -237,8 +241,14 @@ def main():
           return (await Promise.all(keys.map(async key => (await (await caches.open(key)).keys())
             .map(entry => new URL(entry.url).pathname + new URL(entry.url).search)))).flat();
         }""")
-        assert cached and all(x in ['/app/core/editor.css', '/app/core/editor.js',
-                                     '/app/core/start.js', '/app/core/drafts.js'] for x in cached), cached
+        allowed = page.evaluate('''async () => {
+          const text = await (await fetch('/app/sw.js')).text();
+          const paths = text.split('const STATIC_PATHS = new Set([')[1].split('].map')[0];
+          return [...paths.matchAll(/'([^']+)'/g)].map(match => '/app/' + match[1]);
+        }''')
+        assert cached and all(x in allowed for x in cached), cached
+        assert '/app/core/editor.js' in cached
+        assert '/app/core/editor.js?access_token=mock-not-a-real-token' not in cached
         for path in ('/', '/poster.html', '/pitch.html', '/presentation.html'):
             assert page.goto(args.base + path).ok
             assert page.evaluate('navigator.serviceWorker.controller === null')

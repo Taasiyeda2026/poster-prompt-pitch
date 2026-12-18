@@ -631,3 +631,8 @@ body:has(.spacetech-group-login) #hub-status:not([hidden]) {
 .hub-workspace .hub-progress-text { color: var(--shell-text); }
 .hub-workspace .module-toolbar-row .shell-btn { padding: 0.35rem 1rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--shell-border) 55%, transparent); background: var(--shell-surface); color: var(--shell-text); font: inherit; font-size: 0.9rem; cursor: pointer; }
 .hub-workspace .module-toolbar-row .shell-btn:hover, .hub-workspace .module-toolbar-row .shell-btn:focus-visible { border-color: var(--shell-border); outline: none; }
+
+@media screen and (min-width:721px) {
+  .hub-step[data-suggested] { outline: 2px solid currentColor; outline-offset: 2px; }
+  .hub-step-next { font-weight: 700; }
+}

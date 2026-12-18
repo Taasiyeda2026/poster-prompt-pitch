@@ -250,6 +250,7 @@ async function start() {
   for (const module of ['fonts', 'typography', 'glow-controls', 'panel-sections', 'toolbar']) await loadScript(`core/design/${module}.js`);
   await loadScript('core/preview-scale.js');
   await loadScript('core/poster-draft-fields.js');
+  await loadScript('core/poster-workspace.js');
   await loadScript('core/editor.js');
 
   const params = new URLSearchParams(location.search);

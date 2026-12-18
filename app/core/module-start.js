@@ -10,13 +10,13 @@ import {
 import {
   assertContract,
   enabledModules,
+  element,
   loadModuleContent,
   MODULE_LABELS,
 } from '../modules/contract.js';
 import { mountShell } from '../modules/shell.js';
-import { recheckProjectPageAfterBack } from './cloud/biomimicry-project.js';
 import { bindExistingSession, createModuleCloudApi } from './cloud/module-cloud.js';
-import { loadGroupSession, loadStaffModuleContext, endGroupSession, deferGroupIdle, isGroupIdle } from './cloud/group-session.js';
+import { recheckGroupPageAfterBack, loadGroupSession, loadStaffModuleContext, endGroupSession, deferGroupIdle, isGroupIdle } from './cloud/group-session.js';
 import { mountSandboxBanner } from './cloud/sandbox-handoff.js';
 
 const MODULE_LOADERS = {
@@ -76,8 +76,10 @@ async function start() {
 
   const content = await loadModuleContent(profile, moduleId);
   const isProjectModule = program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled;
+  if (isProjectModule || new URLSearchParams(location.search).get('mode') === 'cloud') {
+    recheckGroupPageAfterBack(shellRoot);
+  }
   if (isProjectModule) {
-    recheckProjectPageAfterBack(shellRoot);
     document.title = MODULE_LABELS[moduleId]?.[language] ?? document.title;
   }
   if (isProjectModule && ['prompt','pitch'].includes(moduleId) && !content) {
@@ -188,7 +190,23 @@ async function start() {
   if (groupAtMount?.sandbox || projectBinding?.poster?.sandbox) {
     mountSandboxBanner(language);
   }
-  const mounted = await impl.mount(main, ctx);
+  let mounted;
+  try {
+    mounted = await impl.mount(main, ctx);
+  } catch (error) {
+    if (!isProjectModule || error.message !== 'denied') throw error;
+    const hub = new URL(moduleUrl(program, 'hub'), location.origin);
+    hub.search = new URLSearchParams({ mode: 'cloud', lang: language });
+    main.replaceChildren(
+      element('h1', { textContent: language === 'ar' ? 'هذه المرحلة غير متاحة' : 'השלב הזה אינו זמין' }),
+      element('p', { role: 'status', textContent: language === 'ar'
+        ? 'عودوا إلى مساحة العمل واختاروا مرحلة متاحة للمجموعة.'
+        : 'חזרו למרחב העבודה ובחרו שלב שפתוח לקבוצה.' }),
+      element('a', { className: 'shell-btn', href: hub.href, textContent: language === 'ar'
+        ? 'العودة إلى مساحة العمل' : 'חזרה למרחב העבודה' }),
+    );
+    return;
+  }
   if (studentGroup && mounted?.flush) {
     let closing = false;
     window.addEventListener('poster:session-idle', event => {
@@ -229,5 +247,6 @@ start().catch(error => {
   console.error(error);
   status.hidden = false;
   shellRoot.hidden = true;
-  status.textContent = 'לא הצלחנו לטעון את המודול.';
+  status.textContent = document.documentElement.lang === 'ar'
+    ? 'تعذّر تحميل الوحدة. حاولوا مجددًا.' : 'לא הצלחנו לטעון את המודול. נסו שוב.';
 });

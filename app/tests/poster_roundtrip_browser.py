@@ -21,11 +21,11 @@ WORDS = {
 }
 
 
-def run(browser, program, lang):
+def run(browser, program, lang, *, base=BASE):
     _, resume, _, _, _ = WORDS[lang]
     expected_school = "الزهراء" if lang == "ar" else "אלזהרא"
     expected_class = "الصف الثامن 2" if lang == "ar" else "כיתה ח׳2"
-    url = f"{BASE}/{program}/?mode=cloud&lang={lang}"
+    url = f"{base}/{program}/?mode=cloud&lang={lang}"
     state = {"values": {}, "media": {}, "modules": {}}
     record = {"id": "6944811f-f77a-40b3-baa5-ec18e86da137", "activityId": ACTIVITY["id"],
               "program": program, "code": "123456", "revision": 0, "schoolId": "1860",
@@ -100,6 +100,12 @@ def run(browser, program, lang):
     expect(page.locator("#poster-school")).to_have_value(expected_school)
     expect(page.locator("#poster-class")).to_have_value(expected_class)
     assert page.locator("#pcf input").evaluate_all("inputs=>inputs.map(input=>input.value)") == NAMES
+    if program == "rokhim-olam":
+        page.locator("[data-tab=content]").click()
+        hint = "ما المشكلة التي حدّدناها؟" if lang == "ar" else "מה הבעיה שזיהינו?"
+        expect(page.locator("#panel-hint-prob")).to_contain_text(hint)
+        expect(page.locator("#fill-list")).not_to_contain_text("[object Object]")
+        page.locator("[data-tab=students]").click()
     page.locator("#panel-poster-class").fill("Custom class")
     page.locator("#pcf input").first.fill("نورا")
     page.evaluate("""() => {
@@ -126,7 +132,7 @@ def run(browser, program, lang):
     page = page_for()
     for path_language in [lang, "he" if lang == "ar" else "ar"]:
         if path_language == lang:
-            page.goto(url + "&view=home" if program != "spacetech" else f"{BASE}/spacetech/?lang={lang}")
+            page.goto(url + "&view=home" if program != "spacetech" else f"{base}/spacetech/?lang={lang}")
             page.get_by_role("button", name=resume, exact=True).click()
             page.locator("#poster-access form input").fill("123456")
             page.locator("#poster-access form button[type=submit]").click()
@@ -134,7 +140,7 @@ def run(browser, program, lang):
             expect(page.locator("#pcf input").first).to_have_value("نورا")
             continue
         mode = "" if program == "spacetech" else "mode=cloud&view=home&"
-        page.goto(f"{BASE}/{program}/?{mode}lang={path_language}")
+        page.goto(f"{base}/{program}/?{mode}lang={path_language}")
         page.get_by_role("button", name=WORDS[path_language][2], exact=True).click()
         page.locator("#poster-access form button[type=submit]").click()
     panel = page.locator(".poster-details").first
@@ -148,6 +154,7 @@ def run(browser, program, lang):
     expect(page.locator("#poster-class")).to_have_value("Custom class")
     expect(page.locator("#poster-school")).to_have_value(expected_school)
     assert page.evaluate("document.documentElement.lang") == lang
+    expect(page.locator('#wrap')).to_be_visible()
     assert page.evaluate("document.getElementById('poster').inert")
     page.wait_for_function("['approved-bg-image', 'img-main', 'school-logo-img'].every(id => document.getElementById(id).naturalWidth > 0)")
     assert page.locator("#border-color").input_value() == "#875bcc"
@@ -162,10 +169,59 @@ def run(browser, program, lang):
     print(f"PASS {program} {lang}: create, save, reopen, staff details/design, read-only and A4", flush=True)
 
 
+def check_editor_transition(browser, program):
+    with_context = browser.new_context(service_workers="block")
+    try:
+        page = with_context.new_page()
+        query = '' if program == 'spacetech' else '?mode=cloud&view=home'
+        page.goto(f"{BASE}/{program}/{query}")
+        page.wait_for_function("window.posterEditor && window.PosterWorkspace")
+        expect(page.locator('#poster-access')).to_be_visible()
+        result = page.evaluate("""async image => {
+          const make = (id, title, images = {}) => ({
+            id, draft: { values: { 'poster-project': title }, images }, readOnly: true,
+          });
+          await posterEditor.open(make('first', 'Previous poster', { main: image }));
+          const original = posterTypography.setState.bind(posterTypography);
+          let release, started;
+          const gate = new Promise(resolve => { release = resolve; });
+          const atTypography = new Promise(resolve => { started = resolve; });
+          let delayed = false;
+          posterTypography.setState = async state => {
+            const applying = original(state);
+            if (!delayed) {
+              delayed = true;
+              started();
+              await gate;
+            }
+            return applying;
+          };
+          const middle = posterEditor.open(make('middle', 'Slow response', { main: image }));
+          await atTypography;
+          const neutral = !document.querySelector('.poster-loading').hidden
+            && getComputedStyle(document.querySelector('#wrap')).visibility === 'hidden'
+            && !document.querySelector('#img-main').hasAttribute('src');
+          await posterEditor.open(make('last', 'Current poster'));
+          release();
+          await middle;
+          return {
+            neutral, title: document.querySelector('#poster-project').value,
+            staleImage: document.querySelector('#img-main').hasAttribute('src'),
+            ready: document.querySelector('.poster-loading').hidden,
+          };
+        }""", 'data:image/png;base64,' + base64.b64encode(PNG).decode())
+        assert result == {'neutral': True, 'title': 'Current poster', 'staleImage': False, 'ready': True}, result
+        print(f'PASS {program}: loading hides the previous poster and an older open cannot replace the current one', flush=True)
+    finally:
+        with_context.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
         for program in os.getenv("POSTER_TEST_COURSES", ",".join(COURSES)).split(","):
             for lang in ("he", "ar"):
                 run(browser, program, lang)
+        for program in ('spacetech', 'premium'):
+            check_editor_transition(browser, program)
         browser.close()

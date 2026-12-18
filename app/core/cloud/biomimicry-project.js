@@ -127,14 +127,4 @@ export function createBiomimicryModuleApi(binding, moduleId) {
   };
 }
 
-export function recheckProjectPageAfterBack(root) {
-  window.addEventListener('pagehide', event => {
-    if (event.persisted) {
-      root.hidden = true;
-      root.style.setProperty('display', 'none', 'important');
-    }
-  });
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) location.reload();
-  });
-}
+export { recheckGroupPageAfterBack as recheckProjectPageAfterBack } from './group-session.js';

@@ -38,8 +38,10 @@ def main():
         context.add_init_script('window.posterCloudConfig = ' + json.dumps(runtime))
         context.add_init_script("window.print = () => { window.printInvoked = true; };")
         def handle_dialog(dialog):
-            # Allow reloads/navigation that hit beforeunload; dismiss print alerts.
-            if dialog.type == 'beforeunload':
+            # Allow reloads and confirm submission of the deliberately incomplete fixtures.
+            incomplete = dialog.type == 'confirm' and (
+                'עדיין ריקים' in dialog.message or 'حقول الملصق فارغة' in dialog.message)
+            if dialog.type == 'beforeunload' or (incomplete and not hasattr(context, '_cancel_submission')):
                 dialog.accept()
             else:
                 dialog.dismiss()
@@ -234,6 +236,13 @@ def main():
                 expect(page.locator('#panel-ai-integration')).to_have_value(ai_example)
                 print(f'PASS {program}: poster-linked AI visualization wizard ({lang})', flush=True)
             capture(page, program + '-student')
+            if program == 'premium':
+                context = page.context
+                context._cancel_submission = True
+                with page.expect_event('dialog', predicate=lambda dialog: 'עדיין ריקים' in dialog.message):
+                    page.locator('#poster-submit').click()
+                expect(page.locator('#poster-submit-status')).not_to_contain_text('נשלח בהצלחה')
+                del context._cancel_submission
             page.locator('#poster-submit').click()
             expect(page.locator('#poster-submit-status')).to_contain_text('נשלח בהצלחה')
             with page.expect_response('**/rpc/central_poster_end_session') as logout:
@@ -411,6 +420,26 @@ def main():
                     print(f'PASS browser press PDF: {role} / {program}', flush=True)
             print(f'PASS connected management browser: {role}', flush=True)
             close_page(page)
+        gateway = browser.new_context()
+        body = {'program': 'applied-ai', 'language': 'he', 'posterId': identities['detail_ids']['applied-ai']}
+        headers = {'Origin': 'http://127.0.0.1:8056'}
+        for role, status in ((None, 401), ('instructor', 403)):
+            access = {**headers, 'Authorization': 'Bearer ' + identities[role]} if role else headers
+            response = gateway.request.post(runtime['posterPrintUrl'], data=body, headers=access)
+            assert response.status == status
+            assert response.json()['code'] == ('session_invalid' if role is None else 'access_denied')
+        for program in ('applied-ai', 'spacetech'):
+            body.update(program=program, posterId=identities['detail_ids'][program])
+            response = gateway.request.post(runtime['posterPrintUrl'], data=body, timeout=60000,
+                headers={**headers, 'Authorization': 'Bearer ' + identities['admin']})
+            assert response.status == 200, (program, response.status)
+            assert response.headers['content-type'] == 'application/pdf'
+            with fitz.open(stream=response.body(), filetype='pdf') as pdf:
+                assert len(pdf) == 1
+                assert abs(pdf[0].rect.width * 25.4 / 72 - 500) < .01
+                assert abs(pdf[0].rect.height * 25.4 / 72 - 700) < .01
+            print(f'PASS direct PDF gateway: {program} professional PDF', flush=True)
+        gateway.close()
         browser.close()
 
 

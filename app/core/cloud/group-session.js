@@ -10,6 +10,19 @@ let warning;
 let watchedProgram;
 const revokers = new Map();
 
+// A history snapshot can outlive its authenticated group.
+export function recheckGroupPageAfterBack(root) {
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) {
+      root.hidden = true;
+      root.style.setProperty('display', 'none', 'important');
+    }
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+  });
+}
+
 function hideWarning() {
   warning?.remove();
   warning = undefined;

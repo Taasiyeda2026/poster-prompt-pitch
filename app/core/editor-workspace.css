@@ -193,3 +193,34 @@
     top: 3px; inset-inline-end: 3px; width: 13px; height: 13px; line-height: 13px; font-size: 9px;
   }
 }
+
+.poster-loading[hidden] { display: none !important; }
+.poster-is-loading > :not(.poster-loading):not(script):not(style):not(link) { visibility: hidden !important; }
+.poster-loading {
+  position: fixed;
+  z-index: 32000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: #f5f7fa;
+  color: #17283b;
+  font: 700 1.125rem system-ui, sans-serif;
+}
+
+#poster-step-hint {
+  margin: 0;
+  padding: .55rem .85rem;
+  color: #21364d;
+  background: #edf4f8;
+  line-height: 1.45;
+}
+
+@media screen and (min-width:721px) and (max-width:1050px) {
+  .spacetech-group-header nav { flex-wrap: wrap; min-width: 0; }
+  #sp #poster-step-hint { padding-block: .4rem; }
+}
+
+@media screen and (min-width:721px) {
+  #toolbar #poster-editor-language { min-height: 44px; }
+}

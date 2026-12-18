@@ -1,3 +1,4 @@
+import { recheckGroupPageAfterBack } from '../core/cloud/group-session.js';
 import { participantNames, posterIdentityDefaults, posterLanguage, preparePosterRoster } from '../core/cloud/poster-identity.js';
 import { mountPosterDetails } from '../core/cloud/management-details.js';
 import {professionalPdfLabel} from '../core/cloud/direct-poster-pdf.js';
@@ -26,6 +27,7 @@ const status = document.getElementById('poster-access-status');
 const homeTitle = 'SpaceTech | פוסטר חקר';
 const title = document.getElementById('poster-access-title');
 const editor = window.posterEditor;
+recheckGroupPageAfterBack(document.body);
 const drafts = window.posterDrafts;
 const temporaryDrafts = new WeakMap();
 const toolbar = document.createElement('div');
@@ -190,6 +192,7 @@ function button(text, action, parent = root, primary = false) {
 }
 
 function screen(heading, back) {
+  PosterWorkspace.cancel();
   language.disabled=false;
   managementLanguageRefresh = null;accessChoicesRefresh=null;
   document.body.classList.add('poster-access-mode');
@@ -223,9 +226,10 @@ function submit(form, label, action) {
     const back = root.querySelector('[data-back]');
     if (back) back.disabled = true;
     submitButton.disabled = true;
-    status.textContent = '';
+    status.textContent = arabic ? 'جارٍ التحقق…' : 'בודק את הפרטים…';
     try {
       await action();
+      if (form.isConnected) status.textContent = '';
     } catch (error) {
       showError(error);
     } finally {
@@ -285,17 +289,21 @@ function createDetails(ticket, activities) {
   participantsInput.maxLength = 660;
   const requestId = crypto.randomUUID();
   let created;
-  submit(form, 'יצירת פוסטר', async () => {
+  submit(form, 'יצירת פוסטר', () => PosterWorkspace.load(async ownsLoad => {
     const participants = participantNames(participantsInput.value);
     if (participants.length > 8 || participants.some(name => [...name].length > 80)) throw new Error('invalid');
     created ??= await posterRequest('create', { requestId, ticket, activityId: activity.value, participants }, access);
-    await openGroupPoster(created, access, false);
+    if (!ownsLoad()) return;
+    await openGroupPoster(created, access, false, ownsLoad);
+    if (!ownsLoad()) return;
     document.querySelector('[data-tab="students"]').click();
     document.querySelector('#pcf input')?.focus();
-  });
+  }));
 }
 
-async function openGroupPoster(poster, access, research) {
+async function openGroupPoster(poster, access, research, ownsLoad) {
+  if (!ownsLoad) return PosterWorkspace.load(current => openGroupPoster(poster, access, research, current));
+  if (!ownsLoad()) return;
   groupHeader?.remove();
   researchObserver?.disconnect();
   await openPoster(poster, access, () => {
@@ -305,7 +313,8 @@ async function openGroupPoster(poster, access, research) {
     idleGroup = undefined;
     void endGroupSession('spacetech', {posterId:poster.id, session:access.session}, endPosterSession);
     home();
-  });
+  }, false, false, ownsLoad);
+  if (!ownsLoad()) return;
   idleGroup = {posterId:poster.id, session:access.session};
   saveGroupSession({ program: 'spacetech', posterId: poster.id, session: access.session,
     code: poster.code, sandbox: Boolean(poster.sandbox), title: poster.state?.values?.['poster-project'], revision: poster.revision });
@@ -350,11 +359,12 @@ document.addEventListener('click', event => {
 });
 
 function resumeEntry(research = false) {
-  codeForm('המשך עבודה על פוסטר', 'קוד הפוסטר', '[1-9][0-9]{5}', 6, async (code) => {
+  codeForm('המשך עבודה על פוסטר', 'קוד הפוסטר', '[1-9][0-9]{5}', 6, (code) => PosterWorkspace.load(async ownsLoad => {
     const access = { session: newToken() };
     const poster = await posterRequest('resume', { code }, access);
-    await openGroupPoster(poster, access, research === true);
-  });
+    if (!ownsLoad()) return;
+    await openGroupPoster(poster, access, research === true, ownsLoad);
+  }));
 }
 
 async function openArchivedPosterFromUrl(token) {
@@ -452,16 +462,19 @@ function managementPdfButton(parent, action, item) {
 }
 
 async function openFromManagement(id, mode, previous = null) {
-  if (mode === 'pdf-large' && !canPrintProfessional(await verifyPosterStaff(staff?.bearer))) throw new Error('denied');
-  const managementArabic=arabic;
-  const poster = await posterRequest('load', { id }, staff);
-  const back=async()=>{setPosterLanguage(managementArabic);await manage(previous);};
-  await openPoster(poster, staff, back, mode !== 'edit');
-  try {
-    const background = document.getElementById('approved-bg-image');
-    if (background?.getAttribute('src')) await background.decode();
-  } catch {}
-  await printPosterFromManagement(mode, poster);
+  const loaded = await PosterWorkspace.load(async ownsLoad => {
+    const access = staff;
+    if (mode === 'pdf-large' && !canPrintProfessional(await verifyPosterStaff(access?.bearer))) throw new Error('denied');
+    if (!ownsLoad()) return;
+    const managementArabic = arabic;
+    const poster = await posterRequest('load', { id }, access);
+    if (!ownsLoad()) return;
+    const back = async () => { setPosterLanguage(managementArabic); await manage(previous); };
+    await openPoster(poster, access, back, mode !== 'edit', false, ownsLoad);
+    if (!ownsLoad()) return;
+    return { poster, ownsLoad };
+  });
+  if (loaded?.ownsLoad()) await printPosterFromManagement(mode, loaded.poster);
 }
 
 async function openClassPrintFromManagement(job) {
@@ -636,7 +649,9 @@ function renderManagement(data, previous = null) {
   managementLanguageRefresh = () => {refreshFilters();refreshLabels();render(new Set(Array.from(results.querySelectorAll('.pm-activity[open]'),row=>row.dataset.activityId)));};
 }
 
-async function openPoster(poster, access, back, readOnly = false, useCloud = false) {
+async function openPoster(poster, access, back, readOnly = false, useCloud = false, ownsLoad) {
+  if (!ownsLoad) return PosterWorkspace.load(current => openPoster(poster, access, back, readOnly, useCloud, current));
+  if (!ownsLoad()) return;
   window.posterSubmit=null;
   if (poster.sandbox) mountSandboxBanner(arabic ? 'ar' : 'he');
   else removeSandboxBanner();
@@ -648,12 +663,13 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     const source = cloudDraft.images.logo || (hash && current.schoolId
       ? await schoolLogoMedia(current.schoolId, access, poster.id, Boolean(shared?.shared)).download(hash)
       : null);
-    if(generation===logoGeneration) await editor.schoolLogo(source);
+    if (ownsLoad() && generation === logoGeneration) await editor.schoolLogo(source);
   }
   window.refreshSchoolLogo=async()=>updateSchoolLogo(await posterRequest('load',{id:poster.id},access));
   const defaults = posterIdentityDefaults(poster);
   const media = createPosterMedia(poster.id, access);
   const cloudDraft = await decodePosterState(poster.state, media);
+  if (!ownsLoad()) return;
   if (!temporaryDrafts.has(access)) temporaryDrafts.set(access, new Map());
   const localDrafts = temporaryDrafts.get(access);
   const durable = readOnly || poster.archived ? null
@@ -662,6 +678,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   const backup = readOnly || poster.archived ? null : localDrafts.get(poster.id)
     ?? await durable?.read().catch(() => null)
     ?? await drafts.read(poster.id).catch(() => null);
+  if (!ownsLoad()) return;
   let draft = cloudDraft;
   let pendingBackup = false;
   if (!useCloud && backup?.pending) {
@@ -698,8 +715,11 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       await localQueue;
       const local = localDrafts.get(poster.id);
       if (local?.pending) localDrafts.set(poster.id + ':conflict', local);
-      const current = await posterRequest('load', { id: poster.id }, access);
-      await openPoster(current, access, back, readOnly, true);
+      if (!ownsLoad()) return;
+      await PosterWorkspace.load(async current => {
+        const latest = await posterRequest('load', { id: poster.id }, access);
+        if (current()) await openPoster(latest, access, back, readOnly, true, current);
+      });
     } catch (error) {
       console.error('Poster cloud reconciliation failed', error);
       setIndicator(messages[error.message] ?? messages.network);
@@ -716,19 +736,22 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       await saveQueue;
       if (editor.hasUnsavedChanges() && !confirm(t('לעבור לתצוגת הטיוטה המקומית?'))) return;
       const current = localDrafts.get(poster.id + ':conflict') ?? await drafts.read(poster.id + ':conflict').catch(() => null);
-      if (!current?.draft) return;
+      if (!ownsLoad() || !current?.draft) return;
       toolbar.replaceChildren();
       element('strong', t('טיוטה מקומית – תצוגה בלבד'), toolbar);
       button('חזרה', async () => {
         try {
-          const current = await posterRequest('load', { id: poster.id }, access);
-          await openPoster(current, access, back, false, true);
+          if (!ownsLoad()) return;
+          await PosterWorkspace.load(async current => {
+            const latest = await posterRequest('load', { id: poster.id }, access);
+            if (current()) await openPoster(latest, access, back, false, true, current);
+          });
         } catch (error) {
           element('span', t(messages[error.message] ?? messages.network), toolbar);
         }
       }, toolbar);
       setPosterLanguage(posterLanguage(current.draft, arabic ? 'ar' : 'he') === 'ar');
-      await editor.open({ id: poster.id, draft: preparePosterRoster(current.draft), save, defaults, readOnly: true });
+      await editor.open({ id: poster.id, draft: preparePosterRoster(current.draft), save, defaults, readOnly: true, ownsLoad });
     }, toolbar);
   }
 
@@ -754,6 +777,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     // Keep the offline snapshot current while an older request is still in flight.
     const backup = writeLocal(local).then(() => true, () => false);
     const operation = saveQueue.then(async () => {
+      if (!ownsLoad()) return;
       if(!conflicted)setIndicator('שומר...');
       retry.hidden = true;
       const backedUp = await backup && Boolean(durable);
@@ -764,6 +788,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       try {
         if (conflicted) throw new Error('conflict');
         const state = await encodePosterState(snapshot, media);
+        if (!ownsLoad()) return;
         if (poster.state?.modules) state.modules = poster.state.modules;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
         if (access.bearer) notifyManagementChanged();
@@ -775,9 +800,10 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
             else await drafts.remove(poster.id).catch(() => {});
             pendingBackup = false;
           }
-          if (!editor.hasUnsavedChanges()) setIndicator('נשמר');
+          if (ownsLoad() && !editor.hasUnsavedChanges()) setIndicator('נשמר');
         }
       } catch (error) {
+        if (!ownsLoad()) throw error;
         conflicted = error.message === 'conflict';
         reconcile.hidden = !conflicted;
         retry.hidden = conflicted;
@@ -798,8 +824,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     const control = event.currentTarget;
     control.disabled = true;
     try {
-      await editor.save();
+      await editor.flush();
       await saveQueue;
+      if (!ownsLoad()) return;
       if (editor.hasUnsavedChanges() &&
           !confirm(t('יש שינויים שטרם נשמרו בענן. לחזור בכל זאת?'))) return;
       window.posterSubmit=null;window.refreshSchoolLogo=null;
@@ -814,7 +841,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   }, toolbar);
   let submitting=false;
   window.posterSubmit=readOnly||poster.archived?null:async()=>{
-    if(submitting)return;
+    if (submitting || !ownsLoad() || !PosterWorkspace.confirmIncomplete()) return;
     submitting=true;
     const panel=document.getElementById('sp'),art=document.getElementById('poster');
     const languageControl=document.getElementById('poster-editor-language');
@@ -824,7 +851,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     try {
       await editor.flush();await saveQueue;
       if(editor.hasUnsavedChanges()||conflicted)throw new Error('unsaved');
+      if (!ownsLoad()) return;
       const receipt=await posterRequest('submit',{id:poster.id,revision},access);
+      if (!ownsLoad()) return;
       if(!receipt.submittedAt)throw new Error('network');
       message.textContent=t('הפוסטר נשמר ונשלח בהצלחה למערכת הניהול.');
       setIndicator('נשמר ונשלח');
@@ -832,10 +861,25 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       message.textContent = error.message === 'unsaved'
         ? t('השמירה נכשלה – נסו שוב')
         : t(messages[error.message] ?? messages.network);
-    } finally {submitting=false;panel.inert=art.inert=false;document.getElementById('toolbar').inert=false;languageControl.disabled=false;submit.disabled=false;}
+    } finally {
+      submitting = false;
+      if (ownsLoad()) {
+        panel.inert = art.inert = document.getElementById('toolbar').inert = false;
+        languageControl.disabled = submit.disabled = false;
+      }
+    }
   };
-  await editor.open({ id: poster.id, draft, save, defaults, readOnly: readOnly || poster.archived });
-  await updateSchoolLogo();
+  await editor.open({ id: poster.id, draft, save, defaults, readOnly: readOnly || poster.archived, ownsLoad });
+  if (!ownsLoad()) return;
+  try {
+    await updateSchoolLogo();
+  } catch {
+    if (ownsLoad()) {
+      const warning = element('span',arabic ? 'تعذّر تحميل شعار المدرسة.' : 'לא ניתן לטעון את לוגו בית הספר.',toolbar);
+      warning.setAttribute('role','status');
+    }
+  }
+  if (!ownsLoad()) return;
   if (pendingBackup || (!access.bearer && !poster.archived && !readOnly && savedLanguage !== resolvedLanguage)) editor.markChanged();
 }
 
@@ -855,8 +899,10 @@ async function start() {
   if (group?.session) {
     const access = { session: group.session };
     try {
-      const poster = await posterRequest('load', { id: group.posterId }, access);
-      return await openGroupPoster(poster, access, research);
+      return await PosterWorkspace.load(async ownsLoad => {
+        const poster = await posterRequest('load', { id: group.posterId }, access);
+        if (ownsLoad()) await openGroupPoster(poster, access, research, ownsLoad);
+      });
     } catch (error) {
       if (error.message === 'denied') {
         clearGroupSession('spacetech');

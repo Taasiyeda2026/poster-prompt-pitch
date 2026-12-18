@@ -112,6 +112,8 @@ function renderWorkspace(main, {
     not_started: arabic ? 'لم يبدأ' : 'טרם החל',
   };
   const ids = studentModules(profile);
+  const suggested = ids.find(id => stepStatus(progress?.[id]) === 'in_progress')
+    ?? ids.find(id => stepStatus(progress?.[id]) === 'not_started');
   const counts = { completed: 0, in_progress: 0, not_started: 0 };
   const list = element('nav', { className: 'module-card-grid hub-steps', ariaLabel: arabic ? 'المراحل' : 'שלבי העבודה' });
   list.style.setProperty('--hub-steps', String(ids.length));
@@ -134,6 +136,13 @@ function renderWorkspace(main, {
       element('strong', { className: 'hub-step-name', textContent: label }),
       element('small', { className: 'hub-step-status', textContent: statusText[state] }),
     );
+    if (id === suggested) {
+      card.dataset.suggested = 'true';
+      card.append(element('small', {
+        className: 'hub-step-next',
+        textContent: arabic ? 'الخطوة التالية' : 'השלב הבא',
+      }));
+    }
     list.append(card);
   }
   main.append(list);
@@ -254,7 +263,9 @@ async function start() {
     return;
   }
   const profile = await loadProgramProfile(program, entry, readJson);
-  if (profile.projectWorkspace?.enabled) recheckProjectPageAfterBack(shellRoot);
+  if (profile.projectWorkspace?.enabled || new URLSearchParams(location.search).get('mode') === 'cloud') {
+    recheckProjectPageAfterBack(shellRoot);
+  }
   await applyCourseUiTheme(profile);
   const params = new URLSearchParams(location.search);
   const language = params.get('lang') === 'ar' ? 'ar' : 'he';

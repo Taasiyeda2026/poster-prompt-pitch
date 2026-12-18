@@ -11,6 +11,10 @@ if (process.env.POSTER_USE_BUNDLED_CHROMIUM === '1') delete process.env.CHROMIUM
 else process.env.CHROMIUM_PATH ||= '/usr/bin/chromium';
 createServer(async (req, res) => {
   res.status = status => { res.statusCode = status; return res; };
+  res.json = body => {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    return res.end(JSON.stringify(body));
+  };
   try {
     const parts = [];
     let size = 0;
@@ -19,8 +23,14 @@ createServer(async (req, res) => {
       parts.push(chunk);
     }
     if (parts.length) req.body = JSON.parse(Buffer.concat(parts));
-    await handler(req, res);
   } catch {
     res.status(400).end();
+    return;
+  }
+  try {
+    await handler(req, res);
+  } catch {
+    if (res.headersSent) res.destroy();
+    else res.status(500).json({code: 'service_unavailable'});
   }
 }).listen(8057, '127.0.0.1');

@@ -1,12 +1,11 @@
 import {chromium} from 'playwright-core';
-import {finalizeProfessionalPdf} from '../app/core/cloud/professional-pdf.mjs';
 
 const fontOrigins = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
 
 export async function renderPoster({appUrl, supabaseUrl, token, item, executablePath, args, runtime}) {
   const browser = await chromium.launch({executablePath, args, headless: true, timeout: 10000});
   try {
-    const context = await browser.newContext({serviceWorkers: 'block'});
+    const context = await browser.newContext({serviceWorkers: 'block', acceptDownloads: false});
     const origins = new Set([new URL(appUrl).origin, new URL(supabaseUrl).origin, ...fontOrigins]);
     await context.route('**/*', route => {
       const url = new URL(route.request().url());
@@ -14,7 +13,6 @@ export async function renderPoster({appUrl, supabaseUrl, token, item, executable
     });
     await context.addInitScript(config => {
       if (config) window.posterCloudConfig = config;
-      window.print = () => { window.posterProofReady = true; };
     }, runtime || null);
     const parent = await context.newPage();
     await parent.goto(appUrl, {waitUntil: 'domcontentloaded', timeout: 12000});
@@ -29,17 +27,34 @@ export async function renderPoster({appUrl, supabaseUrl, token, item, executable
     let rejected = false;
     poster.on('dialog', async dialog => { rejected = true; await dialog.dismiss(); });
     try {
-      await poster.waitForFunction('window.posterProofReady === true', null, {timeout: 22000});
-    } catch (error) {
-      throw Object.assign(new Error('Poster did not become print ready'), {code: rejected ? 'poster_load_failed' : 'poster_render_timeout'});
-    }
-    const title = await poster.title();
-    const proof = await poster.pdf({preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false});
-    try {
-      return {bytes: await finalizeProfessionalPdf(proof, title), title};
+      await poster.waitForFunction(
+        () => ['ready', 'failed', 'overflow'].includes(window.professionalPdfStatus),
+        null, {timeout: 33000},
+      );
     } catch {
-      throw Object.assign(new Error('PDF preflight failed'), {code: 'poster_pdf_preflight_failed'});
+      throw Object.assign(new Error('Poster did not become print ready'), {
+        code: rejected ? 'poster_load_failed' : 'poster_render_timeout',
+      });
     }
+    const result = await poster.evaluate(() => {
+      const status = window.professionalPdfStatus;
+      if (status !== 'ready') return {status};
+      const bytes = window.professionalPdfBytes;
+      if (!(bytes instanceof Uint8Array) || !bytes.length) return {status: 'invalid'};
+      const chunks = [];
+      for (let offset = 0; offset < bytes.length; offset += 32768) {
+        chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 32768)));
+      }
+      const title = window.professionalPdfFileName?.replace(/\.pdf$/i, '') || document.title;
+      return {status, title, data: btoa(chunks.join(''))};
+    });
+    if (result.status !== 'ready') {
+      throw Object.assign(new Error('Poster PDF generation failed'), {
+        code: result.status === 'overflow' ? 'poster_content_overflow'
+          : result.status === 'invalid' ? 'poster_pdf_preflight_failed' : 'poster_load_failed',
+      });
+    }
+    return {bytes: Buffer.from(result.data, 'base64'), title: result.title};
   } finally {
     await browser.close();
   }

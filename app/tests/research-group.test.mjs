@@ -41,3 +41,16 @@ test('both AI courses use the safety topic and never show a duplicate approval q
       [...fields,'safety_fit']);
   }
 });
+
+test('poster handoff preserves existing names and uses matching saved audience and product types', async () => {
+  const profile = await loadProgramProfile('rokhim-olam', registry['rokhim-olam'], readJson);
+  const draft = { values: { 'poster-students': 'اسم محفوظ', 'c-org': 'קהל שנשמר' }, participants: ['اسم محفوظ'] };
+  const group = { linked: true, members: ['תלמידה אחרת'], proposal: { audience: 'קהל חדש', solution: 'פתרון' } };
+  const filled = prefillResearchPoster(profile, draft, group);
+  assert.equal(filled.values['poster-students'], 'اسم محفوظ');
+  assert.deepEqual(filled.participants, ['اسم محفوظ']);
+  assert.equal(existingProposal(profile, filled.values).audience, 'קהל שנשמר');
+  assert.equal(filled.values.sol, 'פתרון');
+  const premium = await loadProgramProfile('premium', registry.premium, readJson);
+  assert.equal(existingProposal(premium, { 'solution-type': 'digital' }).product_type, 'מערכת דיגיטלית');
+});

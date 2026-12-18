@@ -3,6 +3,7 @@
   "program": "portzot-derech",
   "activityMappingExample": {
     "gefenNumbers": [
+      "3604",
       "67861"
     ],
     "validation": "server-only",
@@ -14,6 +15,9 @@
       "status": "active-tashpaz-2027",
       "notes": "Active poster interfaces expose only school_2027 (תשפ״ז 2027). Historical seasons remain in the database and are not listed.",
       "byGefen": {
+        "3604": [
+          "school_2027"
+        ],
         "67861": [
           "school_2027"
         ]

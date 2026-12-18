@@ -2,6 +2,7 @@ import { appBasePath } from '../base-path.js';
 import { element } from '../../modules/contract.js';
 import { clearGroupSession, loadGroupSession, saveGroupSession } from './group-session.js';
 import { newSessionToken } from './module-cloud.js';
+import { preparePosterRoster } from './poster-identity.js';
 
 let configRequest;
 
@@ -50,29 +51,31 @@ const fieldLabels = {
   name: ['שם ההמצאה', 'اسم الاختراع'],
   product_type: ['סוג המוצר', 'نوع المنتج'],
   audience: ['קהל היעד', 'الفئة المستهدفة'],
-  solution: ['תיאור הרעיון והפתרון', 'وصف الفكرة والحل'],
+  solution: ['הרעיון שלנו – מה הפתרון ואיך הוא פועל?', 'فكرتنا – ما الحل وكيف يعمل؟'],
   organism: ['מקור ההשראה מהטבע', 'مصدر الإلهام من الطبيعة'],
-  inspiration: ['כיצד יישמנו את ההשראה במוצר?', 'كيف طبّقنا الإلهام في المنتج؟'],
-  ai_application: ['כיצד שילבנו בינה מלאכותית בפתרון?', 'كيف وظّفنا الذكاء الاصطناعي في الحل؟'],
+  inspiration: ['איזו תכונה מהטבע אימצנו במוצר?', 'ما الخاصية التي استوحيناها من الطبيعة في المنتج؟'],
+  ai_application: ['מה הבינה המלאכותית עושה בפתרון?', 'ما وظيفة الذكاء الاصطناعي في الحل؟'],
   safety_fit: ['הקשר לתחום הבטיחות', 'العلاقة بمجال السلامة'],
-  spinoff: ['מקור ההמצאה – ספינאוף', 'مصدر الاختراع – تقنية مشتقة'],
+  spinoff: ['איזו טכנולוגיית חלל נתנה לנו השראה?', 'ما تقنية الفضاء التي ألهمتنا؟'],
   topic_fit: ['כיצד הפתרון קשור לנושא הפעילות?', 'كيف يرتبط الحل بموضوع النشاط؟'],
 };
 
 const productLabels = {
   'מוצר פיזי': 'منتج مادي', 'אפליקציה': 'تطبيق', 'משחק': 'لعبة',
-  'אתר אינטרנט': 'موقع إلكتروني', 'מערכת חכמה': 'نظام ذكي', 'אחר': 'آخر',
+  'אתר אינטרנט': 'موقع إلكتروني', 'מערכת חכמה': 'نظام ذكي',
+  'מוצר חכם': 'منتج ذكي', 'מערכת דיגיטלית': 'نظام رقمي', 'אחר': 'آخر',
 };
 const productIds = { physical: 'מוצר פיזי', app: 'אפליקציה', web: 'אתר אינטרנט',
-  website: 'אתר אינטרנט', smart: 'מערכת חכמה', digital: 'אחר' };
+  website: 'אתר אינטרנט', smart: 'מוצר חכם', digital: 'מערכת דיגיטלית' };
 const defaultMap = { name: 'poster-project', audience: 'target', solution: 'solution' };
 const programMaps = {
   'portzot-derech': { name: 'projectName', audience: 'audience', solution: 'solution' },
-  'rokhim-olam': { name: 'poster-project', solution: 'sol' },
+  'rokhim-olam': { name: 'poster-project', audience: 'org', solution: 'sol' },
   'biomimicry-elementary': { name: 'poster-project', solution: 'product', organism: 'organism', inspiration: 'solution' },
   'biomimicry-middle': { name: 'poster-project', organism: 'organism', solution: 'solution' },
   'artificial-intelligence': { ...defaultMap, ai_application: 'ai-integration' },
   'applied-ai': { ...defaultMap, ai_application: 'ai-integration' },
+  spacetech: { ...defaultMap, spinoff: 'research2' },
 };
 
 const baseFields = ['name', 'product_type', 'audience', 'solution'];
@@ -97,14 +100,19 @@ export function proposalFields(profile, group) {
     .filter(key => (key !== 'topic_fit' || (!isAi && group.topics.length)) && (key !== 'safety_fit' || safetyRequired));
   const types = profile.productTypes.map(type => productIds[type.id]).filter(Boolean);
   const configured = group.fields.find(field => field.key === 'product_type')?.options ?? Object.keys(productLabels);
-  const allowed = types.length ? configured.filter(type => types.includes(type)) : configured;
-  return relevant.map(key => ({ key, labels: fieldLabels[key], options: key === 'product_type' ? allowed : null }));
+  const allowed = new Set(types.length ? types : configured);
+  const previousType = group.proposal?.product_type;
+  if (previousType) allowed.add(previousType);
+  return relevant.map(key => ({ key, labels: fieldLabels[key], options: key === 'product_type' ? [...allowed] : null }));
 }
+
+const hasAnswer = value => typeof value === 'string' && value.trim().length > 0;
 
 export function existingProposal(profile, values) {
   const proposal = {};
   for (const [key, id] of Object.entries(mappedFields(profile))) {
-    if (typeof values[id] === 'string' && values[id].trim()) proposal[key] = values[id];
+    const answer = hasAnswer(values[id]) ? values[id] : values['c-' + id];
+    if (hasAnswer(answer)) proposal[key] = answer;
   }
   const type = values['solution-type'] ?? values.productType;
   if (productIds[type]) proposal.product_type = productIds[type];
@@ -115,7 +123,7 @@ export function prefillResearchPoster(profile, draft, group) {
   if (!group?.linked) return draft;
   const values = { ...draft.values };
   for (const [key, id] of Object.entries(mappedFields(profile))) {
-    if (group.proposal[key] && !values[id]) {
+    if (hasAnswer(group.proposal[key]) && !hasAnswer(values[id]) && !hasAnswer(values['c-' + id])) {
       const limit = profile.questions.find(question => question.id === id)?.maxLength;
       // Preserve the full answer in the original proposal. The poster keeps its existing limits.
       values[id] = limit ? Array.from(group.proposal[key]).slice(0, limit).join('') : group.proposal[key];
@@ -123,11 +131,16 @@ export function prefillResearchPoster(profile, draft, group) {
   }
   const isPortzot = profile.program === 'portzot-derech';
   const typeField = isPortzot ? 'productType' : 'solution-type';
-  const type = profile.productTypes.find(option => productIds[option.id] === group.proposal.product_type);
+  const savedType = group.proposal.product_type;
+  const type = profile.productTypes.find(option => productIds[option.id] === savedType
+    || (option.id === 'smart' && savedType === 'מערכת חכמה'));
   if (!values[typeField] && type) values[typeField] = type.id;
-  if (!group.members.length) return { ...draft, values };
-  if (isPortzot) group.members.slice(0, 3).forEach((name, index) => { values['student' + (index + 1)] = name; });
-  return { ...draft, participants: group.members, values: { ...values, 'poster-students': group.members.join(', ') } };
+  const filled = preparePosterRoster({ ...draft, values }, group.members);
+  if (isPortzot && !draft.rosterEdited) filled.participants?.slice(0, 3).forEach((name, index) => {
+    const key = 'student' + (index + 1);
+    if (!hasAnswer(values[key]) && hasAnswer(name)) filled.values[key] = name;
+  });
+  return filled;
 }
 
 export async function researchGroupForPoster(profile, posterId, access) {
@@ -148,16 +161,18 @@ export async function researchGroupForPoster(profile, posterId, access) {
   }
 }
 
-export function mountResearchGroup(container, { profile, group, initial, language, save, onDone, step }) {
+export function mountResearchGroup(container, { profile, group, initial, language, save, onDone, onBack, step }) {
   const L = (he, ar) => language === 'ar' ? ar : he;
-  const form = element('form', { className: 'module-section' });
+  const form = element('form', { className: 'module-section research-approval-form', lang: language, dir: 'rtl' });
   const fields = proposalFields(profile, group);
-  const stored = { ...initial, ...group.proposal };
+  const stored = { ...initial, ...Object.fromEntries(Object.entries(group.proposal).filter(([, value]) => hasAnswer(value))) };
   const isRoster = step === 'roster';
+  const hasPrefilled = !isRoster && fields.some(({ key }) => hasAnswer(stored[key]) && !hasAnswer(group.proposal[key]));
   form.append(element('h2', { textContent: isRoster
     ? L('הכרת הקבוצה', 'التعرّف إلى المجموعة')
     : L('הרעיון שלנו – אפיון ראשוני', 'فكرتنا – التوصيف الأولي') }));
-  form.append(element('p', { textContent: L('קבוצה ', 'المجموعة ') + group.number }));
+  form.append(element('p', { textContent: [L('קבוצה ', 'المجموعة ') + group.number,
+    !isRoster && group.members.length ? group.members.join(', ') : ''].filter(Boolean).join(' · ') }));
   if (group.feedback) form.append(element('p', { textContent: L('הערה לתיקון', 'ملاحظة للتصحيح') + ' — ' + group.feedback }));
   const label = (text, control, parent = form) => {
     parent.append(element('label', { className: 'module-field' }, [element('span', { textContent: text }), control]));
@@ -186,10 +201,10 @@ export function mountResearchGroup(container, { profile, group, initial, languag
     readForm = () => ({ name: name.value, members: [...roster.querySelectorAll('input')].map(input => input.value.trim()),
       proposal: group.proposal });
   } else {
-    form.append(element('p', { textContent: group.members.join(', ') }));
     const controls = new Map();
     for (const { key, labels, options } of fields) {
       const input = options ? element('select') : element('textarea', { rows: 2, maxLength: 2000 });
+      input.name = key;
       if (options) {
         input.add(new Option(L('בחרו', 'اختاروا'), ''));
         for (const option of options) input.add(new Option(language === 'ar' ? productLabels[option] ?? option : option, option));
@@ -206,13 +221,15 @@ export function mountResearchGroup(container, { profile, group, initial, languag
   const button = element('button', { type: 'submit', className: 'shell-btn', textContent: L('שמירה והמשך', 'حفظ ومتابعة') });
   const status = element('output');
   status.setAttribute('aria-live', 'polite');
-  form.append(button, status);
+  const actions = element('div', { className: 'research-approval-actions' }, [button, status]);
+  form.append(actions);
   container.append(form);
   let timer;
   let saving;
   let dirty = false;
   let conflict = false;
   let version = group.version;
+  let latestGroup = group;
   async function persist() {
     if (conflict) return false;
     if (saving) {
@@ -228,6 +245,7 @@ export function mountResearchGroup(container, { profile, group, initial, languag
         const result = await save({ ...data, version });
         if (!result) throw Error('network');
         version = result.version;
+        latestGroup = { ...latestGroup, ...data, ...result };
         status.textContent = L('נשמר', 'تم الحفظ');
         return true;
       } catch (error) {
@@ -250,11 +268,19 @@ export function mountResearchGroup(container, { profile, group, initial, languag
     event.preventDefault();
     clearTimeout(timer);
     button.disabled = true;
-    dirty = true;
     try {
-      if (await persist()) await onDone();
+      dirty ||= hasPrefilled && latestGroup === group;
+      if (await persist()) { window.removeEventListener('beforeunload', warn); await onDone(latestGroup); }
     } finally { button.disabled = false; }
   });
+  if (onBack) {
+    const back = element('button', { type: 'button', className: 'shell-btn', textContent: L('יציאה למרחב החקר', 'العودة إلى مساحة البحث') });
+    back.addEventListener('click', async () => {
+      clearTimeout(timer);
+      if (await persist()) { window.removeEventListener('beforeunload', warn); onBack(); }
+    });
+    actions.append(back);
+  }
   function warn(event) {
     if (!form.isConnected) {
       window.removeEventListener('beforeunload', warn);

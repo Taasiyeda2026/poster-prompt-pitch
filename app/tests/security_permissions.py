@@ -19,7 +19,7 @@ LOG = EVIDENCE / 'security-permissions.log'
 EXPECTED_GEFEN = {
     'spacetech': {'57651'},
     'premium': {'960', '52279'},
-    'portzot-derech': {'67861'},
+    'portzot-derech': {'3604', '67861'},
     'rokhim-olam': {'46091'},
     'biomimicry-elementary': {'6089'},
     'biomimicry-middle': {'53828'},

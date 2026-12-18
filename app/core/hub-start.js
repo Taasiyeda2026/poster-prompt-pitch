@@ -313,10 +313,10 @@ async function start() {
 
   let groupHeader;
   const originalHeader = shellRoot.querySelector('.module-shell-header');
-  async function showWorkspace(binding, edit = null) {
+  async function showWorkspace(binding, edit = null, currentResearch = null) {
     shellRoot.classList.remove('spacetech-group-login');
     const request = (action, data) => researchGroupRequest(action, { id: binding.poster.id, ...data }, binding.access);
-    const research = binding.poster.sandbox ? null : await researchGroupForPoster(profile, binding.poster.id, binding.access);
+    const research = binding.poster.sandbox ? null : currentResearch ?? await researchGroupForPoster(profile, binding.poster.id, binding.access);
     const required = research?.linked && program!=='portzot-derech' ? proposalFields(profile, research) : [];
     const complete = required.every(field => research.proposal[field.key]?.trim());
     const step = research?.linked && (edit || (!research.members.length ? 'roster' : !complete ? 'proposal' : null));
@@ -329,14 +329,9 @@ async function start() {
         profile, group: research, language, step,
         initial: existingProposal(profile, binding.poster.state.values),
         save: data => request('save', data),
-        onDone: () => showWorkspace(binding, step === 'roster' && !complete ? 'proposal' : null),
+        onDone: saved => showWorkspace(binding, step === 'roster' && !complete ? 'proposal' : null, saved),
+        onBack: () => location.assign(new URL(appBasePath(), location.origin)),
       });
-      const leave = element('button', { type:'button', className:'shell-btn',
-        textContent: language === 'ar' ? 'العودة إلى مساحة البحث' : 'חזרה למרחב החקר' });
-      leave.addEventListener('click', () => {
-        location.assign(new URL(appBasePath(), location.origin));
-      });
-      main.append(leave);
       return;
     }
     const requested = params.get('open');

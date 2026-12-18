@@ -51,11 +51,10 @@ const fieldLabels = {
   product_type: ['סוג המוצר', 'نوع المنتج'],
   audience: ['קהל היעד', 'الفئة المستهدفة'],
   solution: ['תיאור הרעיון והפתרון', 'وصف الفكرة والحل'],
-  technology: ['הטכנולוגיה שנבחרה', 'التقنية المختارة'],
   organism: ['מקור ההשראה מהטבע', 'مصدر الإلهام من الطبيعة'],
   inspiration: ['כיצד יישמנו את ההשראה במוצר?', 'كيف طبّقنا الإلهام في المنتج؟'],
   ai_application: ['כיצד שילבנו בינה מלאכותית בפתרון?', 'كيف وظّفنا الذكاء الاصطناعي في الحل؟'],
-  safety_fit: ['מה הקשר של הפתרון לבטיחות?', 'ما علاقة الحل بالسلامة؟'],
+  safety_fit: ['הקשר לתחום הבטיחות', 'العلاقة بمجال السلامة'],
   spinoff: ['מקור ההמצאה – ספינאוף', 'مصدر الاختراع – تقنية مشتقة'],
   topic_fit: ['כיצד הפתרון קשור לנושא הפעילות?', 'كيف يرتبط الحل بموضوع النشاط؟'],
 };
@@ -76,13 +75,13 @@ const programMaps = {
   'applied-ai': { ...defaultMap, ai_application: 'ai-integration' },
 };
 
-const baseFields = ['name', 'product_type', 'audience', 'solution', 'technology'];
+const baseFields = ['name', 'product_type', 'audience', 'solution'];
 const extraFields = {
   spacetech: ['spinoff'],
   'biomimicry-elementary': ['organism', 'inspiration'],
   'biomimicry-middle': ['organism', 'inspiration'],
-  'artificial-intelligence': ['ai_application', 'safety_fit'],
-  'applied-ai': ['ai_application', 'safety_fit'],
+  'artificial-intelligence': ['ai_application'],
+  'applied-ai': ['ai_application'],
 };
 
 function mappedFields(profile) {
@@ -90,9 +89,12 @@ function mappedFields(profile) {
 }
 
 export function proposalFields(profile, group) {
+  const isAi = profile.program === 'artificial-intelligence' || profile.program === 'applied-ai';
+  const safetyRequired = isAi && group.topics.includes('בטיחות');
   const relevant = [...new Set([...baseFields, ...(extraFields[profile.program] ?? []),
-    ...group.fields.map(field => field.key).filter(key => Object.hasOwn(fieldLabels, key))])]
-    .filter(key => key !== 'topic_fit' || group.topics.length);
+    ...group.fields.map(field => field.key).filter(key => Object.hasOwn(fieldLabels, key)),
+    ...(safetyRequired ? ['safety_fit'] : [])])]
+    .filter(key => (key !== 'topic_fit' || (!isAi && group.topics.length)) && (key !== 'safety_fit' || safetyRequired));
   const types = profile.productTypes.map(type => productIds[type.id]).filter(Boolean);
   const configured = group.fields.find(field => field.key === 'product_type')?.options ?? Object.keys(productLabels);
   const allowed = types.length ? configured.filter(type => types.includes(type)) : configured;

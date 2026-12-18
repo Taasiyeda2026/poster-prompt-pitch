@@ -180,7 +180,20 @@ function render(){
   const next=node('button',tr('שמירה ומעבר למפגש 8','حفظ والانتقال إلى اللقاء ٨'),bottom);next.type='button';
   next.onclick=async()=>{next.disabled=true;try{transferAnswers();if(await window.posterEditor.flush())selectLesson(8);else alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));}catch{alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));}finally{next.disabled=false;}};
  }
- if(activeLesson===8){const finish=node('button',tr('מעבר לפוסטר חקר','الانتقال إلى ملصق البحث'),bottom);finish.type='button';finish.onclick=()=>void finishToPoster();}
+ if(activeLesson===8){
+  const finish=node('button',tr('שמירה ומעבר לפרומפט ולהדמיה','حفظ والانتقال إلى الموجّه والتصوّر'),bottom);
+  finish.type='button';
+  finish.onclick=async()=>{
+   finish.disabled=true;
+   try{
+    if(!readonly){transferAnswers();if(!await window.posterEditor.flush())throw new Error('unsaved');}
+    const url=new URL('prompt.html',location.href);
+    url.searchParams.set('mode','cloud');url.searchParams.set('lang',ar()?'ar':'he');
+    location.assign(url.href);
+   }catch{alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));}
+   finally{finish.disabled=false;}
+  };
+ }
  const pdf=node('button',tr('הפקת PDF','إنشاء PDF'),bottom);pdf.type='button';pdf.onclick=async()=>{pdf.disabled=true;try{if(!readonly&&!(await window.posterEditor.flush())){alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));return;}window.print();}finally{pdf.disabled=false;}};
 }
 function show(){if(!enabled||shown)return;shown=true;openStages.clear();lessons.find(lesson=>lesson.number===activeLesson).stages.forEach(index=>openStages.add(index));panelWasOpen=document.body.classList.contains('panel-open');document.body.classList.add('research-active');document.body.classList.remove('panel-open');root.hidden=false;render();toggle.textContent=tr('פוסטר חקר','ملصق البحث');window.scrollTo(0,0);}

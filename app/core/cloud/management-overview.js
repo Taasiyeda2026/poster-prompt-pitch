@@ -1,3 +1,4 @@
+import { renderPortzotCard } from './portzot-card-view.js';
 import { mountPosterDetails } from './management-details.js';
 import { appBasePath } from '../base-path.js';
 import { professionalPdfLabel } from './direct-poster-pdf.js';
@@ -429,8 +430,31 @@ export function mountManagementOverview(root, {
               approved: label('מאושר', 'تمت الموافقة'), needs_fix: label('נדרש תיקון', 'يلزم التعديل'),
               rejected: label('לא אושר', 'لم تتم الموافقة'),
             };
-            const progress = group.hasProposal ? label('אפיון בתהליך', 'جارٍ التوصيف')
+            const cardStates = {
+              not_started: label('האפיון טרם התחיל','لم يبدأ التوصيف'),
+              in_progress: label('אפיון בתהליך','جارٍ التوصيف'),
+              completed: label('האפיון הושלם','اكتمل التوصيف'),
+            };
+            const progress = scope.program==='portzot-derech' ? cardStates[group.cardStatus]
+              : group.hasProposal ? label('אפיון בתהליך', 'جارٍ التوصيف')
               : group.members.length ? label('הקבוצה הוגדרה', 'تم تعريف المجموعة') : label('ממתין לכניסת הקבוצה', 'بانتظار دخول المجموعة');
+            if (scope.program==='portzot-derech') {
+              const cardDetails = el('details','',card,'mgmt-poster-meta');
+              el('summary',label('כרטיס האפיון המלא','بطاقة التوصيف الكاملة'),cardDetails);
+              const body = el('div','',cardDetails);
+              cardDetails.addEventListener('toggle',async () => {
+                if (!cardDetails.open || body.dataset.loaded) return;
+                body.dataset.loaded = 'true';
+                body.textContent = label('טוען…','جارٍ التحميل…');
+                try {
+                  const detail = await onGroupAction(scope.program,'portzot_card_load',{id:poster.id});
+                  renderPortzotCard(body,detail,label);
+                } catch {
+                  delete body.dataset.loaded;
+                  body.textContent=label('טעינת האפיון נכשלה.','تعذّر تحميل التوصيف.');
+                }
+              });
+            }
             const text = [group.members.join(', '), progress, states[group.status]].filter(Boolean).join(' · ');
             card.append(el('p', text, null, 'mgmt-poster-meta'));
             return;

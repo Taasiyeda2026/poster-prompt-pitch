@@ -140,7 +140,7 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
   }
 
   async function handleGroupAction(program, action, params = {}) {
-    if (['list','create','adopt'].includes(action)) {
+    if (['list','create','adopt','portzot_card_load'].includes(action)) {
       return researchGroupRequest(action, params, { program, bearer: token });
     }
     if (action === 'staff_create') {

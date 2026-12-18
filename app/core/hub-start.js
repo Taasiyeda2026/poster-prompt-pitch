@@ -53,7 +53,7 @@ function moduleHref(program, id, language, cloud, profile) {
   }
   if (id === 'poster') {
     if (program === 'portzot-derech') {
-      const url = new URL('https://portzot-derech.org/poster-builder/');
+      const url = new URL('https://portzot-derech.org/poster-builder/?workspace=1');
       url.searchParams.set('lang',language);
       return url.href;
     }
@@ -317,7 +317,7 @@ async function start() {
     shellRoot.classList.remove('spacetech-group-login');
     const request = (action, data) => researchGroupRequest(action, { id: binding.poster.id, ...data }, binding.access);
     const research = binding.poster.sandbox ? null : await researchGroupForPoster(profile, binding.poster.id, binding.access);
-    const required = research?.linked ? proposalFields(profile, research) : [];
+    const required = research?.linked && program!=='portzot-derech' ? proposalFields(profile, research) : [];
     const complete = required.every(field => research.proposal[field.key]?.trim());
     const step = research?.linked && (edit || (!research.members.length ? 'roster' : !complete ? 'proposal' : null));
     if (step) {
@@ -389,9 +389,15 @@ async function start() {
     });
     if (research?.linked) {
       const actions = main.querySelector('.module-toolbar-row');
+      if (program==='portzot-derech') {
+        const cardUrl = new URL('https://portzot-derech.org/steps/prd-card.html');
+        cardUrl.searchParams.set('lang',language);
+        actions.prepend(element('a',{className:'shell-btn',href:cardUrl.href,
+          textContent:language==='ar' ? 'بطاقة التوصيف' : 'כרטיס האפיון'}));
+      }
       for (const [id, label] of [
         ['roster', language === 'ar' ? 'أعضاء المجموعة' : 'חברי הקבוצה'],
-        ['proposal', language === 'ar' ? 'فكرتنا – التوصيف الأولي' : 'הרעיון שלנו – אפיון ראשוני'],
+        ...(program==='portzot-derech' ? [] : [['proposal', language === 'ar' ? 'فكرتنا – التوصيف الأولي' : 'הרעיון שלנו – אפיון ראשוני']]),
       ]) {
         const button = element('button', { type: 'button', className: 'shell-btn', textContent: label });
         button.addEventListener('click', async () => {

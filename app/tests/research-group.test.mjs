@@ -14,10 +14,12 @@ for (const [program, entry] of Object.entries(registry)) {
       proposal: { name: 'מיזם', solution: 'פתרון', audience: 'ילדים', organism: 'עץ', inspiration: 'השראה' },
     };
     const fields = proposalFields(profile, group);
-    for (const key of ['name','product_type','solution','audience','technology']) {
+    for (const key of ['name','product_type','solution','audience']) {
       const field = fields.find(item => item.key === key);
       assert.ok(field?.labels.every(Boolean));
     }
+    assert.equal(proposalFields(profile, { ...group, fields: [{ key: 'technology' }] })
+      .some(field => field.key === 'technology'), false);
     const nameKey = program === 'portzot-derech' ? 'projectName' : 'poster-project';
     const draft = { values: { [nameKey]: 'שם קיים' }, images: { logo: 'saved' } };
     const filled = prefillResearchPoster(profile, draft, group);
@@ -28,3 +30,14 @@ for (const [program, entry] of Object.entries(registry)) {
     assert.equal(draft.values['poster-students'], undefined);
   });
 }
+
+test('both AI courses use the safety topic and never show a duplicate approval question', async () => {
+  for (const program of ['artificial-intelligence','applied-ai']) {
+    const profile = await loadProgramProfile(program, registry[program], readJson);
+    const group = { fields: [{ key: 'safety_fit' }, { key: 'topic_fit' }, { key: 'technology' }], topics: [] };
+    const fields = proposalFields(profile, group).map(field => field.key);
+    assert.deepEqual(fields, ['name','product_type','audience','solution','ai_application']);
+    assert.deepEqual(proposalFields(profile, { ...group, topics: ['בטיחות'] }).map(field => field.key),
+      [...fields,'safety_fit']);
+  }
+});

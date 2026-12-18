@@ -43,9 +43,16 @@ function localizeIdentityDefaults() {
   identityDefaults?.localize(BG_ARABIC() ? 'ar' : 'he');
 }
 let rosterEdited = false;
+let researchTransfer;
+window.markResearchPosterEdited = id => {
+  if (researchTransfer && FILL_FIELDS.some(field => field.id === id)) {
+    (researchTransfer.edited ??= {})[id] = true;
+  }
+};
 function markGroupField(event) {
   if (restoringDraft) return;
   const field = event.target;
+  if (event.isTrusted && researchTransfer) window.markResearchPosterEdited(field.id.replace(/^panel-/, ''));
   identityDefaults?.edit(field.id.replace(/^panel-/, ''));
   if (field.id === 'poster-students' || field.id === 'pc-cnt' || field.closest('#pcf')) rosterEdited = true;
 }
@@ -227,7 +234,7 @@ function queueLocalWrite(operation) {
   localWrite = pending.catch(() => {});
   return pending;
 }
-function collectDraft(){const values={...retainedValues};if(typeof FILL_FIELDS!=='undefined')FILL_FIELDS.forEach(f=>{const el=G(f.id);if(el)values[f.id]=el.value||''});for(const id of ['poster-school','poster-class','poster-students'])values[id]=G(id).value||'';const logoHeader=logoHeaderSettings();return{version:1,savedAt:Date.now(),language:BG_ARABIC()?'ar':'he',values,participants:qs('.prow input').map(input=>input.value),identityAuto:identityDefaults?.state(),rosterEdited,design:{bgColor:G('bg-color')?.value||'#071325',borderColor:G('border-color')?.value||'#58e7ff',projectColor:G('project-color')?.value||'#eefbff',descriptionColor:G('description-color')?.value||'#d7ebff',...(G('organism-caption-color')?{organismCaptionColor:G('organism-caption-color').value}:{}),qColor:G('q-color')?.value||'#eefbff',tColor:G('t-color')?.value||'#e6f6ff',sloganColor:G('slogan-color')?.value||'#ffffff',arrowColor:G('arrow-color')?.value||'#58e7ff',aiToolCardBg:G('ai-tool-bg-color')?.value||'#eef4ff',opacity:String(boxOpacityActual()),sizes:{...SZ},glow:{...glowState},glowIntensity:{...glowIntensity},typography:posterTypography?.getState()||{},logoHeader:{show:logoHeader.show,ornament:logoHeader.ornament,fill:logoHeader.fill,stroke:logoHeader.stroke,opacity:logoHeader.opacity,strokeManual:logoHeaderStrokeManual},bgId:selectedBackgroundId,bgVersion:selectedBackgroundVersion},images:{main:G('img-main')?.getAttribute('src')||'',one:G('img-1')?.getAttribute('src')||'',two:G('img-2')?.getAttribute('src')||'',background:uploadedBackground,logo:savedPosterLogo,}}}
+function collectDraft(){const values={...retainedValues};if(typeof FILL_FIELDS!=='undefined')FILL_FIELDS.forEach(f=>{const el=G(f.id);if(el)values[f.id]=el.value||''});for(const id of ['poster-school','poster-class','poster-students'])values[id]=G(id).value||'';const logoHeader=logoHeaderSettings();return{version:1,savedAt:Date.now(),language:BG_ARABIC()?'ar':'he',values,researchTransfer,participants:qs('.prow input').map(input=>input.value),identityAuto:identityDefaults?.state(),rosterEdited,design:{bgColor:G('bg-color')?.value||'#071325',borderColor:G('border-color')?.value||'#58e7ff',projectColor:G('project-color')?.value||'#eefbff',descriptionColor:G('description-color')?.value||'#d7ebff',...(G('organism-caption-color')?{organismCaptionColor:G('organism-caption-color').value}:{}),qColor:G('q-color')?.value||'#eefbff',tColor:G('t-color')?.value||'#e6f6ff',sloganColor:G('slogan-color')?.value||'#ffffff',arrowColor:G('arrow-color')?.value||'#58e7ff',aiToolCardBg:G('ai-tool-bg-color')?.value||'#eef4ff',opacity:String(boxOpacityActual()),sizes:{...SZ},glow:{...glowState},glowIntensity:{...glowIntensity},typography:posterTypography?.getState()||{},logoHeader:{show:logoHeader.show,ornament:logoHeader.ornament,fill:logoHeader.fill,stroke:logoHeader.stroke,opacity:logoHeader.opacity,strokeManual:logoHeaderStrokeManual},bgId:selectedBackgroundId,bgVersion:selectedBackgroundVersion},images:{main:G('img-main')?.getAttribute('src')||'',one:G('img-1')?.getAttribute('src')||'',two:G('img-2')?.getAttribute('src')||'',background:uploadedBackground,logo:savedPosterLogo,}}}
 async function saveDraft() {
   clearTimeout(autosaveTimer);
   if (restoringDraft || !draftDirty) return;
@@ -819,6 +826,7 @@ window.posterEditor = {
     document.body.classList.remove('poster-access-mode');
     identityDefaults = window.PosterDraftFields.identity(defaults, draft);
     rosterEdited = Boolean(draft?.rosterEdited);
+    researchTransfer = draft?.researchTransfer ? structuredClone(draft.researchTransfer) : undefined;
     clearTimeout(autosaveTimer);
     draftDirty = false;
     localPosterId = id;

@@ -249,7 +249,7 @@ body[hidden],#wrap[hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="research.css?v=20261212-lesson-workspace-v1">
 <script defer src="research-data.js?v=1"></script>
-<script defer src="research.js?v=20261212-lesson-workspace-v1"></script>
+<script type="module" src="research.js?v=research-transfer"></script>
 <style id="poster-home-grid-2x2">
 .poster-access.is-home .poster-home-actions{grid-template-columns:repeat(2,minmax(0,1fr));max-width:420px;gap:10px;direction:rtl}
 .poster-access.is-home .poster-home-actions>button{width:100%;min-width:0;min-height:44px;margin:0}
@@ -381,6 +381,7 @@ let rosterEdited = false;
 function markGroupField(event) {
   if (restoringDraft) return;
   const field = event.target;
+  if (event.isTrusted) window.researchWorksheet?.markPosterEdited(field.id.replace(/^panel-/, ''));
   identityDefaults?.edit(field.id.replace(/^panel-/, ''));
   if (field.id === 'poster-students' || field.id === 'pc-cnt' || field.closest('#pcf')) rosterEdited = true;
 }
@@ -666,7 +667,7 @@ function queueLocalWrite(operation) {
   localWrite = pending.catch(() => {});
   return pending;
 }
-function collectDraft(){const values={...retainedValues};if(typeof FILL_FIELDS!=='undefined')FILL_FIELDS.forEach(f=>{const el=G(f.id);if(el)values[f.id]=el.value||''});for(const id of ['poster-school','poster-class','poster-students'])values[id]=G(id).value||'';const logoHeader=logoHeaderSettings();return{version:1,savedAt:Date.now(),language:BG_ARABIC()?'ar':'he',values,research:window.researchWorksheet?.snapshot()??{},participants:qs('.prow input').map(input=>input.value),identityAuto:identityDefaults?.state(),rosterEdited,design:{bgColor:G('bg-color')?.value||'#071325',borderColor:G('border-color')?.value||'#58e7ff',projectColor:G('project-color')?.value||'#eefbff',descriptionColor:G('description-color')?.value||'#d7ebff',qColor:G('q-color')?.value||'#eefbff',tColor:G('t-color')?.value||'#e6f6ff',sloganColor:G('slogan-color')?.value||'#ffffff',arrowColor:G('arrow-color')?.value||'#58e7ff',opacity:String(boxOpacityActual()),sizes:{...SZ},glow:{...glowState},glowIntensity:{...glowIntensity},typography:posterTypography?.getState()||{},logoHeader:{show:logoHeader.show,ornament:logoHeader.ornament,fill:logoHeader.fill,stroke:logoHeader.stroke,opacity:logoHeader.opacity,strokeManual:logoHeaderStrokeManual},bgId:selectedBackgroundId,bgVersion:selectedBackgroundVersion},images:{main:G('img-main')?.getAttribute('src')||'',one:G('img-1')?.getAttribute('src')||'',two:G('img-2')?.getAttribute('src')||'',background:uploadedBackground,logo:savedPosterLogo,}}}
+function collectDraft(){const values={...retainedValues};if(typeof FILL_FIELDS!=='undefined')FILL_FIELDS.forEach(f=>{const el=G(f.id);if(el)values[f.id]=el.value||''});for(const id of ['poster-school','poster-class','poster-students'])values[id]=G(id).value||'';const logoHeader=logoHeaderSettings();return{version:1,savedAt:Date.now(),language:BG_ARABIC()?'ar':'he',values,research:window.researchWorksheet?.snapshot()??{},researchTransfer:window.researchWorksheet?.transferSnapshot(),participants:qs('.prow input').map(input=>input.value),identityAuto:identityDefaults?.state(),rosterEdited,design:{bgColor:G('bg-color')?.value||'#071325',borderColor:G('border-color')?.value||'#58e7ff',projectColor:G('project-color')?.value||'#eefbff',descriptionColor:G('description-color')?.value||'#d7ebff',qColor:G('q-color')?.value||'#eefbff',tColor:G('t-color')?.value||'#e6f6ff',sloganColor:G('slogan-color')?.value||'#ffffff',arrowColor:G('arrow-color')?.value||'#58e7ff',opacity:String(boxOpacityActual()),sizes:{...SZ},glow:{...glowState},glowIntensity:{...glowIntensity},typography:posterTypography?.getState()||{},logoHeader:{show:logoHeader.show,ornament:logoHeader.ornament,fill:logoHeader.fill,stroke:logoHeader.stroke,opacity:logoHeader.opacity,strokeManual:logoHeaderStrokeManual},bgId:selectedBackgroundId,bgVersion:selectedBackgroundVersion},images:{main:G('img-main')?.getAttribute('src')||'',one:G('img-1')?.getAttribute('src')||'',two:G('img-2')?.getAttribute('src')||'',background:uploadedBackground,logo:savedPosterLogo,}}}
 async function saveDraft() {
   clearTimeout(autosaveTimer);
   if (restoringDraft || !draftDirty) return;
@@ -1104,9 +1105,9 @@ window.addEventListener('resize',updateEditorToolbarHeight);
 updateEditorToolbarHeight();
 const blankPoster = collectDraft();
 window.posterEditor = {
-  async open({ id = null, draft, save, readOnly = false, defaults = null, ownsLoad } = {}) {
+  async open({ id = null, draft, researchSuggestions, save, readOnly = false, defaults = null, ownsLoad } = {}) {
     if (!ownsLoad) {
-      return PosterWorkspace.load(current => this.open({ id, draft, save, readOnly, defaults, ownsLoad: current }));
+      return PosterWorkspace.load(current => this.open({ id, draft, researchSuggestions, save, readOnly, defaults, ownsLoad: current }));
     }
     if (!ownsLoad()) return;
     pendingImageReads.clear();
@@ -1138,7 +1139,7 @@ window.posterEditor = {
       if (ownsLoad()) elements.forEach(element => { element.inert = false; });
     }
     if (!ownsLoad()) return;
-    window.researchWorksheet?.load(draft?.research, readOnly, Boolean(id));
+    window.researchWorksheet?.load(draft?.research, readOnly, Boolean(id), draft?.researchTransfer, researchSuggestions);
     // The viewing and printing controls sit outside the noninteractive poster.
     G('poster').inert = readOnly;
     G('sp').inert = readOnly;

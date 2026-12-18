@@ -123,9 +123,12 @@ export function prefillResearchPoster(profile, draft, group) {
   if (!group?.linked) return draft;
   const values = { ...draft.values };
   for (const [key, id] of Object.entries(mappedFields(profile))) {
-    if (hasAnswer(group.proposal[key]) && !hasAnswer(values[id]) && !hasAnswer(values['c-' + id])) {
+    if (hasAnswer(group.proposal[key]) && !draft.researchTransfer?.edited?.[id] &&
+        !draft.biomimicryReview?.edited?.[id] && !hasAnswer(values[id]) && !hasAnswer(values['c-' + id])) {
       const limit = profile.questions.find(question => question.id === id)?.maxLength;
       // Preserve the full answer in the original proposal. The poster keeps its existing limits.
+      if (['spacetech', 'premium', 'biomimicry-elementary'].includes(profile.program) &&
+          limit && group.proposal[key].length > limit) continue;
       values[id] = limit ? Array.from(group.proposal[key]).slice(0, limit).join('') : group.proposal[key];
     }
   }
@@ -134,7 +137,7 @@ export function prefillResearchPoster(profile, draft, group) {
   const savedType = group.proposal.product_type;
   const type = profile.productTypes.find(option => productIds[option.id] === savedType
     || (option.id === 'smart' && savedType === 'מערכת חכמה'));
-  if (!values[typeField] && type) values[typeField] = type.id;
+  if (!values[typeField] && type && !draft.researchTransfer?.edited?.[typeField]) values[typeField] = type.id;
   const filled = preparePosterRoster({ ...draft, values }, group.members);
   if (isPortzot && !draft.rosterEdited) filled.participants?.slice(0, 3).forEach((name, index) => {
     const key = 'student' + (index + 1);

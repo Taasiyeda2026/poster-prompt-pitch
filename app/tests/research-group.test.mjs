@@ -54,3 +54,33 @@ test('poster handoff preserves existing names and uses matching saved audience a
   const premium = await loadProgramProfile('premium', registry.premium, readJson);
   assert.equal(existingProposal(premium, { 'solution-type': 'digital' }).product_type, 'מערכת דיגיטלית');
 });
+
+test('research transfer updates its own values and keeps edited, cleared and longer answers', async () => {
+  const { transferResearchAnswers } = await import('../core/research-transfer.js');
+  const draft = {
+    values: { problem: 'old', requirements1: '', findings: 'student revision' },
+    researchTransfer: { imported: { problem: 'old', findings: 'earlier' }, edited: { requirements1: true } },
+  };
+  const filled = transferResearchAnswers(draft, {
+    problem: 'new', requirements1: 'keep cleared', findings: 'new findings', slogan: 'unabridged long text',
+  }, { slogan: 5 });
+  assert.deepEqual(filled.values, { problem: 'new', requirements1: '', findings: 'student revision' });
+  assert.equal(filled.researchTransfer.imported.problem, 'new');
+  assert.equal(filled.researchSuggestions.slogan, 'unabridged long text');
+  assert.equal(draft.values.problem, 'old');
+});
+
+test('Premium imports clear usage steps and completed improvements without drafting student conclusions', async () => {
+  const { prefillPremiumPoster } = await import('../modules/research/premium-poster.js');
+  const draft = { values: {}, modules: { research: { state: { answers: {
+    1: 'בעיה', 7: '1. דרישה אחת\n2. דרישה שנייה\n3. דרישה שלישית', 13: 'ממצא',
+    20: 'רעיון', 24: 'תפקיד', 25: 'מרכיב', 29: 'שלב 1: התחלה\nשלב 2: פעולה\nשלב 3: סיום',
+    35: 'משוב', 36: 'הוספנו סימון. בעתיד נרצה לשפר את הצבע.', 37: 'משפט הצגה',
+  } } } } };
+  const filled = prefillPremiumPoster(draft, []);
+  assert.deepEqual(filled.values, {
+    problem: 'בעיה', findings: 'ממצא', solution: 'רעיון\nתפקיד\nמרכיב',
+    requirements1: 'דרישה אחת', requirements2: 'דרישה שנייה',
+    use1: 'התחלה', use2: 'פעולה', use3: 'סיום', feedback: 'משוב', improvement: 'הוספנו סימון.',
+  });
+});

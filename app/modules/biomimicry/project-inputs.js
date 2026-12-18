@@ -16,7 +16,6 @@ function moduleState(state, id) {
 export function projectAnswers(state, language) {
   const research = moduleState(state, 'research');
   const product = moduleState(state, 'product');
-  const prompt = moduleState(state, 'prompt');
   const source = formatResearch(research, language);
   const value = field => productValue(product, field, language);
   const peerFeedback = PEER_FEEDBACK.filter(([id]) => state?.biomimicryReview?.feedback?.[id])
@@ -69,22 +68,38 @@ export function fitProjectAnswer(entries, limit, language) {
   return '';
 }
 
-export function prefillPosterValues(draft, project, questions, language) {
+export function prefillPosterValues(draft, project, questions, language, proposalImports = {}) {
   const answers = projectAnswers(project, language);
   const values = { ...draft.values };
   const review = structuredClone(draft.biomimicryReview ?? {});
   const imported = review.importedValues ??= {};
+  const research = project?.modules?.research;
+  const product = moduleState(project, 'product');
+  const latestResearchReviewed = !research?.revision || product.researchReviewedRevision === research.revision;
+  const suggestions = {};
   let changed = false;
   for (const { id, maxLength } of questions) {
-    if (review.edited?.[id] || (values[id] && values[id] !== imported[id])) continue;
-    const suggestion = fitProjectAnswer(answers[id] ?? [], maxLength, language);
+    if (id === 'solution' && !latestResearchReviewed) continue;
+    const candidates = answers[id] ?? [];
+    // Keep names and scientific explanations intact, even when they need a manual edit to fit.
+    const critical = ['organism', 'mechanism', 'solution'].includes(id);
+    const suggestion = critical
+      ? candidates.find(value => typeof value === 'string' && value.trim())?.trim()
+      : fitProjectAnswer(candidates, maxLength, language);
     if (!suggestion) continue;
+    const canReplace = !review.edited?.[id] &&
+      (!values[id] || values[id] === imported[id] || values[id] === proposalImports[id]);
+    if (!canReplace || (maxLength && suggestion.length > maxLength)) {
+      if (critical && values[id] !== suggestion) suggestions[id] = suggestion;
+      continue;
+    }
     if (values[id] === suggestion && imported[id] === suggestion) continue;
     values[id] = suggestion;
     imported[id] = suggestion;
     changed = true;
   }
-  return changed ? { ...draft, values, biomimicryReview: review } : draft;
+  const filled = changed ? { ...draft, values, biomimicryReview: review } : draft;
+  return Object.keys(suggestions).length ? { ...filled, researchSuggestions: suggestions } : filled;
 }
 
 export const POSTER_IMAGE_ROLES = {main:'overview',one:'organism',two:'inspiration'};

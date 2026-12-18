@@ -1,3 +1,5 @@
+import { loadGroupSession } from '../core/cloud/group-session.js';
+import { openBiomimicryResearch } from '../core/cloud/sandbox-handoff.js';
 import { moduleUrl } from '../core/base-path.js';
 import { element } from '../modules/contract.js';
 
@@ -56,7 +58,18 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
   function connect(link, url) {
     link.addEventListener('click', event => {
       event.preventDefault();
-      guarded(() => location.assign(url.href));
+      const session = program === 'biomimicry-elementary' && url.origin !== location.origin
+        ? loadGroupSession(program) : null;
+      if (!session?.session) {
+        guarded(() => location.assign(url.href));
+        return;
+      }
+      try {
+        openBiomimicryResearch(url.href, session, flush);
+      } catch {
+        message.textContent = language === 'ar' ? 'يرجى السماح بالنوافذ المنبثقة لفتح أسئلة البحث.' : 'יש לאפשר חלונות קופצים בדפדפן כדי לפתוח את שאלות החקר.';
+        message.hidden = false;
+      }
     });
     return link;
   }

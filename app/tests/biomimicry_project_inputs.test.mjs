@@ -64,3 +64,20 @@ test('poster fills eligible blanks using whole sentences and keeps manually clea
   assert.equal(fitProjectAnswer(['החלקנו. ' + 'המשך '.repeat(100)], 10, 'he'), 'החלקנו.');
   assert.equal(fitProjectAnswer(['משפט '.repeat(50)], 10, 'he'), '');
 });
+
+test('the researched organism and reviewed imitation take precedence over draft proposal fallbacks', () => {
+  const project = { modules: {
+    research: { revision: 2, state: { organism: { name: { he: 'סלביניה' } }, mechanism: 'שערות זעירות' } },
+    product: { state: { researchReviewedRevision: 2, natureLink: 'תעלות מחקות מבנה עלה' } },
+  } };
+  const draft = { values: { organism: 'לוטוס', solution: 'מקור מוקדם' } };
+  const questions = ['organism', 'mechanism', 'solution'].map(id => ({ id, maxLength: 115 }));
+  const filled = prefillPosterValues(draft, project, questions, 'he', draft.values);
+  assert.deepEqual(filled.values, {
+    organism: 'סלביניה', mechanism: 'שערות זעירות', solution: 'תעלות מחקות מבנה עלה',
+  });
+  const edited = prefillPosterValues({ ...draft, biomimicryReview: { edited: { organism: true } } },
+    project, questions, 'he', draft.values);
+  assert.equal(edited.values.organism, 'לוטוס');
+  assert.equal(edited.researchSuggestions.organism, 'סלביניה');
+});

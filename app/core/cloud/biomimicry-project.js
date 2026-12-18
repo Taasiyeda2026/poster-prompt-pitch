@@ -34,8 +34,12 @@ export function parseGroupEntry(code, shortLink, posterHub) {
 export async function openBiomimicryProject({ code, shortLink, posterHub, runtimeUrl } = {}) {
   const options = { runtimeUrl, allowStaff: false };
   if (code == null) {
-    if (posterHub) await receiveBiomimicrySandboxHandoff(posterHub);
+    if (posterHub) {
+      const handoff = await receiveBiomimicrySandboxHandoff(posterHub);
+      if (handoff === false) return null;
+    }
     const binding = await bindExistingSession(BIOMIMICRY_PROGRAM, options);
+    if (binding && new URLSearchParams(location.search).has('groupHandoff')) return null;
     if (binding?.poster?.sandbox) mountSandboxBanner(document.documentElement.lang === 'ar' ? 'ar' : 'he');
     return binding;
   }
@@ -46,7 +50,10 @@ export async function openBiomimicryProject({ code, shortLink, posterHub, runtim
 /** Receive cross-origin sandbox handoff from the poster hub (no credentials in URL). */
 export function receiveBiomimicrySandboxHandoff(posterHub, win = window) {
   const url = new URL(win.location.href);
-  const nonce = url.searchParams.get('sandboxHandoff');
+  const sandbox = url.searchParams.has('sandboxHandoff');
+  const parameter = sandbox ? 'sandboxHandoff' : 'groupHandoff';
+  const channel = sandbox ? 'poster-sandbox' : 'poster-group';
+  const nonce = url.searchParams.get(parameter);
   const parent = win.opener;
   if (!ENTRY_KEY.test(nonce ?? '') || !parent || !posterHub) return Promise.resolve(null);
   let allowedOrigin;
@@ -55,7 +62,7 @@ export function receiveBiomimicrySandboxHandoff(posterHub, win = window) {
   } catch {
     return Promise.resolve(null);
   }
-  url.searchParams.delete('sandboxHandoff');
+  url.searchParams.delete(parameter);
   win.history.replaceState(null, '', url);
   return new Promise(resolve => {
     let timer;
@@ -69,27 +76,34 @@ export function receiveBiomimicrySandboxHandoff(posterHub, win = window) {
     };
     const receive = event => {
       if (event.origin !== allowedOrigin || event.source !== parent ||
-          event.data?.type !== 'poster-sandbox:session' || event.data?.state !== nonce) return;
+          event.data?.type !== channel + ':session' || event.data?.state !== nonce) return;
       const p = event.data.payload;
       if (p?.program === BIOMIMICRY_PROGRAM && GROUP_ID.test(p.posterId ?? '') && ENTRY_KEY.test(p.session ?? '')) {
         saveGroupSession({
           program: BIOMIMICRY_PROGRAM,
           posterId: p.posterId,
           session: p.session,
-          code: 'SANDBOX',
-          sandbox: true,
+          code: sandbox ? 'SANDBOX' : '',
+          sandbox,
           title: typeof p.title === 'string' ? p.title : '',
           revision: Number(p.revision) || 0,
         });
         finish(p);
       } else {
-        finish(null);
+        finish(false);
       }
     };
     win.addEventListener('message', receive);
-    timer = setTimeout(() => finish(null), 5000);
-    parent.postMessage({ type: 'poster-sandbox:ready', state: nonce }, allowedOrigin);
+    timer = setTimeout(() => finish(false), 15000);
+    parent.postMessage({ type: channel + ':ready', state: nonce }, allowedOrigin);
   });
+}
+
+export async function readBiomimicryProposal(binding) {
+  if (binding.poster.sandbox) return {};
+  const group = await requestCentralPoster(binding.runtime, 'load', { id: binding.poster.id },
+    binding.access, 'research_group_workspace').catch(() => null);
+  return group?.linked ? group.proposal ?? {} : {};
 }
 
 export function closeBiomimicryProject() {

@@ -32,18 +32,15 @@ export function applyAiPoster(state, posterValues, productTypes, language) {
   if (use.length) context.operation = use.join('\n');
   const fromPoster = productTypes.some(pt => pt.id === posterValues['solution-type']) ? posterValues['solution-type'] : '';
   const kind = fromPoster || (productTypes.some(pt => pt.id === state.kind) ? state.kind : '');
-  if (kind !== state.kind) for (const key of ['category','shape','size','material','components','digital','appearance','operation','action']) {
-    delete values[key]; delete values[key+'Other'];
-  }
   const previous = state.posterContext ?? {};
-  for (const key of Object.keys(AI_POSTER_FIELDS).concat('operation')) {
-    if (context[key] && (previous[key] !== context[key] || !String(values[key] ?? '').trim())) values[key] = context[key];
-    else if (!context[key] && previous[key] && values[key] === previous[key]) delete values[key];
+  for (const [key, answer] of Object.entries(context)) {
+    if (!Object.hasOwn(values, key) || values[key] === previous[key]) values[key] = answer;
   }
-  delete values.space; delete values.spaceOther;
-  const changed = JSON.stringify(context) !== JSON.stringify(previous) || kind !== state.kind || state.imageLanguage !== language || !state.aiPromptVersion;
-  return {...state, kind, values, posterContext: context, imageLanguage: language, aiPromptVersion: 1,
-    ...(changed ? {outputs: [], step: 0} : {})};
+  const changed = Object.keys(context).length !== Object.keys(previous).length
+    || Object.entries(context).some(([key, answer]) => answer !== previous[key])
+    || kind !== state.kind || state.imageLanguage !== language || !state.aiPromptVersion;
+  return { ...state, kind, values, posterContext: context, imageLanguage: language, aiPromptVersion: 1,
+    ...(changed ? { outputs: [] } : {}) };
 }
 
 function generateAiPrompt(wizard, state) {

@@ -18,7 +18,7 @@ import {
 import { mountShell } from '../modules/shell.js';
 import { bindExistingSession, createModuleCloudApi } from './cloud/module-cloud.js';
 import { recheckGroupPageAfterBack, loadGroupSession, loadStaffModuleContext, endGroupSession, deferGroupIdle, isGroupIdle } from './cloud/group-session.js';
-import { mountSandboxBanner } from './cloud/sandbox-handoff.js';
+import { mountSandboxBanner, openBiomimicryResearch } from './cloud/sandbox-handoff.js';
 
 const MODULE_LOADERS = {
   product: () => import('../modules/biomimicry/product.js'),
@@ -89,7 +89,23 @@ async function start() {
   }
   const staffReview = isProjectModule && new URLSearchParams(location.search).get('staff') === '1';
   if (isProjectModule && moduleId === 'research' && !staffReview) {
-    location.replace(projectModuleUrl(profile, moduleId, language).href);
+    const target = projectModuleUrl(profile, moduleId, language);
+    const current = loadGroupSession(program);
+    if (!current?.session) {
+      location.replace(target.href);
+      return;
+    }
+    const link = element('a', { href: target.href, textContent: language === 'ar' ? 'فتح بحث الطبيعة' : 'פתיחת חקר הטבע' });
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      try {
+        openBiomimicryResearch(target.href, current);
+      } catch {
+        status.textContent = language === 'ar' ? 'يرجى السماح بالنوافذ المنبثقة.' : 'יש לאפשר חלונות קופצים בדפדפן.';
+        status.append(' ', link);
+      }
+    });
+    status.replaceChildren(link);
     return;
   }
   const impl = await (staffReview && moduleId === 'research'
@@ -101,6 +117,7 @@ async function start() {
   let projectBinding = null;
   let groupTitle = '';
   let studentGroup = false;
+  let proposal = {};
   try {
     const staff = loadStaffModuleContext(program);
     if (staff && staff.moduleId && staff.moduleId !== moduleId) {
@@ -123,6 +140,7 @@ async function start() {
       }
       const research = binding.poster.sandbox ? null : await researchGroupForPoster(profile, binding.poster.id, binding.access);
       if (research?.linked) {
+        proposal = research.proposal ?? {};
         const readPosterValues = cloud.readPosterValues.bind(cloud);
         cloud.readPosterValues = async () => prefillResearchPoster(profile, {
           values: await readPosterValues(),
@@ -175,6 +193,7 @@ async function start() {
     content,
     cloud,
     projectBinding,
+    proposal,
     drafts: null,
     navigate(id) {
       const enabled = enabledModules(profile);

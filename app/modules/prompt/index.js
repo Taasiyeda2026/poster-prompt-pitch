@@ -228,6 +228,11 @@ async function mountWizard(root, ctx) {
 
   const posterValues = safePosterValues(await modulePosterValues(ctx.program, ctx.cloud));
   localState = ai ? applyAiPoster(localState, posterValues, wizard.productTypes, language) : applyPosterToWizard(localState, posterValues, wizard.productTypes);
+  if (ai && localState.step === 2 && !localState.outputs?.length && localState.kind &&
+      localState.values.name?.trim() && localState.values.purpose?.trim() &&
+      localState.values.aiIntegration?.trim() && localState.values.appearance?.trim()) {
+    localState.outputs = [{ body: generatePrompt(wizard, localState) }];
+  }
 
   const progress = element('div', { className: 'prompt-wizard-progress', role: 'list' });
   const panel = element('div', { className: 'prompt-wizard-panel module-section' });

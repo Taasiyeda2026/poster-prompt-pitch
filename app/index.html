@@ -735,7 +735,7 @@ body:has(>.shell:not(.is-management)){display:flow-root}
       program,
       name: entry.name,
       publicEntry: entry.publicEntry === true,
-      centralCloudEnabled: entry.centralCloudEnabled === true,
+      centralCloudEnabled: entry.centralCloudEnabled === true && entry.publicEntry === true,
     };
   }
 

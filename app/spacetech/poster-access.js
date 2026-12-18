@@ -20,14 +20,14 @@ import { prepareArchivedPoster } from '../core/cloud/activity-archive.js?v=2';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
 import { clearGroupSession, loadGroupSession, saveGroupSession, endGroupSession, deferGroupIdle, isGroupIdle } from '../core/cloud/group-session.js';
 import { mountSandboxBanner, removeSandboxBanner } from '../core/cloud/sandbox-handoff.js';
-import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=20261128-taasi-v1';
+import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './poster-language.js?v=research-workspace-1';
 import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, recoveryKey, endPosterSession } from './poster-cloud.js?v=20261208-runtime-v1';
 
 import { dashboardLogin } from './poster-dashboard-login.js?v=20261128-taasi-v1';
 
 const root = document.getElementById('poster-access-content');
 const status = document.getElementById('poster-access-status');
-const homeTitle = 'SpaceTech | פוסטר חקר';
+const homeTitle = 'SpaceTech | מרחב חקר';
 const title = document.getElementById('poster-access-title');
 const editor = window.posterEditor;
 recheckGroupPageAfterBack(document.body);
@@ -249,10 +249,20 @@ function home() {
   const actions = element('nav', '', root);
   actions.className = 'poster-home-actions';
   actions.setAttribute('aria-label', t(homeTitle));
-  button('יצירת פוסטר חדש', createEntry, actions, true);
-  button('המשך עבודה על פוסטר', resumeEntry, actions, true);
-  const researchEntry=button(arabic?'أسئلة الاستقصاء':'שאלות חקר',()=>resumeEntry(true),actions,true);
-  button('כניסת מדריכים', instructorEntry, actions);
+  button('התחלת תהליך החקר', () => {
+    const url = new URL(location.href);
+    url.searchParams.set('mode', 'cloud');
+    url.searchParams.set('view', 'create');
+    url.searchParams.set('lang', arabic ? 'ar' : 'he');
+    location.assign(url.href);
+  }, actions, true);
+  button('המשך תהליך החקר', () => {
+    const url = new URL('hub/', location.href);
+    url.searchParams.set('mode', 'cloud');
+    url.searchParams.set('lang', arabic ? 'ar' : 'he');
+    location.assign(url.href);
+  }, actions, true);
+  button('כניסת מדריכים', instructorEntry, actions).style.gridColumn = '1 / -1';
 }
 
 function codeForm(heading, caption, pattern, length, action) {
@@ -299,6 +309,13 @@ function createDetails(ticket, activities) {
     if (!ownsLoad()) return;
     await openGroupPoster(created, access, false, ownsLoad);
     if (!ownsLoad()) return;
+    if (new URLSearchParams(location.search).get('mode') === 'cloud') {
+      const url = new URL('hub/', location.href);
+      url.searchParams.set('mode', 'cloud');
+      url.searchParams.set('lang', arabic ? 'ar' : 'he');
+      location.assign(url.href);
+      return;
+    }
     document.querySelector('[data-tab="students"]').click();
     document.querySelector('#pcf input')?.focus();
   }));

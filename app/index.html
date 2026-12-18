@@ -536,7 +536,7 @@ body:has(>.shell:not(.is-management)){display:flow-root}
   <div class="language-bar"><div class="poster-guide-actions" role="group" aria-label="סרטוני הדרכה"><button class="poster-guide-button" type="button" data-guide="he" lang="he" dir="rtl" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span>הדרכה בעברית</span></button></div><nav class="language-switch" aria-label="בחירת שפה"><button type="button" lang="he" data-lang="he" aria-pressed="true">עברית</button><button type="button" lang="ar" data-lang="ar" aria-pressed="false">العربية</button></nav><button id="management-toggle" type="button">ניהול</button></div>
   <div id="student-panel"><h1 class="brand">מרחב החקר</h1>
   <form id="group-code-form" hidden>
-    <label for="group-code">קוד הקבוצה</label>
+    <label for="group-code">כניסה מהירה באמצעות קוד הקבוצה</label>
     <input id="group-code" required pattern="[1-9][0-9]{5}" maxlength="6" inputmode="numeric" dir="ltr" autocomplete="off">
     <button type="submit">כניסה</button>
     <output role="status"></output>
@@ -711,7 +711,7 @@ body:has(>.shell:not(.is-management)){display:flow-root}
     document.documentElement.lang = language;
     document.documentElement.dir = 'rtl';
     document.title = document.querySelector('.brand').textContent = language === 'ar' ? 'مساحة البحث' : 'מרחב החקר';
-    codeForm.querySelector('label').textContent = language === 'ar' ? 'رمز المجموعة' : 'קוד הקבוצה';
+    codeForm.querySelector('label').textContent = language === 'ar' ? 'دخول سريع باستخدام رمز المجموعة' : 'כניסה מהירה באמצעות קוד הקבוצה';
     codeForm.querySelector('button').textContent = language === 'ar' ? 'دخول' : 'כניסה';
     codeForm.querySelector('output').textContent = '';
     document.querySelector('.language-switch').setAttribute('aria-label', language === 'ar' ? 'اختيار اللغة' : 'בחירת שפה');

@@ -311,7 +311,9 @@ export async function mount(root, ctx) {
     const navigation = element('nav', { className: 'bio-steps-nav', ariaLabel: t('שלבי האפיון', 'مراحل المواصفات') });
     body.querySelectorAll(':scope > section').forEach((step, index) => {
       step.id = 'product-step-' + (index + 1);
-      navigation.append(element('a', { href: '#' + step.id, textContent: (index + 1) + ' · ' + step.querySelector('h2').textContent }));
+      const stepUrl = new URL(location.href);
+      stepUrl.hash = step.id;
+      navigation.append(element('a', { href: stepUrl.href, textContent: (index + 1) + ' · ' + step.querySelector('h2').textContent }));
     });
     body.querySelector('h1').after(navigation);
     const links = [...navigation.querySelectorAll('a')];

@@ -823,7 +823,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       }
       try {
         if (conflicted) throw new Error('conflict');
-        const state = await encodePosterState(snapshot, media);
+        const state = await encodePosterState(snapshot, media, poster.state?.media);
         if (!ownsLoad()) return;
         if (poster.state?.modules) state.modules = poster.state.modules;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);

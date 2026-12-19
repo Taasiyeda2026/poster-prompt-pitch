@@ -113,11 +113,15 @@ def run(browser, program, lang, *, base=BASE):
       border.value='#875bcc'; border.dispatchEvent(new Event('input', { bubbles:true }));
       openTab('design');
     }""")
-    page.locator("#poster-background-gallery + label input").set_input_files(
-        {"name": "background.png", "mimeType": "image/png", "buffer": PNG})
-    page.wait_for_function("document.getElementById('approved-bg-image').src.startsWith('data:image/png')")
+    gallery = page.locator("#poster-background-gallery")
+    expect(gallery.locator('input[type=file]')).to_have_count(0)
+    expect(page.locator("#poster-background-gallery + label input[type=file]")).to_have_count(0)
+    option = gallery.locator("button[data-background-id]").last
+    option.click()
+    expect(option).to_have_attribute("aria-pressed", "true")
     assert page.evaluate("window.posterEditor.flush()")
-    assert state["media"]["background"] == HASH
+    assert "background" not in state["media"]
+    assert state["design"]["bgId"] == option.get_attribute("data-background-id")
     assert state["language"] == lang and state["design"]["borderColor"] == "#875bcc"
     assert state["values"]["poster-class"] == "Custom class"
     assert state["participants"] == ["نورا", "יואב"]

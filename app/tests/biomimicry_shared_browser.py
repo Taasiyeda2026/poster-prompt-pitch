@@ -240,7 +240,7 @@ with sync_playwright() as pw:
             expect(page).to_have_url(re.compile(r"/biomimicry-elementary/pitch/\?mode=cloud$"),timeout=20000)
             assert not hub_research_requests, hub_research_requests
             expect(page.locator(".spacetech-group-header")).to_be_visible()
-            expect(page.locator(".spacetech-header-group-title")).to_have_text("מיזם בהשראת הטבע")
+            expect(page.locator(".spacetech-header-group-title")).to_have_text("נעל אחיזה בהשראת השממית")
         page.close()
     browser.close()
 print("PASS two age-specific Biomimicry posters, separate website backgrounds, cloud draft and A4 export")

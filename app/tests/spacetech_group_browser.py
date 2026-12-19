@@ -105,6 +105,7 @@ with sync_playwright() as playwright:
     handoff = page.locator("#project-image-handoff")
     expect(handoff).to_be_hidden()
     page.locator('label.chip').filter(has=page.locator('input[data-group="domain"]')).first.click()
+    page.locator(".kind-field input").first.check()
     page.locator("#name").fill("תיק חכם")
     page.locator("#purpose").fill("מסייע לשמור על ציוד אישי")
     page.locator("#next").click()

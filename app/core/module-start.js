@@ -141,6 +141,11 @@ async function start() {
       const research = binding.poster.sandbox ? null : await researchGroupForPoster(profile, binding.poster.id, binding.access);
       if (research?.linked) {
         proposal = research.proposal ?? {};
+        if (isProjectModule && moduleId === 'pitch') {
+          const { preparePosterRoster } = await import('./cloud/poster-identity.js');
+          const state = preparePosterRoster(binding.poster.state, research.members);
+          projectBinding = { ...binding, poster: { ...binding.poster, state } };
+        }
         const readPosterValues = cloud.readPosterValues.bind(cloud);
         cloud.readPosterValues = async () => prefillResearchPoster(profile, {
           values: await readPosterValues(),
@@ -229,6 +234,9 @@ async function start() {
         src: new URL(language === 'ar' ? 'presentation-ar.html' : 'presentation.html', location.href).href,
       });
       frame.style.cssText = 'width:100%;height:80dvh;border:0';
+      // The embedded activity has its own standalone home links. In the
+      // workspace those would open a second editor inside the frame.
+      frame.addEventListener('load', () => frame.contentDocument?.querySelector('.site-nav')?.remove());
       main.append(frame);
       mounted = { flush: async () => true };
     } else mounted = await impl.mount(main, ctx);

@@ -501,7 +501,9 @@ export function mountApprovedSpeech(root, ctx) {
       const page = language === 'ar' ? 'presentation-ar.html' : 'presentation.html';
       window.open(new URL('../../biomimicry-elementary/pitch/' + page, import.meta.url), '_blank');
     });
-    workspace.append(tabBar, panelHost, openActivity, ktimba, status);
+    workspace.append(tabBar, panelHost);
+    if (projectBinding.fromStaff) workspace.append(openActivity);
+    workspace.append(ktimba, status);
 
     if (!readOnly) {
       workspace.append(element('div', { className: 'bio-pitch-footer' }, [

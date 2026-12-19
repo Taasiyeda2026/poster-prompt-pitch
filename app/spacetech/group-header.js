@@ -1,5 +1,5 @@
 import { loadGroupSession } from '../core/cloud/group-session.js';
-import { openBiomimicryResearch } from '../core/cloud/sandbox-handoff.js';
+import { openBiomimicryResearch, openPortzotActivity } from '../core/cloud/sandbox-handoff.js';
 import { moduleUrl } from '../core/base-path.js';
 import { element } from '../modules/contract.js';
 
@@ -60,14 +60,15 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
   function connect(link, url) {
     link.addEventListener('click', event => {
       event.preventDefault();
-      const session = program === 'biomimicry-elementary' && url.origin !== location.origin
+      const session = ['biomimicry-elementary', 'portzot-derech'].includes(program) && url.origin !== location.origin
         ? loadGroupSession(program) : null;
       if (!session?.session) {
         guarded(() => location.assign(url.href));
         return;
       }
       try {
-        openBiomimicryResearch(url.href, session, flush);
+        const open = program === 'portzot-derech' ? openPortzotActivity : openBiomimicryResearch;
+        open(url.href, session, flush);
       } catch {
         message.textContent = language === 'ar' ? 'يرجى السماح بالنوافذ المنبثقة لفتح أسئلة البحث.' : 'יש לאפשר חלונות קופצים בדפדפן כדי לפתוח את שאלות החקר.';
         message.hidden = false;
@@ -96,6 +97,7 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
     const nav = element('nav', { className: 'spacetech-header-nav', ariaLabel: copy.nav });
     const elementary = program === 'biomimicry-elementary';
     const steps = groupModules.filter(id => modules.includes(id) ||
+      (program === 'portzot-derech' && id === 'research') ||
       (elementary && id === 'presentation' && modules.includes('pitch')));
     nav.dataset.moduleCount = String(steps.length);
     for (const id of steps) {

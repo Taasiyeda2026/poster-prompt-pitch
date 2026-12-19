@@ -341,7 +341,10 @@ $('lang').onclick=()=>{state.lang=state.lang==='he'?'ar':'he';if(state.step===2)
 $('reset').onclick=()=>{if(confirm(T('להתחיל רעיון חדש? הבחירות הנוכחיות יימחקו.','بدء فكرة جديدة؟ ستُمسح الاختيارات الحالية.'))){state={lang:state.lang,step:0,kind:'',values:{},outputs:[]};editingDomain=false;render();window.scrollTo(0,0)}};
 render();
 </script>
+<script src="research-data.js?v=1"></script>
 <script type="module">
+import { showResearchReference } from './research-reference.js';
+let worksheet;
 import { loadGroupSession } from '../core/cloud/group-session.js';
 import { mountSandboxBanner } from '../core/cloud/sandbox-handoff.js';
 import { groupGateUrl, mountGroupHeader } from './group-header.js';
@@ -531,6 +534,7 @@ if (params.get('mode') === 'cloud' && !group?.session) {
     switchLanguage(language) {
       document.getElementById('lang').click();
       header.update('prompt', language);
+      showResearchReference($('progress'), worksheet, language);
       if (group?.sandbox) mountSandboxBanner(language);
     },
   });
@@ -541,6 +545,8 @@ if (params.get('mode') === 'cloud' && !group?.session) {
     const poster=await posterRequest('load',{id:group.posterId},{session:group.session});
     if(poster?.id!==group.posterId)throw new Error('denied');
     if(loadGroupSession('spacetech')?.posterId===group.posterId){
+      worksheet = poster.state?.research;
+      showResearchReference($('progress'), worksheet, state.lang);
       cloudDraft=mountCloudDraft(poster,localBefore);
       if(cloudDraft.canPrefill()&&importProjectBrief(briefFromProject(poster.state))){cloudDraft.acceptPrefill();render();}
       mountImageHandoff(poster,header);return true;

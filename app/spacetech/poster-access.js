@@ -1,3 +1,4 @@
+import { showResearchReference } from './research-reference.js';
 import { recordProposalImports, watchResearchSuggestions } from '../core/research-transfer.js';
 import { prefillSpacePoster } from './research-poster.js';
 import { prefillResearchPoster, researchGroupForPoster } from '../core/cloud/research-group.js';
@@ -330,6 +331,7 @@ async function openGroupPoster(poster, access, research, ownsLoad) {
   const workspace = new URL('hub/?mode=cloud', location.href);
   if (arabic) workspace.searchParams.set('lang', 'ar');
   editorHome.href = workspace.href;
+  showResearchReference(document.getElementById('fill-list'), poster.state?.research, arabic ? 'ar' : 'he');
   if (research) window.researchWorksheet?.show();
   if (new URLSearchParams(location.search).get('mode') !== 'cloud') return;
   const activeModule = () => document.body.classList.contains('research-active') ? 'research' : 'poster';
@@ -718,6 +720,9 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       const researchProfile = await fetch(profileUrl).then(response => response.json());
       if (!ownsLoad()) return;
       draft = recordProposalImports(draft, prefillResearchPoster(researchProfile, draft, research));
+      if (research.name && !Object.hasOwn(draft.research ?? {}, 'identity-0')) {
+        draft.research = { ...draft.research, 'identity-0': research.name };
+      }
       draft.researchTransfer.proposalAudience = research.proposal?.audience ?? '';
     }
   }

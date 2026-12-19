@@ -117,7 +117,18 @@ export function receiveSandboxHandoff(expectedProgram, win = window) {
 
 /** Hand off the current student session only to the configured research page. */
 export function openBiomimicryResearch(targetUrl, sessionData, flush, win = window) {
-  const program = 'biomimicry-elementary';
+  return openCourseActivity('biomimicry-elementary', targetUrl, sessionData, flush, win);
+}
+
+export function openPortzotActivity(targetUrl, sessionData, flush, win = window) {
+  const url = new URL(targetUrl);
+  if (url.origin !== 'https://portzot-derech.org' ||
+      !['/poster-builder/', '/steps/prd-card.html'].includes(url.pathname) ||
+      sessionData?.program !== 'portzot-derech' || sessionData.sandbox) throw Error('invalid');
+  return openCourseActivity('portzot-derech', url, sessionData, flush, win);
+}
+
+function openCourseActivity(program, targetUrl, sessionData, flush, win) {
   const clean = sanitizePayload({ ...sessionData, program }, Boolean(sessionData?.sandbox));
   if (!clean) throw new Error('invalid');
   const destination = new URL(targetUrl);

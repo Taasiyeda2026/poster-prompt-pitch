@@ -165,17 +165,17 @@ export async function researchGroupForPoster(profile, posterId, access) {
   }
 }
 
-export function mountResearchGroup(container, { profile, group, initial, language, save, onDone, onBack, step }) {
+export function mountResearchGroup(container, { profile, group, initial, language, save, onDone, onBack, step, inline = false }) {
   const L = (he, ar) => language === 'ar' ? ar : he;
   const form = element('form', { className: 'module-section research-approval-form', lang: language, dir: 'rtl' });
   const fields = step === 'roster' ? [] : proposalFields(profile, group);
   const stored = { ...initial, ...Object.fromEntries(Object.entries(group.proposal).filter(([, value]) => hasAnswer(value))) };
   const isRoster = step === 'roster';
   const hasPrefilled = !isRoster && fields.some(({ key }) => hasAnswer(stored[key]) && !hasAnswer(group.proposal[key]));
-  form.append(element('h2', { textContent: isRoster
+  if (!inline) form.append(element('h2', { textContent: isRoster
     ? L('הכרת הקבוצה', 'التعرّف إلى المجموعة')
     : L('הרעיון שלנו – אפיון ראשוני', 'فكرتنا – التوصيف الأولي') }));
-  form.append(element('p', { textContent: [L('קבוצה ', 'المجموعة ') + group.number,
+  if (!inline) form.append(element('p', { textContent: [L('קבוצה ', 'المجموعة ') + group.number,
     !isRoster && group.members.length ? group.members.join(', ') : ''].filter(Boolean).join(' · ') }));
   if (group.feedback) form.append(element('p', { textContent: L('הערה לתיקון', 'ملاحظة للتصحيح') + ' — ' + group.feedback }));
   const label = (text, control, parent = form) => {
@@ -183,7 +183,17 @@ export function mountResearchGroup(container, { profile, group, initial, languag
     return control;
   };
   let readForm;
-  if (isRoster) {
+  if (inline) {
+    const name = label(L('שם הקבוצה (רשות)', 'اسم المجموعة (اختياري)'),
+      element('input', { name: 'groupName', value: group.name || '', maxLength: 80 }));
+    const members = label(L('שמות חברי הקבוצה, שם בכל שורה', 'أسماء أعضاء المجموعة، اسم في كل سطر'),
+      element('textarea', { name: 'members', rows: 3, value: group.members.join('\n') }));
+    readForm = () => ({
+      name: name.value.trim(),
+      members: members.value.split(/\n/).map(value => value.trim()).filter(Boolean),
+      proposal: group.proposal,
+    });
+  } else if (isRoster) {
     const count = label(L('מספר חברי הקבוצה', 'عدد أعضاء المجموعة'), element('select'));
     for (let n = 1; n <= 8; n++) count.add(new Option(String(n), String(n)));
     count.value = String(group.members.length || 1);
@@ -220,7 +230,7 @@ export function mountResearchGroup(container, { profile, group, initial, languag
       proposal: Object.fromEntries([...controls].map(([key, input]) => [key, input.value.trim()])) });
   }
 
-  const button = element('button', { type: 'submit', className: 'shell-btn', textContent: isRoster ? L('המשך', 'متابعة') : L('שמירה והמשך', 'حفظ ومتابعة') });
+  const button = element('button', { type: 'submit', className: 'shell-btn', textContent: inline ? L('שמירה', 'حفظ') : isRoster ? L('המשך', 'متابعة') : L('שמירה והמשך', 'حفظ ومتابعة') });
   const status = element('output');
   status.setAttribute('aria-live', 'polite');
   const actions = element('div', { className: 'research-approval-actions' }, [button, status]);
@@ -240,6 +250,10 @@ export function mountResearchGroup(container, { profile, group, initial, languag
     }
     if (!dirty) return true;
     const data = readForm();
+    if (inline && (!data.members.length || data.members.length > 8 || data.members.some(value => value.length > 80))) {
+      status.textContent = L('יש להזין 1–8 שמות, עד 80 תווים לכל שם.', 'أدخلوا من اسم واحد إلى 8 أسماء، حتى 80 حرفًا لكل اسم.');
+      return false;
+    }
     if (data.members.some(name => !name)) return false;
     dirty = false;
     saving = (async () => {
@@ -248,6 +262,7 @@ export function mountResearchGroup(container, { profile, group, initial, languag
         if (!result) throw Error('network');
         version = result.version;
         latestGroup = { ...latestGroup, ...data, ...result };
+        if (inline) onDone(latestGroup);
         status.textContent = L('נשמר', 'تم الحفظ');
         return true;
       } catch (error) {
@@ -263,6 +278,7 @@ export function mountResearchGroup(container, { profile, group, initial, languag
   }
   form.addEventListener('input', () => {
     dirty = true;
+    if (inline) status.textContent = '';
     clearTimeout(timer);
     timer = setTimeout(() => { if (container.isConnected && form.isConnected) void persist(); }, 650);
   });
@@ -272,7 +288,7 @@ export function mountResearchGroup(container, { profile, group, initial, languag
     button.disabled = true;
     try {
       dirty ||= hasPrefilled && latestGroup === group;
-      if (await persist()) { window.removeEventListener('beforeunload', warn); await onDone(latestGroup); }
+      if (await persist() && !inline) { window.removeEventListener('beforeunload', warn); await onDone(latestGroup); }
     } finally { button.disabled = false; }
   });
   if (onBack) {
@@ -292,4 +308,5 @@ export function mountResearchGroup(container, { profile, group, initial, languag
     }
   }
   window.addEventListener('beforeunload', warn);
+  return { form, flush: persist };
 }

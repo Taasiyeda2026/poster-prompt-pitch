@@ -118,6 +118,9 @@ def product_check(page, code="١٢٣٤٥٦"):
     expect(page.get_by_role("heading", name="اللقاء ٨ · وُلد مخترع")).to_be_visible()
     expect(page.locator("html")).to_have_attribute("lang", "ar")
     expect(page.locator(".bio-summary").first).to_contain_text("الضفدع")
+    product_url = page.url.split('#')[0]
+    page.locator('.bio-steps-nav a').nth(1).click()
+    expect(page).to_have_url(re.compile(re.escape(product_url) + r"#product-step-2$"))
     expect(page.locator('.bio-parts textarea[name="idea"]').first).to_have_value("יציבות ברכב")
     expect(page.locator('textarea[name="ideaUpdate"]')).to_have_value("")
     expect(page.locator('textarea[name="ideaUpdate"]')).to_have_attribute("placeholder", "יציבות ברכב")

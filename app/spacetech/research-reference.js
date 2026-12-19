@@ -1,8 +1,10 @@
+import { migrateResearch, researchLabel } from './research-schema.js';
 // Read directly from the saved worksheet. Preserve option order and every
 // sub-answer without copying them into editable poster or wizard fields.
 export function showResearchReference(before, answers, language) {
   document.getElementById('research-reference')?.remove();
   if (!answers) return;
+  answers = migrateResearch(answers);
   const details = document.createElement('details');
   details.id = 'research-reference';
   details.dir = 'rtl';
@@ -15,10 +17,15 @@ export function showResearchReference(before, answers, language) {
     const rows = [];
     parts.forEach((part, index) => {
       const key = 'q' + number + '-' + index;
+      if (key === 'q10-1' && answers['q10-0'] !== 0) return;
       const value = answers[key];
       if (/^[#%]/.test(part)) {
         const options = part.slice(1).split(';');
-        rows.push(...[value].flat().map(i => options[i]), answers[key + '-other']);
+        const prefix = number === '14' ? researchLabel(answers,language,'idea',Math.floor(index/3))+' / '+researchLabel(answers,language,'requirement',index%3)+' — '
+          : number === '20' ? researchLabel(answers,language,'requirement',index)+' — ' : '';
+        for (const i of [value].flat()) {
+          if (options[i]) rows.push(prefix + (part[0]==='#' && i===options.length-1 && answers[key+'-other'] || options[i]));
+        }
       } else if (typeof value === 'string' && value.trim()) rows.push([part, value].filter(Boolean).join(' — '));
     });
     const text = rows.filter(Boolean).join('\n');

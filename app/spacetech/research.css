@@ -101,7 +101,6 @@ body.research-active #sp,body.research-active #wrap,body.research-active #toolba
  #research-sheet .research-type-icon{font-size:23px;line-height:1;color:#8beaff}
  #research-sheet .research-planning-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px}
  #research-sheet .research-planning-grid h3,#research-sheet .research-planning-grid>p{grid-column:1/-1}
- #research-sheet .research-planning-grid[data-question="27"]{grid-template-columns:repeat(2,minmax(0,1fr))}
  #research-sheet .research-options label{padding:6px 9px;border:1px solid #456e86;border-radius:6px;background:#102a46;cursor:pointer}
  #research-sheet .research-options label:has(input:checked){border-color:#8beaff;background:#154f6a}
 }
@@ -111,3 +110,17 @@ body.research-active #sp,body.research-active #wrap,body.research-active #toolba
  #research-sheet .research-product-requirements ol,#research-sheet .research-planning-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media print{#research-sheet .research-product-brief{display:none!important}}
+#research-sheet .research-field[hidden]{display:none!important}
+.research-comparison{width:100%;table-layout:fixed;border-collapse:collapse;overflow-wrap:anywhere}
+.research-comparison :is(th,td){border:1px solid #6988a4;padding:4px}
+.research-comparison select{width:100%;min-width:0;font:inherit;color:#142641;background:white;padding:4px 0}
+@media screen and (max-width:520px){
+ .research-comparison{font-size:12px}
+ .research-comparison :is(th,td){padding:2px}
+}
+@media print{
+ .research-comparison select{display:none}
+ .research-comparison .research-print-value{display:block;overflow-wrap:anywhere}
+}
+.research-history{white-space:pre-wrap;overflow-wrap:anywhere}
+@media print{.research-history{display:none}}

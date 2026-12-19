@@ -89,7 +89,7 @@ with sync_playwright() as playwright:
     expect(page.locator(".research-stage:visible")).to_have_count(2)
     expect(page.get_by_role("link", name="למאגר הכתבות")).to_have_attribute("target", "_blank")
     page.locator(".research-question:visible").first.locator("textarea").fill("קושי בהשקיה")
-    expect(nav.locator('[data-lesson-progress="5"]')).to_have_text("נענו 1/15")
+    expect(nav.locator('[data-lesson-progress="5"]')).to_have_text("נענו 1/11")
     page.get_by_role("button", name="שמירה ומעבר לשלב הבא").click()
     expect(page.locator(".research-stage:visible")).to_have_count(1)
     page.get_by_role("button", name="שמירה ומעבר לשלב הבא").click()
@@ -104,7 +104,10 @@ with sync_playwright() as playwright:
     expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פרומפט")
     handoff = page.locator("#project-image-handoff")
     expect(handoff).to_be_hidden()
+    # The prompt fields are shown only after the required domain selection.
     page.locator('label.chip').filter(has=page.locator('input[data-group="domain"]')).first.click()
+    page.wait_for_function("state.values.name === 'קבוצה ראשונה'")
+    expect(page.locator("#name")).to_have_value("קבוצה ראשונה")
     page.locator(".kind-field input").first.check()
     page.locator("#name").fill("תיק חכם")
     page.locator("#purpose").fill("מסייע לשמור על ציוד אישי")
@@ -123,17 +126,26 @@ with sync_playwright() as playwright:
     expect(page).to_have_url(re.compile(r"/prompt\.html\?posterBrief="))
     expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פרומפט")
     assert page.evaluate("KEY").endswith(groups["123456"]["id"])
-    assert page.evaluate("state.values.name") == "קבוצה ראשונה"
+    # A later student edit must survive both prompt re-entry paths.
+    assert page.evaluate("state.values.name") == "תיק חכם"
     page.goto(f"{BASE}/spacetech/prompt/?mode=cloud")
     expect(page).to_have_url(re.compile(r"/prompt\.html\?mode=cloud$"))
     assert page.evaluate("KEY").endswith(groups["123456"]["id"])
-    page.wait_for_function("state.values.name === 'קבוצה ראשונה'")
+    page.wait_for_function("state.values.name === 'תיק חכם'")
     expect(page.locator("#project-image-handoff")).to_be_hidden()
     page.locator("#next").click()
     page.locator("#next").click()
     expect(page.locator("#project-image-handoff")).to_be_visible()
     expect(page.locator("#prompt-cloud-sync")).to_be_visible()
-    page.evaluate("state.values.appearance = 'חיישן בצד המוצר'; save()")
+    # Wait for the actual cloud save RPC; the "saved" label may still reflect
+    # the initial load while the debounced save is waiting to run.
+    with page.expect_response(
+        lambda response: "/rest/v1/rpc/spacetech_poster" in response.url
+        and response.request.method == "POST"
+        and response.request.post_data_json.get("p_action") == "save"
+    ) as cloud_save:
+        page.evaluate("state.values.appearance = 'חיישן בצד המוצר'; save()")
+    assert cloud_save.value.ok
     expect(page.locator("#prompt-cloud-sync")).to_contain_text("טיוטת ההדמיות נשמרה בענן")
     assert groups["123456"]["state"]["modules"]["prompt"]["state"]["spacetechWizard"]["values"]["appearance"] == "חיישן בצד המוצר"
     page.evaluate("localStorage.removeItem(KEY); localStorage.removeItem(KEY+':cloud-wizard-baseline')")

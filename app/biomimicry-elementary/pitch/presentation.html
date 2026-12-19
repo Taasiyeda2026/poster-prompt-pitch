@@ -1379,6 +1379,23 @@ body { margin: 0; font-family: Arial, "Heebo", sans-serif; }
 
     renderButtons();
 
+    // Standalone lessons stay local. Only the authenticated parent connects.
+    window.connectPresentation = (saved, save) => {
+      for (const rule of rules) if (saved?.visited?.includes(rule.key)) visitedRules.add(rule.key);
+      const resume = rules.find(rule => rule.key === saved?.current);
+      if (resume) renderRule(resume);
+      if (resume && saved.summary) summaryButton.click();
+      document.addEventListener("click", event => {
+        if (!event.target.closest("#startLessonButton, .letter-card, #nextButton, #summaryButton")) return;
+        save({
+          current: rules[currentRuleIndex]?.key,
+          visited: [...visitedRules],
+          summary: document.body.classList.contains("is-summary-view"),
+          status: visitedRules.size === rules.length ? "completed" : "in_progress",
+        });
+      });
+    };
+
     startLessonButton.addEventListener("click", () => {
       renderRule(rules[0]);
       focusCurrentView();

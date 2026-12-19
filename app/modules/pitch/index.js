@@ -43,7 +43,14 @@ export async function mount(root, ctx) {
   const t = (he,ar) => language === 'ar' ? ar : he;
   if(space) localState.rehearsal ??= {};
 
-  const sections = content?.sections?.length ? content.sections : null;
+  const portzot = program === 'portzot-derech';
+  const sections = portzot ? content.questions.map(question => ({
+    id: question.id, title: question.label,
+    mapToPoster: ({ project_name: 'projectName', idea: 'solution', main_value: 'value',
+      feedback: 'feedbackReceived', improvement: 'improvementsAfterFeedback' })[question.id] ?? question.id,
+  })) : content?.sections?.length ? content.sections : null;
+  if (portzot) Object.assign(posterValues, cloudApi?.researchAnswers);
+  if (portzot && cloudApi?.members?.length) posterValues.presenterCount = String(cloudApi.members.length);
   const roles = content?.presenterRoles?.length ? content.presenterRoles : [
     { id: 'p1', label: { he: 'מציג/ה 1', ar: 'مقدّم/ة 1' } },
     { id: 'p2', label: { he: 'מציג/ה 2', ar: 'مقدّم/ة 2' } },
@@ -72,6 +79,9 @@ export async function mount(root, ctx) {
     }));
   }
 
+  if (cloudApi?.members?.length) root.append(element('p', {
+    className: 'module-shell-status', textContent: cloudApi.members.join(', '),
+  }));
   const roleBlock = element('section', { className: 'module-section' });
   roleBlock.append(element('h2', {
     textContent: language === 'ar' ? 'تعيين الأدوار بين المشاركين' : 'חלוקת הצגה בין המשתתפים',
@@ -170,7 +180,8 @@ export async function mount(root, ctx) {
     toolbar.append(saveBtn);
   }
 
-  root.append(roleBlock, sectionBlock);
+  if (!portzot || Object.keys(localState.roles).length) root.append(roleBlock);
+  root.append(sectionBlock);
   if(space){
     const rehearsal=element('section',{className:'module-section spacetech-rehearsal'});
     rehearsal.append(element('h2',{textContent:t('חזרה גנרלית לקראת SpaceTech Expo','تدريب نهائي استعدادًا لـ SpaceTech Expo')}));

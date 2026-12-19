@@ -35,7 +35,15 @@ export async function mount(root, ctx) {
       rules.append(card);
     }
     root.append(rules);
-    if (program === 'rokhim-olam') return {flush:async()=>true};
+    if (program === 'rokhim-olam') {
+      // This lesson consists solely of reading cards. Record a visit,
+      // without claiming that the group completed an assessment.
+      if (ctx.cloud && !ctx.cloud.readOnly && !saved) {
+        localState.viewed = true;
+        await draftStore.write(localState);
+      }
+      return { flush: async () => true };
+    }
   }
   const slides = content?.slides?.length ? content.slides : [{
     id: 'intro',

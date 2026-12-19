@@ -72,9 +72,10 @@ export async function applyCourseUiTheme(profile) {
 }
 
 export function projectModuleUrl(profile, moduleId, language) {
-  if (profile.program === 'portzot-derech' && moduleId === 'poster') {
+  if (profile.program === 'portzot-derech' && ['research', 'prompt', 'poster'].includes(moduleId)) {
     const poster = new URL('https://portzot-derech.org/poster-builder/?workspace=1');
     poster.searchParams.set('lang', language);
+    poster.searchParams.set('stage', moduleId);
     return poster;
   }
   if (profile.program !== 'biomimicry-elementary' || !profile.projectWorkspace?.enabled || moduleId !== 'research') return null;

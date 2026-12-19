@@ -141,6 +141,12 @@ async function start() {
       const research = binding.poster.sandbox ? null : await researchGroupForPoster(profile, binding.poster.id, binding.access);
       if (research?.linked) {
         proposal = research.proposal ?? {};
+        cloud.members = research.members;
+        if (program === 'portzot-derech' && moduleId === 'pitch') {
+          const { researchGroupRequest } = await import('./cloud/research-group.js');
+          const external = await researchGroupRequest('portzot_poster_load', { id: binding.poster.id }, binding.access);
+          cloud.researchAnswers = external?.project?.splitFlowState?.research ?? {};
+        }
         if (isProjectModule && moduleId === 'pitch') {
           const { preparePosterRoster } = await import('./cloud/poster-identity.js');
           const state = preparePosterRoster(binding.poster.state, research.members);
@@ -237,8 +243,9 @@ async function start() {
       // The embedded activity has its own standalone home links. In the
       // workspace those would open a second editor inside the frame.
       frame.addEventListener('load', () => frame.contentDocument?.querySelector('.site-nav')?.remove());
+      const { trackPresentation } = await import('../modules/biomimicry/presentation-progress.js');
+      mounted = await trackPresentation(frame, projectBinding, language);
       main.append(frame);
-      mounted = { flush: async () => true };
     } else mounted = await impl.mount(main, ctx);
   } catch (error) {
     if (!isProjectModule || error.message !== 'denied') throw error;
@@ -253,6 +260,37 @@ async function start() {
         ? 'العودة إلى مساحة العمل' : 'חזרה למרחב העבודה' }),
     );
     return;
+  }
+  if (studentGroup && mounted?.flush && !isProjectModule &&
+      ['research', 'presentation', 'pitch'].includes(moduleId)) {
+    // Save worksheet edits even if the next action is a browser reload.
+    const persist = mounted.flush;
+    let timer;
+    let dirty = false;
+    let generation = 0;
+    mounted.flush = async () => {
+      clearTimeout(timer);
+      const version = generation;
+      try {
+        if (await persist() === false || generation !== version) return false;
+        dirty = false;
+        status.hidden = true;
+        return true;
+      } catch {
+        status.hidden = false;
+        status.textContent = language === 'ar' ? 'تعذّر الحفظ. تحقّقوا من النسخة المحفوظة.' : 'השמירה נכשלה. בדקו את הגרסה השמורה.';
+        return false;
+      }
+    };
+    main.addEventListener('input', () => {
+      generation++;
+      dirty = true;
+      clearTimeout(timer);
+      timer = setTimeout(mounted.flush, 650);
+    });
+    window.addEventListener('beforeunload', event => {
+      if (dirty) event.preventDefault();
+    });
   }
   if (studentGroup && mounted?.flush) {
     let closing = false;

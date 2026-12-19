@@ -10,16 +10,19 @@ import {
   clearGroupSession,
   endGroupSession,
   loadGroupSession,
+  moduleProgressSummary,
   withSessionParams,
 } from './cloud/group-session.js';
 import {
   bindExistingSession,
   createModuleCloudApi,
   resumeWithCode,
+  requestCentralPoster,
 } from './cloud/module-cloud.js';
 import {
   mountSandboxBanner,
   openBiomimicryResearch,
+  openPortzotActivity,
   receiveSandboxHandoff,
   removeSandboxBanner,
 } from './cloud/sandbox-handoff.js';
@@ -35,6 +38,8 @@ async function readJson(path) {
 
 function studentModules(profile) {
   const steps = enabledModules(profile);
+  // Portzot research lives inside the original product editor.
+  if (profile.program === 'portzot-derech') return ['research', ...steps.filter(id => id !== 'research')];
   if (profile.program === 'biomimicry-elementary' && steps.includes('pitch')) {
     // Product definition remains the next activity inside nature research.
     return [...steps.filter(id => id !== 'product'), 'presentation'];
@@ -75,7 +80,9 @@ const STEP_ICONS = {
 function posterHasContent(poster) {
   const state = poster?.state ?? {};
   const hasValue = value => (typeof value === 'string' ? value.trim() !== '' : Boolean(value));
-  return Object.values(state.values ?? {}).some(hasValue) || Object.keys(state.media ?? {}).length > 0;
+  return Object.entries(state.values ?? {}).some(([key, value]) =>
+    !/^(poster-(students|school|class)|students|studentNames|student\d+)$/.test(key) && hasValue(value)) ||
+    Object.keys(state.media ?? {}).length > 0;
 }
 
 function stepStatus(value) {
@@ -105,6 +112,21 @@ function renderWorkspace(main, {
     code ? element('span', { className: 'hub-code', textContent: `${arabic ? 'رمز المجموعة' : 'קוד הקבוצה'}: ${code}` }) : null,
   ]));
 
+  renderProgress(main, { program, profile, language, progress });
+
+  const actions = element('div', { className: 'module-toolbar-row' });
+  const logout = element('button', {
+    type: 'button',
+    className: 'shell-btn',
+    textContent: arabic ? 'خروج من المجموعة' : 'יציאה מהקבוצה',
+  });
+  logout.addEventListener('click', onLogout);
+  actions.append(logout);
+  main.append(actions);
+}
+
+function renderProgress(main, { program, profile, language, progress }) {
+  const arabic = language === 'ar';
   const statusText = {
     completed: arabic ? 'مكتمل' : 'הושלם',
     in_progress: arabic ? 'قيد العمل' : 'בתהליך',
@@ -168,16 +190,14 @@ function renderWorkspace(main, {
     }),
   );
   main.append(meter);
+}
 
-  const actions = element('div', { className: 'module-toolbar-row' });
-  const logout = element('button', {
-    type: 'button',
-    className: 'shell-btn',
-    textContent: arabic ? 'خروج من المجموعة' : 'יציאה מהקבוצה',
-  });
-  logout.addEventListener('click', onLogout);
-  actions.append(logout);
-  main.append(actions);
+function elementaryProgress(poster) {
+  const modules = poster.state.modules ?? {};
+  const progress = Object.fromEntries(Object.entries(modules).map(([id, entry]) => [id, entry?.status ?? 'in_progress']));
+  progress.presentation = modules.pitch?.state?.presentationProgress?.status;
+  progress.poster = poster.submittedAt ? 'completed' : posterHasContent(poster);
+  return progress;
 }
 
 function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, entry, allowPastedLink, incomingCode, program }) {
@@ -203,7 +223,7 @@ function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, 
     id: 'group-code',
     value: incomingCode || '',
     inputMode: 'numeric',
-    pattern: allowPastedLink ? '[0-9٠-٩۰-۹]{4,6}' : entry ? '[0-9]{4}' : '[1-9][0-9]{5}',
+    pattern: allowPastedLink ? '[0-9٠-٩۰-۹]{4,6}' : entry ? '[0-9٠-٩۰-۹]{4}' : '[1-9١-٩۱-۹][0-9٠-٩۰-۹]{5}',
     maxLength: entry ? 4 : 6,
     required: true,
     dir: 'ltr',
@@ -230,7 +250,7 @@ function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, 
     if (submit.disabled) return;
     submit.disabled = true;
     try {
-      await onSubmit(form.querySelector('#group-code').value.trim(), linkField.value);
+      await onSubmit(form.querySelector('#group-code').value.trim().replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15)), linkField.value);
     } finally {
       submit.disabled = false;
     }
@@ -309,37 +329,26 @@ async function start() {
   let groupHeader;
   const originalHeader = shellRoot.querySelector('.module-shell-header');
   originalHeader.querySelector('.module-shell-nav')?.remove();
-  async function showWorkspace(binding, edit = null, currentResearch = null, entering = params.get('enter') === '1') {
+  async function showWorkspace(binding, entering = params.get('enter') === '1') {
     shellRoot.classList.remove('spacetech-group-login');
     const request = (action, data) => researchGroupRequest(action, { id: binding.poster.id, ...data }, binding.access);
-    const research = binding.poster.sandbox ? null : currentResearch ?? await researchGroupForPoster(profile, binding.poster.id, binding.access);
+    const research = binding.poster.sandbox ? null : await researchGroupForPoster(profile, binding.poster.id, binding.access);
     if (research?.linked && !research.members.length) {
       const poster = binding.poster;
       const roster = preparePosterRoster(poster.state, poster.groupMembers ?? poster.participants);
       const names = participantNames(roster.participants);
       if (names.length) research.members = names;
     }
-    const step = research?.linked && (edit || (!research.members.length ? 'roster' : null));
-    if (step) {
-      groupHeader?.remove();
-      groupHeader = null;
-      originalHeader.hidden = false;
-      main.replaceChildren();
-      mountResearchGroup(main, {
-        profile, group: research, language, step,
-        initial: {},
-        save: data => request('save', data),
-        onDone: saved => showWorkspace(binding, null, saved, entering),
-        onBack: () => location.assign(new URL(appBasePath(), location.origin)),
-      });
-      return;
-    }
-    const start = research?.linked && entering && program !== 'portzot-derech';
-    const requested = params.get('open') || (start ? studentModules(profile)[0] : null);
-    if (entering && params.has('enter')) {
-      params.delete('enter');
+    const elementary = program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled;
+    // Group entry always opens the workspace. A request from a signed-in
+    // activity (e.g. nature research → product) can continue directly.
+    const requested = entering && research?.linked ? null : params.get('open');
+    if (entering) {
       const clean = new URL(location.href);
-      clean.searchParams.delete('enter');
+      for (const key of ['enter', 'open']) {
+        params.delete(key);
+        clean.searchParams.delete(key);
+      }
       history.replaceState(history.state, '', clean);
     }
     if (profile.projectWorkspace?.enabled && requested === 'product' && profile.modules?.product) {
@@ -350,14 +359,16 @@ async function start() {
       location.replace(groupModuleUrl(requested, language).href);
       return;
     }
-    if (program !== 'spacetech' && studentModules(profile).includes(requested) &&
+    if (program !== 'spacetech' && !(program === 'portzot-derech' && requested !== 'pitch') && studentModules(profile).includes(requested) &&
         !(program === 'biomimicry-elementary' && requested === 'research')) {
       location.replace(moduleHref(program, requested, language, true, profile));
       return;
     }
-    if (program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode) {
+    let editor;
+    const flush = () => editor?.flush() ?? Promise.resolve(true);
+    if (program === 'spacetech' || program === 'portzot-derech' || profile.studentWorkspace?.sharedGroupCode) {
       originalHeader.hidden = true;
-      groupHeader = mountGroupHeader({ before: main, active: 'hub', language,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),modules:studentModules(profile),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
+      groupHeader = mountGroupHeader({ before: main, active: 'hub', flush, language,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),modules:studentModules(profile),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
     }
     const isSandbox = Boolean(binding.poster?.sandbox || loadGroupSession(program)?.sandbox);
     if (isSandbox) mountSandboxBanner(language);
@@ -369,25 +380,43 @@ async function start() {
       moduleId: 'hub',
       readOnly: binding.readOnly,
     });
+    const title = group => [(language === 'ar' ? 'المجموعة ' : 'קבוצה ') + group.number, group.name].filter(Boolean).join(' · ');
+    const portzot = program === 'portzot-derech' && research?.linked;
+    async function progressFor(poster) {
+      if (elementary) return elementaryProgress(poster);
+      const progress = moduleProgressSummary(poster.state.modules);
+      for (const [id, entry] of Object.entries(poster.state.modules ?? {})) {
+        if (entry?.status) progress[id] = entry.status;
+      }
+      if (poster.state.modules?.prompt?.state?.outputs?.some(item => item?.body)) progress.prompt = 'completed';
+      if (program === 'spacetech') {
+        const answers = Object.entries(poster.state.research ?? {}).filter(([key, value]) =>
+          /^q\d+-/.test(key) && String(value ?? '').trim());
+        progress.research = new Set(answers.map(([key]) => key.split('-')[0])).size >= 37
+          ? 'completed' : Boolean(answers.length);
+      }
+      if (portzot) {
+        const external = await request('portzot_poster_load', {});
+        const split = external?.project?.splitFlowState;
+        const visited = split?.workspaceStages ?? {};
+        progress.research = visited.research || Boolean(split && Object.entries(split.research ?? {})
+          .some(([key, value]) => !['studentNames', 'schoolName', 'className'].includes(key) && value));
+        progress.prompt ||= visited.prompt || split?.step === 2;
+        progress.poster = visited.poster || Boolean(split && split.step === (external.project.productType === 'physical' ? 3 : 4));
+      } else progress.poster = poster.submittedAt ? 'completed' : posterHasContent(poster);
+      return progress;
+    }
+    const listeners = new AbortController();
     renderWorkspace(main, {
       program,
       profile,
       language,
-      groupTitle: research?.linked
-        ? research.name || (language === 'ar' ? 'المجموعة ' : 'קבוצה ') + research.number
-        : cloud.groupTitle,
+      groupTitle: research?.linked ? title(research) : cloud.groupTitle,
       code: cloud.code || loadGroupSession(program)?.code || '',
-      progress: profile.projectWorkspace?.enabled ? Object.fromEntries(studentModules(profile).map(id => {
-        if (id === 'poster') {
-          return [id, binding.poster.submittedAt ? 'completed' : (binding.poster.revision ? 'in_progress' : 'not_started')];
-        }
-        const entry = binding.poster.state.modules?.[id];
-        return [id, entry?.status ?? (entry ? 'in_progress' : 'not_started')];
-      })) : {
-        ...cloud.progress(),
-        poster: binding.poster?.submittedAt ? 'completed' : (posterHasContent(binding.poster) ? 'in_progress' : 'not_started'),
-      },
+      progress: await progressFor(binding.poster),
       async onLogout() {
+        if (!await flush()) return;
+        listeners.abort();
         const active = loadGroupSession(program);
         removeSandboxBanner();
         await endGroupSession(program, active);
@@ -395,39 +424,79 @@ async function start() {
       },
     });
     if (research?.linked) {
-      const actions = main.querySelector('.module-toolbar-row');
-      if (program==='portzot-derech') {
-        const cardUrl = new URL('https://portzot-derech.org/steps/prd-card.html');
-        cardUrl.searchParams.set('lang',language);
-        actions.prepend(element('a',{className:'shell-btn',href:cardUrl.href,
-          textContent:language==='ar' ? 'بطاقة التوصيف' : 'כרטיס האפיון'}));
-      }
-      for (const [id, label] of [
-        ['roster', language === 'ar' ? 'أعضاء المجموعة' : 'חברי הקבוצה'],
-      ]) {
-        const button = element('button', { type: 'button', className: 'shell-btn', textContent: label });
-        button.addEventListener('click', async () => {
-          button.disabled = true;
-          try { await showWorkspace(binding,id); }
-          catch { button.disabled = false; status.hidden = false; status.textContent = messages.network; }
-        });
-        actions.prepend(button);
-      }
-      if (research.feedback) actions.before(element('p', { textContent: research.feedback }));
-    }
-    const researchCard = main.querySelector('[data-step="research"]');
-    if (program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled && researchCard) {
-      researchCard.addEventListener('click', event => {
-        const current = loadGroupSession(program);
-        if (!current?.session) return;
-        event.preventDefault();
-        try {
-          openBiomimicryResearch(researchCard.href, current);
-        } catch {
-          alert(language === 'ar' ? 'يرجى السماح بالنوافذ المنبثقة لفتح أسئلة البحث.' : 'יש לאפשר חלונות קופצים בדפדפן כדי לפתוח את שאלות החקר.');
-        }
+      editor = mountResearchGroup(main, {
+        profile, group: research, language, inline: true, step: 'roster', initial: {},
+        save: data => request('save', data),
+        onDone: saved => { main.querySelector('.hub-project').textContent = title(saved); },
       });
-      if (requested === 'research') researchCard.click();
+      main.querySelector('.hub-meta').after(editor.form);
+    }
+    const list = main.querySelector('.hub-steps');
+    const researchCard = list.querySelector('[data-step="research"]');
+    const children = new WeakSet();
+    const visit = async event => {
+      const link = event.target.closest('a');
+      if (!link || event.defaultPrevented) return;
+      event.preventDefault();
+      const destination = new URL(link.href);
+      if (destination.origin === location.origin) {
+        if (await flush()) location.assign(destination.href);
+        return;
+      }
+      const current = loadGroupSession(program);
+      if (!current?.session || current.posterId !== binding.poster.id) return;
+      try {
+        const organism = params.get('organism');
+        if (elementary && /^[a-z0-9_-]{1,80}$/i.test(organism ?? '')) destination.searchParams.set('id', organism);
+        const open = portzot ? openPortzotActivity : openBiomimicryResearch;
+        const child = open(destination.href, current, async () => {
+          if (await flush()) return true;
+          child.close();
+          return false;
+        });
+        children.add(child);
+      } catch {
+        alert(language === 'ar' ? 'يرجى السماح بالنوافذ المنبثقة.' : 'יש לאפשר חלונות קופצים בדפדפן.');
+      }
+    };
+    list.addEventListener('click', visit);
+    if (portzot) {
+      const cardUrl = new URL('https://portzot-derech.org/steps/prd-card.html');
+      cardUrl.searchParams.set('lang', language);
+      const card = element('a', { className:'shell-btn', href:cardUrl.href,
+        textContent: language === 'ar' ? 'بطاقة التوصيف' : 'כרטיס האפיון' });
+      card.addEventListener('click', visit);
+      main.querySelector('.module-toolbar-row').prepend(card);
+    }
+    if (elementary || portzot) {
+      const origin = portzot ? 'https://portzot-derech.org' : new URL(researchCard.href).origin;
+      window.addEventListener('message', event => {
+        if (event.origin === origin && children.has(event.source) &&
+            event.data?.type === 'group-activity-saved') void refresh();
+      }, { signal: listeners.signal });
+      // External activities open in a separate tab. Refresh the cards in place
+      // so returning to this tab never replaces an unfinished roster edit.
+      let refreshing = false;
+      async function refresh() {
+        if (refreshing || document.hidden || !list.isConnected) return;
+        refreshing = true;
+        try {
+          const active = loadGroupSession(program);
+          if (active?.session !== binding.access.session || active.posterId !== binding.poster.id) return;
+          const poster = await requestCentralPoster(binding.runtime, 'load', { id: active.posterId }, binding.access);
+          if (!list.isConnected || listeners.signal.aborted || poster.id !== active.posterId) return;
+          const updated = document.createDocumentFragment();
+          renderProgress(updated, { program, profile, language, progress: await progressFor(poster) });
+          list.replaceChildren(...updated.querySelector('.hub-steps').childNodes);
+          main.querySelector('.hub-progress').replaceWith(updated.querySelector('.hub-progress'));
+        } catch {
+          status.hidden = false;
+          status.textContent = messages.network;
+        } finally { refreshing = false; }
+      }
+      window.addEventListener('focus', refresh, { signal: listeners.signal });
+      document.addEventListener('visibilitychange', refresh, { signal: listeners.signal });
+      if (elementary && requested === 'research') researchCard.click();
     }
   }
 
@@ -468,7 +537,7 @@ async function start() {
             history.replaceState(null, '', current);
           }
           status.hidden = true;
-          await showWorkspace(binding, null, null, true);
+          await showWorkspace(binding, true);
         } catch (error) {
           status.hidden = true;
           showLogin(messages[error.message] ?? messages.network);

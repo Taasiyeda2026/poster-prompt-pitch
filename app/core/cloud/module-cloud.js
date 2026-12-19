@@ -130,9 +130,15 @@ export async function bindExistingSession(program, { allowStaff = true, runtimeU
   };
 }
 
+function moduleSnapshot(entry) {
+  return JSON.stringify(entry ?? null, (_, value) => value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
+}
+
 export function createModuleCloudApi({ runtime, access, poster, moduleId, readOnly = false }) {
   let revision = poster.revision;
   let state = normalizeState(poster.state);
+  let baseline = moduleSnapshot(state.modules?.[moduleId]);
 
   async function refresh() {
     const loaded = await requestCentralPoster(runtime, 'load', { id: poster.id }, access);
@@ -150,11 +156,15 @@ export function createModuleCloudApi({ runtime, access, poster, moduleId, readOn
     async readModule() {
       await refresh();
       const entry = state.modules?.[moduleId];
+      baseline = moduleSnapshot(entry);
       return entry?.state ?? entry ?? null;
     },
     async writeModule(moduleState) {
       if (readOnly) throw new Error('denied');
       await refresh();
+      // A refresh can merge unrelated poster edits, never another group's
+      // newer answers to the same module.
+      if (moduleSnapshot(state.modules?.[moduleId]) !== baseline) throw Error('conflict');
       const next = normalizeState(state);
       next.modules = {
         ...(next.modules || {}),
@@ -167,6 +177,7 @@ export function createModuleCloudApi({ runtime, access, poster, moduleId, readOn
       }, access);
       revision = saved.revision;
       state = next;
+      baseline = moduleSnapshot(next.modules[moduleId]);
       if (!access.bearer) {
         saveGroupSession({
           program: access.program,

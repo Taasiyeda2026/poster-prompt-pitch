@@ -312,6 +312,11 @@ def approved_sources_check(page):
     activity = page.frame_locator("iframe[title='פרזנטציה']")
     expect(activity.locator("#startLessonButton")).to_be_visible()
     expect(activity.locator(".site-nav")).to_have_count(0)
+    activity.locator("#startLessonButton").click()
+    page.locator(".spacetech-header-actions a").click()
+    expect(page.locator('[data-step="presentation"]')).to_have_attribute("data-status", "in_progress")
+    page.locator('[data-step="presentation"]').click()
+    expect(activity.locator("body")).to_have_class(re.compile("has-open-rule"))
     nav.get_by_role("link", name="פיץ׳", exact=True).click()
     expect(page.locator("textarea.bio-speech-editor").first).to_have_value(re.compile(r"^שלום לכיתה,"))
 

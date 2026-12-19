@@ -519,7 +519,7 @@ async function start() {
       language,
       incomingCode,
       compact: researchOnly || Boolean(profile.studentWorkspace?.sharedGroupCode),
-      createUrl: !researchOnly && studentModules(profile).includes('poster') ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true, profile), location.origin); url.searchParams.set('view', 'create'); if (profile.projectWorkspace?.enabled) url.searchParams.set('from', 'hub'); return url.href; })() : null,
+      createUrl: program !== 'biomimicry-elementary' && !researchOnly && studentModules(profile).includes('poster') ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true, profile), location.origin); url.searchParams.set('view', 'create'); if (profile.projectWorkspace?.enabled) url.searchParams.set('from', 'hub'); return url.href; })() : null,
       errorText,
       async onSubmit(code, shortLink) {
         try {

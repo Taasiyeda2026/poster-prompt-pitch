@@ -400,7 +400,7 @@ export function mountManagementOverview(root, {
           codeBox.append(makeCopyButton(
             poster.code,
             label('העתק', 'نسخ'),
-            `${label('העתקת קוד פוסטר', 'نسخ رمز الملصق')} ${poster.code}`
+            `${label('העתקת קוד הקבוצה', 'نسخ رمز المجموعة')} ${poster.code}`
           ));
         }
 
@@ -563,7 +563,7 @@ export function mountManagementOverview(root, {
             btn.dataset.posterAction = actionKey;
             btn.addEventListener('click', async () => {
               if (actionKey === 'delete' && !confirm(label('למחוק את הפוסטר?', 'هل تريد حذف الملصق؟'))) return;
-              if (actionKey === 'rotate' && !confirm(label('להחליף את קוד הפוסטר? הקוד הקודם יפסיק לעבוד.', 'هل تريد تبديل رمز الملصق؟ سيتوقف الرمز السابق عن العمل.'))) return;
+              if (actionKey === 'rotate' && !confirm(label('להחליף את קוד הקבוצה? הקוד הקודם יפסיק לעבוד.', 'هل تريد تبديل رمز المجموعة؟ سيتوقف الرمز السابق عن العمل.'))) return;
               btn.disabled = true;
               try {
                 await onPosterAction(scope.program, actionKey, { id: poster.id });

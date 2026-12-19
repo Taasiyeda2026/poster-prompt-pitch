@@ -82,5 +82,8 @@ elif kind == "submit":
     )
 else:
     raise ValueError(kind)
+if kind in ("cloud", "submit"):
+    # Keep the upstream code-entry, language-switch and toolbar assertions.
+    text = text.replace("קוד הפוסטר", "קוד הקבוצה").replace("رمز الملصق", "رمز المجموعة")
 compile(text, str(path), "exec")
 path.write_text(text)

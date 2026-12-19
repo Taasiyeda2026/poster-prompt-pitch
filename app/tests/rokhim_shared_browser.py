@@ -75,7 +75,7 @@ with sync_playwright() as pw:
     group.pop("submittedAt")
     page.reload()
     expect(page.locator(".hub-step[data-step=poster]")).to_have_attribute("data-status", "in_progress")
-    page.locator(".spacetech-header-nav a").nth(0).click()
+    page.locator("[data-step=poster]").click()
     expect(page.locator("#bio")).to_have_value("בדקנו את הצורך במוצר מתאים.")
     expect(page.locator("[data-background-id=shared-bg42]")).to_have_attribute("aria-pressed","true")
     page.emulate_media(media="print")

@@ -5,18 +5,20 @@ import { element } from '../modules/contract.js';
 
 const labels = {
   he: { research: 'שאלות חקר', product: 'הגדרת המוצר', poster: 'פוסטר חקר', prompt: 'פרומפט', pitch: 'פיץ׳', hub: 'בית', nav: 'מודולי SpaceTech', error: 'השמירה נכשלה. נסו שוב לפני המעבר.' },
-  ar: { research: 'أسئلة البحث', product: 'تحديد المنتج', poster: 'ملصق البحث', prompt: 'الموجّه', pitch: 'العرض', hub: 'الرئيسية', nav: 'وحدات SpaceTech', error: 'تعذّر الحفظ. حاولوا مرة أخرى قبل الانتقال.' },
+  ar: { research: 'أسئلة البحث', product: 'تحديد المنتج', poster: 'ملصق البحث', prompt: 'الموجّه', pitch: 'العرض الموجز', hub: 'الرئيسية', nav: 'وحدات SpaceTech', error: 'تعذّر الحفظ. حاولوا مرة أخرى قبل الانتقال.' },
 };
 export const elementaryLessons = {
-  he: { research: 'חקר הטבע', product: 'אפיון מוצר', prompt: 'יצירת הדמיה', poster: 'פוסטר חקר', pitch: 'פיץ׳ ופרזנטציה' },
-  ar: { research: 'بحث الطبيعة', product: 'توصيف المنتج', prompt: 'إنشاء تصوّر', poster: 'ملصق البحث', pitch: 'العرض التقديمي' },
+  he: { research: 'חקר הטבע', product: 'אפיון מוצר', prompt: 'יצירת הדמיה', poster: 'פוסטר חקר', pitch: 'פיץ׳' },
+  ar: { research: 'بحث الطبيعة', product: 'توصيف المنتج', prompt: 'إنشاء تصوّر', poster: 'ملصق البحث', pitch: 'العرض الموجز' },
 };
-export const groupModules = ['research', 'poster', 'prompt', 'pitch'];
+export const groupModules = ['research', 'prompt', 'poster', 'pitch', 'presentation'];
 const icons = { research: '⌕', poster: '▤', prompt: '✦', pitch: '▸', hub: '⌂' };
 const stylesheet = new URL('./group-header.css', import.meta.url).href;
 
 export function groupModuleUrl(moduleId, language, program = 'spacetech') {
-  const url = new URL(moduleUrl(program, moduleId), location.href);
+  const practice = program === 'biomimicry-elementary' && moduleId === 'presentation';
+  const url = new URL(moduleUrl(program, practice ? 'pitch' : moduleId), location.href);
+  if (practice) url.searchParams.set('activity', 'presentation');
   url.searchParams.set('mode', 'cloud');
   url.searchParams.set('lang', language);
   return url;
@@ -83,7 +85,7 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
     header.lang = language;
     const courseName = language === 'ar' ? brandNameArabic ?? brandName : brandName;
     const copy = { ...labels[language], presentation: language === 'ar' ? 'عرض الشرائح' : 'פרזנטציה', nav: labels[language].nav.replace('SpaceTech', courseName) };
-    if (program === 'biomimicry-elementary') Object.assign(copy, elementaryLessons[language]);
+
     const logo = element('img', {
       src: new URL('./TAASIYEDA.png', import.meta.url).href,
       alt: language === 'ar' ? 'تاعسيداع' : 'תעשיידע',
@@ -92,11 +94,14 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
     });
     const brand = element('div', { className: 'spacetech-header-brand' }, [logo, element('strong', { textContent: courseName })]);
     const nav = element('nav', { className: 'spacetech-header-nav', ariaLabel: copy.nav });
-    nav.dataset.moduleCount=String(modules.length);
-    for (const id of modules) {
+    const elementary = program === 'biomimicry-elementary';
+    const steps = groupModules.filter(id => modules.includes(id) ||
+      (elementary && id === 'presentation' && modules.includes('pitch')));
+    nav.dataset.moduleCount = String(steps.length);
+    for (const id of steps) {
       const url = projectLinks?.(id, language) ?? groupModuleUrl(id, language, program);
       const link = connect(element('a', { href: url.href }, linkContents(id, copy)), url);
-      if (id === active) link.setAttribute('aria-current', 'page');
+      if (id === active || (active === 'product' && id === 'research')) link.setAttribute('aria-current', 'page');
       nav.append(link);
     }
     const toggle = element('button', {
@@ -110,9 +115,14 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
       location.assign(groupModuleUrl(active, next, program).href);
     }));
     const home = groupModuleUrl('hub', language, program);
-    header.replaceChildren(brand, nav, element('div', { className: 'spacetech-header-actions' }, [
-      toggle, connect(element('a', { href: home.href }, linkContents('hub', copy)), home),
-    ]), message);
+    const actions = element('div', { className: 'spacetech-header-actions' }, [toggle]);
+    if (active === 'hub') {
+      // The hub already presents every destination with its progress.
+      header.replaceChildren(brand, element('div'), actions, message);
+    } else {
+      actions.append(connect(element('a', { href: home.href }, linkContents('hub', copy)), home));
+      header.replaceChildren(brand, nav, actions, message);
+    }
   }
   render();
   before.before(header);

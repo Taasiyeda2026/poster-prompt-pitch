@@ -23,7 +23,7 @@ export async function mount(root, ctx) {
   const posterValues = await modulePosterValues(program, ctx.cloud);
 
   // Existing presentation coaching content, rather than an empty slide scaffold.
-  if (program === 'rokhim-olam' && content?.rules?.length) {
+  if (content?.rules?.length) {
     root.append(element('h1',{textContent:content.framework}));
     const rules=element('div',{className:'module-card-grid'});
     for(const rule of content.rules){
@@ -35,7 +35,7 @@ export async function mount(root, ctx) {
       rules.append(card);
     }
     root.append(rules);
-    return {flush:async()=>true};
+    if (program === 'rokhim-olam') return {flush:async()=>true};
   }
   const slides = content?.slides?.length ? content.slides : [{
     id: 'intro',

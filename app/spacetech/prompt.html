@@ -447,7 +447,7 @@ function mountCloudDraft(initial,localBefore){
  // Prefills after initialization are not a separate student draft until edited.
  return {flush,canPrefill:()=>!conflicted,acceptPrefill(){if(!dirty){savedHash=wizardHash(wizardSnapshot());if(baseline!=='null')remember(savedHash);clearTimeout(timer);}},dispose(){clearTimeout(timer);onWizardSave=()=>{};}};
 }
-function mountImageHandoff(initial){
+function mountImageHandoff(initial, header){
   const section=document.createElement('section');
   section.className='panel';
   section.id='project-image-handoff';
@@ -470,7 +470,16 @@ function mountImageHandoff(initial){
     for(const field of fields){field.title.textContent=T(field.he,field.ar);field.info.textContent=field.input.disabled?T('כבר קיימת תמונה בפוסטר','توجد صورة في الملصق'):'';}
   };
   const refreshSlots=poster=>{for(const field of fields){field.input.disabled=Boolean(poster.state?.media?.[field.slot]);if(field.input.disabled)field.input.value='';}localize();};
-  section.append(heading,instruction,...fields.map(f=>f.label),upload,status);
+  const next=document.createElement('button');next.type='button';next.className='btn primary';
+  const nextLabel=()=>{next.textContent=T('המשך לפוסטר חקר','متابعة إلى ملصق البحث');};
+  nextLabel();document.getElementById('lang').addEventListener('click',nextLabel);
+  next.addEventListener('click',()=>{
+    if(busy)return;
+    if(fields.some(field=>field.input.files?.length)&&!confirm(T('יש תמונות שנבחרו וטרם נשמרו. להמשיך לפוסטר בכל זאת?','هناك صور مختارة لم تُحفظ بعد. هل تريدون المتابعة إلى الملصق؟')))return;
+    const url=new URL('./',location.href);url.searchParams.set('mode','cloud');url.searchParams.set('lang',state.lang);
+    header.navigate(url.href);
+  });
+  section.append(heading,instruction,...fields.map(f=>f.label),upload,status,next);
   document.querySelector('main').append(section);refreshSlots(initial);
   document.getElementById('lang').addEventListener('click',localize);
   upload.addEventListener('click',async()=>{
@@ -534,7 +543,7 @@ if (params.get('mode') === 'cloud' && !group?.session) {
     if(loadGroupSession('spacetech')?.posterId===group.posterId){
       cloudDraft=mountCloudDraft(poster,localBefore);
       if(cloudDraft.canPrefill()&&importProjectBrief(briefFromProject(poster.state))){cloudDraft.acceptPrefill();render();}
-      mountImageHandoff(poster);return true;
+      mountImageHandoff(poster,header);return true;
     }
   }catch(error){
     if(error.message==='denied')location.replace(groupGateUrl('prompt',state.lang).href);

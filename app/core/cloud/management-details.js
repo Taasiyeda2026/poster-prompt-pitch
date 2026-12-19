@@ -72,7 +72,7 @@ function render(body, poster, activity, profile, content, download, fallbackLang
   }
   const labels = {
     id: t('מזהה פוסטר', 'معرّف الملصق'),
-    code: t('קוד פוסטר', 'رمز الملصق'),
+    code: t('קוד הקבוצה', 'رمز المجموعة'),
     activityId: t('מזהה פעילות', 'معرّف النشاط'),
     program: t('תוכנית', 'البرنامج'),
     school: t('בית ספר', 'المدرسة'),

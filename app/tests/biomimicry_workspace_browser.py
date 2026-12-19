@@ -305,6 +305,16 @@ def approved_sources_check(page):
     page.goto(base + "/app/biomimicry-elementary/pitch/?mode=cloud&lang=he")
     expect(page.locator("textarea.bio-speech-editor").first).to_have_value(re.compile(r"^שלום לכיתה,"))
 
+    nav = page.locator(".spacetech-header-nav")
+    expect(nav.locator("a")).to_have_count(5)
+    nav.get_by_role("link", name="פרזנטציה", exact=True).click()
+    expect(nav.locator("[aria-current=page]")).to_have_accessible_name("פרזנטציה")
+    activity = page.frame_locator("iframe[title='פרזנטציה']")
+    expect(activity.locator("#startLessonButton")).to_be_visible()
+    expect(activity.locator(".site-nav")).to_have_count(0)
+    nav.get_by_role("link", name="פיץ׳", exact=True).click()
+    expect(page.locator("textarea.bio-speech-editor").first).to_have_value(re.compile(r"^שלום לכיתה,"))
+
     # Verify all 8 group sizes (1..8 students) in Hebrew and Arabic, manual override preservation,
     # group composition change protection, redistribute confirmation, and desktop/mobile layout.
     all_names = {

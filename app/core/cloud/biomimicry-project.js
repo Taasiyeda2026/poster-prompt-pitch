@@ -1,4 +1,5 @@
 /** The elementary project uses independently versioned entries in poster.state.modules. */
+import { participantNames, preparePosterRoster } from './poster-identity.js';
 import { bindExistingSession, requestCentralPoster, resumeWithCode } from './module-cloud.js';
 import { endGroupSession, loadGroupSession, saveGroupSession } from './group-session.js';
 import { mountSandboxBanner } from './sandbox-handoff.js';
@@ -99,11 +100,21 @@ export function receiveBiomimicrySandboxHandoff(posterHub, win = window) {
   });
 }
 
-export async function readBiomimicryProposal(binding) {
-  if (binding.poster.sandbox) return {};
+export async function readBiomimicryGroup(binding) {
+  const { poster } = binding;
+  const roster = preparePosterRoster(poster.state ?? {}, poster.groupMembers ?? poster.participants);
+  const members = participantNames(roster.participants);
+  if (poster.sandbox) return { proposal: {}, members };
   const group = await requestCentralPoster(binding.runtime, 'load', { id: binding.poster.id },
     binding.access, 'research_group_workspace').catch(() => null);
-  return group?.linked ? group.proposal ?? {} : {};
+  return {
+    proposal: group?.linked ? group.proposal ?? {} : {},
+    members: group?.linked && group.members?.length ? group.members : members,
+  };
+}
+
+export async function readBiomimicryProposal(binding) {
+  return (await readBiomimicryGroup(binding)).proposal;
 }
 
 export function closeBiomimicryProject() {
@@ -116,6 +127,7 @@ export function posterWorkspaceUrl(posterHub, language, moduleId = 'product') {
   url.search = '';
   url.hash = '';
   url.searchParams.set('mode', 'cloud');
+  if (moduleId === 'presentation') url.searchParams.set('open', 'presentation');
   if (PROJECT_MODULES.includes(moduleId) || moduleId === 'poster') url.searchParams.set('open', moduleId);
   if (language === 'ar') url.searchParams.set('lang', 'ar');
   return url.href;

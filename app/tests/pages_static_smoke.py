@@ -102,9 +102,16 @@ def main():
             expect(page.get_by_text('קוד מדריך', exact=True)).to_be_visible()
             page.goto(f'{BASE}/')
             expect(page.locator('#program-nav')).to_be_visible()
+            workspace_rpc = '**/rest/v1/rpc/research_group_workspace'
+            page.route(workspace_rpc, lambda route: route.fulfill(json={'available': False}))
             page.locator('#program-nav a.program-card[data-program="portzot-derech"]').click()
             expect(page.get_by_text('מרחב החקר של קורס זה טרם נפתח לכניסת תלמידים.')).to_be_visible()
             expect(page.locator('#group-code')).to_have_count(0)
+            page.route(workspace_rpc, lambda route: route.fulfill(json={'available': True}))
+            page.reload()
+            expect(page.locator('#group-code')).to_be_visible()
+            expect(page.locator('.new-poster-link')).to_have_count(0)
+            page.unroute(workspace_rpc)
             page.goto(f'{BASE}/')
             expect(page.locator('#program-nav')).to_be_visible()
 
@@ -129,7 +136,7 @@ def main():
                 expect(page.locator('#poster-access input[pattern]')).to_have_attribute('maxlength', '4')
             page.unroute('**/app/cloud-runtime.json')
 
-            for lang, label in [('he','יצירת פוסטר חדש'),('ar','إنشاء ملصق جديد')]:
+            for lang, label in [('he','למדריכים בלבד · יצירת פוסטר חדש'),('ar','للمرشدين فقط · إنشاء ملصق جديد')]:
                 page.goto(f'{BASE}/spacetech/hub/?mode=cloud&open=poster&lang={lang}')
                 expect(page.locator('#group-code')).to_be_visible()
                 page.get_by_role('link', name=label).click()

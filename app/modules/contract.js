@@ -2,15 +2,15 @@
 
 import { appBasePath, moduleUrl } from '../core/base-path.js';
 
-export const MODULE_IDS = ['poster', 'research', 'product', 'prompt', 'presentation', 'pitch'];
+export const MODULE_IDS = ['research', 'product', 'prompt', 'poster', 'pitch', 'presentation'];
 
 export const MODULE_LABELS = {
   poster: { he: 'פוסטר', ar: 'ملصق' },
-  research: { he: 'חקר', ar: 'بحث' },
+  research: { he: 'שאלות חקר', ar: 'أسئلة البحث' },
   product: { he: 'הגדרת המוצר', ar: 'تحديد المنتج' },
-  prompt: { he: 'פרומפט תמונה', ar: 'موجه صورة' },
-  presentation: { he: 'פרזנטציה', ar: 'عرض' },
-  pitch: { he: 'פיץ׳', ar: 'عرض تقديمي' },
+  prompt: { he: 'פרומפט', ar: 'الموجّه' },
+  presentation: { he: 'פרזנטציה', ar: 'عرض الشرائح' },
+  pitch: { he: 'פיץ׳', ar: 'العرض الموجز' },
 };
 
 export function approvedReturnPath(path) {

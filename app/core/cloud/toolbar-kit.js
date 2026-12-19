@@ -45,7 +45,7 @@ export function createToolbarKit(t) {
     const box = document.createElement('div');
     box.className = 'tb-poster-id';
     const strong = document.createElement('strong');
-    strong.textContent = t('קוד הפוסטר') + ': ' + code;
+    strong.textContent = t('קוד הקבוצה') + ': ' + code;
     strong.dataset.posterCode = code;
     const indicator = document.createElement('span');
     indicator.setAttribute('role', 'status');

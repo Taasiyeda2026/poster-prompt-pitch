@@ -44,6 +44,20 @@ with sync_playwright() as pw:
                 hub_research_requests.append(page.url)
             route.fulfill(json={})
         page.route("**/rest/v1/rpc/research_group_workspace",research_rpc)
+        # The elementary pitch workspace reads its own module plus the
+        # research/product source modules. Keep those reads deterministic in CI.
+        def project_module_rpc(route):
+            req=route.request.post_data_json
+            assert req["p_action"]=="read"
+            assert req["p"]["program"]==program
+            assert req["p"]["module"] in {"pitch","research","product"}
+            route.fulfill(json={
+                "schemaVersion":1,
+                "revision":0,
+                "status":"not_started",
+                "state":{},
+            })
+        page.route("**/rest/v1/rpc/biomimicry_project_module",project_module_rpc)
         page.route("**/rest/v1/rpc/central_poster_end_session",lambda r:r.fulfill(status=204))
         def route_media(route):
             key=parse_qs(urlsplit(route.request.url).query)["image"][0]

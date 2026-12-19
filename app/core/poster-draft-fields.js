@@ -32,47 +32,6 @@ window.PosterDraftFields = {
     };
   },
 
-  backgroundUpload(gallery, arabic, onRead) {
-    const label = document.createElement('label');
-    label.textContent = arabic ? 'رفع خلفية' : 'העלאת רקע';
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/png,image/jpeg,image/webp,image/gif,image/avif';
-    label.append(input);
-    gallery.after(label);
-    gallery.previousUpload?.remove();
-    gallery.previousUpload = label;
-    input.addEventListener('change', () => {
-      const file = input.files[0];
-      input.value = '';
-      if (!file) return;
-      const status = document.getElementById('poster-background-status');
-      const error = arabic ? 'اختاروا صورة مدعومة بحجم لا يتجاوز 8 ميغابايت.'
-        : 'בחרו תמונה בפורמט נתמך בגודל של עד 8 MB.';
-      if (!input.accept.split(',').includes(file.type) || file.size > 8 * 1024 * 1024) {
-        status.textContent = error;
-        return;
-      }
-      onRead((async () => {
-        try {
-          const data = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-          });
-          const image = new Image();
-          image.src = data;
-          await image.decode();
-          return data;
-        } catch {
-          status.textContent = error;
-          return null;
-        }
-      })());
-    });
-  },
-
   renderParticipants(count, wrap, size, names, arabic, placeholder, onInput) {
     const n = Math.max(1, parseInt(size) || 1);
     this.participantRows(count, n);

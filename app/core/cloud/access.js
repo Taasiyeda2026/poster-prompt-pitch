@@ -926,7 +926,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
         if (conflicted) throw new Error('conflict');
         const state = await encodePosterState({
           ...snapshot, modules: profile.projectWorkspace?.enabled ? undefined : modulesBag,
-        }, media);
+        }, media, poster.state?.media);
         if (!ownsLoad() || leaving) return;
         const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
         if (access.bearer) notifyManagementChanged();

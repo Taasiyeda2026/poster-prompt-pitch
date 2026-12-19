@@ -13,7 +13,21 @@ export async function trackPresentation(frame, binding, language) {
       ? (language === 'ar' ? 'تعذّر حفظ التقدّم. أعيدوا تحميل الصفحة.' : 'שמירת ההתקדמות נכשלה. טענו את הדף מחדש.')
       : '';
   }, { delay: 100 });
+  // Keep scrolling on the outer page, including after opening a rule or
+  // revealing the practice answer. Measure content, never the frame itself.
+  let observer;
   frame.addEventListener('load', () => {
+    observer?.disconnect();
+    const page = frame.contentDocument?.querySelector('.page');
+    if (page) {
+      frame.style.display = 'block';
+      const resize = () => {
+        frame.style.height = Math.ceil(page.getBoundingClientRect().bottom + 2) + 'px';
+      };
+      observer = new ResizeObserver(resize);
+      observer.observe(page);
+      resize();
+    }
     frame.before(message);
     frame.contentWindow.connectPresentation?.(state.presentationProgress, progress => {
       state.presentationProgress = progress;

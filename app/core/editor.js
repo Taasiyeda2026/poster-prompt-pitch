@@ -142,10 +142,8 @@ let selectedBackgroundId = defaultBackground?.id || '';
 let selectedBackgroundVersion = defaultBackground?.version ?? null;
 function backgroundVersion(entry, version){return version ? entry?.versions.find(v=>v.version===version) : entry;}
 let backgroundReady = Promise.resolve(false);
-let uploadedBackground = '';
 let savedPosterLogo = '';
-function selectPosterBackground(id, persist = false, version = null, uploaded = '') {
-  uploadedBackground = uploaded;
+function selectPosterBackground(id, persist = false, version = null) {
 
   // Older AI drafts used the course-interface artwork as a poster background.
   // It now belongs only to the editor chrome, so migrate those drafts to the poster default.
@@ -159,16 +157,16 @@ function selectPosterBackground(id, persist = false, version = null, uploaded = 
   selectedBackgroundVersion = version || entry?.version || null;
   const img = G('approved-bg-image');
 
-  G('poster').classList.toggle('approved-background', Boolean(entry || uploaded));
-  qs('#poster-background-gallery button').forEach(btn => {const saved=btn.dataset.savedBackgroundId;const item=approvedBackgrounds.find(e=>e.id===(saved||btn.dataset.backgroundId));const version=saved?btn.dataset.backgroundVersion:item?.version;const current=!uploaded&&item?.id===selectedBackgroundId&&version===selectedBackgroundVersion;btn.setAttribute('aria-pressed',String(current));if(saved)btn.hidden=!current;});
+  G('poster').classList.toggle('approved-background', Boolean(entry));
+  qs('#poster-background-gallery button').forEach(btn => {const saved=btn.dataset.savedBackgroundId;const item=approvedBackgrounds.find(e=>e.id===(saved||btn.dataset.backgroundId));const version=saved?btn.dataset.backgroundVersion:item?.version;const current=item?.id===selectedBackgroundId&&version===selectedBackgroundVersion;btn.setAttribute('aria-pressed',String(current));if(saved)btn.hidden=!current;});
   G('poster-background-status').textContent = '';
-  if (!entry && !uploaded) {
+  if (!entry) {
     img.removeAttribute('src');
     G('poster-background-status').textContent = BG_ARABIC() ? 'الخلفيات غير متاحة الآن.' : 'הרקעים אינם זמינים כרגע.';
     backgroundReady = Promise.resolve(false);
     return backgroundReady;
   }
-  const src = uploaded || entry.image;
+  const src = entry.image;
   if (img.getAttribute('src') !== src) img.src = src;
   const decoding = img.decode().then(() => true, () => {
     if (backgroundReady === decoding) G('poster-background-status').textContent =
@@ -214,18 +212,7 @@ function renderBackgroundGallery() {
       btn.addEventListener('click',()=>selectPosterBackground(selected.id,true,saved.version));gallery.append(btn);
     }
   }
-  if (!cloudEditor?.readOnly) {
-    window.PosterDraftFields.backgroundUpload(gallery, BG_ARABIC(), read => {
-      const ownsRead = PosterWorkspace.current();
-      const pending = read.then(source => {
-        if (!source || !ownsRead()) return;
-        selectPosterBackground(selectedBackgroundId, true, selectedBackgroundVersion, source);
-      });
-      pendingImageReads.add(pending);
-      pending.finally(() => pendingImageReads.delete(pending)).catch(() => {});
-    });
-  }
-  selectPosterBackground(selectedBackgroundId,false,selectedBackgroundVersion,uploadedBackground);
+  selectPosterBackground(selectedBackgroundId,false,selectedBackgroundVersion);
 }
 
 
@@ -234,7 +221,7 @@ function queueLocalWrite(operation) {
   localWrite = pending.catch(() => {});
   return pending;
 }
-function collectDraft(){const values={...retainedValues};if(typeof FILL_FIELDS!=='undefined')FILL_FIELDS.forEach(f=>{const el=G(f.id);if(el)values[f.id]=el.value||''});for(const id of ['poster-school','poster-class','poster-students'])values[id]=G(id).value||'';const logoHeader=logoHeaderSettings();return{version:1,savedAt:Date.now(),language:BG_ARABIC()?'ar':'he',values,researchTransfer,participants:qs('.prow input').map(input=>input.value),identityAuto:identityDefaults?.state(),rosterEdited,design:{bgColor:G('bg-color')?.value||'#071325',borderColor:G('border-color')?.value||'#58e7ff',projectColor:G('project-color')?.value||'#eefbff',descriptionColor:G('description-color')?.value||'#d7ebff',...(G('organism-caption-color')?{organismCaptionColor:G('organism-caption-color').value}:{}),qColor:G('q-color')?.value||'#eefbff',tColor:G('t-color')?.value||'#e6f6ff',sloganColor:G('slogan-color')?.value||'#ffffff',arrowColor:G('arrow-color')?.value||'#58e7ff',aiToolCardBg:G('ai-tool-bg-color')?.value||'#eef4ff',opacity:String(boxOpacityActual()),sizes:{...SZ},glow:{...glowState},glowIntensity:{...glowIntensity},typography:posterTypography?.getState()||{},logoHeader:{show:logoHeader.show,ornament:logoHeader.ornament,fill:logoHeader.fill,stroke:logoHeader.stroke,opacity:logoHeader.opacity,strokeManual:logoHeaderStrokeManual},bgId:selectedBackgroundId,bgVersion:selectedBackgroundVersion},images:{main:G('img-main')?.getAttribute('src')||'',one:G('img-1')?.getAttribute('src')||'',two:G('img-2')?.getAttribute('src')||'',background:uploadedBackground,logo:savedPosterLogo,}}}
+function collectDraft(){const values={...retainedValues};if(typeof FILL_FIELDS!=='undefined')FILL_FIELDS.forEach(f=>{const el=G(f.id);if(el)values[f.id]=el.value||''});for(const id of ['poster-school','poster-class','poster-students'])values[id]=G(id).value||'';const logoHeader=logoHeaderSettings();return{version:1,savedAt:Date.now(),language:BG_ARABIC()?'ar':'he',values,researchTransfer,participants:qs('.prow input').map(input=>input.value),identityAuto:identityDefaults?.state(),rosterEdited,design:{bgColor:G('bg-color')?.value||'#071325',borderColor:G('border-color')?.value||'#58e7ff',projectColor:G('project-color')?.value||'#eefbff',descriptionColor:G('description-color')?.value||'#d7ebff',...(G('organism-caption-color')?{organismCaptionColor:G('organism-caption-color').value}:{}),qColor:G('q-color')?.value||'#eefbff',tColor:G('t-color')?.value||'#e6f6ff',sloganColor:G('slogan-color')?.value||'#ffffff',arrowColor:G('arrow-color')?.value||'#58e7ff',aiToolCardBg:G('ai-tool-bg-color')?.value||'#eef4ff',opacity:String(boxOpacityActual()),sizes:{...SZ},glow:{...glowState},glowIntensity:{...glowIntensity},typography:posterTypography?.getState()||{},logoHeader:{show:logoHeader.show,ornament:logoHeader.ornament,fill:logoHeader.fill,stroke:logoHeader.stroke,opacity:logoHeader.opacity,strokeManual:logoHeaderStrokeManual},bgId:selectedBackgroundId,bgVersion:selectedBackgroundVersion},images:{main:G('img-main')?.getAttribute('src')||'',one:G('img-1')?.getAttribute('src')||'',two:G('img-2')?.getAttribute('src')||'',logo:savedPosterLogo,}}}
 async function saveDraft() {
   clearTimeout(autosaveTimer);
   if (restoringDraft || !draftDirty) return;
@@ -280,7 +267,7 @@ async function applyDraft(draft, { ownsLoad = PosterWorkspace.current() } = {}){
     const saved = Number(d.sizes?.[key]);
     SZ[key] = Number.isFinite(saved) && saved >= 8 && saved <= 100 ? saved : size;
   }
-  if(d.bgColor&&G('bg-color'))G('bg-color').value=d.bgColor;if(d.borderColor&&G('border-color'))G('border-color').value=d.borderColor;G('q-color').value=/^#[0-9a-f]{6}$/i.test(d.qColor||'')?d.qColor:'#eefbff';G('project-color').value=/^#[0-9a-f]{6}$/i.test(d.projectColor||'')?d.projectColor:G('q-color').value;G('description-color').value=/^#[0-9a-f]{6}$/i.test(d.descriptionColor||'')?d.descriptionColor:(posterProfile.theme['description-color']||'#d7ebff');if(G('organism-caption-color'))G('organism-caption-color').value=/^#[0-9a-f]{6}$/i.test(d.organismCaptionColor||'')?d.organismCaptionColor:'#254f39';if(d.tColor&&G('t-color'))G('t-color').value=d.tColor;G('slogan-color').value=/^#[0-9a-f]{6}$/i.test(d.sloganColor||'')?d.sloganColor:'#ffffff';G('arrow-color').value=/^#[0-9a-f]{6}$/i.test(d.arrowColor||'')?d.arrowColor:'#58e7ff';if(G('ai-tool-bg-color'))G('ai-tool-bg-color').value=/^#[0-9a-f]{6}$/i.test(d.aiToolCardBg||'')?d.aiToolCardBg:'#eef4ff';if(d.opacity!=null&&G('box-opacity'))G('box-opacity').value=String(clamp((Number(d.opacity)-30)/.7,0,100));for(const kind of activeGlowKinds()){const mode=d.glow?.[kind];if(['none','light','dark'].includes(mode))glowState[kind]=mode;glowIntensity[kind]=PosterGlowControls.clampIntensity(d.glowIntensity?.[kind],100,PosterGlowControls.maxIntensity(kind))}if(isAiPosterTemplate()){glowState.slogan='none';glowIntensity.slogan=0;}if(posterTypography)await Promise.race([posterTypography.setState(d.typography),new Promise(resolve=>setTimeout(resolve,4000))]);if (!ownsLoad()) return;applyLogoHeaderDraft(d);selectPosterBackground(d.bgId,false,d.bgVersion || approvedBackgrounds.find(e=>e.id===d.bgId)?.legacyVersion,draft.images?.background);renderBackgroundGallery();savedPosterLogo=draft.images?.logo||'';restoreImage(draft.images?.main,'img-main','img-main-ph');restoreImage(draft.images?.one,'img-1','img-1-ph');restoreImage(draft.images?.two,'img-2','img-2-ph');G('logo-img').src=posterProfile.brand.logo;G('logo-img').style.display='block';G('logo-txt').style.display='none';setParts(draft.participants?.length || 1,(draft.participants ?? []).map(name=>String(name??'')),true);localizeIdentityDefaults();updateSolutionTypeHeading();updateAllCombinedFields();renderLegacyAnswers();renderFillPanel();qs('.limited').forEach(updateCounterFor);autoWidth(G('poster-class'));autoWidth(G('poster-school'));applyDesign();applyAllGlow();glowControls?.refresh();applyLayout();fitPreview()}finally{if(ownsLoad())restoringDraft=false}}
+  if(d.bgColor&&G('bg-color'))G('bg-color').value=d.bgColor;if(d.borderColor&&G('border-color'))G('border-color').value=d.borderColor;G('q-color').value=/^#[0-9a-f]{6}$/i.test(d.qColor||'')?d.qColor:'#eefbff';G('project-color').value=/^#[0-9a-f]{6}$/i.test(d.projectColor||'')?d.projectColor:G('q-color').value;G('description-color').value=/^#[0-9a-f]{6}$/i.test(d.descriptionColor||'')?d.descriptionColor:(posterProfile.theme['description-color']||'#d7ebff');if(G('organism-caption-color'))G('organism-caption-color').value=/^#[0-9a-f]{6}$/i.test(d.organismCaptionColor||'')?d.organismCaptionColor:'#254f39';if(d.tColor&&G('t-color'))G('t-color').value=d.tColor;G('slogan-color').value=/^#[0-9a-f]{6}$/i.test(d.sloganColor||'')?d.sloganColor:'#ffffff';G('arrow-color').value=/^#[0-9a-f]{6}$/i.test(d.arrowColor||'')?d.arrowColor:'#58e7ff';if(G('ai-tool-bg-color'))G('ai-tool-bg-color').value=/^#[0-9a-f]{6}$/i.test(d.aiToolCardBg||'')?d.aiToolCardBg:'#eef4ff';if(d.opacity!=null&&G('box-opacity'))G('box-opacity').value=String(clamp((Number(d.opacity)-30)/.7,0,100));for(const kind of activeGlowKinds()){const mode=d.glow?.[kind];if(['none','light','dark'].includes(mode))glowState[kind]=mode;glowIntensity[kind]=PosterGlowControls.clampIntensity(d.glowIntensity?.[kind],100,PosterGlowControls.maxIntensity(kind))}if(isAiPosterTemplate()){glowState.slogan='none';glowIntensity.slogan=0;}if(posterTypography)await Promise.race([posterTypography.setState(d.typography),new Promise(resolve=>setTimeout(resolve,4000))]);if (!ownsLoad()) return;applyLogoHeaderDraft(d);selectPosterBackground(d.bgId,false,d.bgVersion || approvedBackgrounds.find(e=>e.id===d.bgId)?.legacyVersion);renderBackgroundGallery();savedPosterLogo=draft.images?.logo||'';restoreImage(draft.images?.main,'img-main','img-main-ph');restoreImage(draft.images?.one,'img-1','img-1-ph');restoreImage(draft.images?.two,'img-2','img-2-ph');G('logo-img').src=posterProfile.brand.logo;G('logo-img').style.display='block';G('logo-txt').style.display='none';setParts(draft.participants?.length || 1,(draft.participants ?? []).map(name=>String(name??'')),true);localizeIdentityDefaults();updateSolutionTypeHeading();updateAllCombinedFields();renderLegacyAnswers();renderFillPanel();qs('.limited').forEach(updateCounterFor);autoWidth(G('poster-class'));autoWidth(G('poster-school'));applyDesign();applyAllGlow();glowControls?.refresh();applyLayout();fitPreview()}finally{if(ownsLoad())restoringDraft=false}}
 async function offerRestoreDraft(ownsLoad = PosterWorkspace.current()) {
   restoringDraft = true;
   const editor = [G('toolbar'), G('sp'), G('wrap')];
@@ -878,7 +865,6 @@ window.posterEditor = {
     draftDirty = false;
     pendingImageReads.clear();
     savedPosterLogo = '';
-    uploadedBackground = '';
     PosterWorkspace.clearArtwork();
     restoringDraft = true;
     cloudEditor = null;

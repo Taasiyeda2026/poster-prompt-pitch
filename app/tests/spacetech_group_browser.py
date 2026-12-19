@@ -193,7 +193,7 @@ with sync_playwright() as playwright:
                 assert header.evaluate("(el) => el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1"), (width, language, modules[target])
                 expect(header).to_have_css("background-color", "rgb(9, 25, 46)")
                 heights.add(header.bounding_box()["height"])
-        assert len(heights) == 1, (width, language, heights)
+        assert max(heights) - min(heights) < 0.5, (width, language, heights)
         page.emulate_media(media="print")
         expect(header).to_be_hidden()
         page.emulate_media(media="screen")

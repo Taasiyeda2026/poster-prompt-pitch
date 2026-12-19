@@ -454,6 +454,7 @@ function mountImageHandoff(initial, header){
   const section=document.createElement('section');
   section.className='panel';
   section.id='project-image-handoff';
+   section.hidden=state.step!==2;
   section.hidden=state.step!==2;
   let busy=false;
   const heading=document.createElement('h2'), instruction=document.createElement('p');

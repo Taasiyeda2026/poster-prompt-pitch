@@ -104,9 +104,10 @@ with sync_playwright() as playwright:
     expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פרומפט")
     handoff = page.locator("#project-image-handoff")
     expect(handoff).to_be_hidden()
+    # The prompt fields are shown only after the required domain selection.
+    page.locator('label.chip').filter(has=page.locator('input[data-group="domain"]')).first.click()
     page.wait_for_function("state.values.name === 'קבוצה ראשונה'")
     expect(page.locator("#name")).to_have_value("קבוצה ראשונה")
-    page.locator('label.chip').filter(has=page.locator('input[data-group="domain"]')).first.click()
     page.locator(".kind-field input").first.check()
     page.locator("#name").fill("תיק חכם")
     page.locator("#purpose").fill("מסייע לשמור על ציוד אישי")

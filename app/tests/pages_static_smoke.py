@@ -93,10 +93,13 @@ def main():
             page.locator('[data-lang=ar]').click()
             assert 'lang=ar' in page.locator('#program-nav a.program-card[data-program="biomimicry-elementary"]').get_attribute('href')
             page.locator('[data-lang=he]').click()
-            page.locator('#program-nav a.program-card[data-program="biomimicry-elementary"]').click()
-            expect(page.locator('#group-code')).to_be_visible()
-            # Elementary group login is student-facing: do not expose staff-only poster creation here.
-            expect(page.locator('.new-poster-link')).to_have_count(0)
+
+            # The staff-only poster-creation link must be absent from every course hub, in both languages.
+            for program in ['spacetech','premium','rokhim-olam','biomimicry-elementary','biomimicry-middle','artificial-intelligence','applied-ai']:
+                for lang in ['he', 'ar']:
+                    page.goto(f'{BASE}/{program}/hub/?mode=cloud&lang={lang}')
+                    expect(page.locator('#group-code')).to_be_visible()
+                    expect(page.locator('.new-poster-link')).to_have_count(0)
             page.goto(f'{BASE}/')
             expect(page.locator('#program-nav')).to_be_visible()
             workspace_rpc = '**/rest/v1/rpc/research_group_workspace'
@@ -133,11 +136,10 @@ def main():
                 expect(page.locator('#poster-access input[pattern]')).to_have_attribute('maxlength', '4')
             page.unroute('**/app/cloud-runtime.json')
 
-            for lang, label in [('he','למדריכים בלבד · יצירת פוסטר חדש'),('ar','للمرشدين فقط · إنشاء ملصق جديد')]:
+            for lang in ['he', 'ar']:
                 page.goto(f'{BASE}/spacetech/hub/?mode=cloud&open=poster&lang={lang}')
                 expect(page.locator('#group-code')).to_be_visible()
-                page.get_by_role('link', name=label).click()
-                expect(page.locator('#poster-access input[pattern]')).to_have_attribute('maxlength', '4')
+                expect(page.locator('.new-poster-link')).to_have_count(0)
             page.goto(f'{BASE}/spacetech/')
             expect(page.locator('#poster-access button').first).to_be_visible()
             expect(page.locator('#border-color')).to_have_value('#58e7ff')

@@ -95,11 +95,8 @@ def main():
             page.locator('[data-lang=he]').click()
             page.locator('#program-nav a.program-card[data-program="biomimicry-elementary"]').click()
             expect(page.locator('#group-code')).to_be_visible()
-            create = page.locator('.new-poster-link')
-            expect(create).to_be_visible()
-            assert 'view=create' in create.get_attribute('href') and 'from=hub' in create.get_attribute('href')
-            create.click()
-            expect(page.get_by_text('קוד מדריך', exact=True)).to_be_visible()
+            # Elementary group login is student-facing: do not expose staff-only poster creation here.
+            expect(page.locator('.new-poster-link')).to_have_count(0)
             page.goto(f'{BASE}/')
             expect(page.locator('#program-nav')).to_be_visible()
             workspace_rpc = '**/rest/v1/rpc/research_group_workspace'

@@ -93,13 +93,13 @@ def main():
             page.locator('[data-lang=ar]').click()
             assert 'lang=ar' in page.locator('#program-nav a.program-card[data-program="biomimicry-elementary"]').get_attribute('href')
             page.locator('[data-lang=he]').click()
-            page.locator('#program-nav a.program-card[data-program="biomimicry-elementary"]').click()
-            expect(page.locator('#group-code')).to_be_visible()
-            create = page.locator('.new-poster-link')
-            expect(create).to_be_visible()
-            assert 'view=create' in create.get_attribute('href') and 'from=hub' in create.get_attribute('href')
-            create.click()
-            expect(page.get_by_text('קוד מדריך', exact=True)).to_be_visible()
+
+            # The staff-only poster-creation link must be absent from every course hub, in both languages.
+            for program in ['spacetech','premium','rokhim-olam','biomimicry-elementary','biomimicry-middle','artificial-intelligence','applied-ai']:
+                for lang in ['he', 'ar']:
+                    page.goto(f'{BASE}/{program}/hub/?mode=cloud&lang={lang}')
+                    expect(page.locator('#group-code')).to_be_visible()
+                    expect(page.locator('.new-poster-link')).to_have_count(0)
             page.goto(f'{BASE}/')
             expect(page.locator('#program-nav')).to_be_visible()
             workspace_rpc = '**/rest/v1/rpc/research_group_workspace'
@@ -126,21 +126,17 @@ def main():
                 if program == 'premium':
                     expect(page.locator('#border-color')).to_have_value('#b0c4d8')
 
-            # Explicit Premium cloud links must not silently open local editors.
-            page.route('**/app/cloud-runtime.json', lambda route: route.fulfill(json={'url': 'http://127.0.0.1:8091', 'dashboardBridge': 'http://127.0.0.1:8091/fixture-bridge', 'publishableKey': 'synthetic-public-key'}))
-            for lang, label in [('he','יצירת פוסטר חדש'),('ar','إنشاء ملصق جديد')]:
+            # Premium prompt entry also uses the shared course login and must not expose staff-only creation.
+            for lang in ['he', 'ar']:
                 page.goto(f'{BASE}/premium/prompt/?mode=cloud&lang={lang}')
                 expect(page.locator('#group-code')).to_be_visible()
                 assert '/premium/hub/' in page.url and 'open=prompt' in page.url
-                page.get_by_role('link', name=label).click()
-                expect(page.locator('#poster-access input[pattern]')).to_have_attribute('maxlength', '4')
-            page.unroute('**/app/cloud-runtime.json')
+                expect(page.locator('.new-poster-link')).to_have_count(0)
 
-            for lang, label in [('he','למדריכים בלבד · יצירת פוסטר חדש'),('ar','للمرشدين فقط · إنشاء ملصق جديد')]:
+            for lang in ['he', 'ar']:
                 page.goto(f'{BASE}/spacetech/hub/?mode=cloud&open=poster&lang={lang}')
                 expect(page.locator('#group-code')).to_be_visible()
-                page.get_by_role('link', name=label).click()
-                expect(page.locator('#poster-access input[pattern]')).to_have_attribute('maxlength', '4')
+                expect(page.locator('.new-poster-link')).to_have_count(0)
             page.goto(f'{BASE}/spacetech/')
             expect(page.locator('#poster-access button').first).to_be_visible()
             expect(page.locator('#border-color')).to_have_value('#58e7ff')

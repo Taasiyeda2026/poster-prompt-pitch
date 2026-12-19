@@ -386,7 +386,7 @@ async function start() {
     const flush = () => editor?.flush() ?? Promise.resolve(true);
     if (program === 'spacetech' || program === 'portzot-derech' || profile.studentWorkspace?.sharedGroupCode) {
       originalHeader.hidden = true;
-      groupHeader = mountGroupHeader({ before: main, active: 'hub', flush, language,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),groupTitle:research?.linked?[(language==='ar'?'المجموعة ':'קבוצה ')+research.number,research.name].filter(Boolean).join(' · '):loadGroupSession(program)?.title || '',modules:studentModules(profile),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
+      groupHeader = mountGroupHeader({ before: main, active: 'hub', flush, language,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),groupTitle:program === 'biomimicry-elementary' ? (research?.linked?[(language==='ar'?'المجموعة ':'קבוצה ')+research.number,research.name].filter(Boolean).join(' · '):loadGroupSession(program)?.title || '') : '',modules:studentModules(profile),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
     }
     const isSandbox = Boolean(binding.poster?.sandbox || loadGroupSession(program)?.sandbox);
     if (isSandbox) mountSandboxBanner(language);

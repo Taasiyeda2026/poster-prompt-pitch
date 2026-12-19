@@ -1,3 +1,4 @@
+import { migrateResearch, researchLabel, legacyNotes } from './research-schema.js';
 import { prefillSpacePoster } from './research-poster.js';
 
 (()=> {
@@ -79,7 +80,7 @@ function changed(){window.posterEditor?.markChanged();updateProgress();}
 function updateProgress(){
  for(const lesson of lessons){
   const questions=[...content.querySelectorAll('.research-question')].filter(q=>lesson.stages.includes(Number(q.closest('.research-stage-body')?.id.split('-').at(-1))));
-  const answered=questions.filter(q=>[...q.querySelectorAll('textarea,input')].some(el=>el.tagName==='TEXTAREA'?el.value.trim():el.checked)).length;
+  const answered=questions.filter(q=>[...q.querySelectorAll('textarea,input,select')].some(el=>!el.closest('[hidden]')&&(el.tagName==='INPUT'?el.checked:el.value.trim()))).length;
   const label=content.querySelector('[data-lesson-progress="'+lesson.number+'"]');
   if(label)label.textContent=tr('נענו ','تمت الإجابة عن ')+answered+'/'+questions.length;
  }
@@ -90,9 +91,9 @@ function productBrief(parent){
  const grid=node('div','',section);grid.className='research-product-context';
  for(const [he,arabic,value] of [
   ['הבעיה','المشكلة',answer('q1-0')],
-  ['הצורך','الحاجة',answer('q5-0')],
-  ['השראה מהחלל','إلهام من الفضاء',joined('q8-0','q13-0')],
-  ['הרעיון שנבחר','الفكرة المختارة',answer('q20-0')]
+  ['הצורך','الحاجة',answer('q4-0')],
+  ['השראה מהחלל','إلهام من الفضاء',joined('q6-0','q11-0','q11-1')],
+  ['הרעיון שנבחר','الفكرة المختارة',answer('q15-0')]
  ]){
   const card=node('div','',grid);node('strong',tr(he,arabic),card);
   node('p',value||tr('עדיין לא מולא','لم يُملأ بعد'),card);
@@ -100,7 +101,7 @@ function productBrief(parent){
  const requirements=node('div','',section);requirements.className='research-product-requirements';
  node('strong',tr('שלוש הדרישות שהגדרנו','المتطلبات الثلاثة التي حدّدناها'),requirements);
  const list=node('ol','',requirements);
- for(let index=1;index<=3;index++)node('li',answer('q7-'+index)||tr('עדיין לא מולא','لم يُملأ بعد'),list);
+ for(let index=1;index<=3;index++)node('li',answer('q5-'+index)||tr('עדיין לא מולא','لم يُملأ بعد'),list);
  const type=node('fieldset','',section);type.className='research-product-types';
  node('legend',tr('סוג הפתרון','نوع الحل'),type);
  const existing=document.getElementById('solution-type')?.value;
@@ -119,19 +120,57 @@ function field(parent,key,label,initial=''){
  const resize=()=>{input.style.height='auto';input.style.height=Math.min(180,Math.max(36,input.scrollHeight+2))+'px';};
  input.addEventListener('input',()=>{if(readonly)return;answers[key]=input.value;printable.textContent=input.value;resize();changed();});
  requestAnimationFrame(resize);
+ return wrap;
 }
 function choices(parent,key,part){
  const multi=part[0]==='#', labels=part.slice(1).split(';'), box=node('div','',parent);box.className='research-options';
  labels.forEach((label,i)=>{
   const wrap=node('label','',box), input=node('input','',wrap);input.type=multi?'checkbox':'radio';input.name=key;input.value=String(i);input.disabled=readonly;input.checked=multi?(Array.isArray(answers[key])&&answers[key].includes(i)):answers[key]===i;
   node('span',label,wrap);
-  input.addEventListener('change',()=>{if(readonly)return;if(multi){const set=new Set(Array.isArray(answers[key])?answers[key]:[]);input.checked?set.add(i):set.delete(i);answers[key]=[...set];}else answers[key]=i;changed();});
+  input.addEventListener('change',()=>{if(readonly)return;if(multi){const set=new Set(Array.isArray(answers[key])?answers[key]:[]);input.checked?set.add(i):set.delete(i);answers[key]=[...set];}else answers[key]=i;sync();changed();});
  });
- if(multi)field(parent,key+'-other',labels.at(-1)+':');
+ const other=multi?field(parent,key+'-other',labels.at(-1)+':'):null;
+ function sync(){
+  if(other)other.hidden=!answers[key]?.includes?.(labels.length-1) && !(answers[key]===undefined && answer(key+'-other'));
+  if(key==='q10-0'){
+   const example=parent.querySelector('.research-field');
+   if(example)example.hidden=answers[key]!==0;
+  }
+ }
+ sync();
+}
+function comparison(question,parts){
+ const table=node('table','',question);table.className='research-comparison';
+ const lang=ar()?'ar':'he';
+ const head=node('tr','',node('thead','',table));
+ node('th',tr('רעיון / דרישה','الفكرة / المتطلب'),head);
+ const caption=(kind,i)=>researchLabel(answers,lang,kind,i);
+ for(let i=0;i<3;i++)node('th',caption('requirement',i),head).scope='col';
+ const body=node('tbody','',table);
+ for(let i=0;i<3;i++){
+  const row=node('tr','',body);
+  node('th',caption('idea',i),row).scope='row';
+  for(let j=0;j<3;j++){
+   const index=i*3+j,key='q14-'+index;
+   const cell=node('td','',row),select=node('select','',cell);
+   select.setAttribute('aria-label',caption('idea',i)+' / '+caption('requirement',j));
+   select.disabled=readonly;
+   node('option','—',select).value='';
+   parts[index].slice(1).split(';').forEach((label,k)=>node('option',label,select).value=k);
+   select.value=answers[key]??'';
+   const print=node('span',select.selectedOptions[0]?.textContent,cell);
+   print.className='research-print-value';
+   select.onchange=()=>{
+    if(readonly)return;
+    if(select.value==='')delete answers[key];else answers[key]=Number(select.value);
+    print.textContent=select.selectedOptions[0].textContent;changed();
+   };
+  }
+ }
 }
 function render(){
  if(!enabled)return;
- content.replaceChildren();root.lang=ar()?'ar':'he';root.dir='rtl';
+ content.replaceChildren();root.lang=ar()?'ar':'he';root.dir='rtl';root.setAttribute('aria-label',tr('שאלות חקר','أسئلة البحث'));
  const lines=window.researchSource[ar()?'ar':'he'].split('\n');
 
  lines.shift();
@@ -171,10 +210,26 @@ function render(){
   const question=node('article','',section);question.className='research-question';
   question.dataset.question=first;
   node('h3',first+'. '+parts.shift(),question);
-  if(stageIndex===4&&['25','26','27','29'].includes(first))question.classList.add('research-planning-grid');
-  parts.forEach((part,i)=>{const key='q'+first+'-'+i;if(part[0]==='!')node('p',part.slice(1),question);else if(part[0]==='#'||part[0]==='%')choices(question,key,part);else field(question,key,part);});
+  if(first==='14'){comparison(question,parts);continue;}
+  if(['18','19'].includes(first))question.classList.add('research-planning-grid');
+  parts.forEach((part,i)=>{
+   const key='q'+first+'-'+i;
+   if(first==='20')node('strong',researchLabel(answers,root.lang,'requirement',i),question);
+   if(part[0]==='!')node('p',part.slice(1),question);
+   else if(part[0]==='#'||part[0]==='%')choices(question,key,part);
+   else {
+    const wrap=field(question,key,part);
+    if(key==='q10-1')wrap.hidden=answers['q10-0']!==0;
+   }
+  });
  }
  updateProgress();
+ const notes=legacyNotes(answers,root.lang);
+ if(notes.length){
+  const history=node('details','',content);history.className='research-history';
+  node('summary',tr('תשובות נוספות מהגרסה הקודמת','إجابات إضافية من النسخة السابقة'),history);
+  for(const note of notes)node('p',note,history);
+ }
  const bottom=node('div','',content);bottom.className='research-actions research-actions-bottom';
  const nextLesson=lessons[lessons.indexOf(current)+1];
  const next=node('button',tr('שמירה ומעבר לשלב הבא','حفظ والانتقال إلى المرحلة التالية'),bottom);
@@ -208,5 +263,5 @@ window.researchWorksheet={transferAnswers,limits:posterLimits,snapshot:()=>struc
  transferSnapshot:()=>structuredClone(researchTransfer), suggestions:()=>researchSuggestions,
  markPosterEdited(id){if(Object.hasOwn(posterLimits,id)){(researchTransfer.edited??={})[id]=true;delete researchSuggestions[id];}},
  load(data,readOnly,allowed,transfer,suggestions){
- researchTransfer=structuredClone(transfer??{});researchSuggestions={...suggestions};hide();activeLesson=requestedLesson();answers=data&&typeof data==='object'&&!Array.isArray(data)?structuredClone(data):{};readonly=readOnly;enabled=allowed;toggle.hidden=!enabled;},close(){hide();enabled=false;readonly=true;answers={};researchTransfer={};researchSuggestions={};toggle.hidden=true;content.replaceChildren();},show};
+ researchTransfer=structuredClone(transfer??{});researchSuggestions={...suggestions};hide();activeLesson=requestedLesson();answers=structuredClone(migrateResearch(data));readonly=readOnly;enabled=allowed;toggle.hidden=!enabled;},close(){hide();enabled=false;readonly=true;answers={};researchTransfer={};researchSuggestions={};toggle.hidden=true;content.replaceChildren();},show};
 })();

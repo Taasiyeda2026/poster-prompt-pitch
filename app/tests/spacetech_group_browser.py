@@ -89,7 +89,7 @@ with sync_playwright() as playwright:
     expect(page.locator(".research-stage:visible")).to_have_count(2)
     expect(page.get_by_role("link", name="למאגר הכתבות")).to_have_attribute("target", "_blank")
     page.locator(".research-question:visible").first.locator("textarea").fill("קושי בהשקיה")
-    expect(nav.locator('[data-lesson-progress="5"]')).to_have_text("נענו 1/15")
+    expect(nav.locator('[data-lesson-progress="5"]')).to_have_text("נענו 1/11")
     page.get_by_role("button", name="שמירה ומעבר לשלב הבא").click()
     expect(page.locator(".research-stage:visible")).to_have_count(1)
     page.get_by_role("button", name="שמירה ומעבר לשלב הבא").click()

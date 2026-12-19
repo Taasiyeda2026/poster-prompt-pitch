@@ -438,22 +438,7 @@ writeJson(
 // --- module content ---
 const spinResearch = loadResearchSource('C:\\Users\\idan\\spin-off\\research-data.js');
 
-writeJson('app/modules/content/spacetech/research.json', {
-  schemaVersion: 1,
-  module: 'research',
-  program: 'spacetech',
-  approvalNeeded: false,
-  sourceProvenance: {
-    repository: 'spin-off',
-    commit: 'db846f8a186b0fbd0a429656fcf0416c291796c3',
-    path: 'research-data.js'
-  },
-  locales: {
-    he: { stages: parseResearchWorksheet(spinResearch.he) },
-    ar: { stages: parseResearchWorksheet(spinResearch.ar) }
-  },
-  rawFormat: 'pipe-delimited-worksheet-v1'
-});
+await import('./spacetech-research.mjs');
 
 const promptStructure = extractPromptWizardStructure('C:\\Users\\idan\\spin-off\\prompt-v2.html');
 writeJson('app/modules/content/spacetech/prompt.json', {

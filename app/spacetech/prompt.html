@@ -230,20 +230,6 @@ function importProjectBrief(projectBrief){
  if(changed){state.importedProject=imported;state.outputs=[];state.step=0;}
  return changed;
 }
-function briefFromProject(project){
- const values=project?.values??{},research=project?.research??{};
- const text=(key)=>typeof research[key]==='string'?research[key].trim():'';
- const join=(...parts)=>parts.filter(x=>typeof x==='string'&&x.trim()).join(' – ');
- return {
-  name:values['poster-project']||text('q23-0'),
-  solutionType:values['solution-type'],
-  description:values['short-desc']||join(text('q20-0'),text('q24-0')),
-  target:values.target||join(text('q4-0'),text('q5-0')),
-  inspiration:join(text('q8-0'),text('q13-0'),text('q15-0'),text('q15-1'))||join(values.research1,values.research2),
-  components:join(text('q25-1'),text('q25-2'),text('q25-3'),text('q26-1'),text('q26-2'),text('q26-3'))||values.solution,
-  operation:join(text('q29-1'),text('q29-2'),text('q29-3'))||join(values.use1,values.use2,values.use3)
- };
-}
 let onWizardSave=()=>{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...state,outputs:[]}));onWizardSave();return true;}catch(e){$('status').textContent=T('לא ניתן לשמור במכשיר','تعذر الحفظ على الجهاز');return false;}};
 function textfield(k,h,a,ph,pa,multi=false){return '<div class="field"><label for="'+k+'">'+T(h,a)+'</label>'+(multi?'<textarea id="'+k+'" data-text="'+k+'" placeholder="'+esc(T(ph,pa))+'">'+esc(v(k))+'</textarea>':'<input type="text" id="'+k+'" data-text="'+k+'" maxlength="250" value="'+esc(v(k))+'" placeholder="'+esc(T(ph,pa))+'">')+'</div>'}
@@ -341,8 +327,24 @@ $('lang').onclick=()=>{state.lang=state.lang==='he'?'ar':'he';if(state.step===2)
 $('reset').onclick=()=>{if(confirm(T('להתחיל רעיון חדש? הבחירות הנוכחיות יימחקו.','بدء فكرة جديدة؟ ستُمسح الاختيارات الحالية.'))){state={lang:state.lang,step:0,kind:'',values:{},outputs:[]};editingDomain=false;render();window.scrollTo(0,0)}};
 render();
 </script>
-<script src="research-data.js?v=1"></script>
+<script src="research-data.js?v=24"></script>
 <script type="module">
+import { spaceCandidates } from './research-poster.js';
+import { migrateResearch } from './research-schema.js';
+function briefFromProject(project){
+ const values=project?.values??{}, research=migrateResearch(project?.research);
+ const fields=spaceCandidates(research,state.lang);
+ const join=(...parts)=>parts.filter(Boolean).join(' – ');
+ return {
+  name:values['poster-project']||fields['poster-project'],
+  solutionType:values['solution-type']||fields['solution-type'],
+  description:values['short-desc']||fields['short-desc'],
+  target:values.target||fields.target,
+  inspiration:join(research['q6-0'],fields.research1,fields.research2)||join(values.research1,values.research2),
+  components:fields.solution||values.solution,
+  operation:join(fields.use1,fields.use2,fields.use3)||join(values.use1,values.use2,values.use3)
+ };
+}
 import { showResearchReference } from './research-reference.js';
 let worksheet;
 import { loadGroupSession } from '../core/cloud/group-session.js';

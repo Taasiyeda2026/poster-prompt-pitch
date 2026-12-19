@@ -137,7 +137,15 @@ with sync_playwright() as playwright:
     page.locator("#next").click()
     expect(page.locator("#project-image-handoff")).to_be_visible()
     expect(page.locator("#prompt-cloud-sync")).to_be_visible()
-    page.evaluate("state.values.appearance = 'חיישן בצד המוצר'; save()")
+    # Wait for the actual cloud save RPC; the "saved" label may still reflect
+    # the initial load while the debounced save is waiting to run.
+    with page.expect_response(
+        lambda response: "/rest/v1/rpc/spacetech_poster" in response.url
+        and response.request.method == "POST"
+        and response.request.post_data_json.get("p_action") == "save"
+    ) as cloud_save:
+        page.evaluate("state.values.appearance = 'חיישן בצד המוצר'; save()")
+    assert cloud_save.value.ok
     expect(page.locator("#prompt-cloud-sync")).to_contain_text("טיוטת ההדמיות נשמרה בענן")
     assert groups["123456"]["state"]["modules"]["prompt"]["state"]["spacetechWizard"]["values"]["appearance"] == "חיישן בצד המוצר"
     page.evaluate("localStorage.removeItem(KEY); localStorage.removeItem(KEY+':cloud-wizard-baseline')")

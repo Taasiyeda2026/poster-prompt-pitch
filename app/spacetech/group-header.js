@@ -30,7 +30,7 @@ export function groupGateUrl(moduleId, language, program = 'spacetech') {
   return url;
 }
 
-export function mountGroupHeader({ before, active, language, flush, switchLanguage, program = 'spacetech', brandName = 'SpaceTech', brandNameArabic, modules = groupModules, projectLinks }) {
+export function mountGroupHeader({ before, active, language, flush, switchLanguage, program = 'spacetech', brandName = 'SpaceTech', brandNameArabic, groupTitle = '', modules = groupModules, projectLinks }) {
   if (!document.querySelector('link[data-spacetech-header]')) {
     const link = element('link', { rel: 'stylesheet', href: stylesheet });
     link.dataset.spacetechHeader = '';
@@ -93,7 +93,13 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
       width: 32,
       height: 32,
     });
-    const brand = element('div', { className: 'spacetech-header-brand' }, [logo, element('strong', { textContent: courseName })]);
+    const brandText = groupTitle
+      ? element('div', { className: 'spacetech-header-brand-copy' }, [
+        element('strong', { textContent: courseName }),
+        element('small', { className: 'spacetech-header-group-title', textContent: groupTitle }),
+      ])
+      : element('strong', { textContent: courseName });
+    const brand = element('div', { className: 'spacetech-header-brand' }, [logo, brandText]);
     const nav = element('nav', { className: 'spacetech-header-nav', ariaLabel: copy.nav });
     const elementary = program === 'biomimicry-elementary';
     const steps = groupModules.filter(id => modules.includes(id) ||

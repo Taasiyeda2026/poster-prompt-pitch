@@ -1054,7 +1054,10 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   }
   if (access.session && !access.bearer) {
     groupHeader?.remove();
-    groupHeader=mountGroupHeader({before:document.getElementById('toolbar'),active:'poster',language:arabic?'ar':'he',program:profile.program,brandName,brandNameArabic,modules:sharedModules,projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang),flush:async()=>{const ok=await editor.flush();await saveQueue;return ok&&!editor.hasUnsavedChanges()&&!conflicted;},switchLanguage:next=>{if((next==='ar')!==arabic)switchEditorLanguage();groupHeader.update('poster',next);}});
+    const groupTitle = profile.program === 'biomimicry-elementary'
+      ? String(poster.title || poster.state?.values?.['poster-project'] || loadGroupSession(profile.program)?.title || '').trim()
+      : '';
+    groupHeader=mountGroupHeader({before:document.getElementById('toolbar'),active:'poster',language:arabic?'ar':'he',program:profile.program,brandName,brandNameArabic,groupTitle,modules:sharedModules,projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang),flush:async()=>{const ok=await editor.flush();await saveQueue;return ok&&!editor.hasUnsavedChanges()&&!conflicted;},switchLanguage:next=>{if((next==='ar')!==arabic)switchEditorLanguage();groupHeader.update('poster',next);}});
     window.posterOpenPrompt = (refine = false) => {
       const url = new URL(moduleUrl(profile.program, 'prompt'), location.origin);
       url.searchParams.set('mode', 'cloud');

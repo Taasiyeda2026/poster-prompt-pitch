@@ -1,5 +1,5 @@
 """Test source-approved age-specific posters and separate site backgrounds."""
-import os, copy, io
+import os, copy, io, re
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from PIL import Image, ImageDraw
@@ -38,6 +38,26 @@ with sync_playwright() as pw:
         errors=[]
         page.on("pageerror",lambda error:errors.append(str(error)))
         page.route("**/rest/v1/rpc/central_poster",rpc)
+        hub_research_requests=[]
+        def research_rpc(route):
+            if "/hub/" in page.url:
+                hub_research_requests.append(page.url)
+            route.fulfill(json={})
+        page.route("**/rest/v1/rpc/research_group_workspace",research_rpc)
+        # The elementary pitch workspace reads its own module plus the
+        # research/product source modules. Keep those reads deterministic in CI.
+        def project_module_rpc(route):
+            req=route.request.post_data_json
+            assert req["p_action"]=="read"
+            assert req["p"]["program"]==program
+            assert req["p"]["module"] in {"pitch","research","product"}
+            route.fulfill(json={
+                "schemaVersion":1,
+                "revision":0,
+                "status":"not_started",
+                "state":{},
+            })
+        page.route("**/rest/v1/rpc/biomimicry_project_module",project_module_rpc)
         page.route("**/rest/v1/rpc/central_poster_end_session",lambda r:r.fulfill(status=204))
         def route_media(route):
             key=parse_qs(urlsplit(route.request.url).query)["image"][0]
@@ -56,6 +76,10 @@ with sync_playwright() as pw:
         page.locator("#group-code").fill("912345")
         page.get_by_role("button",name="כניסה",exact=True).click()
         expect(page.locator(".spacetech-group-header")).to_be_visible()
+        if level=="elementary":
+            expect(page.locator(".spacetech-header-group-title")).to_have_text("מיזם בהשראת הטבע")
+        else:
+            expect(page.locator(".spacetech-header-group-title")).to_have_count(0)
         expect(page.locator("#poster-project")).to_have_value("מיזם בהשראת הטבע")
         expect(page.locator("#poster .exhibition-section-heading")).to_have_count(2)
         expect(page.locator("#poster .image-box")).to_have_count(3)
@@ -211,6 +235,15 @@ with sync_playwright() as pw:
         expect(page.locator("#mechanism")).to_have_value("מבנה זעיר מאפשר אחיזה במשטח.")
         expect(page.locator(".exhibition-section-heading").first).to_have_text("البحث والإلهام من الطبيعة")
         assert not errors,errors
+        if level=="elementary":
+            # A direct stage request from the group hub must leave the hub
+            # immediately and retain the group's title in the stage header.
+            hub_research_requests.clear()
+            page.goto(f"{BASE}/{program}/hub/?mode=cloud&open=pitch")
+            expect(page).to_have_url(re.compile(r"/biomimicry-elementary/pitch/\?mode=cloud$"),timeout=20000)
+            assert not hub_research_requests, hub_research_requests
+            expect(page.locator(".spacetech-group-header")).to_be_visible()
+            expect(page.locator(".spacetech-header-group-title")).to_have_text("נעל אחיזה בהשראת השממית")
         page.close()
     browser.close()
 print("PASS two age-specific Biomimicry posters, separate website backgrounds, cloud draft and A4 export")

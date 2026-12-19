@@ -200,7 +200,7 @@ function elementaryProgress(poster) {
   return progress;
 }
 
-function renderLogin(main, { language, onSubmit, errorText, compact, entry, allowPastedLink, incomingCode, program }) {
+function renderLogin(main, { language, onSubmit, errorText, compact, entry, allowPastedLink, incomingCode }) {
   main.replaceChildren();
   main.append(element('h1', {
     textContent: language === 'ar' ? 'دخول المجموعة' : 'כניסת קבוצה',
@@ -508,7 +508,6 @@ async function start() {
     const entry = /^[a-f0-9-]{36}$/i.test(id ?? '')
       && /^[a-f0-9]{64}$/.test(entryKey ?? '') ? {id, entryKey} : null;
     renderLogin(main, {
-      program,
       entry,
       allowPastedLink: Boolean(profile.projectWorkspace?.enabled),
       language,

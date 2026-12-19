@@ -49,6 +49,11 @@ function studentModules(profile) {
 }
 
 function moduleHref(program, id, language, cloud, profile) {
+  // SpaceTech presentation should use the approved SPIN-OFF Katimba experience,
+  // not the generic central-module card renderer.
+  if (program === 'spacetech' && id === 'presentation') {
+    return 'https://taasiyeda2026.github.io/spin-off/presentation.html';
+  }
   const external = projectModuleUrl(profile, id, language);
   if (external) return external.href;
   if ((program === 'spacetech' || (program === 'biomimicry-elementary' && id === 'presentation')) && cloud) {

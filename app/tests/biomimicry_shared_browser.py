@@ -38,6 +38,12 @@ with sync_playwright() as pw:
         errors=[]
         page.on("pageerror",lambda error:errors.append(str(error)))
         page.route("**/rest/v1/rpc/central_poster",rpc)
+        hub_research_requests=[]
+        def research_rpc(route):
+            if "/hub/" in page.url:
+                hub_research_requests.append(page.url)
+            route.fulfill(json={})
+        page.route("**/rest/v1/rpc/research_group_workspace",research_rpc)
         page.route("**/rest/v1/rpc/central_poster_end_session",lambda r:r.fulfill(status=204))
         def route_media(route):
             key=parse_qs(urlsplit(route.request.url).query)["image"][0]
@@ -215,8 +221,10 @@ with sync_playwright() as pw:
         if level=="elementary":
             # A direct stage request from the group hub must leave the hub
             # immediately and retain the group's title in the stage header.
+            hub_research_requests.clear()
             page.goto(f"{BASE}/{program}/hub/?mode=cloud&open=pitch")
             expect(page).to_have_url(re.compile(r"/biomimicry-elementary/pitch/\?mode=cloud$"),timeout=20000)
+            assert not hub_research_requests, hub_research_requests
             expect(page.locator(".spacetech-group-header")).to_be_visible()
             expect(page.locator(".spacetech-header-group-title")).to_have_text("מיזם בהשראת הטבע")
         page.close()

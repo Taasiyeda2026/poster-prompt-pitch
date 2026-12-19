@@ -76,7 +76,10 @@ with sync_playwright() as pw:
         page.locator("#group-code").fill("912345")
         page.get_by_role("button",name="כניסה",exact=True).click()
         expect(page.locator(".spacetech-group-header")).to_be_visible()
-        expect(page.locator(".spacetech-header-group-title")).to_have_text("מיזם בהשראת הטבע")
+        if level=="elementary":
+            expect(page.locator(".spacetech-header-group-title")).to_have_text("מיזם בהשראת הטבע")
+        else:
+            expect(page.locator(".spacetech-header-group-title")).to_have_count(0)
         expect(page.locator("#poster-project")).to_have_value("מיזם בהשראת הטבע")
         expect(page.locator("#poster .exhibition-section-heading")).to_have_count(2)
         expect(page.locator("#poster .image-box")).to_have_count(3)

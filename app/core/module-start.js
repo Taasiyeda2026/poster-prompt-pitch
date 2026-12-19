@@ -315,7 +315,7 @@ async function start() {
       })();
     });
   }
-  if (studentGroup && (profile.studentWorkspace?.sharedGroupCode || program === 'portzot-derech')) {
+  if (studentGroup && (profile.studentWorkspace?.sharedGroupCode || program === 'portzot-derech' || program === 'biomimicry-elementary')) {
     const { mountGroupHeader } = await import('../spacetech/group-header.js');
     shellRoot.querySelector('.module-shell-header')?.remove();
     const renderedProjectTitle = main.querySelector('#poster-project')?.value?.trim() || '';

@@ -534,7 +534,13 @@
     "pitch": "modules/content/spacetech/pitch.json"
   },
   "studentWorkspace": {
-    "modules": ["research", "prompt", "poster", "pitch"],
+    "modules": [
+      "research",
+      "prompt",
+      "poster",
+      "pitch",
+      "presentation"
+    ],
     "sharedGroupCode": true
   },
   "brand": {

@@ -154,10 +154,10 @@ async function start() {
     console.warn('Module cloud session unavailable', error);
   }
 
-  if (program === 'spacetech' && moduleId === 'pitch' && !cloud &&
+  if (program === 'spacetech' && ['pitch', 'presentation'].includes(moduleId) && !cloud &&
       new URLSearchParams(location.search).get('mode') === 'cloud') {
     const { groupGateUrl } = await import('../spacetech/group-header.js');
-    location.replace(groupGateUrl('pitch', language).href);
+    location.replace(groupGateUrl(moduleId, language).href);
     return;
   }
 
@@ -218,9 +218,20 @@ async function start() {
   if (groupAtMount?.sandbox || projectBinding?.poster?.sandbox) {
     mountSandboxBanner(language);
   }
+  const practice = isProjectModule && studentGroup && moduleId === 'pitch' &&
+    new URLSearchParams(location.search).get('activity') === 'presentation';
   let mounted;
   try {
-    mounted = await impl.mount(main, ctx);
+    if (practice) {
+      document.title = MODULE_LABELS.presentation[language];
+      const frame = element('iframe', {
+        title: document.title,
+        src: new URL(language === 'ar' ? 'presentation-ar.html' : 'presentation.html', location.href).href,
+      });
+      frame.style.cssText = 'width:100%;height:80dvh;border:0';
+      main.append(frame);
+      mounted = { flush: async () => true };
+    } else mounted = await impl.mount(main, ctx);
   } catch (error) {
     if (!isProjectModule || error.message !== 'denied') throw error;
     const hub = new URL(moduleUrl(program, 'hub'), location.origin);
@@ -258,10 +269,10 @@ async function start() {
       })();
     });
   }
-  if (studentGroup && ((program === 'spacetech' && moduleId === 'pitch') || (program !== 'spacetech' && profile.studentWorkspace?.sharedGroupCode))) {
+  if (studentGroup && ((program === 'spacetech' && ['pitch', 'presentation'].includes(moduleId)) || (program !== 'spacetech' && profile.studentWorkspace?.sharedGroupCode))) {
     const { mountGroupHeader } = await import('../spacetech/group-header.js');
     shellRoot.querySelector('.module-shell-header')?.remove();
-    mountGroupHeader({ before: main, active: moduleId, language, flush: mounted?.flush,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),modules:profile.studentWorkspace?.modules?.filter(id=>profile.modules?.[id]),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
+    mountGroupHeader({ before: main, active: practice ? 'presentation' : moduleId, language, flush: mounted?.flush,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),modules:profile.studentWorkspace?.modules?.filter(id=>profile.modules?.[id]),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
   }
   document.documentElement.dataset.ready = 'true';
 

@@ -155,7 +155,7 @@ function switchEditorLanguage() {
   setArabic(!arabic);
   syncLanguageControls();
   for(const control of toolbar.querySelectorAll('[data-translation-key]'))setControlLabel(control);
-  for(const control of toolbar.querySelectorAll('[data-poster-code]'))control.textContent=t('קוד הפוסטר')+': '+control.dataset.posterCode;
+  for(const control of toolbar.querySelectorAll('[data-poster-code]'))control.textContent=t('קוד הקבוצה')+': '+control.dataset.posterCode;
   for(const control of toolbar.querySelectorAll('[data-status-key]'))control.textContent=t(control.dataset.statusKey);
   window.dispatchEvent(new Event('poster:language-changed'));
   if(!accessRoot.hidden){
@@ -309,13 +309,6 @@ function createDetails(ticket, activities) {
     if (!ownsLoad()) return;
     await openGroupPoster(created, access, false, ownsLoad);
     if (!ownsLoad()) return;
-    if (new URLSearchParams(location.search).get('mode') === 'cloud') {
-      const url = new URL('hub/', location.href);
-      url.searchParams.set('mode', 'cloud');
-      url.searchParams.set('lang', arabic ? 'ar' : 'he');
-      location.assign(url.href);
-      return;
-    }
     document.querySelector('[data-tab="students"]').click();
     document.querySelector('#pcf input')?.focus();
   }));
@@ -379,7 +372,7 @@ document.addEventListener('click', event => {
 });
 
 function resumeEntry(research = false) {
-  codeForm('המשך עבודה על פוסטר', 'קוד הפוסטר', '[1-9][0-9]{5}', 6, (code) => PosterWorkspace.load(async ownsLoad => {
+  codeForm('המשך עבודה על פוסטר', 'קוד הקבוצה', '[1-9][0-9]{5}', 6, (code) => PosterWorkspace.load(async ownsLoad => {
     const access = { session: newToken() };
     const poster = await posterRequest('resume', { code }, access);
     if (!ownsLoad()) return;

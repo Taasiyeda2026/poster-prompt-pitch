@@ -1,5 +1,4 @@
-import { existingProposal, mountResearchGroup, proposalFields, researchGroupForPoster, researchGroupRequest } from './cloud/research-group.js';
-import { elementaryLessons } from '../spacetech/group-header.js';
+import { mountResearchGroup, researchGroupForPoster, researchGroupRequest } from './cloud/research-group.js';
 import { loadProgramProfile } from './program-profile.js';
 import { groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
 import { applyCourseUiTheme, appBasePath, parseAppRoute, moduleUrl, projectModuleUrl } from './base-path.js';
@@ -34,21 +33,19 @@ async function readJson(path) {
 }
 
 function studentModules(profile) {
-  // Student workspace order for SpaceTech: research, prompt, poster, pitch.
-  const preferred = profile.studentWorkspace?.modules ?? groupModules;
-  const enabled = new Set(enabledModules(profile));
-  const ordered = preferred.filter(id => enabled.has(id));
-  for (const id of enabled) {
-    if (!ordered.includes(id) && (id !== 'presentation' || profile.program === 'premium')) ordered.push(id);
+  const steps = enabledModules(profile);
+  if (profile.program === 'biomimicry-elementary' && steps.includes('pitch')) {
+    // Product definition remains the next activity inside nature research.
+    return [...steps.filter(id => id !== 'product'), 'presentation'];
   }
-  return ordered;
+  return steps;
 }
 
 function moduleHref(program, id, language, cloud, profile) {
   const external = projectModuleUrl(profile, id, language);
   if (external) return external.href;
-  if (program === 'spacetech' && cloud) {
-    const url = groupModuleUrl(id, language);
+  if ((program === 'spacetech' || (program === 'biomimicry-elementary' && id === 'presentation')) && cloud) {
+    const url = groupModuleUrl(id, language, program);
     return url.pathname + url.search;
   }
   if (id === 'poster') {
@@ -109,7 +106,7 @@ function renderWorkspace(main, {
   }));
   main.append(element('p', { className: 'module-shell-status hub-meta' }, [
     element('strong', { className: 'hub-project', textContent: groupTitle || (arabic ? 'مجموعة بدون اسم' : 'קבוצה ללא שם') }),
-    code ? element('span', { className: 'hub-code', textContent: `${arabic ? 'الرمز' : 'קוד'}: ${code}` }) : null,
+    code ? element('span', { className: 'hub-code', textContent: `${arabic ? 'رمز المجموعة' : 'קוד הקבוצה'}: ${code}` }) : null,
   ]));
 
   const statusText = {
@@ -127,7 +124,7 @@ function renderWorkspace(main, {
     const labels = MODULE_LABELS[id] ?? { he: id };
     const state = stepStatus(progress?.[id]);
     counts[state] += 1;
-    const label = program === 'biomimicry-elementary' ? (elementaryLessons[language]?.[id] ?? labels[language] ?? labels.he) : (labels[language] ?? labels.he);
+    const label = labels[language] ?? labels.he;
     const card = element('a', {
       className: 'module-card hub-step',
       href: moduleHref(program, id, language, true, profile),
@@ -313,28 +310,33 @@ async function start() {
 
   let groupHeader;
   const originalHeader = shellRoot.querySelector('.module-shell-header');
-  async function showWorkspace(binding, edit = null, currentResearch = null) {
+  originalHeader.querySelector('.module-shell-nav')?.remove();
+  async function showWorkspace(binding, edit = null, currentResearch = null, entering = params.get('enter') === '1') {
     shellRoot.classList.remove('spacetech-group-login');
     const request = (action, data) => researchGroupRequest(action, { id: binding.poster.id, ...data }, binding.access);
     const research = binding.poster.sandbox ? null : currentResearch ?? await researchGroupForPoster(profile, binding.poster.id, binding.access);
-    const required = research?.linked && program!=='portzot-derech' ? proposalFields(profile, research) : [];
-    const complete = required.every(field => research.proposal[field.key]?.trim());
-    const step = research?.linked && (edit || (!research.members.length ? 'roster' : !complete ? 'proposal' : null));
+    const step = research?.linked && (edit || (!research.members.length ? 'roster' : null));
     if (step) {
+      shellRoot.classList.add('spacetech-group-login');
       groupHeader?.remove();
       groupHeader = null;
       originalHeader.hidden = false;
       main.replaceChildren();
       mountResearchGroup(main, {
         profile, group: research, language, step,
-        initial: existingProposal(profile, binding.poster.state.values),
+        initial: {},
         save: data => request('save', data),
-        onDone: saved => showWorkspace(binding, step === 'roster' && !complete ? 'proposal' : null, saved),
+        onDone: saved => showWorkspace(binding, null, saved, entering),
         onBack: () => location.assign(new URL(appBasePath(), location.origin)),
       });
       return;
     }
-    const requested = params.get('open');
+    const start = research?.linked && entering && program !== 'portzot-derech';
+    const requested = params.get('open') || (start ? studentModules(profile)[0] : null);
+    if (profile.projectWorkspace?.enabled && requested === 'product' && profile.modules?.product) {
+      location.replace(moduleHref(program, 'product', language, true, profile));
+      return;
+    }
     if (program === 'spacetech' && groupModules.includes(requested)) {
       location.replace(groupModuleUrl(requested, language).href);
       return;
@@ -393,7 +395,6 @@ async function start() {
       }
       for (const [id, label] of [
         ['roster', language === 'ar' ? 'أعضاء المجموعة' : 'חברי הקבוצה'],
-        ...(program==='portzot-derech' ? [] : [['proposal', language === 'ar' ? 'فكرتنا – التوصيف الأولي' : 'הרעיון שלנו – אפיון ראשוני']]),
       ]) {
         const button = element('button', { type: 'button', className: 'shell-btn', textContent: label });
         button.addEventListener('click', async () => {
@@ -417,6 +418,7 @@ async function start() {
           alert(language === 'ar' ? 'يرجى السماح بالنوافذ المنبثقة لفتح أسئلة البحث.' : 'יש לאפשר חלונות קופצים בדפדפן כדי לפתוח את שאלות החקר.');
         }
       });
+      if (requested === 'research') researchCard.click();
     }
   }
 
@@ -453,7 +455,7 @@ async function start() {
             history.replaceState(null, '', current);
           }
           status.hidden = true;
-          await showWorkspace(binding);
+          await showWorkspace(binding, null, null, true);
         } catch (error) {
           status.hidden = true;
           showLogin(messages[error.message] ?? messages.network);

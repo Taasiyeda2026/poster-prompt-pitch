@@ -129,7 +129,7 @@ def main():
                 expect(page.locator('#poster-access input[pattern]')).to_have_attribute('maxlength', '4')
             page.unroute('**/app/cloud-runtime.json')
 
-            for lang, label in [('he','יצירת פוסטר חדש'),('ar','إنشاء ملصق جديد')]:
+            for lang, label in [('he','התחלת תהליך החקר'),('ar','بدء عملية البحث')]:
                 page.goto(f'{BASE}/spacetech/hub/?mode=cloud&open=poster&lang={lang}')
                 expect(page.locator('#group-code')).to_be_visible()
                 page.get_by_role('link', name=label).click()

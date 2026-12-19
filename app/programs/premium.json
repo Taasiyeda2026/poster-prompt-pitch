@@ -1025,8 +1025,8 @@
   "studentWorkspace": {
     "modules": [
       "research",
-      "poster",
       "prompt",
+      "poster",
       "pitch",
       "presentation"
     ],

@@ -43,7 +43,7 @@ export async function resumeResearchGroup(code, language) {
   clearGroupSession();
   saveGroupSession({ program: result.program, posterId: result.id, session, code, researchWorkspace: result.linked });
   const url = new URL(appBasePath() + result.program + '/hub/', location.origin);
-  url.search = new URLSearchParams({ mode: 'cloud', lang: language });
+  url.search = new URLSearchParams({ mode: 'cloud', lang: language, enter: '1' });
   location.assign(url);
 }
 
@@ -183,8 +183,6 @@ export function mountResearchGroup(container, { profile, group, initial, languag
   };
   let readForm;
   if (isRoster) {
-    const name = label(L('שם הקבוצה (לא חובה)', 'اسم المجموعة (اختياري)'),
-      element('input', { value: group.name, maxLength: 80 }));
     const count = label(L('מספר חברי הקבוצה', 'عدد أعضاء المجموعة'), element('select'));
     for (let n = 1; n <= 8; n++) count.add(new Option(String(n), String(n)));
     count.value = String(group.members.length || 1);
@@ -201,7 +199,7 @@ export function mountResearchGroup(container, { profile, group, initial, languag
     }
     resize();
     count.addEventListener('change', resize);
-    readForm = () => ({ name: name.value, members: [...roster.querySelectorAll('input')].map(input => input.value.trim()),
+    readForm = () => ({ name: group.name, members: [...roster.querySelectorAll('input')].map(input => input.value.trim()),
       proposal: group.proposal });
   } else {
     const controls = new Map();
@@ -221,7 +219,7 @@ export function mountResearchGroup(container, { profile, group, initial, languag
       proposal: Object.fromEntries([...controls].map(([key, input]) => [key, input.value.trim()])) });
   }
 
-  const button = element('button', { type: 'submit', className: 'shell-btn', textContent: L('שמירה והמשך', 'حفظ ومتابعة') });
+  const button = element('button', { type: 'submit', className: 'shell-btn', textContent: isRoster ? L('המשך', 'متابعة') : L('שמירה והמשך', 'حفظ ومتابعة') });
   const status = element('output');
   status.setAttribute('aria-live', 'polite');
   const actions = element('div', { className: 'research-approval-actions' }, [button, status]);

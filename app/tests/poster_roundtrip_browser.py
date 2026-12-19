@@ -133,9 +133,15 @@ def run(browser, program, lang, *, base=BASE):
     for path_language in [lang, "he" if lang == "ar" else "ar"]:
         if path_language == lang:
             page.goto(url + "&view=home" if program != "spacetech" else f"{base}/spacetech/?lang={lang}")
-            page.get_by_role("button", name=resume, exact=True).click()
-            page.locator("#poster-access form input").fill("123456")
-            page.locator("#poster-access form button[type=submit]").click()
+            if program == "spacetech":
+                page.get_by_role("button", name="המשך תהליך החקר" if lang=="he" else "متابعة عملية البحث").click()
+                page.locator("#group-code").fill("123456")
+                page.locator("#group-code").press("Enter")
+                page.locator('[data-step="poster"]').click()
+            else:
+                page.get_by_role("button", name=resume, exact=True).click()
+                page.locator("#poster-access form input").fill("123456")
+                page.locator("#poster-access form button[type=submit]").click()
             expect(page.locator("#poster-class")).to_have_value("Custom class")
             expect(page.locator("#pcf input").first).to_have_value("نورا")
             continue

@@ -375,8 +375,8 @@
   },
   "studentWorkspace": {
     "modules": [
-      "poster",
-      "prompt"
+      "prompt",
+      "poster"
     ],
     "sharedGroupCode": true
   },

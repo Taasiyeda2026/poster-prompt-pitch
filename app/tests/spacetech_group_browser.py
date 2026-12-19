@@ -64,7 +64,7 @@ with sync_playwright() as playwright:
     page.goto(f"{BASE}/spacetech/hub/")
     page.locator("#group-code").fill("123456")
     page.get_by_role("button", name="כניסה", exact=True).click()
-    expect(page.get_by_text("קוד: 123456")).to_be_visible()
+    expect(page.get_by_text("קוד הקבוצה: 123456")).to_be_visible()
 
     page.locator("main a[href*='/research/']").click()
     expect(page.locator("#research-sheet")).to_be_visible()
@@ -90,16 +90,16 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("link", name="למאגר הכתבות")).to_have_attribute("target", "_blank")
     page.locator(".research-question:visible").first.locator("textarea").fill("קושי בהשקיה")
     expect(nav.locator('[data-lesson-progress="5"]')).to_have_text("נענו 1/15")
-    nav.get_by_role("button", name=re.compile(r"^6 ·")).click()
+    page.get_by_role("button", name="שמירה ומעבר לשלב הבא").click()
     expect(page.locator(".research-stage:visible")).to_have_count(1)
-    nav.get_by_role("button", name=re.compile(r"^7 ·")).click()
+    page.get_by_role("button", name="שמירה ומעבר לשלב הבא").click()
     expect(page.locator(".research-stage:visible")).to_have_count(2)
     expect(page.locator(".research-product-brief")).to_contain_text("קושי בהשקיה")
     page.locator('.research-product-types input[value="smart"]').check()
     page.locator(".research-question:visible").first.locator("textarea").fill("שם שלא ידרוס")
-    nav.get_by_role("button", name=re.compile(r"^8 ·")).click()
+    page.get_by_role("button", name="שמירה ומעבר לשלב הבא").click()
     expect(page.locator(".research-stage:visible")).to_have_count(1)
-    page.get_by_role("button", name="שמירה ומעבר לפרומפט ולהדמיה").click()
+    page.get_by_role("button", name="שמירה ומעבר לשלב הבא").click()
     expect(page).to_have_url(re.compile(r"/prompt\.html\?mode=cloud"))
     expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פרומפט")
     page.get_by_role("button", name="המשך לפוסטר חקר").click()
@@ -159,7 +159,7 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="יציאה מהקבוצה").click()
     page.locator("#group-code").fill("654321")
     page.get_by_role("button", name="כניסה", exact=True).click()
-    expect(page.get_by_text("קוד: 654321")).to_be_visible()
+    expect(page.get_by_text("קוד הקבוצה: 654321")).to_be_visible()
     page.goto(f"{BASE}/spacetech/prompt/?mode=cloud")
     expect(page).to_have_url(re.compile(r"/prompt\.html\?mode=cloud$"))
     assert page.evaluate("KEY").endswith(groups["654321"]["id"])
@@ -168,14 +168,15 @@ with sync_playwright() as playwright:
     assert "modules" not in groups["654321"]["state"]
     assert not groups["654321"]["state"]["media"]
     # Every ordered pair uses the same group session and the same header geometry.
-    modules = ("research", "prompt", "poster", "pitch")
+    modules = ("research", "prompt", "poster", "pitch", "presentation")
     for width, height, language in ((1440, 900, "he"), (1440, 900, "ar"),
                                     (390, 740, "he"), (390, 740, "ar")):
         page.set_viewport_size({"width": width, "height": height})
         page.goto(f"{BASE}/spacetech/hub/?mode=cloud&lang={language}")
         header = page.locator(".spacetech-group-header")
+        page.locator("[data-step=research]").click()
         nav = header.locator("nav a")
-        expect(nav).to_have_count(4)
+        expect(nav).to_have_count(5)
         labels = nav.all_text_contents()
         heights = set()
         for start in range(len(modules)):
@@ -197,4 +198,4 @@ with sync_playwright() as playwright:
         expect(header).to_be_hidden()
         page.emulate_media(media="screen")
     assert not central_rpc
-    print("PASS shared SpaceTech code, four routes, save/reload, and two-group isolation")
+    print("PASS shared SpaceTech code, five routes, save/reload, and two-group isolation")

@@ -104,6 +104,8 @@ with sync_playwright() as playwright:
     expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פרומפט")
     handoff = page.locator("#project-image-handoff")
     expect(handoff).to_be_hidden()
+    page.wait_for_function("state.values.name === 'קבוצה ראשונה'")
+    expect(page.locator("#name")).to_have_value("קבוצה ראשונה")
     page.locator('label.chip').filter(has=page.locator('input[data-group="domain"]')).first.click()
     page.locator(".kind-field input").first.check()
     page.locator("#name").fill("תיק חכם")
@@ -123,11 +125,12 @@ with sync_playwright() as playwright:
     expect(page).to_have_url(re.compile(r"/prompt\.html\?posterBrief="))
     expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פרומפט")
     assert page.evaluate("KEY").endswith(groups["123456"]["id"])
-    assert page.evaluate("state.values.name") == "קבוצה ראשונה"
+    # A later student edit must survive both prompt re-entry paths.
+    assert page.evaluate("state.values.name") == "תיק חכם"
     page.goto(f"{BASE}/spacetech/prompt/?mode=cloud")
     expect(page).to_have_url(re.compile(r"/prompt\.html\?mode=cloud$"))
     assert page.evaluate("KEY").endswith(groups["123456"]["id"])
-    page.wait_for_function("state.values.name === 'קבוצה ראשונה'")
+    page.wait_for_function("state.values.name === 'תיק חכם'")
     expect(page.locator("#project-image-handoff")).to_be_hidden()
     page.locator("#next").click()
     page.locator("#next").click()

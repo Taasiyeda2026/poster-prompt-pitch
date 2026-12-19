@@ -155,3 +155,22 @@
 }
 
 @media(max-width:660px){.spacetech-header-nav[data-module-count="5"]{grid-template-columns:repeat(3,minmax(0,1fr))}.spacetech-header-nav[data-module-count="5"] a{white-space:normal;text-align:center}}
+
+.spacetech-header-brand-copy {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+.spacetech-header-brand-copy strong,
+.spacetech-header-group-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spacetech-header-group-title {
+  max-width: min(36vw, 20rem);
+  color: #b8ceda;
+  font-size: .78rem;
+  font-weight: 500;
+  line-height: 1.15;
+}

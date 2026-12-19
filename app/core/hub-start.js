@@ -616,5 +616,23 @@ async function start() {
 
 start().catch(error => {
   console.error(error);
-  status.textContent = 'לא הצלחנו לטעון את מרכז המודולים.';
+  const message = document.documentElement.lang === 'ar'
+    ? 'تعذّر تحميل مساحة المجموعة. حاولوا مجددًا.'
+    : 'לא הצלחנו לטעון את מרחב הקבוצה. נסו שוב.';
+  const main = shellRoot.querySelector('#module-shell-main');
+  if (main) {
+    const alert = element('p', { className: 'module-shell-status', role: 'alert', textContent: message });
+    const retry = element('button', {
+      type: 'button',
+      className: 'shell-btn',
+      textContent: document.documentElement.lang === 'ar' ? 'إعادة المحاولة' : 'ניסיון נוסף',
+    });
+    retry.addEventListener('click', () => location.reload());
+    main.replaceChildren(alert, retry);
+    shellRoot.hidden = false;
+    status.hidden = true;
+  } else {
+    status.hidden = false;
+    status.textContent = message;
+  }
 });

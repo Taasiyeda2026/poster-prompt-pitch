@@ -73,6 +73,28 @@ window.PosterDraftFields = {
     });
   },
 
+  renderParticipants(count, wrap, size, names, arabic, placeholder, onInput) {
+    const n = Math.max(1, parseInt(size) || 1);
+    this.participantRows(count, n);
+    count.value = String(n);
+    const values = names.length ? names : Array.from(wrap.querySelectorAll('.prow input'), input => input.value);
+    wrap.replaceChildren();
+    for (let i = 0; i < n; i++) {
+      const row = document.createElement('div');
+      row.className = 'prow';
+      const number = document.createElement('span');
+      number.textContent = (arabic ? 'ط' : 'ת') + (i + 1);
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = placeholder;
+      input.value = values[i] || '';
+      input.setAttribute('aria-label', placeholder + ' ' + (i + 1));
+      if (onInput) input.addEventListener('input', onInput);
+      row.append(number, input);
+      wrap.append(row);
+    }
+  },
+
   // Legacy groups can have more members than the original eight-row picker.
   participantRows(control, count) {
     const max = Math.max(8, count);

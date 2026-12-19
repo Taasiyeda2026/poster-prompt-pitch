@@ -141,6 +141,16 @@ body.module-shell-body {
   .research-approval-form > .module-field { margin-bottom: 0; }
 }
 
+.hub-workspace .group-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: start;
+}
+.group-details .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 6px 12px; }
+.group-details .prow { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 4px; align-items: center; }
+.group-details .prow span { font-weight: 900; }
+.group-details .prow input { min-width: 0; width: 100%; box-sizing: border-box; font: inherit; border: 1px solid rgba(45,74,138,.2); border-radius: 6px; padding: 4px 6px; background: #fff; color: #17233b; }
+
 .module-section h2 {
   margin: 0 0 0.75rem;
   font-size: 1.05rem;

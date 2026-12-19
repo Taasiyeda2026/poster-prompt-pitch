@@ -1,3 +1,4 @@
+import './poster-draft-fields.js';
 import { participantNames, preparePosterRoster } from './cloud/poster-identity.js';
 import { resumeResearchGroup, mountResearchGroup, researchGroupForPoster, researchGroupRequest } from './cloud/research-group.js';
 import { loadProgramProfile } from './program-profile.js';

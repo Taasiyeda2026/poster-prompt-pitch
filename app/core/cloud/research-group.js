@@ -186,11 +186,24 @@ export function mountResearchGroup(container, { profile, group, initial, languag
   if (inline) {
     const name = label(L('שם הקבוצה (רשות)', 'اسم المجموعة (اختياري)'),
       element('input', { name: 'groupName', value: group.name || '', maxLength: 80 }));
-    const members = label(L('שמות חברי הקבוצה, שם בכל שורה', 'أسماء أعضاء المجموعة، اسم في كل سطر'),
-      element('textarea', { name: 'members', rows: 3, value: group.members.join('\n') }));
+    form.classList.add('group-details');
+    const count = label(L('מספר חברי הקבוצה', 'عدد أعضاء المجموعة'),
+      element('select', { id: 'pc-cnt', name: 'memberCount' }));
+    const roster = element('div', { id: 'pcf', className: 'pgrid' });
+    form.append(roster);
+    function renderMembers(size, names = []) {
+      window.PosterDraftFields.renderParticipants(count, roster, size, names, language === 'ar', L('שם', 'الاسم'));
+      for (const input of roster.querySelectorAll('input')) {
+        input.name = 'members';
+        input.maxLength = 80;
+        input.required = true;
+      }
+    }
+    renderMembers(group.members.length, group.members);
+    count.addEventListener('change', () => renderMembers(count.value));
     readForm = () => ({
       name: name.value.trim(),
-      members: members.value.split(/\n/).map(value => value.trim()).filter(Boolean),
+      members: Array.from(roster.querySelectorAll('input'), input => input.value.trim()),
       proposal: group.proposal,
     });
   } else if (isRoster) {
@@ -250,7 +263,7 @@ export function mountResearchGroup(container, { profile, group, initial, languag
     }
     if (!dirty) return true;
     const data = readForm();
-    if (inline && (!data.members.length || data.members.length > 8 || data.members.some(value => value.length > 80))) {
+    if (inline && (!data.members.length || data.members.length > 8 || data.members.some(value => !value || value.length > 80))) {
       status.textContent = L('יש להזין 1–8 שמות, עד 80 תווים לכל שם.', 'أدخلوا من اسم واحد إلى 8 أسماء، حتى 80 حرفًا لكل اسم.');
       return false;
     }

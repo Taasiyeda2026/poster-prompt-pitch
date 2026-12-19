@@ -1,0 +1,40 @@
+/* Screen layout for the elementary presentation only. */
+body { zoom: 1; min-height: 0; margin: 0; }
+.page { width: min(100% - 12px, 48rem); padding: 6px 0 10px; }
+.hero { padding: 12px 8px; }
+.hero h1 { font-size: clamp(2rem, 5vw, 2.9rem); }
+.subtitle { margin-top: 2px; font-size: 1rem; }
+.letters-panel, .has-open-rule .letters-panel { margin-top: 6px; padding: 7px; }
+.letters-grid, .has-open-rule .letters-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.letter-card { min-height: 76px; padding: 6px 3px; border-radius: 12px; }
+.letter { font-size: 2.1rem; }
+.letter-title { font-size: .88rem; }
+.start-action { margin-top: 8px; }
+.has-open-rule .letters-panel { margin-top: 0; padding: 4px; }
+.has-open-rule .letter-card { min-height: 46px; padding: 3px; }
+.has-open-rule .letter { font-size: 1.45rem; }
+.has-open-rule .content-card { margin-top: 6px; }
+.content-header, .content-card.is-practicing .content-header { padding: 6px 10px; gap: 8px; }
+.content-title-wrap h2, .content-card.is-practicing .content-title-wrap h2 { font-size: 1.4rem; }
+.content-title-wrap p { font-size: .93rem; line-height: 1.35; margin-top: 3px; }
+.content-body { padding: 6px 8px; gap: 8px; }
+.deep-box { padding: 8px; }
+.main-list li { padding: 4px 6px; font-size: .94rem; line-height: 1.35; }
+.practice-panel { margin: 5px 8px; padding: 7px 10px; }
+.practice-quote { min-height: 48px; margin: 5px 0; padding: 6px 45px; }
+.practice-sentence { font-size: 1.25rem; }
+.practice-way, .practice-discovery-answer { padding: 7px 10px; }
+.practice-way p, .practice-discovery-answer p { font-size: .94rem; line-height: 1.4; }
+.practice-discovery { margin-top: 6px; }
+.step-actions { padding: 5px 8px; flex-wrap: wrap; gap: 6px; }
+.step-actions button { max-width: 100%; white-space: normal; }
+@media (max-width: 620px) {
+  .letters-grid, .has-open-rule .letters-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .letter-card { min-height: 66px; }
+  .has-open-rule .letter-card { min-height: 38px; display: flex; align-items: center; gap: 4px; }
+  .has-open-rule .letter { font-size: 1.1rem; }
+  .step-actions .next-button, .step-actions .summary-button { min-width: 0; }
+}
+@media (min-width: 700px) {
+  .content-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

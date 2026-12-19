@@ -318,8 +318,10 @@ async function start() {
   if (studentGroup && (profile.studentWorkspace?.sharedGroupCode || program === 'portzot-derech')) {
     const { mountGroupHeader } = await import('../spacetech/group-header.js');
     shellRoot.querySelector('.module-shell-header')?.remove();
+    const renderedProjectTitle = main.querySelector('#poster-project')?.value?.trim() || '';
     const resolvedGroupTitle = groupTitle || projectBinding?.poster?.title ||
-      projectBinding?.poster?.state?.values?.['poster-project'] || loadGroupSession(program)?.title || '';
+      projectBinding?.poster?.state?.values?.['poster-project'] || renderedProjectTitle ||
+      loadGroupSession(program)?.title || '';
     mountGroupHeader({ before: main, active: practice ? 'presentation' : moduleId, language, flush: mounted?.flush,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),groupTitle:program === 'biomimicry-elementary' ? resolvedGroupTitle : '',modules:enabledModules(profile),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
   }
   document.documentElement.dataset.ready = 'true';

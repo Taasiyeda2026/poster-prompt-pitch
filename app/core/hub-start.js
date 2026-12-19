@@ -93,6 +93,18 @@ function stepStatus(value) {
   return 'not_started';
 }
 
+function showHubLoading(main, language) {
+  const loading = element('div', { className: 'hub-loading', role: 'status' });
+  loading.setAttribute('aria-live', 'polite');
+  loading.append(
+    element('span', { className: 'hub-loading-spinner', ariaHidden: 'true' }),
+    element('span', {
+      textContent: language === 'ar' ? 'جارٍ فتح مساحة المجموعة…' : 'טוענים את מרחב הקבוצה…',
+    }),
+  );
+  main.replaceChildren(loading);
+}
+
 function renderWorkspace(main, {
   program,
   profile,
@@ -311,6 +323,7 @@ async function start() {
     registryEntry: entry,
     hubMode: true,
   });
+  showHubLoading(main, language);
 
   if(program!=='spacetech'&&profile.backgrounds?.length){const bg=profile.backgrounds.find(x=>!x.retired);if(bg?.image){const src=new URL(bg.image,document.baseURI);if(src.origin===location.origin)shellRoot.style.setProperty('--course-gate-artwork',`url(${JSON.stringify(src.href)})`);}}
   const messages = {
@@ -327,6 +340,27 @@ async function start() {
   originalHeader.querySelector('.module-shell-nav')?.remove();
   async function showWorkspace(binding, entering = params.get('enter') === '1') {
     shellRoot.classList.remove('spacetech-group-login');
+    showHubLoading(main, language);
+    const requestedParam = params.get('open');
+    const redirectRequested = requested => {
+      if (profile.projectWorkspace?.enabled && requested === 'product' && profile.modules?.product) {
+        location.replace(moduleHref(program, 'product', language, true, profile));
+        return true;
+      }
+      if (program === 'spacetech' && groupModules.includes(requested)) {
+        location.replace(groupModuleUrl(requested, language).href);
+        return true;
+      }
+      if (program !== 'spacetech' && !(program === 'portzot-derech' && requested !== 'pitch') &&
+          studentModules(profile).includes(requested) &&
+          !(program === 'biomimicry-elementary' && requested === 'research')) {
+        location.replace(moduleHref(program, requested, language, true, profile));
+        return true;
+      }
+      return false;
+    };
+    // Normal stage transitions do not need the research-group lookup before navigation.
+    if (!entering && redirectRequested(requestedParam)) return;
     const request = (action, data) => researchGroupRequest(action, { id: binding.poster.id, ...data }, binding.access);
     const research = binding.poster.sandbox ? null : await researchGroupForPoster(profile, binding.poster.id, binding.access);
     if (research?.linked && !research.members.length) {
@@ -338,7 +372,7 @@ async function start() {
     const elementary = program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled;
     // Group entry always opens the workspace. A request from a signed-in
     // activity (e.g. nature research → product) can continue directly.
-    const requested = entering && research?.linked ? null : params.get('open');
+    const requested = entering && research?.linked ? null : requestedParam;
     if (entering) {
       const clean = new URL(location.href);
       for (const key of ['enter', 'open']) {
@@ -347,19 +381,7 @@ async function start() {
       }
       history.replaceState(history.state, '', clean);
     }
-    if (profile.projectWorkspace?.enabled && requested === 'product' && profile.modules?.product) {
-      location.replace(moduleHref(program, 'product', language, true, profile));
-      return;
-    }
-    if (program === 'spacetech' && groupModules.includes(requested)) {
-      location.replace(groupModuleUrl(requested, language).href);
-      return;
-    }
-    if (program !== 'spacetech' && !(program === 'portzot-derech' && requested !== 'pitch') && studentModules(profile).includes(requested) &&
-        !(program === 'biomimicry-elementary' && requested === 'research')) {
-      location.replace(moduleHref(program, requested, language, true, profile));
-      return;
-    }
+    if (redirectRequested(requested)) return;
     let editor;
     const flush = () => editor?.flush() ?? Promise.resolve(true);
     if (program === 'spacetech' || program === 'portzot-derech' || profile.studentWorkspace?.sharedGroupCode) {

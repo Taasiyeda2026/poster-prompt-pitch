@@ -269,10 +269,10 @@ async function start() {
       })();
     });
   }
-  if (studentGroup && ((program === 'spacetech' && ['pitch', 'presentation'].includes(moduleId)) || (program !== 'spacetech' && profile.studentWorkspace?.sharedGroupCode))) {
+  if (studentGroup && (profile.studentWorkspace?.sharedGroupCode || program === 'portzot-derech')) {
     const { mountGroupHeader } = await import('../spacetech/group-header.js');
     shellRoot.querySelector('.module-shell-header')?.remove();
-    mountGroupHeader({ before: main, active: practice ? 'presentation' : moduleId, language, flush: mounted?.flush,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),modules:profile.studentWorkspace?.modules?.filter(id=>profile.modules?.[id]),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
+    mountGroupHeader({ before: main, active: practice ? 'presentation' : moduleId, language, flush: mounted?.flush,program,brandName:profile.brand.title.split('|')[0].trim(),brandNameArabic:profile.translations?.[profile.brand.title]?.split('|')[0].trim(),modules:enabledModules(profile),projectLinks:(id,lang)=>projectModuleUrl(profile,id,lang) });
   }
   document.documentElement.dataset.ready = 'true';
 

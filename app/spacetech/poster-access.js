@@ -249,20 +249,16 @@ function home() {
   const actions = element('nav', '', root);
   actions.className = 'poster-home-actions';
   actions.setAttribute('aria-label', t(homeTitle));
-  button('התחלת תהליך החקר', () => {
-    const url = new URL(location.href);
-    url.searchParams.set('mode', 'cloud');
-    url.searchParams.set('view', 'create');
-    url.searchParams.set('lang', arabic ? 'ar' : 'he');
-    location.assign(url.href);
-  }, actions, true);
   button('המשך תהליך החקר', () => {
     const url = new URL('hub/', location.href);
     url.searchParams.set('mode', 'cloud');
     url.searchParams.set('lang', arabic ? 'ar' : 'he');
     location.assign(url.href);
   }, actions, true);
-  button('כניסת מדריכים', instructorEntry, actions).style.gridColumn = '1 / -1';
+  // Standalone poster entry remains available to existing poster-only groups.
+  button('המשך עבודה על פוסטר', resumeEntry, actions);
+  button('יצירת פוסטר חדש', createEntry, actions);
+  button('כניסת מדריכים', instructorEntry, actions);
 }
 
 function codeForm(heading, caption, pattern, length, action) {

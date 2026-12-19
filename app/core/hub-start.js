@@ -1,4 +1,5 @@
-import { mountResearchGroup, researchGroupForPoster, researchGroupRequest } from './cloud/research-group.js';
+import { participantNames, preparePosterRoster } from './cloud/poster-identity.js';
+import { resumeResearchGroup, mountResearchGroup, researchGroupForPoster, researchGroupRequest } from './cloud/research-group.js';
 import { loadProgramProfile } from './program-profile.js';
 import { groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
 import { applyCourseUiTheme, appBasePath, parseAppRoute, moduleUrl, projectModuleUrl } from './base-path.js';
@@ -49,11 +50,6 @@ function moduleHref(program, id, language, cloud, profile) {
     return url.pathname + url.search;
   }
   if (id === 'poster') {
-    if (program === 'portzot-derech') {
-      const url = new URL('https://portzot-derech.org/poster-builder/?workspace=1');
-      url.searchParams.set('lang',language);
-      return url.href;
-    }
     const url = new URL(moduleUrl(program, 'poster'), location.origin);
     if (language === 'ar') url.searchParams.set('lang', 'ar');
     if (cloud) url.searchParams.set('mode', 'cloud');
@@ -241,7 +237,8 @@ function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, 
   });
   main.append(form);
   if (createUrl) {
-    const link = element('a', { className: 'shell-btn new-poster-link', href: createUrl, textContent: program === 'spacetech' ? (language === 'ar' ? 'بدء عملية البحث' : 'התחלת תהליך החקר') : (language === 'ar' ? 'إنشاء ملصق جديد' : 'יצירת פוסטר חדש') });
+    const link = element('a', { className: 'shell-btn new-poster-link', href: createUrl,
+      textContent: language === 'ar' ? 'للمرشدين فقط · إنشاء ملصق جديد' : 'למדריכים בלבד · יצירת פוסטר חדש' });
     main.append(link);
   }
   if (errorText) {
@@ -282,6 +279,7 @@ async function start() {
   status.hidden = true;
   shellRoot.hidden = false;
   const brand = profile.brand;
+  if (program === 'spacetech') document.title = language === 'ar' ? profile.translations[brand.title] : brand.title;
   const shellProfile = language === 'ar' && brand
     ? { ...profile, brand: {
       ...brand,
@@ -315,9 +313,14 @@ async function start() {
     shellRoot.classList.remove('spacetech-group-login');
     const request = (action, data) => researchGroupRequest(action, { id: binding.poster.id, ...data }, binding.access);
     const research = binding.poster.sandbox ? null : currentResearch ?? await researchGroupForPoster(profile, binding.poster.id, binding.access);
+    if (research?.linked && !research.members.length) {
+      const poster = binding.poster;
+      const roster = preparePosterRoster(poster.state, poster.groupMembers ?? poster.participants);
+      const names = participantNames(roster.participants);
+      if (names.length) research.members = names;
+    }
     const step = research?.linked && (edit || (!research.members.length ? 'roster' : null));
     if (step) {
-      shellRoot.classList.add('spacetech-group-login');
       groupHeader?.remove();
       groupHeader = null;
       originalHeader.hidden = false;
@@ -333,6 +336,12 @@ async function start() {
     }
     const start = research?.linked && entering && program !== 'portzot-derech';
     const requested = params.get('open') || (start ? studentModules(profile)[0] : null);
+    if (entering && params.has('enter')) {
+      params.delete('enter');
+      const clean = new URL(location.href);
+      clean.searchParams.delete('enter');
+      history.replaceState(history.state, '', clean);
+    }
     if (profile.projectWorkspace?.enabled && requested === 'product' && profile.modules?.product) {
       location.replace(moduleHref(program, 'product', language, true, profile));
       return;
@@ -422,11 +431,14 @@ async function start() {
     }
   }
 
+  // The separate Portzot poster editor remains closed to direct central login.
+  // Only the existing course-scoped research code service can resume a linked group.
+  const researchOnly = program === 'portzot-derech' && entry.publicEntry !== true;
   function showLogin(errorText = '') {
     groupHeader?.remove();
     groupHeader = null;
     originalHeader.hidden = false;
-    if (program === 'spacetech' || profile.studentWorkspace?.sharedGroupCode) shellRoot.classList.add('spacetech-group-login');
+    if (researchOnly || profile.studentWorkspace?.sharedGroupCode) shellRoot.classList.add('spacetech-group-login');
     const fragment = new URLSearchParams(location.hash.slice(1));
     const id = fragment.get('group'), entryKey = fragment.get('key');
     const entry = /^[a-f0-9-]{36}$/i.test(id ?? '')
@@ -437,13 +449,14 @@ async function start() {
       allowPastedLink: Boolean(profile.projectWorkspace?.enabled),
       language,
       incomingCode,
-      compact: program === 'spacetech' || Boolean(profile.studentWorkspace?.sharedGroupCode),
-      createUrl: studentModules(profile).includes('poster') ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true, profile), location.origin); url.searchParams.set('view', 'create'); if (profile.projectWorkspace?.enabled) url.searchParams.set('from', 'hub'); return url.href; })() : null,
+      compact: researchOnly || Boolean(profile.studentWorkspace?.sharedGroupCode),
+      createUrl: !researchOnly && studentModules(profile).includes('poster') ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true, profile), location.origin); url.searchParams.set('view', 'create'); if (profile.projectWorkspace?.enabled) url.searchParams.set('from', 'hub'); return url.href; })() : null,
       errorText,
       async onSubmit(code, shortLink) {
         try {
           status.hidden = false;
           status.textContent = language === 'ar' ? 'جارٍ الدخول…' : 'מתחברים…';
+          if (researchOnly) return await resumeResearchGroup(code, language, program);
           const credentials = profile.projectWorkspace?.enabled && !entry
             ? parseGroupEntry(code, shortLink, new URL(moduleUrl(program, 'hub'), location.href))
             : { code, entry };
@@ -496,6 +509,7 @@ async function start() {
     const linkedGroup = new URLSearchParams(location.hash.slice(1)).has('group');
     const existing = linkedGroup || incomingCode ? null : await bindExistingSession(program, { allowStaff: false });
     if (existing) await showWorkspace(existing);
+    else if (researchOnly && (await researchGroupRequest('available').catch(() => null))?.available) showLogin();
     else if (entry.publicEntry !== true) showUnavailable();
     else showLogin();
   } catch (error) {

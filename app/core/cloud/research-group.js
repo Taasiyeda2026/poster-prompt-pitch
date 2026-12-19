@@ -36,10 +36,11 @@ export async function researchGroupRequest(action, params = {}, access = {}) {
   return result;
 }
 
-export async function resumeResearchGroup(code, language) {
+export async function resumeResearchGroup(code, language, program) {
   const session = newSessionToken();
-  const result = await researchGroupRequest('resume', { code }, { session });
+  const result = await researchGroupRequest('resume', { code }, { session, program });
   if (!result) throw Error('network');
+  if (program && (result.program !== program || !result.linked)) throw Error('code');
   clearGroupSession();
   saveGroupSession({ program: result.program, posterId: result.id, session, code, researchWorkspace: result.linked });
   const url = new URL(appBasePath() + result.program + '/hub/', location.origin);
@@ -167,7 +168,7 @@ export async function researchGroupForPoster(profile, posterId, access) {
 export function mountResearchGroup(container, { profile, group, initial, language, save, onDone, onBack, step }) {
   const L = (he, ar) => language === 'ar' ? ar : he;
   const form = element('form', { className: 'module-section research-approval-form', lang: language, dir: 'rtl' });
-  const fields = proposalFields(profile, group);
+  const fields = step === 'roster' ? [] : proposalFields(profile, group);
   const stored = { ...initial, ...Object.fromEntries(Object.entries(group.proposal).filter(([, value]) => hasAnswer(value))) };
   const isRoster = step === 'roster';
   const hasPrefilled = !isRoster && fields.some(({ key }) => hasAnswer(stored[key]) && !hasAnswer(group.proposal[key]));

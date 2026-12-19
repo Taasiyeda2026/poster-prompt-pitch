@@ -99,7 +99,10 @@ with sync_playwright() as playwright:
     page.locator(".research-question:visible").first.locator("textarea").fill("שם שלא ידרוס")
     nav.get_by_role("button", name=re.compile(r"^8 ·")).click()
     expect(page.locator(".research-stage:visible")).to_have_count(1)
-    page.locator(".spacetech-header-nav a").nth(1).click()
+    page.get_by_role("button", name="שמירה ומעבר לפרומפט ולהדמיה").click()
+    expect(page).to_have_url(re.compile(r"/prompt\.html\?mode=cloud"))
+    expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פרומפט")
+    page.get_by_role("button", name="המשך לפוסטר חקר").click()
     expect(page).to_have_url(re.compile(r"/spacetech/\?mode=cloud"))
     expect(page.locator("#research-sheet")).to_be_hidden()
     expect(page.locator("#problem")).to_have_value("קושי בהשקיה")
@@ -142,7 +145,7 @@ with sync_playwright() as playwright:
     assert groups["123456"]["state"]["values"]["poster-project"] == "קבוצה ראשונה"
     expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פיץ׳")
     first_role.fill("טיוטה לפני מעבר")
-    page.locator(".spacetech-header-nav a").nth(1).click()
+    page.locator(".spacetech-header-nav a").nth(2).click()
     expect(page.locator(".spacetech-header-nav [aria-current=page]")).to_have_accessible_name("פוסטר חקר")
     assert "טיוטה לפני מעבר" in groups["123456"]["state"]["modules"]["pitch"]["state"]["roles"].values()
 
@@ -165,7 +168,7 @@ with sync_playwright() as playwright:
     assert "modules" not in groups["654321"]["state"]
     assert not groups["654321"]["state"]["media"]
     # Every ordered pair uses the same group session and the same header geometry.
-    modules = ("research", "poster", "prompt", "pitch")
+    modules = ("research", "prompt", "poster", "pitch")
     for width, height, language in ((1440, 900, "he"), (1440, 900, "ar"),
                                     (390, 740, "he"), (390, 740, "ar")):
         page.set_viewport_size({"width": width, "height": height})

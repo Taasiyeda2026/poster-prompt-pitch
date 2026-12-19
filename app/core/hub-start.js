@@ -34,7 +34,7 @@ async function readJson(path) {
 }
 
 function studentModules(profile) {
-  // Student workspace order for SpaceTech: research, poster, prompt, pitch.
+  // Student workspace order for SpaceTech: research, prompt, poster, pitch.
   const preferred = profile.studentWorkspace?.modules ?? groupModules;
   const enabled = new Set(enabledModules(profile));
   const ordered = preferred.filter(id => enabled.has(id));
@@ -187,7 +187,7 @@ function renderWorkspace(main, {
   main.append(actions);
 }
 
-function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, entry, allowPastedLink, incomingCode }) {
+function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, entry, allowPastedLink, incomingCode, program }) {
   main.replaceChildren();
   main.append(element('h1', {
     textContent: language === 'ar' ? 'دخول المجموعة' : 'כניסת קבוצה',
@@ -244,7 +244,7 @@ function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, 
   });
   main.append(form);
   if (createUrl) {
-    const link = element('a', { className: 'shell-btn new-poster-link', href: createUrl, textContent: language === 'ar' ? 'إنشاء ملصق جديد' : 'יצירת פוסטר חדש' });
+    const link = element('a', { className: 'shell-btn new-poster-link', href: createUrl, textContent: program === 'spacetech' ? (language === 'ar' ? 'بدء عملية البحث' : 'התחלת תהליך החקר') : (language === 'ar' ? 'إنشاء ملصق جديد' : 'יצירת פוסטר חדש') });
     main.append(link);
   }
   if (errorText) {
@@ -430,6 +430,7 @@ async function start() {
     const entry = /^[a-f0-9-]{36}$/i.test(id ?? '')
       && /^[a-f0-9]{64}$/.test(entryKey ?? '') ? {id, entryKey} : null;
     renderLogin(main, {
+      program,
       entry,
       allowPastedLink: Boolean(profile.projectWorkspace?.enabled),
       language,

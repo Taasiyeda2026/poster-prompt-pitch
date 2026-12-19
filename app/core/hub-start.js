@@ -200,7 +200,7 @@ function elementaryProgress(poster) {
   return progress;
 }
 
-function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, entry, allowPastedLink, incomingCode, program }) {
+function renderLogin(main, { language, onSubmit, errorText, compact, entry, allowPastedLink, incomingCode, program }) {
   main.replaceChildren();
   main.append(element('h1', {
     textContent: language === 'ar' ? 'دخول المجموعة' : 'כניסת קבוצה',
@@ -256,11 +256,6 @@ function renderLogin(main, { language, onSubmit, errorText, compact, createUrl, 
     }
   });
   main.append(form);
-  if (createUrl) {
-    const link = element('a', { className: 'shell-btn new-poster-link', href: createUrl,
-      textContent: language === 'ar' ? 'للمرشدين فقط · إنشاء ملصق جديد' : 'למדריכים בלבד · יצירת פוסטר חדש' });
-    main.append(link);
-  }
   if (errorText) {
     main.append(element('p', {
       className: 'module-shell-status',
@@ -519,7 +514,6 @@ async function start() {
       language,
       incomingCode,
       compact: researchOnly || Boolean(profile.studentWorkspace?.sharedGroupCode),
-      createUrl: program !== 'biomimicry-elementary' && !researchOnly && studentModules(profile).includes('poster') ? (() => { const url = program === 'spacetech' ? groupModuleUrl('poster', language) : new URL(moduleHref(program, 'poster', language, true, profile), location.origin); url.searchParams.set('view', 'create'); if (profile.projectWorkspace?.enabled) url.searchParams.set('from', 'hub'); return url.href; })() : null,
       errorText,
       async onSubmit(code, shortLink) {
         try {

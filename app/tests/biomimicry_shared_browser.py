@@ -216,7 +216,7 @@ with sync_playwright() as pw:
             # A direct stage request from the group hub must leave the hub
             # immediately and retain the group's title in the stage header.
             page.goto(f"{BASE}/{program}/hub/?mode=cloud&open=pitch")
-            expect(page).to_have_url(re.compile(r"/biomimicry-elementary/pitch/\\?mode=cloud$"),timeout=20000)
+            expect(page).to_have_url(re.compile(r"/biomimicry-elementary/pitch/\?mode=cloud$"),timeout=20000)
             expect(page.locator(".spacetech-group-header")).to_be_visible()
             expect(page.locator(".spacetech-header-group-title")).to_have_text("מיזם בהשראת הטבע")
         page.close()

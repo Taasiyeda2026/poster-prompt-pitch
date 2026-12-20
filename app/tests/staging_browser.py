@@ -285,7 +285,7 @@ def main():
             page.locator('#management-toggle').click()
             overview = page.locator('#management-overview')
             expect(overview.locator('[data-overview-filter="showAllClasses"]')).to_be_visible()
-            overview.locator('[data-overview-filter="showAllClasses"]').click()
+            expect(overview.locator('[data-overview-filter="showAllClasses"]')).to_have_attribute("aria-pressed", "true")
             expect(overview.locator('.mgmt-course[data-program="premium"]')).to_contain_text(
                 '1 קבוצות' if role == 'activities_manager' else '2 קבוצות')
             expect(overview.locator('.mgmt-course[data-program="artificial-intelligence"]')).to_contain_text('1 קבוצות')

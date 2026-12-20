@@ -74,7 +74,7 @@ export function mountManagementOverview(root, {
   onGroupAction,
   onMessage,
 }) {
-  const selected = {};
+  const selected = { showAllClasses: true };
   const expandedCourses = new Set();
   const expandedGroups = new Set();
 
@@ -225,6 +225,7 @@ export function mountManagementOverview(root, {
     clearButton.hidden = true;
     clearButton.addEventListener('click', () => {
       for (const key of Object.keys(selected)) delete selected[key];
+      selected.showAllClasses = true;
       searchInput.value = '';
       for (const node of filterNodes) node.value = '';
       paint();
@@ -604,7 +605,7 @@ export function mountManagementOverview(root, {
           if (matched) matchedEntries.push(matched);
         }
 
-        if ((hasFilters || !selected.showAllClasses) && !matchedEntries.length) continue;
+        if (!matchedEntries.length) continue;
 
         renderedCourses++;
         const totalGroups = matchedEntries.length;
@@ -755,6 +756,7 @@ export function mountManagementOverview(root, {
     expandedCourses.clear();
     expandedGroups.clear();
     for (const key of Object.keys(selected)) delete selected[key];
+    selected.showAllClasses = true;
     root.replaceChildren();
   };
 

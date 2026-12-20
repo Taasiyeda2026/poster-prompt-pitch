@@ -185,11 +185,18 @@ def main():
               }, {
                 id: 'activity-class-zero',
                 school: 'בית ספר אלפא',
-                classGroup: 'ח׳ 5',
+                grade: 'ד׳', classGroup: '',
+                posters: [],
+              }, {
+                id: 'activity-class-parallel',
+                school: 'בית ספר אלפא',
+                grade: 'ד׳', classGroup: null,
                 posters: [],
               }],
             }], {}, (program) => program === 'applied-ai' ? 'יישומי AI' : program, {role: 'admin'});
             root.querySelectorAll('.mgmt-course-toggle').forEach(button => button.click());
+            const defaults = [...root.querySelectorAll(".mgmt-group")].map(node => node.dataset.activityId);
+            root.querySelector('[data-overview-filter="showAllClasses"]').click();
             const activeClasses = [...root.querySelectorAll('.mgmt-group')].map(node => node.dataset.activityId);
             root.querySelector('[data-overview-filter="showAllClasses"]').click();
             root.querySelectorAll('.mgmt-group-toggle').forEach(button => button.click());
@@ -202,14 +209,17 @@ def main():
             await new Promise(resolve => setTimeout(resolve, 30));
             return {
               buttons,
+              defaults,
               activeClasses,
               hints: [...root.querySelectorAll('.mgmt-class-print-hint')].map(node => node.textContent.trim()),
               classPayload,
             };
         }""")
+        assert result["defaults"] == ["activity-class-1", "activity-class-empty", "activity-class-zero", "activity-class-parallel"], result
         assert result['activeClasses'] == ['activity-class-1', 'activity-class-empty'], result
         assert result['buttons'] == [
             {'text': 'הפקת PDF כיתתי (1 פוסטרים)', 'disabled': False},
+            {'text': 'הפקת PDF כיתתי (0 פוסטרים)', 'disabled': True},
             {'text': 'הפקת PDF כיתתי (0 פוסטרים)', 'disabled': True},
             {'text': 'הפקת PDF כיתתי (0 פוסטרים)', 'disabled': True},
         ], result['buttons']

@@ -13,6 +13,28 @@ insert into public.users(user_id, auth_user_id, role, is_active, full_name, perm
  ('global','00000000-0000-0000-0000-000000000107','business_development_manager',true,'Synthetic Global','{"manage_all_posters":"yes"}');
 insert into public.contacts_instructors values (101,'Synthetic Manager','yes');
 update public.activities set activity_manager = 'Synthetic Manager' where row_id in ('space','premium-52279');
+-- A self-assignment replaces only the subordinate requirement.
+do $test$
+declare
+  actor public.users;
+  activity public.activities;
+begin
+  select * into strict actor from public.users where user_id='manager';
+  actor.emp_id := '1500';
+  select * into strict activity from public.activities where row_id='premium-52279';
+  activity.emp_id := 1500;
+  activity.emp_id_2 := null;
+  perform public.fixture_assert(central_poster_private.can_manage_activity(activity, actor), 'manager teaches first');
+  activity.emp_id := 999;
+  activity.emp_id_2 := '1500';
+  perform public.fixture_assert(central_poster_private.can_manage_activity(activity, actor), 'manager teaches second');
+  activity.activity_manager := 'Different Manager';
+  perform public.fixture_assert(not central_poster_private.can_manage_activity(activity, actor), 'self assignment requires manager match');
+  activity.activity_manager := 'Synthetic Manager';
+  activity.emp_id_2 := null;
+  perform public.fixture_assert(not central_poster_private.can_manage_activity(activity, actor), 'unrelated instructor denied');
+end
+$test$;
 insert into public.activities(row_id,emp_id,school_id,school,gefen_number,activity_season)
 values ('future',101,1,'Synthetic School','960','school_2028');
 

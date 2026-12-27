@@ -251,6 +251,42 @@ def main():
     assert not legacy('restore', admin, id=legacy_id)['deleted']
     assert legacy('load', instructor, id=legacy_id)['state']['values']['poster-project'] == 'Legacy fixture'
     print('PASS legacy SpaceTech: save, approval receipt, role scope, delete and restore', flush=True)
+
+    # Dual-role manager: own assignment, inactive instructor directory entry, and other managed groups.
+    exec_sql(f"""update public.users set emp_id='1500' where auth_user_id='{accounts['activities_manager'][0]}';
+      insert into public.contacts_instructors values (1500,'activities_manager-{run_id}','no');
+      update public.activities set emp_id_2='1500' where row_id in ('qa-be','space');
+      insert into public.activities(row_id,emp_id,school,grade,class_group,gefen_number,activity_season,school_id,activity_manager)
+        values ('qa-be-managed',101,'Fixture','4','F','6089','school_2027',1,'activities_manager-{run_id}');""")
+    dual = rpc('manage','biomimicry-elementary',manager)
+    assert dual['code'] and {a['id']:a['canCreateGroup'] for a in dual['activities']} == {'qa-be':True,'qa-be-managed':False}, dual.get('error')
+    assert legacy('manage',manager)['code'] == dual['code']
+    ticket = secrets.token_hex(32)
+    assert [a['id'] for a in rpc('activities','biomimicry-elementary',code=dual['code'],ticket=ticket)['activities']] == ['qa-be']
+    def create_as_manager(activity):
+        return rpc('staff_create','biomimicry-elementary',manager,activityId=activity,
+                   requestId=str(uuid.uuid4()),ticket=secrets.token_hex(32),session=secrets.token_hex(32),participants=[])
+    assert create_as_manager('qa-be-managed')['error'] == 'denied'
+    own = create_as_manager('qa-be')
+    assert own.get('id'), own.get('error')
+    assert rpc('load','biomimicry-elementary',manager,id=own['id']).get('state') is not None
+    legacy_own = request('/rest/v1/rpc/spacetech_group_entry',token=manager,data={'p_action':'staff_create','p':{
+        'activityId':'space','requestId':str(uuid.uuid4()),'ticket':secrets.token_hex(32),
+        'session':secrets.token_hex(32),'participants':[]}})
+    assert legacy_own.get('id'), legacy_own.get('error')
+    # Dispose only the two synthetic groups, after closing their dependent sessions.
+    own_id, legacy_own_id = str(uuid.UUID(own['id'])), str(uuid.UUID(legacy_own['id']))
+    exec_sql(f"delete from central_poster_private.sessions where poster_id='{own_id}'; "
+             f"delete from poster_private.sessions where poster_id='{legacy_own_id}'; "
+             f"delete from central_poster_private.posters where activity_id='qa-be' and id='{own_id}'; "
+             f"delete from poster_private.posters where id='{legacy_own_id}'; "
+             "delete from public.activities where row_id='qa-be-managed'; "
+             "update public.activities set emp_id_2=null where row_id in ('qa-be','space'); "
+             "delete from public.contacts_instructors where emp_id=1500; "
+             f"update public.users set emp_id=null where auth_user_id='{accounts['activities_manager'][0]}';")
+    assert rpc('manage','biomimicry-elementary',manager)['code'] is None
+    print('PASS dual-role manager: own groups only, central and legacy creation',flush=True)
+
     # Compare both RPC bodies, ownership, ACLs and complete rows across rollback and reapply.
     root = Path(__file__).resolve().parents[1]
     up = (root/'migrations/20261215133000_management_participants.sql').read_text()

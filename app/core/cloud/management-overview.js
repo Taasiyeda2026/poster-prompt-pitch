@@ -289,7 +289,7 @@ export function mountManagementOverview(root, {
     function renderGroupBody(container, scope, activity, visiblePosters, groupKey) {
       const tools = el('div', '', container, 'mgmt-group-tools');
 
-      if (scope.code && onGroupAction) {
+      if (scope.code && activity.canCreateGroup !== false && onGroupAction) {
         const count = el('select', '', tools, 'mgmt-btn');
         count.hidden = !scope.researchGroups;
         count.setAttribute('aria-label', label('מספר קבוצות לפתיחה', 'عدد المجموعات'));
@@ -460,7 +460,7 @@ export function mountManagementOverview(root, {
             card.append(el('p', text, null, 'mgmt-poster-meta'));
             return;
           }
-          if (!scope.code) return;
+          if (!scope.code || activity.canCreateGroup === false) return;
           const link = el('button', label('חיבור למרחב החקר', 'ربط بمساحة البحث'), actionsBar, 'mgmt-btn mgmt-btn-subtle');
           link.type = 'button';
           link.addEventListener('click', async () => {

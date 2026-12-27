@@ -639,7 +639,7 @@ function renderManagement(data, previous = null) {
         }
       }, idLine);
       copy.setAttribute('aria-label', t('העתקת מזהה פעילות'));
-      if (data.code && state.value !== 'deleted') entry.create(row, activity.id);
+      if (data.code && activity.canCreateGroup !== false && state.value !== 'deleted') entry.create(row, activity.id);
       for (const poster of matching) {
         const card = element('article', '', row);
         card.className='pm-card';const top=element('div','',card);top.className='pm-card-top';element('h2',poster.title||t('פוסטר ללא שם'),top);const badge=element('span',t(poster.deleted?'נמחק':poster.archived?'בארכיון':poster.submittedAt?'הוגש':'טיוטה'),top);badge.className='pm-status '+(poster.archived?'archive':poster.submittedAt?'submitted':'draft');const code=button('העתקת קוד',()=>copyCode(poster.code),top);code.textContent=String(poster.code??'')+' ⧉';code.className='pm-code';code.setAttribute('aria-label',t('העתקת קוד'));const meta=element('p',[poster.participants,new Date(poster.updatedAt).toLocaleString(arabic?'ar':'he-IL')].filter(Boolean).join(' · '),card);meta.className='pm-meta';const bar=element('div','',card);bar.className='pm-actions';

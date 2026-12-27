@@ -274,8 +274,12 @@ def main():
         'activityId':'space','requestId':str(uuid.uuid4()),'ticket':secrets.token_hex(32),
         'session':secrets.token_hex(32),'participants':[]}})
     assert legacy_own.get('id'), legacy_own.get('error')
-    exec_sql("delete from central_poster_private.posters where activity_id='qa-be' and id='"+str(uuid.UUID(own['id']))+"'; "
-             "delete from poster_private.posters where id='"+str(uuid.UUID(legacy_own['id']))+"'; "
+    # Dispose only the two synthetic groups, after closing their dependent sessions.
+    own_id, legacy_own_id = str(uuid.UUID(own['id'])), str(uuid.UUID(legacy_own['id']))
+    exec_sql(f"delete from central_poster_private.sessions where poster_id='{own_id}'; "
+             f"delete from poster_private.sessions where poster_id='{legacy_own_id}'; "
+             f"delete from central_poster_private.posters where activity_id='qa-be' and id='{own_id}'; "
+             f"delete from poster_private.posters where id='{legacy_own_id}'; "
              "delete from public.activities where row_id='qa-be-managed'; "
              "update public.activities set emp_id_2=null where row_id in ('qa-be','space'); "
              "delete from public.contacts_instructors where emp_id=1500; "

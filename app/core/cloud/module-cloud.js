@@ -7,6 +7,7 @@ import {
   saveGroupSession,
   moduleProgressSummary,
 } from './group-session.js';
+import { contentKey, sameContent } from './request-savings.js';
 
 function hex(bytes) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -139,6 +140,11 @@ export function createModuleCloudApi({ runtime, access, poster, moduleId, readOn
   let revision = poster.revision;
   let state = normalizeState(poster.state);
   let baseline = moduleSnapshot(state.modules?.[moduleId]);
+  // Content known to be stored; null before the first read and after any failed write.
+  let acknowledged = null;
+  let writing = 0;
+  const storedKey = entry => access.program !== 'biomimicry-elementary' && entry && typeof entry === 'object' &&
+    Object.keys(entry).every(key => key === 'state' || key === 'updatedAt') ? contentKey(entry.state) : null;
 
   async function refresh() {
     const loaded = await requestCentralPoster(runtime, 'load', { id: poster.id }, access);
@@ -157,42 +163,58 @@ export function createModuleCloudApi({ runtime, access, poster, moduleId, readOn
       await refresh();
       const entry = state.modules?.[moduleId];
       baseline = moduleSnapshot(entry);
+      acknowledged = writing ? null : storedKey(entry);
       return entry?.state ?? entry ?? null;
     },
     async writeModule(moduleState) {
       if (readOnly) throw new Error('denied');
-      await refresh();
-      // A refresh can merge unrelated poster edits, never another group's
-      // newer answers to the same module.
-      if (moduleSnapshot(state.modules?.[moduleId]) !== baseline) throw Error('conflict');
-      const next = normalizeState(state);
-      next.modules = {
-        ...(next.modules || {}),
-        [moduleId]: { state: moduleState, updatedAt: new Date().toISOString() },
-      };
-      const saved = await requestCentralPoster(runtime, 'save', {
-        id: poster.id,
-        revision,
-        state: next,
-      }, access);
-      revision = saved.revision;
-      state = next;
-      baseline = moduleSnapshot(next.modules[moduleId]);
-      if (!access.bearer) {
-        saveGroupSession({
-          program: access.program,
-          posterId: poster.id,
-          session: access.session,
-          code: poster.code,
-          title: next.values?.['poster-project'] || poster.title || '',
-          revision,
-        });
+      const sent = storedKey({ state: moduleState });
+      if (!writing && sameContent(acknowledged, sent) &&
+          sameContent(sent, storedKey(state.modules?.[moduleId]))) return { id: poster.id, revision };
+      acknowledged = null;
+      const alone = writing++ === 0;
+      try {
+        const saved = await store(moduleState);
+        if (alone && writing === 1 && Number.isSafeInteger(saved?.revision)) acknowledged = sent;
+        return saved;
+      } finally {
+        writing--;
       }
-      return saved;
     },
     async readPosterValues() {
       await refresh();
       return state.values || {};
     },
   };
+
+  async function store(moduleState) {
+    await refresh();
+    // A refresh can merge unrelated poster edits, never another group's
+    // newer answers to the same module.
+    if (moduleSnapshot(state.modules?.[moduleId]) !== baseline) throw Error('conflict');
+    const next = normalizeState(state);
+    next.modules = {
+      ...(next.modules || {}),
+      [moduleId]: { state: moduleState, updatedAt: new Date().toISOString() },
+    };
+    const saved = await requestCentralPoster(runtime, 'save', {
+      id: poster.id,
+      revision,
+      state: next,
+    }, access);
+    revision = saved.revision;
+    state = next;
+    baseline = moduleSnapshot(next.modules[moduleId]);
+    if (!access.bearer) {
+      saveGroupSession({
+        program: access.program,
+        posterId: poster.id,
+        session: access.session,
+        code: poster.code,
+        title: next.values?.['poster-project'] || poster.title || '',
+        revision,
+      });
+    }
+    return saved;
+  }
 }

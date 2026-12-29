@@ -1,6 +1,7 @@
 import { recordProposalImports, watchResearchSuggestions } from '../research-transfer.js';
 import { prefillResearchPoster, researchGroupForPoster } from './research-group.js';
 import { recheckGroupPageAfterBack } from './group-session.js';
+import { contentKey, sameContent, watchAccess } from './request-savings.js';
 import { participantNames, posterIdentityDefaults, posterLanguage, preparePosterRoster } from './poster-identity.js';
 import { mountPosterDetails } from './management-details.js';
 import { projectModuleUrl } from '../base-path.js';
@@ -96,6 +97,12 @@ window.addEventListener('poster:session-idle', event => {
 window.addEventListener('pagehide', () => { document.body.hidden = true; });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
+function expireIdleStaff() {
+  if ((activePoster || staff) && !activePoster?.access.session && Date.now() - lastActivity >= STAFF_IDLE_MS) {
+    return endCloudSession();
+  }
+}
+
 async function recheckAccess() {
   const subject = activePoster;
   const currentStaff = staff;
@@ -110,14 +117,10 @@ async function recheckAccess() {
     if (['login', 'denied'].includes(error.message) &&
         (subject ? subject === activePoster : !activePoster && currentStaff === staff)) {
       await endCloudSession();
-    }
+    } else return false;
   }
 }
-setInterval(() => { void recheckAccess(); }, 60000);
-window.addEventListener('focus', () => { void recheckAccess(); });
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) void recheckAccess();
-});
+watchAccess({ recheck: recheckAccess, checkLocal: expireIdleStaff });
 const toolbar = document.createElement('div');
 toolbar.className = 'poster-cloud-toolbar';
 document.querySelector('#toolbar .poster-nav').append(toolbar);
@@ -905,6 +908,12 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
     return operation;
   }
   let revision = poster.revision;
+  // Encoded content the server holds at `revision`; null when unknown.
+  let acknowledged = null;
+  if (!pendingBackup && Number.isSafeInteger(revision) && poster.state) {
+    const { modules, ...withoutModules } = poster.state;
+    acknowledged = contentKey(profile.projectWorkspace?.enabled ? withoutModules : poster.state);
+  }
   function save(snapshot) {
     snapshot = { ...draft, ...snapshot, design: { ...draft.design, ...snapshot.design } };
     if (projectReview) snapshot = { ...snapshot, biomimicryReview: structuredClone(projectReview) };
@@ -928,9 +937,14 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
           ...snapshot, modules: profile.projectWorkspace?.enabled ? undefined : modulesBag,
         }, media, poster.state?.media);
         if (!ownsLoad() || leaving) return;
-        const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
-        if (access.bearer) notifyManagementChanged();
-        revision = saved.revision;
+        const sent = contentKey(state);
+        if (!sameContent(acknowledged, sent)) {
+          acknowledged = null;
+          const saved = await posterRequest('save', { id: poster.id, revision, state }, access);
+          if (access.bearer) notifyManagementChanged();
+          revision = saved.revision;
+          if (Number.isSafeInteger(revision)) acknowledged = sent;
+        }
         if (sequence === latest) {
           await writeLocal({ id: local.id, revision, draft: { ...snapshot, modules: modulesBag }, pending: false }).catch(() => {});
           if (pendingBackup && backup.storageId) {
@@ -940,6 +954,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
           if (ownsLoad() && !editor.hasUnsavedChanges()) setIndicator('נשמר');
         }
       } catch (error) {
+        acknowledged = null;
         if (!ownsLoad()) throw error;
         if (error.message === 'denied') { void endCloudSession(); throw error; }
         conflicted = error.message === 'conflict';
@@ -1020,6 +1035,7 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
       message.textContent=t('הפוסטר נשמר ונשלח בהצלחה למערכת הניהול.');
       setIndicator('נשמר ונשלח');
     } catch(error) {
+      if (error.message !== 'unsaved') acknowledged = null;
       message.textContent = error.message === 'unsaved'
         ? t('השמירה נכשלה – נסו שוב')
         : t(messages[error.message] ?? messages.network);

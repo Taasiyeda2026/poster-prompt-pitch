@@ -143,6 +143,7 @@ export function createBiomimicryModuleApi(binding, moduleId) {
       access, 'biomimicry_project_module');
   }
   return {
+    readOnly: Boolean(readOnly),
     read: () => request('read'),
     async write({ revision, status, state }) {
       if (readOnly) throw new Error('denied');

@@ -208,6 +208,8 @@ def main():
                 lang = 'ar' if program == 'applied-ai' else 'he'
                 if lang == 'ar':
                     page.locator('.spacetech-group-header').get_by_role('button', name='العربية').click()
+                    # The header ignores navigation while the switch is still saving.
+                    expect(page.locator('#poster')).to_have_attribute('lang', 'ar')
                     page.locator('[data-tab="content"]').click()
                 page.locator('#poster-visualization').click()
                 page.wait_for_url(re.compile(r'/prompt/'))

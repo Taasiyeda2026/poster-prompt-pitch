@@ -82,6 +82,7 @@ jobs:
             python app/tests/biomimicry_shared_browser.py
             python app/tests/spacetech_participants_browser.py
             python app/tests/management_navigation_browser.py
+            python app/tests/request_savings_browser.py
               ;;
             design-print)
             node --test app/tests/poster_design.test.mjs

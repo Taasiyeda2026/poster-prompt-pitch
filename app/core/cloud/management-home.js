@@ -1,4 +1,5 @@
 import { researchGroupRequest } from './research-group.js';
+import { allSettledLimited } from './request-savings.js';
 import { canPrintProfessional } from './poster-print.js';
 import { mountManagementOverview } from './management-overview.js';
 import { mountInstructorCodesPanel } from './instructor-codes-panel.js';
@@ -306,12 +307,13 @@ export function mountManagementHome({ icons, getLanguage, loadRegistry, getProgr
     const programs = Object.entries(configuration.registry)
       .filter(([, entry]) => entry.centralCloudEnabled === true || entry.managementBackend === 'legacy'
         || (researchGroups && entry.researchGroupManagement));
-    const results = await Promise.allSettled(programs.map(async ([program, entry]) => {
+    // Each program is a separate 'manage' call; keep the burst small.
+    const results = await allSettledLimited(programs, 2, async ([program, entry]) => {
       if (entry.managementBackend !== 'legacy') return centralScope(bearer, program, configuration);
       const scoped = await posterRequest('manage', {}, { bearer });
       if (!Array.isArray(scoped?.activities)) throw Error('denied');
       return { ...scoped, program, activities: filterActiveSeasonActivities(scoped.activities) };
-    }));
+    });
     const scopes = results.filter(result => result.status === 'fulfilled' && result.value).map(result => ({ ...result.value, researchGroups }));
     if (!scopes.length) throw Error('network');
     return { scopes, registry: configuration.registry, unavailable: results.filter(result => result.status === 'rejected') };

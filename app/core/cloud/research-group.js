@@ -3,6 +3,7 @@ import { element } from '../../modules/contract.js';
 import { clearGroupSession, loadGroupSession, saveGroupSession } from './group-session.js';
 import { newSessionToken } from './module-cloud.js';
 import { preparePosterRoster } from './poster-identity.js';
+import { contentKey, sameContent } from './request-savings.js';
 
 let configRequest;
 
@@ -255,6 +256,11 @@ export function mountResearchGroup(container, { profile, group, initial, languag
   let conflict = false;
   let version = group.version;
   let latestGroup = group;
+  // The first save may also sync the linked idea, so only a save acknowledged
+  // by this form establishes content that need not be sent again.
+  let acknowledged = null;
+  const groupKey = ({ name, members, proposal }) => typeof name === 'string' && Array.isArray(members) &&
+    proposal && typeof proposal === 'object' ? contentKey({ name, members, proposal }) : null;
   async function persist() {
     if (conflict) return false;
     if (saving) {
@@ -269,11 +275,19 @@ export function mountResearchGroup(container, { profile, group, initial, languag
     }
     if (data.members.some(name => !name)) return false;
     dirty = false;
+    const sent = groupKey(data);
+    if (sameContent(acknowledged, sent)) {
+      if (inline) onDone(latestGroup);
+      status.textContent = L('נשמר', 'تم الحفظ');
+      return true;
+    }
+    acknowledged = null;
     saving = (async () => {
       try {
         const result = await save({ ...data, version });
         if (!result) throw Error('network');
         version = result.version;
+        if (Number.isSafeInteger(result.version) && sameContent(groupKey(result), sent)) acknowledged = sent;
         latestGroup = { ...latestGroup, ...data, ...result };
         if (inline) onDone(latestGroup);
         status.textContent = L('נשמר', 'تم الحفظ');

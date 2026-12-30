@@ -17,7 +17,7 @@ import { createToolbarKit } from './toolbar-kit.js';
 import { schoolLogoSearch } from './school-logo-search.js';
 import { matchesPosterStatus, posterActions } from './poster-management-state.js';
 import { arabic, setArabic, translate as t, schoolNameArabic, classNameArabic, translateInterfaceText } from './language.js';
-import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, endPosterSession } from './transport.js';
+import { createPosterMedia, decodePosterState, encodePosterState, newToken, posterRequest, checkPosterAccess, verifyPosterStaff, schoolLogoRequest, schoolLogoMedia, sharedPosterLogo, endPosterSession } from './transport.js';
 import { saveGroupSession, saveStaffModuleContext, moduleProgressSummary, clearGroupSession, loadGroupSession, clearStaffModuleContext, endGroupSession, deferGroupIdle, isGroupIdle } from './group-session.js';
 
 import { dashboardLogin } from './dashboard-login.js';
@@ -109,7 +109,7 @@ async function recheckAccess() {
   if (!subject && !currentStaff) return;
   if (!subject?.access.session && Date.now() - lastActivity >= STAFF_IDLE_MS) return endCloudSession();
   try {
-    if (subject) await posterRequest('load', { id: subject.id }, subject.access);
+    if (subject) await checkPosterAccess(subject.id, subject.access);
     else {
       await verifyPosterStaff(currentStaff.bearer);
     }

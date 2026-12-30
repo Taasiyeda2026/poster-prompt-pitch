@@ -212,3 +212,27 @@ test('access polling pauses while hidden and merges the return events', async t 
   focus();
   assert.equal(polls, 6);
 });
+
+test('poster rechecks keep the current session and bearer, with fallback only for a missing RPC', async t => {
+  window.posterCloudConfig = { url: 'https://example.invalid', publishableKey: 'test' };
+  window.posterProfile = { program: 'spacetech' };
+  const { checkPosterAccess } = await import('../core/cloud/transport.js');
+  const calls = [], replies = [
+    [200, { ok: true }], [200, { error: 'denied' }], [403, {}], [503, {}],
+    [404, { code: 'PGRST202' }], [200, { error: 'denied' }],
+  ];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push({ url, headers: options.headers, body: JSON.parse(options.body) });
+    const [status, json] = replies.shift();
+    return Response.json(json, { status });
+  });
+  await checkPosterAccess('group', { session: 'test-session' });
+  assert.deepEqual(calls[0].body.p, { id: 'group', program: 'spacetech', session: 'test-session' });
+  for (const err of [/denied/, /denied/, /network/, /denied/]) {
+    await assert.rejects(checkPosterAccess('staff', { bearer: 'fixture' }), err);
+  }
+  assert.equal(calls.length, 6);
+  assert.ok(calls.slice(0, 5).every(call => call.url.endsWith('/central_poster_check_access')));
+  assert.ok(calls.slice(1).every(call => call.headers.Authorization === 'Bearer fixture'));
+  assert.deepEqual(calls.at(-1).body, { p_action: 'load', p: { id: 'staff', program: 'spacetech' } });
+});

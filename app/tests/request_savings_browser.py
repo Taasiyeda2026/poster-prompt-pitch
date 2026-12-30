@@ -63,6 +63,8 @@ class Backend:
         self.calls.append(f"{name}:{action}")
         if name == "get_current_app_user":
             return route.fulfill(json=[{"auth_user_id": "u-1", "is_active": True, "role": "instructor", "permissions": {}}])
+        if name == "central_poster_check_access":
+            return route.fulfill(json={"ok": True})
         if name == "central_poster_end_session":
             return route.fulfill(status=204)
         if action == "manage":
@@ -157,20 +159,22 @@ def poster(browser):
     assert b.count("central_poster:save") == before + 1, "a save after a failure must be sent"
 
     b.page.wait_for_timeout(200)
-    before = b.count("central_poster:load")
+    initial_loads = b.count("central_poster:load")
+    before = b.count("central_poster_check_access:None")
     b.visibility(True)
     b.minutes(5)
-    results["polls in 5 hidden minutes"] = b.count("central_poster:load") - before
+    results["polls in 5 hidden minutes"] = b.count("central_poster_check_access:None") - before
     check(results["polls in 5 hidden minutes"] == 0, results)
-    before = b.count("central_poster:load")
+    before = b.count("central_poster_check_access:None")
     b.visibility(False, focus=True)
     b.page.wait_for_timeout(300)
-    results["rechecks on return"] = b.count("central_poster:load") - before
+    results["rechecks on return"] = b.count("central_poster_check_access:None") - before
     check(results["rechecks on return"] == 1, results)
-    before = b.count("central_poster:load")
+    before = b.count("central_poster_check_access:None")
     b.minutes(1)
     b.page.wait_for_timeout(200)
-    assert b.count("central_poster:load") == before + 1
+    assert b.count("central_poster_check_access:None") == before + 1
+    assert b.count("central_poster:load") == initial_loads
     b.close()
 
 

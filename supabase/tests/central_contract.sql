@@ -81,7 +81,10 @@ select (:'poster'::jsonb)->>'id' as poster_id, (:'poster'::jsonb)->>'code' as gr
 select public.fixture_assert(public.central_poster('create',jsonb_build_object('program','spacetech','activityId','space','requestId','00000000-0000-0000-0000-000000000201','ticket',repeat('1',64),'session',repeat('2',64),'participants','[]'::jsonb))->>'id'=:'poster_id','retry creates one group poster');
 select public.fixture_assert(public.central_poster('resume',jsonb_build_object('program','premium','code',:'group_code','session',repeat('3',64)))->>'error'='code','student code cannot cross programs');
 select public.fixture_assert(public.central_poster('load',jsonb_build_object('program','premium','id',:'poster_id','session',repeat('2',64)))->>'error'='denied','student session cannot cross programs');
+select public.fixture_assert(public.central_poster_check_access(jsonb_build_object('program','spacetech','id',:'poster_id', 'session',repeat('2',64))) = '{"ok":true}'::jsonb, 'access probe: no state or recovery keys');
+select public.fixture_assert(public.central_poster_check_access(jsonb_build_object('program','premium','id',:'poster_id', 'session',repeat('2',64))) = '{"error":"denied"}'::jsonb, 'access probe: cross program session');
 select public.fixture_assert(public.central_poster('load',jsonb_build_object('program','spacetech','id',:'poster_id','session',repeat('3',64)))->>'error'='denied','invalid student session rejected');
+select public.fixture_assert(public.central_poster_check_access(jsonb_build_object('program','spacetech','id',:'poster_id', 'session',repeat('3',64))) = '{"error":"denied"}'::jsonb, 'access probe: invalid student session');
 select public.fixture_assert(public.central_poster('resume',jsonb_build_object('program','spacetech','code',:'group_code','session',repeat('3',64)))->>'id'=:'poster_id','valid code resumes student work');
 select public.fixture_assert((:'poster'::jsonb)->>'recoveryKey' ~ '^[a-f0-9]{64}$','authorized creation returns a recovery key');
 select public.fixture_assert(public.central_poster('load',jsonb_build_object('program','spacetech','id',:'poster_id','session',repeat('3',64)))->>'recoveryKey'=(:'poster'::jsonb)->>'recoveryKey','fresh authorized session can recover the same poster');
@@ -97,6 +100,7 @@ select public.fixture_assert(public.central_poster('submit',jsonb_build_object('
 select public.central_poster('submit',jsonb_build_object('program','spacetech','id',:'poster_id','session',repeat('2',64),'revision',1));
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000104',true);
+select public.fixture_assert(public.central_poster_check_access(jsonb_build_object('program','spacetech','id',:'poster_id')) = '{"ok":true}'::jsonb, 'access probe: authorized staff');
 select public.fixture_assert(public.central_poster('archive',jsonb_build_object('program','spacetech','id',:'poster_id'))->>'archived'='true','authorized archive');
 select public.fixture_assert(public.central_poster('unarchive',jsonb_build_object('program','spacetech','id',:'poster_id'))->>'archived'='false','authorized unarchive');
 select public.fixture_assert(public.central_poster('delete',jsonb_build_object('program','spacetech','id',:'poster_id'))->>'deleted'='true','authorized soft deletion');
@@ -104,6 +108,7 @@ select public.fixture_assert(public.central_poster('restore',jsonb_build_object(
 set local role anon;
 select set_config('request.jwt.claim.sub','',true);
 select public.fixture_assert(public.central_poster('load',jsonb_build_object('program','spacetech','id',:'poster_id','session',repeat('2',64)))->>'error'='denied','restore does not revive revoked student sessions');
+select public.fixture_assert(public.central_poster_check_access(jsonb_build_object('program','spacetech','id',:'poster_id', 'session',repeat('2',64))) = '{"error":"denied"}'::jsonb, 'access probe: restore cannot revive access');
 reset role;
 select public.fixture_assert((select count(*) from central_poster_private.submissions where poster_id=:'poster_id'::uuid)=1,'submission is idempotent');
 set local role authenticated;

@@ -9,7 +9,7 @@ function hex(bytes) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function jsonRequest(path, body, bearer, timeout = 20000) {
+async function jsonRequest(path, body, bearer, timeout = 20000, onMissingRpc) {
   const response = await fetch(project + path, {
     method: 'POST',
     headers: {
@@ -22,6 +22,10 @@ async function jsonRequest(path, body, bearer, timeout = 20000) {
     signal: AbortSignal.timeout(timeout),
   });
   if (!response.ok) {
+    if (onMissingRpc && response.status === 404
+        && (await response.json().catch(() => null))?.code === 'PGRST202') {
+      return onMissingRpc();
+    }
     throw new Error([401, 403].includes(response.status) ? 'denied' : 'network');
   }
   if (response.status === 204) return null;
@@ -51,6 +55,18 @@ export function posterRequest(action, params = {}, access = {}) {
     p_action: action,
     p: { ...params, program, ...(access.session ? { session: access.session } : {}) },
   }, access.bearer);
+}
+
+// Recheck every time. Never reuse a previous authorization decision.
+export async function checkPosterAccess(id, access) {
+  const result = await jsonRequest('/rest/v1/rpc/central_poster_check_access', {
+    p: { id, program, ...(access.session ? { session: access.session } : {}) },
+  }, access.bearer, 20000, async () => {
+    // Frontend-first rollout. Never retry a permission or network failure.
+    await posterRequest('load', { id }, access);
+    return { ok: true };
+  });
+  if (result?.ok !== true) throw new Error('denied');
 }
 
 export function createPosterMedia(id, access, schoolId = null, shared = false) {

@@ -124,3 +124,16 @@ body.research-active #sp,body.research-active #wrap,body.research-active #toolba
 }
 .research-history{white-space:pre-wrap;overflow-wrap:anywhere}
 @media print{.research-history{display:none}}
+
+.research-resume {
+  font: inherit;
+  font-weight: 700;
+  color: #143960;
+  background: #e6f4ff;
+  border: 1px solid #91bde1;
+  border-radius: 2rem;
+  padding: .55rem 1rem;
+  margin: .5rem 0;
+  cursor: pointer;
+}
+@media print { .research-resume { display: none !important; } }

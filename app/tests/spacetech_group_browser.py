@@ -1,4 +1,5 @@
 """Exercise the real browsers and routes against two synthetic SpaceTech groups."""
+from urllib.parse import urlsplit
 import base64
 import copy
 import os
@@ -43,6 +44,8 @@ def rpc(route):
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
     page = browser.new_page(service_workers="block")
+    assert urlsplit(BASE).hostname in ("localhost", "127.0.0.1")
+    page.route("**/*", lambda r: r.continue_() if urlsplit(r.request.url).netloc == urlsplit(BASE).netloc else r.abort())
     page.route("**/rest/v1/rpc/spacetech_poster", rpc)
     # Synthetic image media only; never exercise the production bucket.
     pixel = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+ngAAAAASUVORK5CYII=")
@@ -90,8 +93,19 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("link", name="למאגר הכתבות")).to_have_attribute("target", "_blank")
     page.locator(".research-question:visible").first.locator("textarea").fill("קושי בהשקיה")
     expect(nav.locator('[data-lesson-progress="5"]')).to_have_text("נענו 1/11")
+    expect(nav.locator('[data-lesson-progress="6"]')).to_have_text("נענו 0/4")
+    resume = page.locator(".research-resume")
+    expect(resume).to_contain_text("2")
+    resume.scroll_into_view_if_needed()
+    if os.getenv("RESEARCH_EVIDENCE"):
+        page.screenshot(path=os.path.join(os.environ["RESEARCH_EVIDENCE"], "spin.png"))
+    resume.click()
+    expect(page.locator('[data-question="2"] input').first).to_be_focused()
     page.get_by_role("button", name="שמירה ומעבר לשלב הבא").click()
     expect(page.locator(".research-stage:visible")).to_have_count(1)
+    page.locator('[data-question="12"] textarea').first.fill("רעיון להשקיה")
+    expect(page.locator(".research-comparison tbody th").first).to_contain_text("רעיון להשקיה")
+    expect(page.locator(".research-comparison select").first).to_have_attribute("aria-label", re.compile("רעיון להשקיה"))
     page.get_by_role("button", name="שמירה ומעבר לשלב הבא").click()
     expect(page.locator(".research-stage:visible")).to_have_count(2)
     expect(page.locator(".research-product-brief")).to_contain_text("קושי בהשקיה")
@@ -202,6 +216,7 @@ with sync_playwright() as playwright:
         page.set_viewport_size({"width": width, "height": height})
         page.goto(f"{BASE}/spacetech/hub/?mode=cloud&lang={language}")
         header = page.locator(".spacetech-group-header")
+        expect(page.locator("[data-step=research]")).to_have_attribute("data-questions", "24")
         page.locator("[data-step=research]").click()
         nav = header.locator("nav a")
         expect(nav).to_have_count(5)

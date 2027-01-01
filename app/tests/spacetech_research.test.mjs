@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { migrateResearch, legacyNotes } from '../spacetech/research-schema.js';
+import { worksheetProgress, migrateResearch, legacyNotes } from '../spacetech/research-schema.js';
 import { prefillSpacePoster, spaceCandidates } from '../spacetech/research-poster.js';
 
 globalThis.window = {};
@@ -67,4 +67,27 @@ test('poster uses only corresponding answers, preserving manual and oversized te
   assert.equal(next.researchSuggestions.solution,fields.solution);
   assert.equal(next.values.research2,'لا – 11.0 – 11.1');
   assert.equal(next.values.target,'أطفال – 4.0');
+});
+
+test('worksheet and hub share progress for current and historical answers', () => {
+  const old = {'q37-0':'last', 'q19-1':0};
+  assert.deepEqual([...worksheetProgress(old).answered], [24]);
+  assert.equal(old.__worksheet, undefined);
+  const data = {__worksheet:2,'q1-0':' ', 'q2-0':[0], 'q10-1':'hidden', 'q14-8':0, 'q25-0':'future', 'q5-0':'note'};
+  assert.deepEqual([...worksheetProgress(data).answered], [2,14]);
+  for (let n=1;n<=24;n++) data['q'+n+'-'+([5,19,23].includes(n)?1:0)]='answer';
+  assert.equal(worksheetProgress(data).answered.size,24);
+  assert.equal(worksheetProgress(data).total,24);
+});
+
+test('resume targets the first lesson with an unanswered question', () => {
+  const answers = {__worksheet:2};
+  for (let n=1;n<=24;n++) {
+    assert.equal(worksheetProgress(answers).lesson, n<=11 ? 5 : n<=15 ? 6 : n<=23 ? 7 : 8);
+    answers['q'+n+'-'+([5,19,23].includes(n)?1:0)]='text';
+  }
+  assert.equal(worksheetProgress(answers).lesson, null);
+  answers['q2-0']=[];
+  answers['q2-0-other']='hidden';
+  assert.equal(worksheetProgress(answers).lesson, 5);
 });

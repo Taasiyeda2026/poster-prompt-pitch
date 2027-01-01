@@ -1,8 +1,9 @@
+import { worksheetProgress } from '../spacetech/research-schema.js';
 import './poster-draft-fields.js';
 import { participantNames, preparePosterRoster } from './cloud/poster-identity.js';
 import { resumeResearchGroup, mountResearchGroup, researchGroupForPoster, researchGroupRequest } from './cloud/research-group.js';
 import { loadProgramProfile } from './program-profile.js';
-import { groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
+import { elementaryLessons, groupModules, groupModuleUrl, mountGroupHeader } from '../spacetech/group-header.js';
 import { applyCourseUiTheme, appBasePath, parseAppRoute, moduleUrl, projectModuleUrl } from './base-path.js';
 import { MODULE_LABELS, enabledModules, modulePath, element } from '../modules/contract.js';
 import { parseGroupEntry, recheckProjectPageAfterBack } from './cloud/biomimicry-project.js';
@@ -42,8 +43,7 @@ function studentModules(profile) {
   // Portzot research lives inside the original product editor.
   if (profile.program === 'portzot-derech') return ['research', ...steps.filter(id => id !== 'research')];
   if (profile.program === 'biomimicry-elementary' && steps.includes('pitch')) {
-    // Product definition remains the next activity inside nature research.
-    return [...steps.filter(id => id !== 'product'), 'presentation'];
+    return Object.keys(elementaryLessons.he).filter(id => steps.includes(id));
   }
   return steps;
 }
@@ -160,11 +160,22 @@ function renderProgress(main, { program, profile, language, progress }) {
     const labels = MODULE_LABELS[id] ?? { he: id };
     const state = stepStatus(progress?.[id]);
     counts[state] += 1;
-    const label = labels[language] ?? labels.he;
+    const label = program === 'biomimicry-elementary'
+      ? elementaryLessons[language][id] : labels[language] ?? labels.he;
     const card = element('a', {
       className: 'module-card hub-step',
       href: moduleHref(program, id, language, true, profile),
     });
+    if (program === 'spacetech' && id === 'research' && progress.worksheet) {
+      const { answered, total, lesson } = progress.worksheet;
+      if (answered.size && lesson) {
+        const target = new URL(card.href);
+        target.searchParams.set('lesson', lesson);
+        card.href = target.href;
+      }
+      card.dataset.answered = String(answered.size);
+      card.dataset.questions = String(total);
+    }
     card.dataset.step = id;
     card.dataset.status = state;
     const icon = element('span', { className: 'hub-step-icon' });
@@ -173,8 +184,17 @@ function renderProgress(main, { program, profile, language, progress }) {
     card.append(
       icon,
       element('strong', { className: 'hub-step-name', textContent: label }),
-      element('small', { className: 'hub-step-status', textContent: statusText[state] }),
+      element('small', { className: 'hub-step-status', textContent: card.dataset.questions
+        ? (arabic ? 'بدأت الإجابة · ' : 'התחלת מענה · ') + card.dataset.answered + '/' + card.dataset.questions
+        : statusText[state] }),
     );
+    if (program === 'biomimicry-elementary') {
+      const meeting = {research:7, product:8, prompt:8, poster:9, pitch:10}[id];
+      card.append(element('small', { textContent: (arabic ? 'اللقاء ' : 'מפגש ') + meeting }));
+      if (id === 'pitch') card.append(element('small', {
+        textContent: (arabic ? 'التدريب · ' : 'תרגול · ') + statusText[stepStatus(progress.presentation)],
+      }));
+    }
     if (id === suggested) {
       card.dataset.suggested = 'true';
       card.append(element('small', {
@@ -357,7 +377,7 @@ async function start() {
         return true;
       }
       if (program !== 'spacetech' && !(program === 'portzot-derech' && requested !== 'pitch') &&
-          studentModules(profile).includes(requested) &&
+          (studentModules(profile).includes(requested) || (program === 'biomimicry-elementary' && requested === 'presentation' && profile.modules.pitch)) &&
           !(program === 'biomimicry-elementary' && requested === 'research')) {
         location.replace(moduleHref(program, requested, language, true, profile));
         return true;
@@ -416,10 +436,9 @@ async function start() {
       }
       if (poster.state.modules?.prompt?.state?.outputs?.some(item => item?.body)) progress.prompt = 'completed';
       if (program === 'spacetech') {
-        const answers = Object.entries(poster.state.research ?? {}).filter(([key, value]) =>
-          /^q\d+-/.test(key) && String(value ?? '').trim());
-        progress.research = new Set(answers.map(([key]) => key.split('-')[0])).size >= 37
-          ? 'completed' : Boolean(answers.length);
+        progress.worksheet = worksheetProgress(poster.state.research);
+        const { answered } = progress.worksheet;
+        progress.research = answered.size > 0 ? 'in_progress' : false;
       }
       if (portzot) {
         const external = await request('portzot_poster_load', {});

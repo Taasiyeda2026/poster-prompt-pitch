@@ -66,3 +66,25 @@ export function legacyNotes(answers, lang) {
   }
   return notes;
 }
+
+// Count answered questions, independently of the lesson currently displayed.
+export function worksheetProgress(data) {
+  const answers = migrateResearch(data);
+  const answered = new Set();
+  for (const [key, value] of Object.entries(answers)) {
+    const match = /^q([1-9]\d*)-(\d+)(?:-other)?$/.exec(key);
+    if (!match) continue;
+    const number = Number(match[1]);
+    const index = Number(match[2]);
+    if (number > fields.length || index >= (number === 14 ? 9 : fields[number - 1].length)) continue;
+    if (number !== 14 && fields[number - 1][index] === null) continue;
+    if (key === 'q10-1' && answers['q10-0'] !== 0) continue;
+    if (key.endsWith('-other') && Array.isArray(answers[key.slice(0, -6)])) continue;
+    if (Array.isArray(value) ? value.length : typeof value === 'number' || (typeof value === 'string' && value.trim())) {
+      answered.add(number);
+    }
+  }
+  const firstGap = fields.findIndex((_, i) => !answered.has(i + 1)) + 1;
+  const lesson = !firstGap ? null : firstGap <= 11 ? 5 : firstGap <= 15 ? 6 : firstGap <= 23 ? 7 : 8;
+  return { answered, total: fields.length, lesson };
+}

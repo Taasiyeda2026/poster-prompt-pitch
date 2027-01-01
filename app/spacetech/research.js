@@ -1,4 +1,4 @@
-import { migrateResearch, researchLabel, legacyNotes } from './research-schema.js';
+import { worksheetProgress, migrateResearch, researchLabel, legacyNotes } from './research-schema.js';
 import { prefillSpacePoster } from './research-poster.js';
 
 (()=> {
@@ -78,9 +78,30 @@ const tr=(he,arabic)=>ar()?arabic:he;
 function node(tag,text,parent){const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.append(e);return e;}
 function changed(){window.posterEditor?.markChanged();updateProgress();}
 function updateProgress(){
+ const progress=worksheetProgress(answers);
+ const resume=content.querySelector('.research-resume');
+ resume.hidden=true;
+ content.querySelectorAll('.research-comparison tbody th').forEach((header,i)=>{
+  header.textContent=researchLabel(answers,ar()?'ar':'he','idea',i);
+  header.parentElement.querySelectorAll('select').forEach((select,j)=>{
+   select.setAttribute('aria-label',header.textContent+' / '+researchLabel(answers,ar()?'ar':'he','requirement',j));
+  });
+ });
  for(const lesson of lessons){
   const questions=[...content.querySelectorAll('.research-question')].filter(q=>lesson.stages.includes(Number(q.closest('.research-stage-body')?.id.split('-').at(-1))));
-  const answered=questions.filter(q=>[...q.querySelectorAll('textarea,input,select')].some(el=>!el.closest('[hidden]')&&(el.tagName==='INPUT'?el.checked:el.value.trim()))).length;
+  const pending=questions.filter(q=>!progress.answered.has(Number(q.dataset.question)));
+  const answered=questions.length-pending.length;
+  if(lesson.number===activeLesson && pending.length && !readonly){
+   const target=pending[0];
+   resume.hidden=false;
+   resume.textContent=tr('לשאלה שטרם נענתה · ','إلى السؤال غير المُجاب عنه · ')+target.dataset.question;
+   resume.onclick=()=>{
+    const toggle=target.closest('.research-stage').querySelector('.research-stage-toggle');
+    if(toggle.getAttribute('aria-expanded')==='false')toggle.click();
+    target.scrollIntoView({block:'center'});
+    [...target.querySelectorAll('textarea,input,select')].find(el=>!el.closest('[hidden]'))?.focus({preventScroll:true});
+   };
+  }
   const label=content.querySelector('[data-lesson-progress="'+lesson.number+'"]');
   if(label)label.textContent=tr('נענו ','تمت الإجابة عن ')+answered+'/'+questions.length;
  }
@@ -183,6 +204,8 @@ function render(){
   button.setAttribute('aria-pressed',String(lesson.number===activeLesson));
   button.onclick=()=>selectLesson(lesson.number);
  }
+ const resume=node('button','',content);
+ resume.type='button';resume.className='research-resume';
  if(activeLesson===5){
   const articles=node('a',tr('למאגר הכתבות','إلى مجموعة المقالات'),content);articles.className='research-articles-link';
   articles.href='https://taasiyeda2026.github.io/spin-off/challenge/'+(ar()?'ar/':'')+'challenges.html';

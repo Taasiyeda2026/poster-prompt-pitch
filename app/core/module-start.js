@@ -316,7 +316,19 @@ async function start() {
     });
   }
   if (studentGroup && (profile.studentWorkspace?.sharedGroupCode || program === 'portzot-derech' || program === 'biomimicry-elementary')) {
-    const { mountGroupHeader } = await import('../spacetech/group-header.js');
+    const { mountGroupHeader, groupModuleUrl } = await import('../spacetech/group-header.js');
+    if (program === 'biomimicry-elementary' && moduleId === 'pitch') {
+      const switcher = document.createElement('a');
+      switcher.className = 'shell-btn';
+      switcher.href = groupModuleUrl(practice ? 'pitch' : 'presentation', language, program).href;
+      switcher.textContent = practice ? (language === 'ar' ? 'العودة إلى الخطاب' : 'חזרה לפיץ׳')
+        : (language === 'ar' ? 'التدرّب على التقديم' : 'תרגול קתימב״ה');
+      switcher.onclick = async event => {
+        event.preventDefault();
+        if (await mounted?.flush?.() !== false) location.assign(switcher.href);
+      };
+      main.before(switcher);
+    }
     shellRoot.querySelector('.module-shell-header')?.remove();
     const renderedProjectTitle = main.querySelector('#poster-project')?.value?.trim() || '';
     const resolvedGroupTitle = groupTitle || projectBinding?.poster?.title ||

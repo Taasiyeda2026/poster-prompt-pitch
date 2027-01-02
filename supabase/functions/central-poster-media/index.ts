@@ -75,18 +75,20 @@ Deno.serve(async (request) => {
 
   const write = request.method === 'PUT';
   const review=url.searchParams.get('review')==='1';
-  if(review&&(program!=='portzot-derech'||write||schoolMode||projectMedia))return reply(403);
+  const own=url.searchParams.get('journey')==='1';
+  if(own&&review)return reply(400);
+  if((review||own)&&(program!=='portzot-derech'||write||schoolMode||projectMedia))return reply(403);
   if(schoolMode&&id&&write)return reply(403);
   try {
     const authHeaders = new Headers({ apikey: publicKey, 'content-type': 'application/json' });
     const bearer = request.headers.get('authorization');
     if (bearer) authHeaders.set('authorization', bearer);
-    const endpoint=review?'research_group_workspace':projectMedia?'biomimicry_project_media':shared?'poster_shared_school_logo':schoolMode&&!id?'central_poster_school_logo':'central_poster';
+    const endpoint=(review||own)?'research_group_workspace':projectMedia?'biomimicry_project_media':shared?'poster_shared_school_logo':schoolMode&&!id?'central_poster_school_logo':'central_poster';
     const check = await fetch(project + '/rest/v1/rpc/'+endpoint, {
       method: 'POST',
       headers: authHeaders,
       body: JSON.stringify({
-        p_action: review?'portzot_review_image':shared&&id?'poster_media':schoolMode&&id?'logo_media':'media',
+        p_action: own?'portzot_own_image':review?'portzot_review_image':shared&&id?'poster_media':schoolMode&&id?'logo_media':'media',
         p: { program, id, schoolId, hash, mode: write ? 'write' : 'read', session: request.headers.get('x-poster-session') },
       }),
     });
@@ -144,6 +146,10 @@ Deno.serve(async (request) => {
     headers.set('Content-Type', type);
     // Bound the download and consume the upstream body before returning it.
     const bytes = await readImage(image);
+    if (review || own || projectMedia) {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      if (imageType(bytes)!==type || Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!==hash) return reply(502);
+    }
     return new Response(bytes, { headers });
   } catch {
     return reply(502);

@@ -7,7 +7,7 @@ export function projectMedia(binding, project = true) {
   async function request(hash, file, signal, review = false) {
     if (!HASH.test(hash)) throw new Error('invalid');
     const url = new URL(runtime.url + '/functions/v1/central-poster-media');
-    url.search = new URLSearchParams({ program: access.program, id: poster.id, image: hash, ...(review ? {review:'1'} : {}), ...(project ? { project: '1' } : {}) });
+    url.search = new URLSearchParams({ program: access.program, id: poster.id, image: hash, ...(review ? {review:'1'} : !project && !file && access.program==='portzot-derech' ? {journey:'1'} : {}), ...(project ? { project: '1' } : {}) });
     const response = await fetch(url, {
       method: file ? 'PUT' : 'GET',
       headers: {

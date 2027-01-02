@@ -139,6 +139,11 @@ async function start() {
         cloud = bindExistingProjectModule(binding, moduleId, language);
       }
       const research = binding.poster.sandbox ? null : await researchGroupForPoster(profile, binding.poster.id, binding.access);
+      const bioLesson = { research: 7, product: 8, prompt: 8, poster: 9, pitch: 10 }[moduleId];
+      if (program === 'biomimicry-elementary' && research?.bioMeeting && bioLesson > research.bioMeeting) {
+        status.textContent = language === 'ar' ? 'بانتظار فتح اللقاء' : 'ממתינים לפתיחת המפגש';
+        return;
+      }
       if (research?.linked) {
         proposal = research.proposal ?? {};
         cloud.members = research.members;

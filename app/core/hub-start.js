@@ -209,7 +209,10 @@ function renderProgress(main, { program, profile, language, progress }) {
         }));
       }
     }
-    const locked = space && progress.spaceMeeting && station.lesson>progress.spaceMeeting;
+    const bioMeeting = program==='biomimicry-elementary' ? progress.bioMeeting : null;
+    const bioLesson = {research:7, product:8, prompt:8, poster:9, pitch:10}[id];
+    const locked = (space && progress.spaceMeeting && station.lesson>progress.spaceMeeting)
+      || (bioMeeting && bioLesson>bioMeeting);
     if(locked){
       card.removeAttribute('href');
       card.setAttribute('aria-disabled','true');
@@ -449,7 +452,11 @@ async function start() {
     const title = group => [(language === 'ar' ? 'المجموعة ' : 'קבוצה ') + group.number, group.name].filter(Boolean).join(' · ');
     const portzot = program === 'portzot-derech' && research?.linked;
     async function progressFor(poster) {
-      if (elementary) return elementaryProgress(poster);
+      if (elementary) {
+        const progress = await elementaryProgress(poster);
+        progress.bioMeeting = research?.bioMeeting;
+        return progress;
+      }
       const progress = moduleProgressSummary(poster.state.modules);
       for (const [id, entry] of Object.entries(poster.state.modules ?? {})) {
         if (entry?.status) progress[id] = entry.status;
@@ -553,10 +560,11 @@ async function start() {
           if (active?.session !== binding.access.session || active.posterId !== binding.poster.id) return;
           const poster = await requestCentralPoster(binding.runtime, 'load', { id: active.posterId }, binding.access);
           if (!list.isConnected || listeners.signal.aborted || poster.id !== active.posterId) return;
-          if(program==='spacetech' && research?.linked){
+          if((program==='spacetech' || program==='biomimicry-elementary') && research?.linked){
             const latest=await researchGroupForPoster(profile,poster.id,binding.access);
             if(!latest?.linked||!list.isConnected)return;
             research.spaceMeeting=latest.spaceMeeting;
+            research.bioMeeting=latest.bioMeeting;
           }
           const updated = document.createDocumentFragment();
           renderProgress(updated, { program, profile, language, progress: await progressFor(poster) });

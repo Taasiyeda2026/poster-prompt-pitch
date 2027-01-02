@@ -25,18 +25,22 @@ export async function mount(root, ctx) {
   // Existing presentation coaching content, rather than an empty slide scaffold.
   if(program==='spacetech' && ctx.cloud && !ctx.cloud.readOnly){
     const target=new URL('https://taasiyeda2026.github.io/spin-off/presentation.html?workspace=1');
+    if(language==='ar')target.searchParams.set('lang','ar');
     const frame=element('iframe',{title:language==='ar'?'التدريب على العرض':'תרגול קתימב״ה'});
     frame.style.cssText='width:100%;height:78dvh;border:0';
     frame.referrerPolicy='no-referrer';
     const count=element('output');
     const show=()=>{count.textContent=(language==='ar'?'قواعد تمّ التدريب عليها · ':'כללים שתורגלו · ')+(localState.practice?.done?.length??0)+'/6';};
     show();
-    frame.addEventListener('load',()=>frame.contentWindow.postMessage({
+    const restore=()=>frame.contentWindow.postMessage({
       type:'space-practice-restore',current:localState.practice?.current,done:localState.practice?.done??[]
-    },target.origin));
+    },target.origin);
+    frame.addEventListener("load",restore);
     window.addEventListener('message',event=>{
       const message=event.data;
-      if(event.origin!==target.origin||event.source!==frame.contentWindow||message?.type!=='space-practice-progress')return;
+      if(event.origin!==target.origin||event.source!==frame.contentWindow)return;
+      if(message?.type==='space-practice-ready'){restore();return;}
+      if(message?.type!=='space-practice-progress')return;
       const valid=i=>Number.isInteger(i)&&i>=0&&i<6;
       if(!valid(message.current)||!Array.isArray(message.done)||!message.done.every(valid))return;
       localState.practice={current:message.current,done:[...new Set(message.done)]};

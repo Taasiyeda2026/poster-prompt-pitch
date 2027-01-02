@@ -49,8 +49,10 @@ with sync_playwright() as playwright:
     page.route("**/*", lambda r: r.continue_() if urlsplit(r.request.url).netloc == urlsplit(BASE).netloc else r.abort())
     page.route("**/rest/v1/rpc/spacetech_poster", rpc)
     spin=Path(__file__).resolve().parents[3]/'spin-off'
-    page.route('https://taasiyeda2026.github.io/spin-off/presentation.html?workspace=1',
+    page.route('https://taasiyeda2026.github.io/spin-off/presentation.html?workspace=1*',
                lambda route:route.fulfill(path=spin/'presentation.html'))
+    page.route('https://taasiyeda2026.github.io/spin-off/presentation-ar.js',
+               lambda route:route.fulfill(path=spin/'presentation-ar.js',content_type='text/javascript'))
     # Synthetic image media only; never exercise the production bucket.
     pixel = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+ngAAAAASUVORK5CYII=")
     page.route("**/functions/v1/poster-media?*", lambda route: route.fulfill(status=200, content_type="image/png", body=pixel))
@@ -91,6 +93,47 @@ with sync_playwright() as playwright:
     expect(page.locator('output').first).to_contain_text('1/6')
     expect(frame.locator('body')).to_have_class(re.compile('has-open-rule'))
     page.locator('.spacetech-header-actions a').click()
+    groups['123456']['state']['values'].update(research2='تقنية فضائية',use1='خطوة أولى',use2='خطوة ثانية')
+    for lang in ['ar','he']:
+        page.goto(f"{BASE}/spacetech/pitch/?mode=cloud&lang={lang}")
+        parts=page.locator('.pitch-part')
+        expect(parts).to_have_count(4)
+        assert [parts.nth(i).locator('textarea').count() for i in range(4)]==[3,3,0,1]
+        expect(parts.nth(2)).to_contain_text('الفضاء' if lang=='ar' else 'החלל')
+        expect(parts.nth(2)).to_contain_text('تقنية فضائية')
+        expect(parts.nth(1).locator('textarea').last).to_have_value('خطوة أولى\nخطوة ثانية')
+        closing=parts.last.locator('textarea')
+        if lang=='ar':
+            closing.fill('ختام العرض')
+            page.get_by_role('button',name='حفظ في السحابة',exact=True).click()
+            expect(page.get_by_text('تم الحفظ في السحابة')).to_be_visible()
+        else:
+            expect(closing).to_have_value('ختام العرض')
+    page.set_viewport_size({'width':390,'height':740})
+    page.goto(f"{BASE}/spacetech/presentation/?mode=cloud&lang=ar")
+    ar=page.frame_locator('iframe[title="التدريب على العرض"]')
+    expect(ar.locator('html')).to_have_attribute('lang','ar')
+    expect(ar.locator('#contentTitle')).to_have_text('الحركة')
+    ar.locator('.letter-card').first.click()
+    for index in range(6):
+        ar.locator('#practiceModeButton').click()
+        expect(ar.locator('#practiceSentence')).to_have_text(re.compile('[ء-ي]'))
+        ar.locator('#anotherSentenceButton').click()
+        ar.locator('#practiceDiscovery summary').click()
+        assert not re.search('[א-ת]',ar.locator('body').inner_text())
+        ar.locator('#nextButton' if index<5 else '#summaryButton').click()
+        expect(page.locator('output').first).to_contain_text(f'{index+1}/6')
+    expect(ar.locator('#summarySection')).to_contain_text('ملخّص')
+    page.locator('.spacetech-header-actions a').click()
+    expect(cards).to_have_count(10)
+    cards.last.click()
+    expect(page.locator('output').first).to_contain_text('6/6')
+    page.goto(f"{BASE}/spacetech/hub/?mode=cloud&lang=he")
+    page.set_viewport_size({'width':1440,'height':900})
+    if os.getenv('SPACETECH_MEETING9_ONLY')=='1':
+        print('PASS meeting 9: bilingual pitch, practice and restored progress')
+        browser.close()
+        raise SystemExit(0)
     cards.first.click()
     expect(page.locator("#research-sheet")).to_be_visible()
     # A hidden poster pane must not lock scrolling on the research worksheet.

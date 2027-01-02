@@ -104,7 +104,27 @@ export async function mount(root, ctx) {
   }
 
   const sectionBlock = element('div', { className: 'module-card-grid' });
+  // Meeting 9, source 34687A46-11CF-4D47-9923-81CD245D1E1B v1.0.
+  // Preserve the seven saved cards. Inspiration comes from the group's poster.
+  const parts=space ? [
+    ['hook',t('המשתמש והצורך','المستخدم والحاجة')],
+    ['idea',t('הרעיון ואופן הפעולה','الفكرة وطريقة العمل')],
+    [null,t('ההשראה מהחלל','الإلهام من الفضاء')],
+    ['close',t('הערך למשתמש ומשפט הסיום','القيمة للمستخدم والجملة الختامية')]
+  ].map(([start,title],i)=>{
+    const box=element('section',{className:'module-section pitch-part'});
+    box.append(element('h2',{textContent:(i+1)+' · '+title}));
+    const grid=element('div',{className:'module-card-grid'});
+    box.append(grid);
+    if(!start){
+      grid.append(element('p',{textContent:t('איזו יכולת מעולם החלל נתנה לנו השראה?', 'ما القدرة من عالم الفضاء التي ألهمتنا؟')}));
+      if(posterValues.research2)grid.append(element('p',{textContent:posterValues.research2}));
+    }
+    return {start,box,grid};
+  }) : [];
+  let destination=sectionBlock;
   for (const section of sections) {
+    if(space)destination=parts.find(part=>part.start===section.id)?.grid ?? destination;
     const before = [];
     if (section.roleId) {
       const role = roles.find(item => item.id === section.roleId);
@@ -132,7 +152,7 @@ export async function mount(root, ctx) {
         textContent: language === 'ar' ? 'تم الاستيراد من الملصق' : 'יובא מתוכן הפוסטר',
       }));
     }
-    sectionBlock.append(card);
+    destination.append(card);
   }
 
   const status = element('p', { className: 'module-shell-status', role: 'status' });
@@ -181,7 +201,8 @@ export async function mount(root, ctx) {
   }
 
   if (!portzot || Object.keys(localState.roles).length) root.append(roleBlock);
-  root.append(sectionBlock);
+  if(space)root.append(element('p',{textContent:t('משך ההצגה כשלוש דקות','مدّة العرض نحو ثلاث دقائق')}),...parts.map(part=>part.box));
+  else root.append(sectionBlock);
   if(space){
     const rehearsal=element('section',{className:'module-section spacetech-rehearsal'});
     rehearsal.append(element('h2',{textContent:t('חזרה גנרלית לקראת SpaceTech Expo','تدريب نهائي استعدادًا لـ SpaceTech Expo')}));

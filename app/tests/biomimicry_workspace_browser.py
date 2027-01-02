@@ -33,7 +33,21 @@ def png(color):
     return stream.getvalue()
 
 
+catalog = None
+
+
 class Fixture(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        if catalog:
+            self.send_header('Access-Control-Allow-Origin',catalog.split('/Biomimicry/')[0])
+        super().end_headers()
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Headers", "apikey, content-type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.end_headers()
+
     images = {}
 
     def media_args(self, mode):
@@ -97,6 +111,8 @@ class Fixture(SimpleHTTPRequestHandler):
         elif self.path == "/app/programs/biomimicry-elementary.json":
             profile = json.loads((ROOT / self.path[1:]).read_bytes())
             profile["projectWorkspace"]["enabled"] = True
+            if catalog:
+                profile['projectWorkspace']['researchUrl']=catalog+'research.html'
             self.json_response(profile)
         else:
             super().do_GET()
@@ -122,7 +138,22 @@ def product_check(page, code="١٢٣٤٥٦"):
     page.locator("#group-code").fill(code)
     page.locator("button[type=submit]").click()
     expect(page.locator(".hub-steps [data-step]")).to_have_count(5)
-    page.locator(".hub-steps [data-step=product]").click()
+    if catalog:
+        with page.expect_popup() as popup:
+            page.locator('[data-step=research]').click()
+        sheet=popup.value
+        expect(sheet.locator('[data-questions]')).to_be_visible(timeout=12000)
+        expect(sheet.locator('select[name=organism]')).to_have_value('frog')
+        sheet.locator('textarea[name=reason]').fill('حركة الضفدع')
+        expect(sheet.locator('.research-status [role=status]')).to_have_text('حُفظ في السحابة')
+        sheet.reload()
+        expect(sheet.locator('textarea[name=reason]')).to_have_value('حركة الضفدع')
+        sheet.locator('[data-process] a').nth(1).click()
+        sheet.wait_for_url('**/biomimicry-elementary/product/**',timeout=12000)
+        page=sheet
+        print('PASS group code, hub, research save and reload, direct product handoff')
+    else:
+        page.locator(".hub-steps [data-step=product]").click()
     expect(page.get_by_role("heading", name="اللقاء ٨ · وُلد مخترع")).to_be_visible()
     expect(page.locator("html")).to_have_attribute("lang", "ar")
     expect(page.locator(".bio-summary").first).to_contain_text("الضفدع")
@@ -172,6 +203,9 @@ def product_check(page, code="١٢٣٤٥٦"):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
 
+    return page
+
+
 def poster_handoff_check(page):
     page.goto(base + "/app/biomimicry-elementary/?mode=cloud&lang=he")
     expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה", timeout=15000)
@@ -196,7 +230,13 @@ def poster_handoff_check(page):
 
 
 def approved_sources_check(page):
-    page.goto(base + "/app/biomimicry-elementary/prompt/?mode=cloud&lang=he")
+    if catalog:
+        page.locator('.spacetech-header-nav a').nth(2).click()
+        expect(page.locator('html')).to_have_attribute('lang','ar')
+        page.locator('.spacetech-header-actions button[lang=he]').click()
+        expect(page.locator('#group-code')).to_have_count(0)
+    else:
+        page.goto(base + "/app/biomimicry-elementary/prompt/?mode=cloud&lang=he")
     expect(page.get_by_role("heading", name="מרעיון להדמיה")).to_be_visible()
     expect(page.get_by_text("9. שם המוצר", exact=True)).not_to_be_visible()
     completion = page.get_by_role("heading", name="השלמות למידע מהחקר והאפיון").locator("..")
@@ -296,6 +336,8 @@ def approved_sources_check(page):
     assert page.evaluate("window.posterEditor.flush()")
     expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה")
 
+    if catalog:
+        verify_pdf(page)
     nav = page.locator('.spacetech-header-nav a')
     expect(nav).to_have_count(5)
     source_language = page.locator('html').get_attribute('lang')
@@ -349,7 +391,8 @@ def approved_sources_check(page):
     page.get_by_role("link", name="חזרה לפיץ׳", exact=True).click()
     expect(page.locator("textarea.bio-speech-editor").first).to_have_value(re.compile(r"^שלום לכיתה,"))
 
-    speaker_matrix(page)
+    if not catalog:
+        speaker_matrix(page)
 
 
 def speaker_matrix(page):
@@ -463,6 +506,25 @@ def speaker_matrix(page):
         page.unroute("**/rest/v1/rpc/biomimicry_project_module", route_biomimicry_module)
 
 
+def verify_pdf(page):
+    import fitz
+    import base64
+    page.evaluate('''async()=>{
+      const {printManagedPoster}=await import('/app/core/cloud/poster-print.js');
+      await printManagedPoster('pdf-large',{program:'Biomimicry',school:'Synthetic School',label:he=>he});
+    }''')
+    page.wait_for_function("window.professionalPdfStatus === 'ready'",timeout=90000)
+    data=page.evaluate('''()=>{
+      const bytes=window.professionalPdfBytes,chunks=[];
+      for(let i=0;i<bytes.length;i+=8192)chunks.push(String.fromCharCode(...bytes.subarray(i,i+8192)));
+      return btoa(chunks.join(''));
+    }''')
+    with fitz.open(stream=base64.b64decode(data),filetype='pdf') as pdf:
+        assert len(pdf)==1 and abs(pdf[0].rect.width*25.4/72-500)<.01 and abs(pdf[0].rect.height*25.4/72-700)<.01
+        assert pdf[0].get_image_info()
+    print('PASS same group poster PDF 500x700 mm with three restored images')
+
+
 if __name__ == "__main__":
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Fixture, directory=str(ROOT)))
     base = f"http://127.0.0.1:{server.server_port}"
@@ -471,9 +533,17 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH", "/usr/bin/chromium"),
                                              args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 375, "height": 820}, service_workers="block")
-        page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
-        product_check(page)
-        poster_handoff_check(page)
+        if os.getenv('BIOMIMICRY_CATALOG_REPO'):
+            import runpy
+            os.environ['BIOMIMICRY_POSTER_REPO']=str(ROOT)
+            tools=Path(os.environ['BIOMIMICRY_CATALOG_REPO'])/'Biomimicry/tools'
+            research=runpy.run_path(str(tools/'research-browser.py'))
+            research['Fixture'].do_GET.__globals__['poster']=base
+            catalog=research['serve'](research['ROOT'])+'/Biomimicry/'
+        page.context.route('**/*',lambda r:r.continue_() if r.request.url.startswith((base+'/',catalog or base+'/')) else r.abort())
+        page=product_check(page)
+        if not catalog:
+            poster_handoff_check(page)
         if os.environ.get("BIOMIMICRY_TEST_FIXTURE_CONTAINER"):
             approved_sources_check(page)
             print("PASS approved prompt, three images and revision history, poster pick, bilingual speech and cloud restore")

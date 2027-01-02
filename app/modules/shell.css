@@ -714,3 +714,9 @@ body:has(.spacetech-group-login) #hub-status:not([hidden]) {
 @media (prefers-reduced-motion: reduce) {
   .hub-loading-spinner { animation: none; border-top-color: var(--shell-border); }
 }
+
+/* Ten stations use two rows on desktop and retain readable titles on narrow screens. */
+.hub-steps [data-station] { aspect-ratio:auto; min-height:10rem; min-width:0; overflow-wrap:anywhere }
+.hub-steps [data-station][aria-disabled=true] { cursor:default; opacity:.72; transform:none }
+.hub-steps:has([data-station]) + .hub-progress { box-sizing:border-box; width:100%; min-width:0; grid-template-columns:minmax(0,1fr) }
+.hub-steps:has([data-station]) + .hub-progress .hub-progress-text { white-space:normal; text-align:center }

@@ -66,3 +66,69 @@ export function legacyNotes(answers, lang) {
   }
   return notes;
 }
+
+// Existing destinations only. A station does not grant access or imply completion.
+// O-02 keeps the summary with lesson 7 without renumbering saved answers.
+export const worksheetSections = Object.freeze([
+  [5,1,5],[5,6,11],[6,12,15],[7,16,19],[7,20,23],[7,24,24],
+].map(([lesson,first,last],i)=>Object.freeze({section:i+1,lesson,first,last})));
+
+export function workspaceDestinations(enabled,progress){
+  const result=[];
+  for(const id of ['research','poster','prompt','pitch','presentation']){
+    if(!enabled.includes(id))continue;
+    if(id==='research'){
+      for(const info of worksheetSections){
+        const {first,last}=info;
+        const questions=Array.from({length:last-first+1},(_,i)=>first+i);
+        result.push({...info,module:id,station:info.section,
+          complete:questions.filter(q=>progress.complete.has(q)).length,
+          answered:questions.filter(q=>progress.answered.has(q)).length,
+          resume:questions.find(q=>!progress.complete.has(q))??null});
+      }
+    }else if(['poster','prompt','pitch','presentation'].includes(id)){
+      const station={poster:7,prompt:8,pitch:9,presentation:10}[id];
+      result.push({module:id,station,lesson:station<=8?8:9});
+    }
+  }
+  return result;
+}
+
+const multiple={2:6,3:6,9:7,13:4,22:5};
+function completeQuestion(answers,n){
+  const row=n===14?Array(9).fill(true):fields[n-1];
+  return row.every((field,i)=>{
+    if(field===null || (n===10 && i===1 && answers['q10-0']!==0))return true;
+    const key='q'+n+'-'+i, value=answers[key];
+    if(i===0 && multiple[n]){
+      const size=multiple[n];
+      return Array.isArray(value)&&value.length>0&&value.every(v=>Number.isInteger(v)&&v>=0&&v<size)
+        &&(!value.includes(size-1)||Boolean(answers[key+'-other']?.trim?.()));
+    }
+    if(n===14||n===20||(n===10&&i===0))return Number.isInteger(value)&&value>=0&&value<3;
+    return typeof value==='string'&&!!value.trim();
+  });
+}
+
+// Count answered questions, independently of the lesson currently displayed.
+export function worksheetProgress(data) {
+  const answers = migrateResearch(data);
+  const answered = new Set();
+  for (const [key, value] of Object.entries(answers)) {
+    const match = /^q([1-9]\d*)-(\d+)(?:-other)?$/.exec(key);
+    if (!match) continue;
+    const number = Number(match[1]);
+    const index = Number(match[2]);
+    if (number > fields.length || index >= (number === 14 ? 9 : fields[number - 1].length)) continue;
+    if (number !== 14 && fields[number - 1][index] === null) continue;
+    if (key === 'q10-1' && answers['q10-0'] !== 0) continue;
+    if (key.endsWith('-other') && Array.isArray(answers[key.slice(0, -6)])) continue;
+    if (Array.isArray(value) ? value.length : typeof value === 'number' || (typeof value === 'string' && value.trim())) {
+      answered.add(number);
+    }
+  }
+  const firstGap = fields.findIndex((_, i) => !answered.has(i + 1)) + 1;
+  const lesson = worksheetSections.find(s=>s.first<=firstGap && s.last>=firstGap)?.lesson ?? null;
+  const complete=new Set([...answered].filter(n=>completeQuestion(answers,n)));
+  return { answered, complete, total: fields.length, lesson };
+}

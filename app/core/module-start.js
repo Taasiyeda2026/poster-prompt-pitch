@@ -139,6 +139,11 @@ async function start() {
         cloud = bindExistingProjectModule(binding, moduleId, language);
       }
       const research = binding.poster.sandbox ? null : await researchGroupForPoster(profile, binding.poster.id, binding.access);
+      const bioLesson = { research: 7, product: 8, prompt: 8, poster: 9, pitch: 10 }[moduleId];
+      if (program === 'biomimicry-elementary' && research?.bioMeeting && bioLesson > research.bioMeeting) {
+        status.textContent = language === 'ar' ? 'بانتظار فتح اللقاء' : 'ממתינים לפתיחת המפגש';
+        return;
+      }
       if (research?.linked) {
         proposal = research.proposal ?? {};
         cloud.members = research.members;
@@ -316,7 +321,19 @@ async function start() {
     });
   }
   if (studentGroup && (profile.studentWorkspace?.sharedGroupCode || program === 'portzot-derech' || program === 'biomimicry-elementary')) {
-    const { mountGroupHeader } = await import('../spacetech/group-header.js');
+    const { mountGroupHeader, groupModuleUrl } = await import('../spacetech/group-header.js');
+    if (program === 'biomimicry-elementary' && moduleId === 'pitch') {
+      const switcher = document.createElement('a');
+      switcher.className = 'shell-btn';
+      switcher.href = groupModuleUrl(practice ? 'pitch' : 'presentation', language, program).href;
+      switcher.textContent = practice ? (language === 'ar' ? 'العودة إلى الخطاب' : 'חזרה לפיץ׳')
+        : (language === 'ar' ? 'التدرّب على التقديم' : 'תרגול קתימב״ה');
+      switcher.onclick = async event => {
+        event.preventDefault();
+        if (await mounted?.flush?.() !== false) location.assign(switcher.href);
+      };
+      main.before(switcher);
+    }
     shellRoot.querySelector('.module-shell-header')?.remove();
     const renderedProjectTitle = main.querySelector('#poster-project')?.value?.trim() || '';
     const resolvedGroupTitle = groupTitle || projectBinding?.poster?.title ||

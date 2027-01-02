@@ -8,8 +8,8 @@ const labels = {
   ar: { research: 'أسئلة البحث', product: 'تحديد المنتج', poster: 'ملصق البحث', prompt: 'الموجّه', pitch: 'العرض الموجز', hub: 'الرئيسية', nav: 'وحدات SpaceTech', error: 'تعذّر الحفظ. حاولوا مرة أخرى قبل الانتقال.' },
 };
 export const elementaryLessons = {
-  he: { research: 'חקר הטבע', product: 'אפיון מוצר', prompt: 'יצירת הדמיה', poster: 'פוסטר חקר', pitch: 'פיץ׳' },
-  ar: { research: 'بحث الطبيعة', product: 'توصيف المنتج', prompt: 'إنشاء تصوّر', poster: 'ملصق البحث', pitch: 'العرض الموجز' },
+  he: { research: 'חקר הטבע', product: 'אפיון מוצר', prompt: 'יצירת הדמיה', poster: 'פוסטר חקר', pitch: 'פיץ׳ ופרזנטציה' },
+  ar: { research: 'بحث الطبيعة', product: 'توصيف المنتج', prompt: 'إنشاء تصوّر', poster: 'ملصق البحث', pitch: 'العرض الموجز والتقديم' },
 };
 export const groupModules = ['research', 'prompt', 'poster', 'pitch', 'presentation'];
 const icons = { research: '⌕', poster: '▤', prompt: '✦', pitch: '▸', hub: '⌂' };
@@ -102,14 +102,15 @@ export function mountGroupHeader({ before, active, language, flush, switchLangua
     const brand = element('div', { className: 'spacetech-header-brand' }, [logo, brandText]);
     const nav = element('nav', { className: 'spacetech-header-nav', ariaLabel: copy.nav });
     const elementary = program === 'biomimicry-elementary';
-    const steps = groupModules.filter(id => modules.includes(id) ||
-      (program === 'portzot-derech' && id === 'research') ||
-      (elementary && id === 'presentation' && modules.includes('pitch')));
+    const steps = elementary
+      ? Object.keys(elementaryLessons.he).filter(id => modules.includes(id))
+      : groupModules.filter(id => modules.includes(id) || (program === 'portzot-derech' && id === 'research'));
+    if (elementary) Object.assign(copy, elementaryLessons[language]);
     nav.dataset.moduleCount = String(steps.length);
     for (const id of steps) {
       const url = projectLinks?.(id, language) ?? groupModuleUrl(id, language, program);
       const link = connect(element('a', { href: url.href }, linkContents(id, copy)), url);
-      if (id === active || (active === 'product' && id === 'research')) link.setAttribute('aria-current', 'page');
+      if (id === active || (elementary && active === 'presentation' && id === 'pitch')) link.setAttribute('aria-current', 'page');
       nav.append(link);
     }
     const toggle = element('button', {

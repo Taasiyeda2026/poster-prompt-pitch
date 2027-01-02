@@ -74,17 +74,21 @@ Deno.serve(async (request) => {
       !/^[0-9a-f]{64}$/.test(hash)) return reply(400);
 
   const write = request.method === 'PUT';
+  const review=url.searchParams.get('review')==='1';
+  const own=url.searchParams.get('journey')==='1';
+  if(own&&review)return reply(400);
+  if((review||own)&&(program!=='portzot-derech'||write||schoolMode||projectMedia))return reply(403);
   if(schoolMode&&id&&write)return reply(403);
   try {
     const authHeaders = new Headers({ apikey: publicKey, 'content-type': 'application/json' });
     const bearer = request.headers.get('authorization');
     if (bearer) authHeaders.set('authorization', bearer);
-    const endpoint=projectMedia?'biomimicry_project_media':shared?'poster_shared_school_logo':schoolMode&&!id?'central_poster_school_logo':'central_poster';
+    const endpoint=(review||own)?'research_group_workspace':projectMedia?'biomimicry_project_media':shared?'poster_shared_school_logo':schoolMode&&!id?'central_poster_school_logo':'central_poster';
     const check = await fetch(project + '/rest/v1/rpc/'+endpoint, {
       method: 'POST',
       headers: authHeaders,
       body: JSON.stringify({
-        p_action: shared&&id?'poster_media':schoolMode&&id?'logo_media':'media',
+        p_action: own?'portzot_own_image':review?'portzot_review_image':shared&&id?'poster_media':schoolMode&&id?'logo_media':'media',
         p: { program, id, schoolId, hash, mode: write ? 'write' : 'read', session: request.headers.get('x-poster-session') },
       }),
     });
@@ -92,12 +96,14 @@ Deno.serve(async (request) => {
     const permission=await check.json();
     if(permission.allowed!==true||(schoolMode&&id&&permission.schoolId!==schoolId))return reply(403);
 
+    const owner = review ? permission.sourceId : id;
+    if(review&&!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(owner??''))return reply(403);
     const legacy = shared && !write && permission.legacy === true;
     const fallbackProgram = shared && !write && /^[a-z][a-z0-9-]{0,63}$/.test(permission.sourceProgram ?? '')
       ? permission.sourceProgram : null;
     const schoolPath = legacy ? 'schools/' + schoolId
       : 'schools/' + (fallbackProgram ?? (shared ? 'shared' : program)) + '/' + schoolId;
-    const path = '/' + (legacy ? 'spacetech-posters' : bucket) + '/' + (schoolMode ? schoolPath : id) + '/' + hash;
+    const path = '/' + (legacy ? 'spacetech-posters' : bucket) + '/' + (schoolMode ? schoolPath : owner) + '/' + hash;
     const storageHeaders = new Headers({ apikey: serviceKey, authorization: 'Bearer ' + serviceKey });
     const privateRead = () => fetch(bucketUrl + '/authenticated' + path, { headers: storageHeaders });
 
@@ -140,6 +146,10 @@ Deno.serve(async (request) => {
     headers.set('Content-Type', type);
     // Bound the download and consume the upstream body before returning it.
     const bytes = await readImage(image);
+    if (review || own || projectMedia) {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      if (imageType(bytes)!==type || Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!==hash) return reply(502);
+    }
     return new Response(bytes, { headers });
   } catch {
     return reply(502);

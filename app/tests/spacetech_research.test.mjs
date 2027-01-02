@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { migrateResearch, legacyNotes } from '../spacetech/research-schema.js';
+import { worksheetProgress, migrateResearch, legacyNotes } from '../spacetech/research-schema.js';
 import { prefillSpacePoster, spaceCandidates } from '../spacetech/research-poster.js';
 
 globalThis.window = {};
@@ -11,7 +11,7 @@ const content = JSON.parse(readFileSync(new URL('../modules/content/spacetech/re
 test('both worksheet sources have identical stage order, lessons and field keys',()=>{
   for (const lang of ['he','ar']) {
     const stages=content.locales[lang].stages;
-    assert.deepEqual(stages.map(s=>s.lesson),[5,5,6,7,7,8]);
+    assert.deepEqual(stages.map(s=>s.lesson),[5,5,6,7,7,7]);
     assert.deepEqual(stages.map(s=>s.questions.length),[5,6,4,4,4,1]);
     const rows=window.researchSource[lang].split('\n').filter(l=>/^\d/.test(l));
     assert.equal(rows.length,24);
@@ -67,4 +67,49 @@ test('poster uses only corresponding answers, preserving manual and oversized te
   assert.equal(next.researchSuggestions.solution,fields.solution);
   assert.equal(next.values.research2,'لا – 11.0 – 11.1');
   assert.equal(next.values.target,'أطفال – 4.0');
+});
+
+test('worksheet and hub share progress for current and historical answers', () => {
+  const old = {'q37-0':'last', 'q19-1':0};
+  assert.deepEqual([...worksheetProgress(old).answered], [24]);
+  assert.equal(old.__worksheet, undefined);
+  const data = {__worksheet:2,'q1-0':' ', 'q2-0':[0], 'q10-1':'hidden', 'q14-8':0, 'q25-0':'future', 'q5-0':'note'};
+  assert.deepEqual([...worksheetProgress(data).answered], [2,14]);
+  for (let n=1;n<=24;n++) data['q'+n+'-'+([5,19,23].includes(n)?1:0)]='answer';
+  assert.equal(worksheetProgress(data).answered.size,24);
+  assert.equal(worksheetProgress(data).total,24);
+});
+
+test('resume targets the first lesson with an unanswered question', () => {
+  const answers = {__worksheet:2};
+  for (let n=1;n<=24;n++) {
+    assert.equal(worksheetProgress(answers).lesson, n<=11 ? 5 : n<=15 ? 6 : 7);
+    answers['q'+n+'-'+([5,19,23].includes(n)?1:0)]='text';
+  }
+  assert.equal(worksheetProgress(answers).lesson, null);
+  answers['q2-0']=[];
+  answers['q2-0-other']='hidden';
+  assert.equal(worksheetProgress(answers).lesson, 5);
+});
+
+test('workspace resolves ten existing destinations without activating disabled modules',async()=>{
+  const {workspaceDestinations}=await import('../spacetech/research-schema.js');
+  const progress=worksheetProgress({__worksheet:2,'q1-0':'one','q24-0':'late'});
+  const all=workspaceDestinations(['research','prompt','poster','pitch','presentation'],progress);
+  assert.equal(all.length,10);
+  assert.deepEqual(all.slice(0,6).map(s=>s.lesson),[5,5,6,7,7,7]);
+  assert.deepEqual(all.slice(0,6).map(s=>s.resume),[2,6,12,16,20,null]);
+  assert.deepEqual(workspaceDestinations(['poster','poster','other'],progress),[{module:'poster',station:7,lesson:8}]);
+  assert.equal(all[5].answered,1);
+  assert.equal(all.some(s=>'completed' in s),false);
+});
+
+test('partial, conditional, other and matrix responses count separately from completion',()=>{
+  const data={__worksheet:2,'q2-0':[5],'q10-0':0,'q14-0':1,'q24-0':'yes'};
+  assert.equal(worksheetProgress(data).answered.size,4);
+  assert.deepEqual([...worksheetProgress(data).complete],[24]);
+  data['q2-0-other']='other';
+  data['q10-1']='example';
+  for(let i=1;i<9;i++)data['q14-'+i]=i%3;
+  assert.deepEqual([...worksheetProgress(data).complete],[2,10,14,24]);
 });

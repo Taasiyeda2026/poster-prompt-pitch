@@ -1,4 +1,4 @@
-import { migrateResearch, researchLabel, legacyNotes } from './research-schema.js';
+import { worksheetSections, worksheetProgress, migrateResearch, researchLabel, legacyNotes } from './research-schema.js';
 import { prefillSpacePoster } from './research-poster.js';
 
 (()=> {
@@ -7,13 +7,18 @@ const root=document.getElementById('research-sheet'), content=document.getElemen
 let answers={}, readonly=true, enabled=false, shown=false, panelWasOpen=false;
 const openStages=new Set();
 const lessons=[
- {number:5,stages:[1,2],he:'חקר הבעיה והצורך',ar:'بحث المشكلة والحاجة'},
- {number:6,stages:[3],he:'סדנת יצירתיות',ar:'ورشة الإبداع'},
- {number:7,stages:[4,5],he:'אפיון ותכנון הפתרון',ar:'توصيف الحل وتخطيطه'},
- {number:8,stages:[6],he:'הדמיית AI ופוסטר חקר',ar:'تصوّر بالذكاء الاصطناعي وملصق البحث'}
-];
+ {number:5,he:'חקר הבעיה והצורך',ar:'بحث المشكلة والحاجة'},
+ {number:6,he:'סדנת יצירתיות',ar:'ورشة الإبداع'},
+ {number:7,he:'אפיון ותכנון הפתרון',ar:'توصيف الحل وتخطيطه'},
+].map(lesson=>({...lesson,stages:worksheetSections.filter(s=>s.lesson===lesson.number).map(s=>s.section)}));
 const requestedLesson=()=>{const number=Number(new URLSearchParams(location.search).get('lesson'));return lessons.some(item=>item.number===number)?number:5;};
-let activeLesson=requestedLesson();
+const requestedSection=()=>{
+ const params=new URLSearchParams(location.search);
+ return worksheetSections.find(s=>String(s.section)===params.get('station'))?.section || (params.get('lesson')==='8'?6:null);
+};
+let openThrough=9;
+let activeSection=requestedSection();
+let activeLesson=worksheetSections[activeSection-1]?.lesson??requestedLesson();
 const productTypes=[
  ['physical','מוצר פיזי','منتج مادي','▣'],
  ['smart','מוצר חכם','منتج ذكي','⚙'],
@@ -21,9 +26,11 @@ const productTypes=[
  ['web','אתר אינטרנט','موقع إلكتروني','▤'],
  ['digital','מערכת דיגיטלית','نظام رقمي','▦']
 ];
-function selectLesson(number){
+function selectLesson(number,section=null){
+ if(number>openThrough)return;
+ activeSection=section;
  activeLesson=number;
- const url=new URL(location.href);url.searchParams.set('lesson',String(number));history.replaceState(history.state,'',url);
+ const url=new URL(location.href);url.searchParams.set('lesson',String(number));if(section)url.searchParams.set('station',section);else url.searchParams.delete('station');history.replaceState(history.state,'',url);
  const lesson=lessons.find(item=>item.number===number);
  openStages.clear();
  lesson.stages.forEach(index=>openStages.add(index));
@@ -34,6 +41,7 @@ const joined = (...keys) => keys.map(answer).filter(Boolean).join(' – ');
 let researchTransfer = {};
 let researchSuggestions = {};
 function transferAnswers() {
+ if(openThrough<8)return;
   if (readonly || !enabled) return;
   const fields = Object.keys(posterLimits);
   const values = Object.fromEntries(fields.map(id => [id, document.getElementById(id)?.value ?? '']));
@@ -61,6 +69,7 @@ for (const id of ['poster-project','solution-type','short-desc','problem','targe
   posterLimits[id] = Number(field?.dataset.max || field?.getAttribute('maxlength') || 0);
 }
 async function finishToPoster(){
+ if(openThrough<8)return;
  if(!readonly){
   transferAnswers();
   if(!await window.posterEditor.flush().catch(()=>false)){
@@ -70,7 +79,7 @@ async function finishToPoster(){
  hide();
  const url = new URL(location.href);
  if (url.searchParams.get('view') === 'research') url.searchParams.delete('view');
- url.searchParams.delete('lesson');
+ url.searchParams.delete('lesson');url.searchParams.delete('station');url.searchParams.delete('resume');
  history.replaceState(history.state, '', url);
 }
 const ar=()=>new URLSearchParams(location.search).get('lang')==='ar';
@@ -78,9 +87,30 @@ const tr=(he,arabic)=>ar()?arabic:he;
 function node(tag,text,parent){const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.append(e);return e;}
 function changed(){window.posterEditor?.markChanged();updateProgress();}
 function updateProgress(){
+ const progress=worksheetProgress(answers);
+ const resume=content.querySelector('.research-resume');
+ resume.hidden=true;
+ content.querySelectorAll('.research-comparison tbody th').forEach((header,i)=>{
+  header.textContent=researchLabel(answers,ar()?'ar':'he','idea',i);
+  header.parentElement.querySelectorAll('select').forEach((select,j)=>{
+   select.setAttribute('aria-label',header.textContent+' / '+researchLabel(answers,ar()?'ar':'he','requirement',j));
+  });
+ });
  for(const lesson of lessons){
   const questions=[...content.querySelectorAll('.research-question')].filter(q=>lesson.stages.includes(Number(q.closest('.research-stage-body')?.id.split('-').at(-1))));
-  const answered=questions.filter(q=>[...q.querySelectorAll('textarea,input,select')].some(el=>!el.closest('[hidden]')&&(el.tagName==='INPUT'?el.checked:el.value.trim()))).length;
+  const pending=questions.filter(q=>!progress.complete.has(Number(q.dataset.question)) && !q.closest('.research-other-lesson'));
+  const answered=questions.filter(q=>progress.answered.has(Number(q.dataset.question))).length;
+  if(lesson.number===activeLesson && pending.length && !readonly){
+   const target=pending[0];
+   resume.hidden=false;
+   resume.textContent=tr('לשאלה שטרם נענתה · ','إلى السؤال غير المُجاب عنه · ')+target.dataset.question;
+   resume.onclick=()=>{
+    const toggle=target.closest('.research-stage').querySelector('.research-stage-toggle');
+    if(toggle.getAttribute('aria-expanded')==='false')toggle.click();
+    target.scrollIntoView({block:'center'});
+    [...target.querySelectorAll('textarea,input,select')].find(el=>!el.closest('[hidden]'))?.focus({preventScroll:true});
+   };
+  }
   const label=content.querySelector('[data-lesson-progress="'+lesson.number+'"]');
   if(label)label.textContent=tr('נענו ','تمت الإجابة عن ')+answered+'/'+questions.length;
  }
@@ -181,8 +211,11 @@ function render(){
   node('span',lesson.number+' · '+tr(lesson.he,lesson.ar),button);
   node('small','',button).dataset.lessonProgress=lesson.number;
   button.setAttribute('aria-pressed',String(lesson.number===activeLesson));
+  button.disabled=lesson.number>openThrough;
   button.onclick=()=>selectLesson(lesson.number);
  }
+ const resume=node('button','',content);
+ resume.type='button';resume.className='research-resume';
  if(activeLesson===5){
   const articles=node('a',tr('למאגר הכתבות','إلى مجموعة المقالات'),content);articles.className='research-articles-link';
   articles.href='https://taasiyeda2026.github.io/spin-off/challenge/'+(ar()?'ar/':'')+'challenges.html';
@@ -198,7 +231,7 @@ function render(){
   if(first[0]==='@'){
    const stage=node('section','',content);stage.className='research-stage';
    const index=++stageIndex, heading=node('h2','',stage), button=node('button','',heading);
-   stage.classList.toggle('research-other-lesson',!current.stages.includes(index));
+   stage.classList.toggle('research-other-lesson',activeSection?activeSection!==index:!current.stages.includes(index));
    button.type='button';button.className='research-stage-toggle';
    node('span',first.slice(1),button);const arrow=node('span','⌄',button);arrow.className='research-stage-arrow';arrow.setAttribute('aria-hidden','true');
    section=node('div','',stage);section.className='research-stage-body';section.id='research-stage-body-'+index;
@@ -234,6 +267,10 @@ function render(){
  const nextLesson=lessons[lessons.indexOf(current)+1];
  const next=node('button',tr('שמירה ומעבר לשלב הבא','حفظ والانتقال إلى المرحلة التالية'),bottom);
  next.type='button';
+ const nextMeeting=activeSection?worksheetSections[activeSection]?.lesson:nextLesson?.number;
+ if((nextMeeting??8)>openThrough){
+  next.textContent=tr('שמירה וחזרה למרחב הקבוצה','حفظ وعودة إلى مساحة المجموعة');
+ }
  next.onclick=async()=>{
   next.disabled=true;
   try{
@@ -241,27 +278,45 @@ function render(){
     transferAnswers();
     if(!await window.posterEditor.flush())throw new Error('unsaved');
    }
+   if((nextMeeting??8)>openThrough){
+    const url=new URL('hub/',location.href);
+    url.search=new URLSearchParams({mode:'cloud',lang:ar()?'ar':'he'});
+    location.assign(url.href);return;
+   }
+   if(activeSection && activeSection<6){
+    selectLesson(worksheetSections[activeSection].lesson,activeSection+1);
+    window.scrollTo(0,0);return;
+   }
    if(nextLesson){
     selectLesson(nextLesson.number);
     window.scrollTo(0,0);
     return;
    }
-   const url=new URL('prompt.html',location.href);
-   url.searchParams.set('mode','cloud');
-   url.searchParams.set('lang',ar()?'ar':'he');
-   location.assign(url.href);
+   hide();
+   const url=new URL(location.href);
+   for(const key of ['lesson','station','view','resume'])url.searchParams.delete(key);
+   history.replaceState(history.state,'',url);
+   document.querySelector('[data-tab=content]')?.click();
+   window.scrollTo(0,0);
   }catch{alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));}
   finally{next.disabled=false;}
  };
  const pdf=node('button',tr('הפקת PDF','إنشاء PDF'),bottom);pdf.type='button';pdf.onclick=async()=>{pdf.disabled=true;try{if(!readonly&&!(await window.posterEditor.flush())){alert(tr('השמירה נכשלה – נסו שוב','تعذّر الحفظ، حاولوا مجددًا'));return;}window.print();}finally{pdf.disabled=false;}};
 }
-function show(){if(!enabled||shown)return;shown=true;openStages.clear();lessons.find(lesson=>lesson.number===activeLesson).stages.forEach(index=>openStages.add(index));panelWasOpen=document.body.classList.contains('panel-open');document.body.classList.add('research-active');document.body.classList.remove('panel-open');root.hidden=false;render();toggle.textContent=tr('פוסטר חקר','ملصق البحث');window.scrollTo(0,0);}
+function show(){if(!enabled||shown)return;if(activeLesson>openThrough){activeLesson=openThrough;activeSection=null;}shown=true;openStages.clear();lessons.find(lesson=>lesson.number===activeLesson).stages.forEach(index=>openStages.add(index));panelWasOpen=document.body.classList.contains('panel-open');document.body.classList.add('research-active');document.body.classList.remove('panel-open');root.hidden=false;render();toggle.textContent=tr('פוסטר חקר','ملصق البحث');window.scrollTo(0,0);
+ const url=new URL(location.href);
+ if(url.searchParams.get('resume')==='1'){
+   url.searchParams.delete('resume');history.replaceState(history.state,'',url.href);
+   const next=content.querySelector('.research-resume');
+   if(next&&!next.hidden)requestAnimationFrame(()=>{if(next.isConnected&&shown&&!readonly)next.click();});
+ }
+}
 function hide(){shown=false;root.hidden=true;document.body.classList.remove('research-active');if(panelWasOpen&&!readonly)document.body.classList.add('panel-open');toggle.textContent=tr('שאלות חקר','أسئلة الاستقصاء');window.dispatchEvent(new Event('resize'));}
 toggle.onclick=()=>shown?void finishToPoster():show();
 window.addEventListener('poster:language-changed',()=>{toggle.textContent=shown?tr('פוסטר חקר','ملصق البحث'):tr('שאלות חקר','أسئلة الاستقصاء');if(shown)render();});
-window.researchWorksheet={transferAnswers,limits:posterLimits,snapshot:()=>structuredClone(answers),
+window.researchWorksheet={get posterLocked(){return openThrough<8;},setMeeting(n){openThrough=Number.isInteger(n)&&n>=5&&n<=9?n:9;},transferAnswers,limits:posterLimits,snapshot:()=>structuredClone(answers),
  transferSnapshot:()=>structuredClone(researchTransfer), suggestions:()=>researchSuggestions,
  markPosterEdited(id){if(Object.hasOwn(posterLimits,id)){(researchTransfer.edited??={})[id]=true;delete researchSuggestions[id];}},
  load(data,readOnly,allowed,transfer,suggestions){
- researchTransfer=structuredClone(transfer??{});researchSuggestions={...suggestions};hide();activeLesson=requestedLesson();answers=structuredClone(migrateResearch(data));readonly=readOnly;enabled=allowed;toggle.hidden=!enabled;},close(){hide();enabled=false;readonly=true;answers={};researchTransfer={};researchSuggestions={};toggle.hidden=true;content.replaceChildren();},show};
+ researchTransfer=structuredClone(transfer??{});researchSuggestions={...suggestions};hide();activeSection=requestedSection();activeLesson=worksheetSections[activeSection-1]?.lesson??requestedLesson();answers=structuredClone(migrateResearch(data));readonly=readOnly;enabled=allowed;toggle.hidden=!enabled||openThrough<8;},close(){hide();enabled=false;readonly=true;answers={};researchTransfer={};researchSuggestions={};toggle.hidden=true;content.replaceChildren();},show};
 })();

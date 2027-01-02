@@ -38,6 +38,13 @@ jobs:
           ref: d20e5ffc8863a6609814e90f2f3e255c6670f435
           fetch-depth: 0
           path: spacetech-source
+      - uses: actions/checkout@v4
+        if: matrix.suite == 'central'
+        with:
+          repository: Taasiyeda2026/spin-off
+          ref: dbe67723549d7ce0708116a1e5177c8569075b42
+          fetch-depth: 1
+          path: spacetech-presentation
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -63,6 +70,7 @@ jobs:
           SPACETECH_SOURCE_URL: http://127.0.0.1:8000
           POSTER_TEST_URL: http://127.0.0.1:8001/poster-prompt-pitch/app/spacetech/
           SPACETECH_CENTRAL_URL: http://127.0.0.1:8001/poster-prompt-pitch/app
+          SPACETECH_PRESENTATION_ROOT: ${{ github.workspace }}/spacetech-presentation
         run: |
           export CHROMIUM_PATH="$(command -v google-chrome)"
           python -m http.server 8000 --bind 127.0.0.1 --directory spacetech-source &

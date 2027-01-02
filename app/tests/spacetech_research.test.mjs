@@ -11,7 +11,7 @@ const content = JSON.parse(readFileSync(new URL('../modules/content/spacetech/re
 test('both worksheet sources have identical stage order, lessons and field keys',()=>{
   for (const lang of ['he','ar']) {
     const stages=content.locales[lang].stages;
-    assert.deepEqual(stages.map(s=>s.lesson),[5,5,6,7,7,8]);
+    assert.deepEqual(stages.map(s=>s.lesson),[5,5,6,7,7,7]);
     assert.deepEqual(stages.map(s=>s.questions.length),[5,6,4,4,4,1]);
     const rows=window.researchSource[lang].split('\n').filter(l=>/^\d/.test(l));
     assert.equal(rows.length,24);
@@ -83,7 +83,7 @@ test('worksheet and hub share progress for current and historical answers', () =
 test('resume targets the first lesson with an unanswered question', () => {
   const answers = {__worksheet:2};
   for (let n=1;n<=24;n++) {
-    assert.equal(worksheetProgress(answers).lesson, n<=11 ? 5 : n<=15 ? 6 : n<=23 ? 7 : 8);
+    assert.equal(worksheetProgress(answers).lesson, n<=11 ? 5 : n<=15 ? 6 : 7);
     answers['q'+n+'-'+([5,19,23].includes(n)?1:0)]='text';
   }
   assert.equal(worksheetProgress(answers).lesson, null);
@@ -97,9 +97,19 @@ test('workspace resolves ten existing destinations without activating disabled m
   const progress=worksheetProgress({__worksheet:2,'q1-0':'one','q24-0':'late'});
   const all=workspaceDestinations(['research','prompt','poster','pitch','presentation'],progress);
   assert.equal(all.length,10);
-  assert.deepEqual(all.slice(0,6).map(s=>s.lesson),[5,5,6,7,7,8]);
+  assert.deepEqual(all.slice(0,6).map(s=>s.lesson),[5,5,6,7,7,7]);
   assert.deepEqual(all.slice(0,6).map(s=>s.resume),[2,6,12,16,20,null]);
-  assert.deepEqual(workspaceDestinations(['poster','poster','other'],progress),[{module:'poster'}]);
+  assert.deepEqual(workspaceDestinations(['poster','poster','other'],progress),[{module:'poster',station:7,lesson:8}]);
   assert.equal(all[5].answered,1);
   assert.equal(all.some(s=>'completed' in s),false);
+});
+
+test('partial, conditional, other and matrix responses count separately from completion',()=>{
+  const data={__worksheet:2,'q2-0':[5],'q10-0':0,'q14-0':1,'q24-0':'yes'};
+  assert.equal(worksheetProgress(data).answered.size,4);
+  assert.deepEqual([...worksheetProgress(data).complete],[24]);
+  data['q2-0-other']='other';
+  data['q10-1']='example';
+  for(let i=1;i<9;i++)data['q14-'+i]=i%3;
+  assert.deepEqual([...worksheetProgress(data).complete],[2,10,14,24]);
 });

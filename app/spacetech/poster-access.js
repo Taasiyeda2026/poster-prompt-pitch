@@ -332,7 +332,7 @@ async function openGroupPoster(poster, access, research, ownsLoad) {
   if (arabic) workspace.searchParams.set('lang', 'ar');
   editorHome.href = workspace.href;
   showResearchReference(document.getElementById('fill-list'), poster.state?.research, arabic ? 'ar' : 'he');
-  if (research) window.researchWorksheet?.show();
+  if (research || window.researchWorksheet?.posterLocked) window.researchWorksheet?.show();
   if (new URLSearchParams(location.search).get('mode') !== 'cloud') return;
   const activeModule = () => document.body.classList.contains('research-active') ? 'research' : 'poster';
   groupHeader = mountGroupHeader({
@@ -710,25 +710,29 @@ async function openPoster(poster, access, back, readOnly = false, useCloud = fal
   const resolvedLanguage = languageOverride ? requestedLanguage : posterLanguage(draft, arabic ? 'ar' : 'he');
   setPosterLanguage(resolvedLanguage === 'ar');
   draft = preparePosterRoster(draft, poster.groupMembers ?? poster.participants);
+  let spaceMeeting=null;
   const researchSession = loadGroupSession('spacetech');
   if (!poster.sandbox && !poster.archived &&
       (access.bearer || (researchSession?.posterId === poster.id && researchSession.researchWorkspace))) {
     const research = await researchGroupForPoster({ program:'spacetech' }, poster.id, access).catch(() => null);
     if (!ownsLoad()) return;
     if (research?.linked) {
+      spaceMeeting=research.spaceMeeting;
       const profileUrl = new URL('../programs/spacetech.json', import.meta.url);
       const researchProfile = await fetch(profileUrl).then(response => response.json());
       if (!ownsLoad()) return;
-      draft = recordProposalImports(draft, prefillResearchPoster(researchProfile, draft, research));
+      if(readOnly || !spaceMeeting || spaceMeeting>=8) draft = recordProposalImports(draft, prefillResearchPoster(researchProfile, draft, research));
       if (research.name && !Object.hasOwn(draft.research ?? {}, 'identity-0')) {
         draft.research = { ...draft.research, 'identity-0': research.name };
       }
+      draft.researchTransfer ??= {};
       draft.researchTransfer.proposalAudience = research.proposal?.audience ?? '';
     }
   }
+  window.researchWorksheet?.setMeeting(readOnly?null:spaceMeeting);
   const beforeResearch = draft;
   const limits = window.researchWorksheet?.limits ?? {};
-  if (!readOnly && !poster.archived && draft.research) draft = prefillSpacePoster(draft, resolvedLanguage, limits);
+  if (!readOnly && !poster.archived && draft.research && !window.researchWorksheet?.posterLocked) draft = prefillSpacePoster(draft, resolvedLanguage, limits);
   const { researchSuggestions, ...transferred } = draft;
   draft = transferred;
   const transferredAnswers = JSON.stringify(beforeResearch.values) !== JSON.stringify(draft.values);

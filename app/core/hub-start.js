@@ -49,11 +49,6 @@ function studentModules(profile) {
 }
 
 function moduleHref(program, id, language, cloud, profile) {
-  // SpaceTech presentation should use the approved SPIN-OFF Katimba experience,
-  // not the generic central-module card renderer.
-  if (program === 'spacetech' && id === 'presentation') {
-    return 'https://taasiyeda2026.github.io/spin-off/presentation.html';
-  }
   const external = projectModuleUrl(profile, id, language);
   if (external) return external.href;
   if ((program === 'spacetech' || (program === 'biomimicry-elementary' && id === 'presentation')) && cloud) {
@@ -151,14 +146,27 @@ function renderProgress(main, { program, profile, language, progress }) {
     not_started: arabic ? 'لم يبدأ' : 'טרם החל',
   };
   const ids = studentModules(profile);
+  const space = program==='spacetech';
+  const stations = space ? workspaceDestinations(ids,progress.worksheet??worksheetProgress({})) : ids.map(module=>({module}));
+  const labelsByStation=[
+    ['זיהוי הבעיה והצורך','تحديد المشكلة والحاجة'],['חקר טכנולוגיות החלל','بحث تقنيات الفضاء'],
+    ['פיתוח רעיונות ובחירה','تطوير الأفكار والاختيار'],['אפיון ותכנון הפתרון','توصيف الحل وتخطيطه'],
+    ['בדיקה, משוב ושיפור','الفحص والملاحظات والتحسين'],['סיכום הפתרון','تلخيص الحل'],
+    ['הכנת תוכן הפוסטר','إعداد محتوى الملصق'],['המחשה ושילוב בפוסטר','إنشاء التصوّر ودمجه في الملصق'],
+    ['פיץ׳ וחלוקת תפקידים','العرض وتوزيع الأدوار'],['קתימב״ה ותרגול ההצגה','مهارات التقديم والتدريب']
+  ];
   const suggested = ids.find(id => stepStatus(progress?.[id]) === 'in_progress')
     ?? ids.find(id => stepStatus(progress?.[id]) === 'not_started');
   const counts = { completed: 0, in_progress: 0, not_started: 0 };
   const list = element('nav', { className: 'module-card-grid hub-steps', ariaLabel: arabic ? 'المراحل' : 'שלבי העבודה' });
-  list.style.setProperty('--hub-steps', String(ids.length));
-  for (const id of ids) {
+  list.style.setProperty('--hub-steps', String(space?5:ids.length));
+  const states=[];
+  for (const station of stations) {
+    const id=station.module;
     const labels = MODULE_LABELS[id] ?? { he: id };
-    const state = stepStatus(progress?.[id]);
+    const size=station.last-station.first+1;
+    const state = station.section ? (station.complete===size?'completed':station.answered?'in_progress':'not_started') : stepStatus(progress?.[id]);
+    states.push(state);
     counts[state] += 1;
     const label = program === 'biomimicry-elementary'
       ? elementaryLessons[language][id] : labels[language] ?? labels.he;
@@ -166,18 +174,18 @@ function renderProgress(main, { program, profile, language, progress }) {
       className: 'module-card hub-step',
       href: moduleHref(program, id, language, true, profile),
     });
-    if (program === 'spacetech' && id === 'research' && progress.worksheet) {
-      const { answered, total } = progress.worksheet;
-      const destinations = workspaceDestinations(ids,progress.worksheet);
-      const lesson = destinations.find(d=>d.resume)?.lesson;
-      if (answered.size && lesson) {
-        const target = new URL(card.href);
-        target.searchParams.set('lesson', lesson);
-        target.searchParams.set('resume','1');
-        card.href = target.href;
+    if(space){
+      card.dataset.station=String(station.station);
+      if(station.section){
+        const url=new URL(card.href);
+        url.searchParams.set('lesson',station.lesson);
+        url.searchParams.set('station',station.station);
+        if(station.answered && station.resume)url.searchParams.set('resume','1');
+        card.href=url.href;
+        card.dataset.questions=String(size);
+        card.dataset.answered=String(station.answered);
       }
-      card.dataset.answered = String(answered.size);
-      card.dataset.questions = String(total);
+      card.append(element('small',{textContent:String(station.station).padStart(2,'0')+' · '+(arabic?'اللقاء ':'מפגש ')+station.lesson}));
     }
     card.dataset.step = id;
     card.dataset.status = state;
@@ -186,9 +194,9 @@ function renderProgress(main, { program, profile, language, progress }) {
     icon.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${STEP_ICONS[id] ?? STEP_ICONS.poster}</svg>`;
     card.append(
       icon,
-      element('strong', { className: 'hub-step-name', textContent: label }),
+      element('strong', { className: 'hub-step-name', textContent: space?labelsByStation[station.station-1][arabic?1:0]:label }),
       element('small', { className: 'hub-step-status', textContent: card.dataset.questions
-        ? (arabic ? 'بدأت الإجابة · ' : 'התחלת מענה · ') + card.dataset.answered + '/' + card.dataset.questions
+        ? statusText[state]+' · '+station.complete+'/'+size
         : statusText[state] }),
     );
     if (program === 'biomimicry-elementary') {
@@ -201,7 +209,13 @@ function renderProgress(main, { program, profile, language, progress }) {
         }));
       }
     }
-    if (id === suggested) {
+    const locked = space && progress.spaceMeeting && station.lesson>progress.spaceMeeting;
+    if(locked){
+      card.removeAttribute('href');
+      card.setAttribute('aria-disabled','true');
+      card.querySelector('.hub-step-status').textContent=arabic?'بانتظار فتح اللقاء':'ממתינים לפתיחת המפגש';
+    }
+    if (space ? !locked && state!=='completed' && !list.querySelector('[data-suggested]') : id === suggested) {
       card.dataset.suggested = 'true';
       card.append(element('small', {
         className: 'hub-step-next',
@@ -213,7 +227,7 @@ function renderProgress(main, { program, profile, language, progress }) {
   main.append(list);
 
   // Progress is computed from the same completion data the cards use.
-  const total = ids.length;
+  const total = stations.length;
   const meter = element('div', { className: 'hub-progress' });
   meter.setAttribute('role', 'progressbar');
   meter.setAttribute('aria-valuemin', '0');
@@ -222,8 +236,8 @@ function renderProgress(main, { program, profile, language, progress }) {
   meter.setAttribute('aria-valuetext', `${counts.completed}/${total}`);
   meter.setAttribute('aria-label', arabic ? 'التقدم في المراحل' : 'התקדמות בשלבים');
   const track = element('span', { className: 'hub-progress-track' });
-  for (const id of ids) track.append(element('span', { className: 'hub-progress-seg' }));
-  [...track.children].forEach((segment, index) => { segment.dataset.status = stepStatus(progress?.[ids[index]]); });
+  for (const state of states) track.append(element('span', { className: 'hub-progress-seg' }));
+  [...track.children].forEach((segment, index) => { segment.dataset.status = states[index]; });
   meter.append(
     track,
     element('span', {
@@ -442,6 +456,9 @@ async function start() {
       }
       if (poster.state.modules?.prompt?.state?.outputs?.some(item => item?.body)) progress.prompt = 'completed';
       if (program === 'spacetech') {
+        progress.spaceMeeting=research?.spaceMeeting;
+        const done=poster.state.modules?.presentation?.state?.practice?.done;
+        if(Array.isArray(done))progress.presentation=[0,1,2,3,4,5].every(i=>done.includes(i))?'completed':'in_progress';
         progress.worksheet = worksheetProgress(poster.state.research);
         const { answered } = progress.worksheet;
         progress.research = answered.size > 0 ? 'in_progress' : false;
@@ -487,7 +504,7 @@ async function start() {
     const children = new WeakSet();
     const visit = async event => {
       const link = event.target.closest('a');
-      if (!link || event.defaultPrevented) return;
+      if (!link || !link.hasAttribute('href') || event.defaultPrevented) return;
       event.preventDefault();
       const destination = new URL(link.href);
       if (destination.origin === location.origin) {
@@ -519,7 +536,7 @@ async function start() {
       card.addEventListener('click', visit);
       main.querySelector('.module-toolbar-row').prepend(card);
     }
-    if (elementary || portzot) {
+    if (elementary || portzot || (program === 'spacetech' && research?.linked)) {
       const origin = portzot ? 'https://portzot-derech.org' : new URL(researchCard.href).origin;
       window.addEventListener('message', event => {
         if (event.origin === origin && children.has(event.source) &&
@@ -536,6 +553,11 @@ async function start() {
           if (active?.session !== binding.access.session || active.posterId !== binding.poster.id) return;
           const poster = await requestCentralPoster(binding.runtime, 'load', { id: active.posterId }, binding.access);
           if (!list.isConnected || listeners.signal.aborted || poster.id !== active.posterId) return;
+          if(program==='spacetech' && research?.linked){
+            const latest=await researchGroupForPoster(profile,poster.id,binding.access);
+            if(!latest?.linked||!list.isConnected)return;
+            research.spaceMeeting=latest.spaceMeeting;
+          }
           const updated = document.createDocumentFragment();
           renderProgress(updated, { program, profile, language, progress: await progressFor(poster) });
           list.replaceChildren(...updated.querySelector('.hub-steps').childNodes);

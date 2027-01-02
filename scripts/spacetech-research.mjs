@@ -9,7 +9,7 @@ function parse(raw, lang) {
   for (const line of raw.split('\n').slice(2)) {
     const [id, title, ...parts] = line.split('|');
     if (id.startsWith('@')) {
-      stages.push({id: stages.length+1, lesson:[5,5,6,7,7,8][stages.length],
+      stages.push({id: stages.length+1, lesson:[5,5,6,7,7,7][stages.length],
         title:{[lang]:id.slice(1)}, intro:{[lang]:title}, questions:[]});
       continue;
     }

@@ -44,7 +44,7 @@ let leaving = false;
 let groupHeader = null;
 let detachProjectSources;
 const profile = window.posterProfile;
-const sharedModules = profile.studentWorkspace?.modules ?? ['research','poster','prompt','pitch','presentation'].filter(id=>profile.modules?.[id]);
+const sharedModules = profile.studentWorkspace?.modules ?? ['research','product','poster','prompt','pitch','presentation'].filter(id=>profile.modules?.[id]);
 const brandName = profile.brand.title.split('|')[0].trim();
 const brandNameArabic = profile.translations?.[profile.brand.title]?.split('|')[0].trim();
 

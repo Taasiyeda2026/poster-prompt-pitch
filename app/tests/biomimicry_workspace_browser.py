@@ -21,6 +21,12 @@ REST = os.environ.get("BIOMIMICRY_TEST_REST", "http://127.0.0.1:18640")
 assert urlsplit(REST).hostname == "127.0.0.1", "This test must use isolated PostgreSQL fixtures"
 
 
+def fixture_name():
+    name = os.environ.get('BIOMIMICRY_FIXTURE_DATABASE','postgres')
+    assert name in ('postgres','researchqa')
+    return name
+
+
 def png(color):
     stream = BytesIO()
     Image.new("RGB", (32, 32), color=color).save(stream, format="PNG")
@@ -57,7 +63,7 @@ class Fixture(SimpleHTTPRequestHandler):
         # Only the local fixture is written. The authorization above is the actual PostgreSQL RPC.
         fixture_db = os.environ["BIOMIMICRY_TEST_FIXTURE_CONTAINER"]
         assert fixture_db.startswith("biomimicry-") and fixture_db.endswith("-db")
-        subprocess.run(["docker", "exec", fixture_db, "psql", "-X", "-U", "postgres",
+        subprocess.run(["docker", "exec", fixture_db, "psql", "-X", "-U", "postgres", "-d", fixture_name(),
                         "-v", "ON_ERROR_STOP=1", "-c",
                         f"insert into storage.objects (bucket_id,name) select 'central-posters','{object_name}' "
                         f"where not exists (select from storage.objects where bucket_id='central-posters' and name='{object_name}')"],
@@ -115,6 +121,8 @@ def product_check(page, code="١٢٣٤٥٦"):
     expect(page.locator("#group-code")).to_be_visible()
     page.locator("#group-code").fill(code)
     page.locator("button[type=submit]").click()
+    expect(page.locator(".hub-steps [data-step]")).to_have_count(5)
+    page.locator(".hub-steps [data-step=product]").click()
     expect(page.get_by_role("heading", name="اللقاء ٨ · وُلد مخترع")).to_be_visible()
     expect(page.locator("html")).to_have_attribute("lang", "ar")
     expect(page.locator(".bio-summary").first).to_contain_text("الضفدع")
@@ -288,6 +296,14 @@ def approved_sources_check(page):
     assert page.evaluate("window.posterEditor.flush()")
     expect(page.locator("#poster-project")).to_have_value("קבוצת בדיקה")
 
+    nav = page.locator('.spacetech-header-nav a')
+    expect(nav).to_have_count(5)
+    source_language = page.locator('html').get_attribute('lang')
+    assert source_language in ('ar', 'he')
+    nav.nth(4).click()
+    expect(page.locator('#group-code')).to_have_count(0)
+    expect(page.locator('html')).to_have_attribute('lang',source_language)
+    expect(page.get_by_role("heading", name="اللقاء ١٠ · العرض التقديمي" if source_language=='ar' else "מפגש 10 · פיץ׳ ופרזנטציה")).to_be_visible()
     page.goto(base + "/app/biomimicry-elementary/pitch/?mode=cloud&lang=he")
     expect(page.get_by_role("heading", name="מפגש 10 · פיץ׳ ופרזנטציה")).to_be_visible()
     expect(page.get_by_role("tab", name="עריכת הנאום")).to_have_attribute("aria-selected", "true")
@@ -307,6 +323,10 @@ def approved_sources_check(page):
     expect(page.get_by_text("ק.ת.י.מ.ב.ה · תרגול ההצגה")).to_be_visible()
     page.get_by_role("button", name="שמירה וסיום").click()
     expect(page.get_by_text("הנאום נשמר.")).to_be_visible()
+    page.get_by_role("link",name="תרגול קתימב״ה",exact=True).click()
+    expect(page.locator("iframe")).to_be_visible()
+    page.get_by_role("link",name="חזרה לפיץ׳",exact=True).click()
+    expect(page.locator("textarea.bio-speech-editor").first).to_have_value(re.compile("^שלום לכיתה,"))
     page.goto(base + "/app/biomimicry-elementary/pitch/?mode=cloud&lang=ar")
     expect(page.locator("textarea.bio-speech-editor").first).to_have_value(re.compile(r"^مرحبًا،"))
     page.goto(base + "/app/biomimicry-elementary/pitch/?mode=cloud&lang=he")
@@ -314,19 +334,25 @@ def approved_sources_check(page):
 
     nav = page.locator(".spacetech-header-nav")
     expect(nav.locator("a")).to_have_count(5)
-    nav.get_by_role("link", name="פרזנטציה", exact=True).click()
-    expect(nav.locator("[aria-current=page]")).to_have_accessible_name("פרזנטציה")
+    page.get_by_role("link", name="תרגול קתימב״ה", exact=True).click()
+    expect(nav.locator("[aria-current=page]")).to_have_accessible_name("פיץ׳ ופרזנטציה")
     activity = page.frame_locator("iframe[title='פרזנטציה']")
     expect(activity.locator("#startLessonButton")).to_be_visible()
     expect(activity.locator(".site-nav")).to_have_count(0)
     activity.locator("#startLessonButton").click()
     page.locator(".spacetech-header-actions a").click()
-    expect(page.locator('[data-step="presentation"]')).to_have_attribute("data-status", "in_progress")
-    page.locator('[data-step="presentation"]').click()
+    expect(page.locator('[data-step="pitch"]')).to_have_attribute("data-practice-status", "in_progress")
+    expect(page.locator('[data-step="presentation"]')).to_have_count(0)
+    page.locator('[data-step="pitch"]').click()
+    page.get_by_role("link", name="תרגול קתימב״ה", exact=True).click()
     expect(activity.locator("body")).to_have_class(re.compile("has-open-rule"))
-    nav.get_by_role("link", name="פיץ׳", exact=True).click()
+    page.get_by_role("link", name="חזרה לפיץ׳", exact=True).click()
     expect(page.locator("textarea.bio-speech-editor").first).to_have_value(re.compile(r"^שלום לכיתה,"))
 
+    speaker_matrix(page)
+
+
+def speaker_matrix(page):
     # Verify all 8 group sizes (1..8 students) in Hebrew and Arabic, manual override preservation,
     # group composition change protection, redistribute confirmation, and desktop/mobile layout.
     all_names = {
@@ -336,6 +362,13 @@ def approved_sources_check(page):
     active_participants = ["נועה"]
     pitch_state = {"state": {}, "revision": 1, "status": "not_started"}
 
+    def route_roster(route):
+        response=route.fetch()
+        payload=response.json()
+        if payload.get('linked') and 'members' in payload:
+            payload['members']=list(active_participants)
+        route.fulfill(status=response.status,json=payload)
+
     def route_central_poster(route):
         body = route.request.post_data_json or {}
         if body.get("p_action") in ("load", "read", "get", "resume"):
@@ -343,6 +376,7 @@ def approved_sources_check(page):
             payload = response.json()
             if isinstance(payload, dict) and isinstance(payload.get("state"), dict):
                 payload["state"]["participants"] = list(active_participants)
+                payload["state"].setdefault("values", {})["poster-students"] = ", ".join(active_participants)
                 payload["state"].setdefault("values", {})["poster-project"] = "מוצר חכם בהשראת הטבע עם יותר מארבע מילים"
             route.fulfill(status=response.status, json=payload)
             return
@@ -365,6 +399,7 @@ def approved_sources_check(page):
             return
         route.continue_()
 
+    page.route("**/rest/v1/rpc/research_group_workspace", route_roster)
     page.route("**/rest/v1/rpc/central_poster", route_central_poster)
     page.route("**/rest/v1/rpc/biomimicry_project_module", route_biomimicry_module)
     try:
@@ -423,6 +458,7 @@ def approved_sources_check(page):
         expect(page.locator('.bio-speaker-card[data-speaker-index="0"] .bio-speaker-line[data-segment-id="1-0"]')).to_have_count(1)
         expect(page.locator(".bio-speaker-card")).to_have_count(4)
     finally:
+        page.unroute("**/rest/v1/rpc/research_group_workspace", route_roster)
         page.unroute("**/rest/v1/rpc/central_poster", route_central_poster)
         page.unroute("**/rest/v1/rpc/biomimicry_project_module", route_biomimicry_module)
 
@@ -435,6 +471,7 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH", "/usr/bin/chromium"),
                                              args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 375, "height": 820}, service_workers="block")
+        page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
         product_check(page)
         poster_handoff_check(page)
         if os.environ.get("BIOMIMICRY_TEST_FIXTURE_CONTAINER"):

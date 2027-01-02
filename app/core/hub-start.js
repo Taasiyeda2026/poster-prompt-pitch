@@ -418,9 +418,10 @@ async function start() {
       if (names.length) research.members = names;
     }
     const elementary = program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled;
-    // Group entry always opens the workspace. A request from a signed-in
-    // activity (e.g. nature research → product) can continue directly.
-    const requested = entering && (research?.linked || elementary) ? null : requestedParam;
+    // Linked groups, and elementary entries that asked for a workspace station,
+    // open the hub. A poster entry still continues to the poster editor.
+    // A signed-in activity request can continue directly.
+    const requested = entering && (research?.linked || (elementary && requestedParam !== 'poster')) ? null : requestedParam;
     if (entering) {
       const clean = new URL(location.href);
       for (const key of ['enter', 'open']) {

@@ -91,3 +91,15 @@ test('resume targets the first lesson with an unanswered question', () => {
   answers['q2-0-other']='hidden';
   assert.equal(worksheetProgress(answers).lesson, 5);
 });
+
+test('workspace resolves ten existing destinations without activating disabled modules',async()=>{
+  const {workspaceDestinations}=await import('../spacetech/research-schema.js');
+  const progress=worksheetProgress({__worksheet:2,'q1-0':'one','q24-0':'late'});
+  const all=workspaceDestinations(['research','prompt','poster','pitch','presentation'],progress);
+  assert.equal(all.length,10);
+  assert.deepEqual(all.slice(0,6).map(s=>s.lesson),[5,5,6,7,7,8]);
+  assert.deepEqual(all.slice(0,6).map(s=>s.resume),[2,6,12,16,20,null]);
+  assert.deepEqual(workspaceDestinations(['poster','poster','other'],progress),[{module:'poster'}]);
+  assert.equal(all[5].answered,1);
+  assert.equal(all.some(s=>'completed' in s),false);
+});

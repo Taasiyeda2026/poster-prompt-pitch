@@ -67,6 +67,29 @@ export function legacyNotes(answers, lang) {
   return notes;
 }
 
+// Existing destinations only. A station does not grant access or imply completion.
+// Keep the six worksheet sections in their current lessons until O-02 is decided.
+export const worksheetSections = Object.freeze([
+  [5,1,5],[5,6,11],[6,12,15],[7,16,19],[7,20,23],[8,24,24],
+].map(([lesson,first,last],i)=>Object.freeze({section:i+1,lesson,first,last})));
+
+export function workspaceDestinations(enabled,progress){
+  const result=[];
+  for(const id of new Set(enabled)){
+    if(id==='research'){
+      for(const info of worksheetSections){
+        const {first,last}=info;
+        const questions=Array.from({length:last-first+1},(_,i)=>first+i);
+        result.push({...info,module:id,answered:questions.filter(q=>progress.answered.has(q)).length,
+          resume:questions.find(q=>!progress.answered.has(q))??null});
+      }
+    }else if(['poster','prompt','pitch','presentation'].includes(id)){
+      result.push({module:id});
+    }
+  }
+  return result;
+}
+
 // Count answered questions, independently of the lesson currently displayed.
 export function worksheetProgress(data) {
   const answers = migrateResearch(data);
@@ -85,6 +108,6 @@ export function worksheetProgress(data) {
     }
   }
   const firstGap = fields.findIndex((_, i) => !answered.has(i + 1)) + 1;
-  const lesson = !firstGap ? null : firstGap <= 11 ? 5 : firstGap <= 15 ? 6 : firstGap <= 23 ? 7 : 8;
+  const lesson = worksheetSections.find(s=>s.first<=firstGap && s.last>=firstGap)?.lesson ?? null;
   return { answered, total: fields.length, lesson };
 }

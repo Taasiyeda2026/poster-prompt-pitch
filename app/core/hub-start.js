@@ -1,4 +1,4 @@
-import { worksheetProgress } from '../spacetech/research-schema.js';
+import { worksheetProgress, workspaceDestinations } from '../spacetech/research-schema.js';
 import './poster-draft-fields.js';
 import { participantNames, preparePosterRoster } from './cloud/poster-identity.js';
 import { resumeResearchGroup, mountResearchGroup, researchGroupForPoster, researchGroupRequest } from './cloud/research-group.js';
@@ -167,10 +167,13 @@ function renderProgress(main, { program, profile, language, progress }) {
       href: moduleHref(program, id, language, true, profile),
     });
     if (program === 'spacetech' && id === 'research' && progress.worksheet) {
-      const { answered, total, lesson } = progress.worksheet;
+      const { answered, total } = progress.worksheet;
+      const destinations = workspaceDestinations(ids,progress.worksheet);
+      const lesson = destinations.find(d=>d.resume)?.lesson;
       if (answered.size && lesson) {
         const target = new URL(card.href);
         target.searchParams.set('lesson', lesson);
+        target.searchParams.set('resume','1');
         card.href = target.href;
       }
       card.dataset.answered = String(answered.size);
@@ -191,9 +194,12 @@ function renderProgress(main, { program, profile, language, progress }) {
     if (program === 'biomimicry-elementary') {
       const meeting = {research:7, product:8, prompt:8, poster:9, pitch:10}[id];
       card.append(element('small', { textContent: (arabic ? 'اللقاء ' : 'מפגש ') + meeting }));
-      if (id === 'pitch') card.append(element('small', {
-        textContent: (arabic ? 'التدريب · ' : 'תרגול · ') + statusText[stepStatus(progress.presentation)],
-      }));
+      if (id === 'pitch') {
+        card.dataset.practiceStatus = stepStatus(progress.presentation);
+        card.append(element('small', {
+          textContent: (arabic ? 'التدريب · ' : 'תרגול · ') + statusText[card.dataset.practiceStatus],
+        }));
+      }
     }
     if (id === suggested) {
       card.dataset.suggested = 'true';

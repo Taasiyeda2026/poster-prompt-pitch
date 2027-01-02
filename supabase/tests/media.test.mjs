@@ -122,3 +122,28 @@ test('project images use separate authorization and the existing private media b
   assert.equal((await handler(request(query))).status, 200);
   assert.match(calls[1], new RegExp('/central-posters/' + id + '/' + digest + '$'));
 });
+
+test('feedback GET resolves only the assigned snapshot owner and rejects writes',async()=>{
+  const owner='00000000-0000-0000-0000-000000000202';
+  const query={program:'portzot-derech',image:digest,id,review:'1',sourceId:id};
+  let calls=0;
+  globalThis.fetch=async(url,opts)=>{
+    calls++;
+    if(calls===1){
+      assert.ok(url.endsWith('/rpc/research_group_workspace'));
+      const {p,p_action}=JSON.parse(opts.body);
+      assert.equal(p_action,'portzot_review_image');
+      assert.equal(p.id,id);
+      assert.equal(p.hash,digest);
+      assert.equal(p.mode,'read');
+      return Response.json({allowed:true,sourceId:owner});
+    }
+    assert.ok(url.endsWith('/authenticated/central-posters/'+owner+'/'+digest));
+    return new Response(bytes,{headers:{'content-type':'image/png'}});
+  };
+  assert.equal((await handler(request(query,{method:'PUT',body:bytes}))).status,403);
+  assert.equal((await handler(request({...query,program:'spacetech'}))).status,403);
+  assert.equal(calls,0);
+  assert.equal((await handler(request(query))).status,200);
+  assert.equal(calls,2);
+});

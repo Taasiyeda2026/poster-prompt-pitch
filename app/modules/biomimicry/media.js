@@ -4,10 +4,10 @@ const HASH = /^[0-9a-f]{64}$/;
 
 export function projectMedia(binding, project = true) {
   const { runtime, access, poster } = binding;
-  async function request(hash, file, signal) {
+  async function request(hash, file, signal, review = false) {
     if (!HASH.test(hash)) throw new Error('invalid');
     const url = new URL(runtime.url + '/functions/v1/central-poster-media');
-    url.search = new URLSearchParams({ program: access.program, id: poster.id, image: hash, ...(project ? { project: '1' } : {}) });
+    url.search = new URLSearchParams({ program: access.program, id: poster.id, image: hash, ...(review ? {review:'1'} : {}), ...(project ? { project: '1' } : {}) });
     const response = await fetch(url, {
       method: file ? 'PUT' : 'GET',
       headers: {
@@ -32,6 +32,9 @@ export function projectMedia(binding, project = true) {
       const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
       await request(hash, file);
       return hash;
+    },
+    async readReview(hash, signal) {
+      return (await request(hash, null, signal, true)).blob();
     },
     async read(hash, signal) {
       const response = await request(hash, null, signal);

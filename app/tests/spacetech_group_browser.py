@@ -48,7 +48,13 @@ with sync_playwright() as playwright:
     assert urlsplit(BASE).hostname in ("localhost", "127.0.0.1")
     page.route("**/*", lambda r: r.continue_() if urlsplit(r.request.url).netloc == urlsplit(BASE).netloc else r.abort())
     page.route("**/rest/v1/rpc/spacetech_poster", rpc)
-    spin=Path(__file__).resolve().parents[3]/'spin-off'
+    here=Path(__file__).resolve()
+    spin=next((path for path in (
+        Path(os.environ['SPACETECH_PRESENTATION_ROOT']) if os.environ.get('SPACETECH_PRESENTATION_ROOT') else None,
+        here.parents[3]/'spin-off',
+        here.parents[2]/'spacetech-source',
+    ) if path and (path/'presentation.html').is_file() and (path/'presentation-ar.js').is_file()), None)
+    assert spin, 'SpaceTech presentation files are missing'
     page.route('https://taasiyeda2026.github.io/spin-off/presentation.html?workspace=1*',
                lambda route:route.fulfill(path=spin/'presentation.html'))
     page.route('https://taasiyeda2026.github.io/spin-off/presentation-ar.js',

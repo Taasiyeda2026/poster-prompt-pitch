@@ -420,7 +420,7 @@ async function start() {
     const elementary = program === 'biomimicry-elementary' && profile.projectWorkspace?.enabled;
     // Group entry always opens the workspace. A request from a signed-in
     // activity (e.g. nature research → product) can continue directly.
-    const requested = entering && research?.linked ? null : requestedParam;
+    const requested = entering && (research?.linked || elementary) ? null : requestedParam;
     if (entering) {
       const clean = new URL(location.href);
       for (const key of ['enter', 'open']) {
